@@ -23,8 +23,8 @@ u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 var_r25;
     u32 var_r26;
     void *temp_r31;
-    void *temp_r6_2;
     void *temp_r6;
+    void *temp_r6_2;
 
     u8 *sp40;
     u8 *sp14;

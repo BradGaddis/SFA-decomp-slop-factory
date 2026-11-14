@@ -38,7 +38,7 @@ u32 fn_80116490(u32 arg0) {
     u8 sp116;
     s16 sp114;
     s32 sp110;
-    s8 sp10C;
+    u8 sp10C;
     f32 spFC;
     f32 spF8;
     f32 spF4;
@@ -252,7 +252,7 @@ u32 fn_80116490(u32 arg0) {
             } else {
                 var_r5 = NULL;
             }
-            if ((var_r5 == NULL) || ((s16) M2C_FIELD(((u8 *)&lbl_802A2B60 + ((s8) M2C_FIELD(arg0, u8 *, 0x12C) * 0x48)), s16 *, 0x18) == 0)) {
+            if ((var_r5 == NULL) || (M2C_FIELD(((u8 *)&lbl_802A2B60 + ((s8) M2C_FIELD(arg0, u8 *, 0x12C) * 0x48)), s16 *, 0x18) == 0)) {
                 M2C_FIELD(arg0, u8 *, 0xF4) = (float) ((u8) (M2C_FIELD(arg0, u8 *, 0xF4) | 1));
                 M2C_FIELD(arg0, f32 *, 0xF0) = (f32) lbl_8038A600;
             } else {

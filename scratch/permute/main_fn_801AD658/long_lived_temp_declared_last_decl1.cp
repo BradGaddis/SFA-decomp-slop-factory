@@ -57,6 +57,7 @@ __declspec(section ".data") extern volatile f32 lbl_80219C98;
 __declspec(section ".data") extern M2C_UNK lbl_80219CA8;
 
 extern "C" void fn_801AD658(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
+    u16 s0;
     f32 temp_f3;
     f32 temp_f4;
     f32 temp_f4_2;
@@ -72,11 +73,11 @@ extern "C" void fn_801AD658(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     s32 temp_ret;
     u32 b0;
     s32 var_ctr_2;
-    s32 var_r31;
     s32 var_r4;
+    s32 var_r31;
     s8 *var_r5;
-    s32 var_ctr;
     void *temp_r11;
+    s32 var_ctr;
 
     var_f1 = farg0;
     var_r31 = 1;

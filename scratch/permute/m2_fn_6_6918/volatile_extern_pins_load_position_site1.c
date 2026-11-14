@@ -204,7 +204,7 @@ void fn_6_6918(Obj *self) {
             self->f_090 = fn_8_40D0((s32) self->f_1D4->f_00, 0);
         }
     }
-    if (self->f_088 == 1) {
+    if ((*self).f_088 == 1) {
         t = self->f_0B8 + lbl_80385B00[0] / lbl_6_rodata_59C;
         self->f_0B8 = t;
         if (t > lbl_6_rodata_510) {
@@ -852,7 +852,7 @@ void fn_6_6918(Obj *self) {
                 self->f_0FF = 2;
                 break;
             }
-            if ((s8) self->f_0FF == 0) {
+            if ((s8) !self->f_0FF) {
                 self->f_050 = 0x41;
                 break;
             }

@@ -118,7 +118,7 @@ loop_29:
             temp_r5_3 = (var_r3_2 * 8) & 0x7FFF8;
             temp_r0_3 = *(M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_3);
             if (temp_r0_3 != 0U) {
-                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_3) = (u32) ((u8 *) &lbl_80260490 + temp_r0_3);
+                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_3) = (u32) ((u8 *) &temp_r0_3 + lbl_80260490);
                 temp_r6_3 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_3);
                 if ((u8) M2C_FIELD(temp_r6_3, u8 *, 0x23) == 0) {
                     M2C_FIELD(temp_r6_3, u32 *, 8) = (u32) ((u8 *) &lbl_80260490 + M2C_FIELD(temp_r6_3, u32 *, 8));

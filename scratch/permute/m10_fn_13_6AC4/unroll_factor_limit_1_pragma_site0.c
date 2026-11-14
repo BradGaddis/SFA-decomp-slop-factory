@@ -1,10 +1,10 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
-__declspec(section ".data") extern f32 lbl_13_rodata_6A0;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6A0;
 __declspec(section ".data") extern f32 lbl_13_rodata_6BC;
 
-s32 fn_13_6AC4(void *arg0, void *arg1, u8 *arg2) {
+s32 fn_13_6AC4(void *arg0, void const *arg1, u8 *arg2) {
     u16 temp_r9;
     u32 *var_r31;
     u32 temp_r4;

@@ -34,18 +34,18 @@ u32 fn_12_2AA94(s32 arg0) {
     s16 sp8;
     s16 temp_r27_2;
     s32 temp_r27;
-    u32 temp_r3;
     u32 temp_ret;
+    u32 temp_r3;
+    u32 b0;
     void *temp_r28;
     void *temp_r29;
     void *temp_r7;
-    s16 phi_r29;
+    s16 phi_r28_2;
     u8 *phi_r28;
     s32 phi_r27;
-    s16 phi_r28_2;
-    s16 phi_r27_2;
+    s16 phi_r29;
     u8 *phi_r29_2;
-    u32 b0;
+    s16 phi_r27_2;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;

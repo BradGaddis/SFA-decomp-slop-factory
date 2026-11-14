@@ -32,11 +32,11 @@ u32 fn_8016E3A4(u32 arg0) {
 
     f32 __m2c_bw1;
     *((s32 *) &sp14) = lbl_8038ACC8;
-  sp18 = lbl_8038ACC8;
-     sp10 = lbl_8038AD0C;
-    sp1C = lbl_8038ACC8;
-    *((s32 *) &sp20) = lbl_8038ACC8;
-    sp24 = lbl_8038ACC8;
+    *((s32 *) &sp10) = lbl_8038AD0C;
+  sp1C = lbl_8038ACC8;
+     sp18 = lbl_8038ACC8;
+  sp24 = lbl_8038ACC8;
+     sp20 = lbl_8038ACC8;
     fn_801828EC(1U, (u32) &sp10, 1U, ((s32)0), ((s32)0));
     lbl_80386968 = M2C_FIELD(arg0, u32 *, 0x70);
     M2C_FIELD((arg0 + (M2C_FIELD(arg0, u32 *, 0x74) * 4)), s32 *, 0xF4) = (s32) (M2C_FIELD(arg0, u32 *, 0) + 1);

@@ -67,7 +67,7 @@ loop_6:
             temp_r0 = (s8) temp_r9 + (s8) M2C_FIELD(var_r7_2, u8 *, 1);
             if ((temp_r4 >= 0) && (temp_r4 < 5) && (temp_r0 >= 0) && (temp_r0 < 6)) {
                 temp_r3_2 = (temp_r0 * 0x3C) + (temp_r4 * 0xC) + 8;
-                if ((s8) M2C_FIELD(arg0 + temp_r3_2, M2C_UNK *, 0) == 1) {
+                if ((s8) M2C_FIELD(temp_r3_2 + arg0, M2C_UNK *, 0) == 1) {
                     M2C_FIELD(arg0 + temp_r3_2, M2C_UNK *, 0) = 2;
                 }
             }

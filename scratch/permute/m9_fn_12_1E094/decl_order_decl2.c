@@ -149,7 +149,7 @@ loop_1:
     temp_f1_2 = sp40 * temp_f28;
     temp_f0 = sp44 * temp_f28;
     *((s32 *) &sp3C) = temp_f2_2;
-    sp40 = temp_f1_2;
+    *((s32 *) &sp40) = temp_f1_2;
     sp44 = temp_f0;
     fn_80013454(temp_f1_2, temp_f2_2, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));
     temp_r29 = phi_r29 + 1;

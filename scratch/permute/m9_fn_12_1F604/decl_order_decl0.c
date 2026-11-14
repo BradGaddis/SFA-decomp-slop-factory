@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_800C25B8();                      /* extern */
@@ -116,8 +117,8 @@ loop_29:
                         goto loop_29;
                     }
                 } else {
-                    temp_r25_3 = (u8 *)&lbl_12_data_D68 + 0x140;
-                    temp_r27_3 = (s8) M2C_FIELD(((u8 *)&lbl_12_data_D68 + 0x148), u8 *, 1) - (s8) M2C_FIELD(temp_r25_3, u8 *, 1);
+  temp_r27_3 = (s8) M2C_FIELD(((u8 *)&lbl_12_data_D68 + 0x148), u8 *, 1) - (s8) M2C_FIELD(temp_r25_3, u8 *, 1);
+                     temp_r25_3 = (u8 *)&lbl_12_data_D68 + 0x140;
                     if (temp_r27_3 > 0) {
                         temp_r4_5 = ((s32) (temp_r27_3 * fn_80015AFC(0)) >> 8) + (s8) M2C_FIELD(temp_r25_3, u8 *, 1);
                         fn_800C25B8(*(M2C_FIELD(((u8 *)&lbl_12_data_D68 + 0x128), u8 ***, 4) + (temp_r4_5 * 2)), temp_r4_5);

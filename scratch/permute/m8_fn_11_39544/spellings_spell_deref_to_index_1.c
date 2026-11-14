@@ -111,7 +111,7 @@ block_5:
     M2C_FIELD(temp_r3, u8 *, 9) = 0U;
     temp_r5 = M2C_FIELD(temp_r3, u8 *, 0xB);
     temp_r7 = M2C_FIELD(temp_r3, s16 *, 2);
-    var_r29[0] += (s8) M2C_FIELD(temp_r3, u8 *, 0xB);
+    var_r29[4] += (s8) M2C_FIELD(temp_r3, u8 *, 0xB);
     var_r28[0] += temp_r7;
     *var_r26 += (s8) temp_r5;
     *var_r27 += (s8) temp_r5 - temp_r7;

@@ -51,7 +51,7 @@ u32 fn_801E81F8(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     *((s32 *) &var_r4) = arg1;
     var_r3 = (unsigned char *) (arg1 + 0x20);
     temp_r0 = (u32) sp14 & 0xFFFFFFFC;
-    temp_r30 = (u32) sp18 & 0xFFFFFFFE;
+    temp_r30 = (u32) sp18 & ~1;
     temp_r31 = ((u32) sp14 * 2) & 0xFFFFFFF8;
     var_r29 = 0;
     goto loop_12;

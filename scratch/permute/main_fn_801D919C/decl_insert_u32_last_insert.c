@@ -14,11 +14,11 @@ u32 fn_801D919C(u32 arg0) {
     u32 temp_r31;
     u32 var_r0;
     u32 var_r3;
+    u32 b0;
     void *temp_r29;
     void *temp_r30;
     u32 b0;
     void *temp_r29_2;
-    u32 b0;
 
     var_r3 = arg0;
     *((s32 *) &temp_r31) = var_r3;

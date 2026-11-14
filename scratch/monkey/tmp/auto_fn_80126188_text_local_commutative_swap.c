@@ -19,10 +19,11 @@ extern "C" void fn_80126188(void) {
     f32 temp_f31;
     s32 temp_r28;
     s32 phi_r31;
+    u32 b0;
     void *temp_r3;
     s32 phi_r28;
     M2C_UNK *phi_r27;
-    phi_r27_2 * M2C_UNK;
+    M2C_UNK *phi_r27_2;
     f32 sp8;
 
     if (M2C_FIELD(&lbl_802A2B60, u16 *, 0x148) & 1) {
@@ -33,7 +34,7 @@ extern "C" void fn_80126188(void) {
         do {
             fn_80181630(phi_r28 & 3, 0);
             M2C_FIELD(phi_r27, s8 *, 0) = 0;
-            temp_r28 = phi_r28 + 1;
+            temp_r28 = 1 + phi_r28;
             M2C_FIELD(phi_r27, s8 *, 1) = 0;
             M2C_FIELD(phi_r27, f32 *, 4) = temp_f31;
             M2C_FIELD(phi_r27, s32 *, 8) = 0;

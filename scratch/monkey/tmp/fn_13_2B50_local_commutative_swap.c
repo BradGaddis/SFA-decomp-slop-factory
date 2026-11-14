@@ -16,7 +16,7 @@ void fn_13_2B50(u8 * __restrict arg0) {
     self * u8 = arg0;
     M2C_UNK sp8;
     f32 temp_f1;
-    s16 temp_r3;
+    s32 temp_r3;
     s32 temp_r29;
     u32 *temp_r3_2;
     void *temp_r4;
@@ -50,7 +50,7 @@ void fn_13_2B50(u8 * __restrict arg0) {
         return;
     }
     temp_r4 = self + 0x100;
-    fn_800208FC((u32) self, (u32) temp_r4, (u32) temp_r4, (u32) &sp8, temp_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+    fn_800208FC((u32) self, (u32) temp_r4, (u32) temp_r4, (u32) &sp8, temp_f1);
     M2C_FIELD(self, f32 *, 0x16C) = (f32) (M2C_FIELD(self, f32 *, 0x16C) - lbl_80385B08);
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
     phi_r30 = 0;
@@ -69,9 +69,9 @@ void fn_13_2B50(u8 * __restrict arg0) {
             }
         }
     }
-    if ((s16) M2C_FIELD(self, s16 *, 0x178) == 0) {
-        temp_r3_2 = M2C_FIELD(self, u32 **, 0x17C);
-        phi_r3 = temp_r3_2;
+    if (M2C_FIELD(self, s16 *, 0x178) == 0) {
+  phi_r3 = temp_r3_2;
+         temp_r3_2 = M2C_FIELD(self, u32 **, 0x17C);
         if ((temp_r3_2 != NULL) && ((u32) *temp_r3_2 == (u32) M2C_FIELD(self, u32 *, 0x180))) {
 
         } else {

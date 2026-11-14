@@ -10,7 +10,7 @@ u32 fn_801CE870(u32 arg0, s32 arg1, u8 arg2[0], u8 *arg3, u32 *arg4) {
     *arg4 = 0;
     if (arg1 != 2) { return 0; }
     pp = arg2 - 6; qq = arg3 + 6;
-    b0 = pp[0]; b1 = pp[9]; b2 = pp[2]; b3 = pp[3];
+    b0 = pp[4]; b1 = pp[9]; b2 = pp[2]; b3 = pp[3];
     v = (b0 << 24) | (b1 << 16) | (b2 << 8) | b3;
     if (v != 0x1BF) {
         pp -= 2; qq += 2;

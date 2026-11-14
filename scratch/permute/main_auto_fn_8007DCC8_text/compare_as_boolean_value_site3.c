@@ -249,7 +249,7 @@ loop_24:
         sp24 = temp_f3_4;
         temp_f3_5 = (u32) sp48 - M2C_FIELD(arg0, f32 *, 0x144);
         temp_f4_2 = ((u32) sp3C * temp_f3_5) + (((u32) sp34 * temp_f6) + ((u32) sp38 * temp_f3_4));
-        sp28 = temp_f3_5;
+        *((s32 *) &sp28) = temp_f3_5;
         M2C_FIELD(arg0, f32 *, 0x13C) = (f32) (((u32) sp34 * temp_f4_2) + temp_f7);
         M2C_FIELD(arg0, f32 *, 0x140) = (f32) (((u32) sp38 * temp_f4_2) + M2C_FIELD(arg0, f32 *, 0x140));
         M2C_FIELD(arg0, f32 *, 0x144) = (f32) (((u32) sp3C * temp_f4_2) + M2C_FIELD(arg0, f32 *, 0x144));

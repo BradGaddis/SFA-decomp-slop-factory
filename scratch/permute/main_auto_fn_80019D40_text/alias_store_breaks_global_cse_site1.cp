@@ -67,7 +67,7 @@ extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
                 M2C_FIELD(temp_r31, s16 *, 0x3A) = 0;
             } else {
                 M2C_FIELD(temp_r31, s32 *, 0x2C) = temp_r5;
-                M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
+                if (M2C_FIELD(temp_r31, s32 *, 0x2C)) M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
                 M2C_FIELD(temp_r31, s32 *, 0x24) = 0;
                 if (temp_r7 <= 0x01800000) {
                     M2C_FIELD(temp_r31, s32 *, 0x20) = temp_r7;

@@ -35,7 +35,7 @@ u32 fn_8006EB8C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
 #define arg_sp68 (*(f32 *)(sp_frame - 0x28))
 
     f32 temp_f1;
-    f32 temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_2;
     f32 temp_f27;
     f32 temp_f28;
     f32 temp_f29;

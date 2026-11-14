@@ -174,8 +174,8 @@ block_16:
     memcpy(arg1, arg0 + 0x60, 0x800);
     goto block_20;
 block_18:
-  var_ctr = 0x40;
-     var_r8 = 0;
+  var_r8 = 0;
+   var_ctr = 0x40;
 loop_19:
     temp_r7 = (void *) (arg1 + var_r8);
     temp_r8 = var_r8 + 4;

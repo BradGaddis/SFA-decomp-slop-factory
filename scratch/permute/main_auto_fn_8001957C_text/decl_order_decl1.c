@@ -52,8 +52,8 @@ s32 fn_8001957C(void) {
     }
     var_f1 = fn_8018D25C();
     var_r4 = &lbl_8029BC68;
-  var_ctr = 3;
-     var_r5 = 0;
+  var_r5 = 0;
+   var_ctr = 3;
     do {
         M2C_FIELD(var_r4, s32 *, 0) = 0;
         var_r5 += 0x18;

@@ -14,7 +14,7 @@ extern M2C_UNK fabs(...);
 u32 fn_80060578(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1) {
     f32 sp28;
     f32 sp24;
-    f32 sp20;
+    f32 __attribute__((aligned(16))) sp20;
     f32 sp1C;
     f32 sp14;
     f32 sp10;
@@ -67,8 +67,8 @@ u32 fn_80060578(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1) {
     u32 sp18;
     var_r3_2 = arg0;
     M2C_FIELD(arg2, M2C_UNK *, 0) = -1;
-    *((s32 *) &temp_r16) = var_r3_2;
-    var_f30 = farg0;
+  *((s32 *) &var_f30) = farg0;
+     temp_r16 = var_r3_2;
     ((s32)0);
     if ((M2C_FIELD(var_r3_2, f32 *, 0x34) + M2C_FIELD(&lbl_802B86A8, f32 *, 0x28)) == var_f30) {
         return var_r3_2;
@@ -76,7 +76,7 @@ u32 fn_80060578(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1) {
     temp_f4 = M2C_FIELD(arg1, f32 *, 0);
     temp_f3 = M2C_FIELD(arg1, f32 *, 4);
     temp_f1 = M2C_FIELD(arg1, f32 *, 8);
-    sp20 = temp_f4;
+    *((s32 *) &sp20) = temp_f4;
     sp24 = temp_f3;
     sp28 = temp_f1;
     if ((s16) lbl_80385DA4) {
@@ -102,7 +102,7 @@ u32 fn_80060578(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1) {
     temp_r25 = M2C_FIELD(temp_r16, s32 *, 0x4C);
     temp_r24 = M2C_FIELD(temp_r16, s32 *, 0x58);
     temp_r29 = M2C_FIELD(temp_r16, s32 *, 0x50);
-    temp_f31 = lbl_80387DB0;
+    *((s32 *) &temp_f31) = lbl_80387DB0;
     temp_r27 = M2C_FIELD(temp_r16, s32 *, 0x54);
     temp_r28 = M2C_FIELD(temp_r16, s16 *, 0x18);
     temp_r17 = M2C_FIELD(temp_r16, s16 *, 0x1C);

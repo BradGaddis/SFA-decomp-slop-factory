@@ -26,14 +26,14 @@ void fn_11_3EDB4(u8 *arg0) {
     u32 temp_r3_2;
     u32 temp_r3_5;
     u32 temp_r3_6;
-    u32 temp_r3_7;
     u8 temp_r4_2;
+    u32 temp_r3_7;
     void *temp_r30;
     void *temp_r31;
     void *temp_r31_2;
     void *temp_r3;
-    void *temp_r3_3;
     void *temp_r3_4;
+    void *temp_r3_3;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x44);
     temp_r31 = M2C_FIELD(arg0, void **, 0x3C);
@@ -209,7 +209,7 @@ block_21:
         temp_r5 = M2C_FIELD(arg0, s32 *, 0x40);
         if (((temp_r5 == 0x11) || (temp_r5 == 0x12)) && (((s32) M2C_FIELD(temp_r30, u8 *, 4) != (s32) M2C_FIELD(arg0, s32 *, 0x48)) || (temp_r3_7 = M2C_FIELD(temp_r30, u32 *, 0), (((u32) (temp_r3_7 + 0x10000) == -1U) != 0)) || (temp_r3_7 != (u32) M2C_FIELD(arg0, u32 *, 0x4C)))) {
             M2C_FIELD(temp_r31, u8 *, 1) = (u8) (M2C_FIELD(temp_r31, u8 *, 1) | 2);
-            fn_11_3E944(M2C_FIELD(arg0, s32 *, 0x10), M2C_FIELD(arg0, void **, 0x3C), 3, ((s32) ~((temp_r5 - 0x11) | (0x11 - temp_r5)) >> 0x1F) + 0x18, arg0 + 0x60, arg0 + 0x70, 0);
+            fn_11_3E944(M2C_FIELD(arg0, s32 *, 0x10), M2C_FIELD(arg0, void **, 0x3C), 3, ((s32) ~((0x11 - temp_r5) | (temp_r5 - 0x11)) >> 0x1F) + 0x18, arg0 + 0x60, arg0 + 0x70, 0);
             fn_8003CFD0((u32) &lbl_802B2900, (u32) arg0);
         }
     }

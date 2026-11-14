@@ -6,14 +6,14 @@ extern const f32 lbl_80387DA4;
 
 u32 fn_80067098(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1) {
     f32 sp10;
-    void *temp_r3;
     s32 temp_r0;
-    u32 sp8;
+    void *temp_r3;
+    void *temp_r7;
     void *temp_r8;
     void *temp_r9;
 
     u32 spC;
-    void *temp_r7;
+    u32 sp8;
     if (((s32) arg0 < 0) || ((s32) arg0 >= 0x200) || (temp_r3 = (u8 *)&lbl_802B2CD0 + 0xDA0 + (arg0 * 0x24), (((u32) M2C_FIELD(temp_r3, u32 *, 0) == 0U) != 0))) {
         M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_80387DA4;
         M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80387DA0;

@@ -25,10 +25,10 @@ void fn_11_4F94(u8 *arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
 #define arg_sp28 (*(f32 *)(sp_frame + 0x8))
 
     s16 temp_r3_2;
-    s16 temp_r3_3;
-    s16 temp_r3_4;
-    s16 temp_r4;
-    s16 temp_r5;
+    s32 __attribute__((aligned(16))) temp_r3_3;
+    s32 temp_r3_4;
+    s32 temp_r4;
+    s32 temp_r5;
     s32 temp_r3;
     u32 temp_r3_5;
     u32 temp_ret;
@@ -75,11 +75,11 @@ block_7:
     }
     M2C_FIELD(arg0, f32 *, 0x110) = (f32) lbl_11_rodata_6C8;
     M2C_FIELD(arg0, f32 *, 0x114) = (f32) lbl_11_rodata_6DC;
-    M2C_FIELD(arg0, f32 *, 0x118) = (f32) lbl_11_rodata_6C8;
+    if (M2C_FIELD(arg0, f32 *, 0x114)) M2C_FIELD(arg0, f32 *, 0x118) = (f32) lbl_11_rodata_6C8;
     M2C_FIELD(arg0, f32 *, 0x100) = (f32) lbl_11_rodata_6E0;
     M2C_FIELD(arg0, u16 *, 6) = (u16) (M2C_FIELD(arg0, u16 *, 6) & 0xFFFFFFFD);
     temp_r3_3 = M2C_FIELD(arg0, s16 *, 0xDC);
-    if (0 > temp_r3_3) {
+    if ((0 > temp_r3_3) != 0) {
         goto block_12;
     }
     fn_80067B58((u32) temp_r3_3);

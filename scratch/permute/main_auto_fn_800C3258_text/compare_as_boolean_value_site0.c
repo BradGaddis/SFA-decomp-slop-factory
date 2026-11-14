@@ -122,7 +122,7 @@ block_10:
             *((s32 *) &arg_sp40) = lbl_80389144;
             temp_r4_2 = M2C_FIELD(lbl_80386138, s32 *, 0x58) * 0x14;
             if ((u32) M2C_FIELD(((u8 *)&lbl_8025A4A8 + temp_r4_2), u32 *, 4) != 0U) {
-                phi_f5 = lbl_80389148;
+                *((s32 *) &phi_f5) = lbl_80389148;
             } else {
                 phi_f5 = lbl_8038914C;
             }

@@ -17,11 +17,9 @@ extern void fn_80067D2C(s32, void *, s32, void *, s32);
 
 s32 fn_11_4A80(s32 arg0) {
     u8 *p;
-    f32 *fp;
     u8 *e;
-    s32 i;
+    u32 i;
 
-    fp = lbl_11_rodata_680;
     e = lbl_11_rodata_640 + 0xE;
     for (i = 0; i < 6; i++) {
         p = fn_8003D1D4(lbl_802B2900, arg0, -1, 0x180);
@@ -51,11 +49,10 @@ s32 fn_11_4A80(s32 arg0) {
         *(void **) (p + 0x24) = (void *) fn_11_5440;
         *(void **) (p + 0x2C) = (void *) fn_11_4E58;
         *(void **) (p + 0xC4) = (void *) fn_11_4DA0;
-        *(f32 *) (p + 0x80) = fp[0];
-        *(f32 *) (p + 0x84) = fp[1];
-        *(f32 *) (p + 0x88) = fp[2];
+        *(f32 *) (p + 0x80) = lbl_11_rodata_680[i * 3];
+        *(f32 *) (p + 0x84) = lbl_11_rodata_680[i * 3 + 1];
+        *(f32 *) (p + 0x88) = lbl_11_rodata_680[i * 3 + 2];
         *(s16 *) (p + 0x168) = *(s16 *) (lbl_11_rodata_640 + 0x14);
         *(void **) (p + 0x170) = (void *) e;
         }
-        fp += 3;
 }

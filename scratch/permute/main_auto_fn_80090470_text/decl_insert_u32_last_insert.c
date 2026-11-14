@@ -18,6 +18,7 @@ u32 fn_80090470(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp10;
     f32 spC;
     f32 sp8;
+    u32 b0;
     M2C_UNK *var_r29;
     M2C_UNK *var_r31_2;
     M2C_UNK *var_r3_2;
@@ -47,7 +48,6 @@ u32 fn_80090470(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 temp_ret_3;
     u32 var_r4;
     u8 temp_r0;
-    u32 b0;
 
     var_f1 = farg0;
     var_f2 = farg1;

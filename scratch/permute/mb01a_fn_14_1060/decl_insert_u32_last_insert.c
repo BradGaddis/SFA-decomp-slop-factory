@@ -32,10 +32,10 @@ void fn_14_1060(s32 arg0) {
     u32 temp_ret;
     u32 temp_ret_2;
     u32 temp_ret_3;
+    u32 b0;
     M2C_UNK *phi_r27;
     M2C_UNK sp8;
     s32 phi_r29;
-    u32 b0;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x270);
     if (temp_r3 != 0) {

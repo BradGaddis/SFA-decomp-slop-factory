@@ -5,9 +5,9 @@ extern u8 *lbl_8038640C;
 extern const f32 lbl_8038A418;
 extern const f32 lbl_8038A41C;
 extern const f32 lbl_8038A424;
-extern const f32 lbl_8038A428;
+extern f32 lbl_8038A428;
 extern const f32 lbl_8038A42C;
-extern f32 lbl_8038A460;
+extern const f32 lbl_8038A460;
 extern const f32 lbl_8038A464;
 extern const f32 lbl_8038A468;
 

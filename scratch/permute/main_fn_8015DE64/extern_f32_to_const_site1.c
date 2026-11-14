@@ -43,13 +43,13 @@ void fn_8015DE64(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     f32 temp_f5;
 
     fn_8015D25C(&arg_sp50);
-    temp_f1 = arg_sp54 * arg_sp68;
-    temp_f2 = arg_sp50 * arg_sp68;
-    temp_f5 = arg_sp50 * arg_sp64;
-    temp_f3 = arg_sp58 * arg_sp60;
+  temp_f2 = arg_sp50 * arg_sp68;
+     temp_f1 = arg_sp54 * arg_sp68;
+  temp_f5 = arg_sp50 * arg_sp64;
+   temp_f3 = arg_sp58 * arg_sp60;
     temp_f0 = arg_sp58 * arg_sp64;
     temp_f4 = arg_sp54 * arg_sp60;
-    if (lbl_8038AB5C == -((arg_sp74 * temp_f2) - -((arg_sp78 * temp_f4) - -((arg_sp70 * temp_f0) - ((arg_sp74 * temp_f3) + ((arg_sp78 * temp_f5) + (arg_sp70 * temp_f1))))))) {
+    if (lbl_8038AB5C == -((arg_sp74 * temp_f2) - -((temp_f4 * arg_sp78) - -((arg_sp70 * temp_f0) - ((arg_sp74 * temp_f3) + ((arg_sp78 * temp_f5) + (arg_sp70 * temp_f1))))))) {
         goto block_2;
     }
     *((s32 *) &arg_sp1C) = lbl_8038AB5C;
@@ -57,17 +57,17 @@ void fn_8015DE64(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     arg_sp3C = lbl_8038AB5C;
     arg_sp40 = lbl_8038AB5C;
     arg_sp10 = (arg_sp64 * arg_sp78) - (arg_sp68 * arg_sp74);
-    arg_sp20 = (arg_sp68 * arg_sp70) - (arg_sp60 * arg_sp78);
-    arg_sp30 = (arg_sp60 * arg_sp74) - (arg_sp64 * arg_sp70);
+  arg_sp30 = (arg_sp60 * arg_sp74) - (arg_sp64 * arg_sp70);
+     arg_sp20 = (arg_sp68 * arg_sp70) - (arg_sp60 * arg_sp78);
     arg_sp14 = (arg_sp74 * arg_sp58) - (arg_sp78 * arg_sp54);
     arg_sp24 = (arg_sp78 * arg_sp50) - (arg_sp70 * arg_sp58);
     arg_sp34 = (arg_sp70 * arg_sp54) - (arg_sp74 * arg_sp50);
     arg_sp18 = temp_f1 - temp_f0;
     arg_sp28 = temp_f3 - temp_f2;
     arg_sp38 = temp_f5 - temp_f4;
-    arg_sp44 = lbl_8038AB5C;
-    arg_sp48 = lbl_8038AB5C;
-    arg_sp4C = lbl_8038AB58;
+  arg_sp48 = lbl_8038AB5C;
+     arg_sp44 = lbl_8038AB5C;
+    *((s32 *) &arg_sp4C) = lbl_8038AB58;
     fn_8015D214((s32) &arg_sp10);
     fn_8015D8DC(M2C_ERROR(/* Read from unset register $r3 */), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */));
     fn_8015D840(M2C_ERROR(/* Read from unset register $r3 */), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */));

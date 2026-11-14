@@ -88,7 +88,7 @@ loop_3:
         var_r26 += 3;
         *var_r29 = (s8) (temp_f30 * var_f0);
         var_r29 += 1;
-        if (var_r26 < 0x48) {
+        if (0x48 > var_r26) {
             goto loop_2;
         }
         var_r27 += 3;

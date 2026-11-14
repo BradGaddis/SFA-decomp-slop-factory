@@ -22,18 +22,18 @@ u32 fn_800E98B4(u32 arg0) {
     u16 sp34;
     s32 sp30;                                       /* compiler-managed */
     u32 sp2C;
-    u32 spC;
+    u32 temp_r31;
     M2C_UNK sp20;
     u32 sp1C;
     u32 *sp18;
     u32 sp14;
     u32 *sp10;
-    u32 *sp28;
+    u32 spC;
     u32 *sp8;
     f32 temp_f1;
     f32 temp_f2;
     s32 var_r30;
-    u32 temp_r31;
+    u32 *sp28;
     u32 temp_ret;
     u32 var_r3;
     u8 var_r4;

@@ -30,9 +30,9 @@ void fn_6_A540(s32 arg0, s32 arg3, f32 farg0) {
     u32 temp_ret_9;
     u32 var_r28;
     u8 temp_r0;
+    u8 temp_r4;
     u8 temp_r0_2;
     void *temp_r27;
-    u8 temp_r4;
 
     u32 saved_reg_r28;
     var_r28 = saved_reg_r28;

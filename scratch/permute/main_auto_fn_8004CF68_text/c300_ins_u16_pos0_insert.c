@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_80047C18(u32, M2C_UNK);                  /* extern */
@@ -8,20 +9,20 @@ extern volatile f32 lbl_8038780C;
 extern const f32 lbl_80387814;
 extern volatile f32 lbl_8038781C;
 extern const f32 lbl_80387830;
-extern volatile f32 lbl_80387838;
+extern const f32 lbl_80387838;
 extern const f32 lbl_8038783C;
 extern const f32 lbl_80387848;
 extern const f32 lbl_8038784C;
-extern f32 lbl_80387850;
+extern const f32 lbl_80387850;
 extern f32 lbl_80387854;
 extern const f32 lbl_8038786C;
 extern const f32 lbl_80387888;
-extern f32 lbl_8038788C;
+extern const f32 lbl_8038788C;
 extern const f32 lbl_803878A0;
 extern const f32 lbl_803878B4;
 extern const f32 lbl_803878B8;
 extern f32 lbl_803878BC;
-extern f32 lbl_803878C0;
+extern const f32 lbl_803878C0;
 extern f32 lbl_803878C4;
 extern const f32 lbl_803878C8;
 extern const f32 lbl_803878CC;
@@ -120,7 +121,7 @@ u32 fn_8004CF68(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
             temp_f1_3 = M2C_FIELD(arg0, f32 *, 0x320);
             M2C_FIELD(arg0, f32 *, 0x110) = (f32) ((var_f31 * (lbl_803878BC - temp_f1_3)) + temp_f1_3);
         }
-        fn_8004EC34(arg0, 0U, lbl_8038780C, var_f2, lbl_80387848, M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+        fn_8004EC34(arg0, 0U, lbl_8038780C, var_f2, lbl_80387848);
         M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
         if (var_f31 == lbl_80387808) {
             spC = 0;
@@ -157,12 +158,12 @@ u32 fn_8004CF68(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
             var_f2_2 = temp_f0_4;
         }
         M2C_FIELD(arg0, f32 *, 0x110) = var_f2_2;
-        fn_8004EC34(arg0, 1U, lbl_8038780C, var_f2_2, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+        fn_8004EC34(arg0, 1U, lbl_8038780C, var_f2_2);
         if (var_r30 != 0U) {
             M2C_FIELD(arg0, f32 *, 0x1A4) = (f32) lbl_80387814;
             M2C_FIELD(arg0, f32 *, 0x2C8) = (f32) (-M2C_FIELD(arg0, f32 *, 0x2C8) - lbl_80387830);
             M2C_FIELD(arg0, f32 *, 0x2C4) = M2C_BITWISE(f32, fn_8003C844(lbl_80387830 + M2C_FIELD(arg0, f32 *, 0x2C4)));
-            M2C_FIELD(arg0, f32 *, 0x2CC) = M2C_BITWISE(f32, fn_8003C7E8(lbl_80387830 + M2C_FIELD(arg0, f32 *, 0x2CC), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */)));
+            M2C_FIELD(arg0, f32 *, 0x2CC) = M2C_BITWISE(f32, fn_8003C7E8(lbl_80387830 + M2C_FIELD(arg0, f32 *, 0x2CC)));
             M2C_FIELD(arg0, f32 *, 0x308) = (f32) lbl_8038780C;
             M2C_FIELD(arg0, s32 *, 0x2AC) = (s32) (M2C_FIELD(arg0, s32 *, 0x2AC) + 1);
         }
@@ -208,7 +209,7 @@ u32 fn_8004CF68(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
             var_f3_2 = temp_f0_6;
         }
         M2C_FIELD(arg0, f32 *, 0x110) = var_f3_2;
-        fn_8004EC34(arg0, 2U, var_f1, temp_f2, var_f3_2, M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+        fn_8004EC34(arg0, 2U, var_f1, temp_f2, var_f3_2);
         if ((u32) M2C_FIELD(arg0, u32 *, 0x31C) != 0U) {
             if ((u32) M2C_FIELD(arg0, u32 *, 0x304) != 0U) {
                 fn_80042068((u32) M2C_FIELD(arg0, u8 *, 0xE6), arg0);
@@ -252,7 +253,7 @@ u32 fn_8004CF68(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
         var_f1_2 = M2C_BITWISE(f32, fn_8003C370(lbl_8038780C, -M2C_FIELD(fn_8005751C(), f32 *, 0x18) + temp_f31_2, lbl_80387850, lbl_80387850, temp_f30_3));
         M2C_FIELD(arg0, f32 *, 0x84) = (f32) (M2C_FIELD(arg0, f32 *, 0x84) - var_f1_2);
     }
-    temp_r3 = fn_80046ABC(arg0, var_f1_2, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */));
+    temp_r3 = fn_80046ABC(arg0, var_f1_2);
     if (M2C_FIELD(arg0, f32 *, 0x110) < (lbl_80387854 * M2C_FIELD(arg0, f32 *, 0x118))) {
         M2C_FIELD(arg0, f32 *, 0x1A4) = (f32) lbl_8038780C;
     }

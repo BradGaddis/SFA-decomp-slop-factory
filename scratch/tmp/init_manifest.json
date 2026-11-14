@@ -1,0 +1,3 @@
+[
+  {"unit": "__init_cpp_exceptions.cpp", "module": "main", "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/auto_113846/main/3f9f29ba4d3a.cp", "compiler": "GC/2.6", "flags": ["-O4,p", "-Cpp_exceptions", "off"], "post": ""}
+]

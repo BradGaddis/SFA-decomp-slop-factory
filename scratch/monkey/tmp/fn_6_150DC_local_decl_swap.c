@@ -13,20 +13,20 @@ __declspec(section ".data") extern f32 lbl_6_rodata_CF8;
 __declspec(section ".data") extern M2C_UNK lbl_6_rodata_CFC;
 
 void fn_6_150DC(void const *__restrict arg0, s32 arg2, s32 arg3) {
-    f32 temp_f25;
+    M2C_UNK sp8;
     f32 *var_r3;
     u8 temp_r0;
     f32 temp_f26;
     s32 temp_r26;
     s32 temp_r24;
     f32 temp_f30;
-    f32 temp_f31;
+                goto loop_13;
     f32 temp_f29;
     f32 temp_f27;
     s32 temp_r27;
     s32 temp_r30;
     s32 var_r25;
-    M2C_UNK sp8;
+    f32 temp_f25;
     u32 var_r4;
 
     fn_800A7134((s32) arg0, (s32) &lbl_6_rodata_A00, arg2, arg3);
@@ -67,7 +67,7 @@ loop_13:
                     fn_800A1160(0x1002008FU, (u32) temp_r26, (u32) (s32) temp_f25, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_FIELD(arg0, f32 *, 0xB4), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */));
                 }
                 var_r25 += 1;
-                goto loop_13;
+    f32 temp_f31;
             }
         }
     }

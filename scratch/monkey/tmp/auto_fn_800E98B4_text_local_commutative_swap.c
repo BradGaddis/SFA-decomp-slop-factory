@@ -25,9 +25,9 @@ u32 fn_800E98B4(u32 arg0) {
     u32 *sp28;
     M2C_UNK sp20;
     u32 sp1C;
-    sp18 * u32;
+    u32 *sp18;
     u32 sp14;
-    u32 *sp10;
+    sp10 * u32;
     u32 spC;
     u32 *sp8;
     f32 temp_f1;

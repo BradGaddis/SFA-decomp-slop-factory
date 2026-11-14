@@ -693,7 +693,7 @@ loop_142:
                             }
                             fn_8018A7C0(0xD, (s32) (u16) (var_r20 + 0xA), (s32) var_r4_7, 0, (s32) &sp1E4, lbl_7_rodata_7C);
                             var_r4_8 = var_r26_3;
-                            var_r5_3 = lbl_7_data_0 + 0x18C + (3 * var_r26_3);
+                            var_r5_3 = lbl_7_data_0 + 0x18C + (var_r26_3 * 3);
                             var_r3_4 = 0;
                             var_ctr_3 = 0x4C - var_r26_3;
                             if ((u32) var_r26_3 < 0x4CU) {
@@ -835,7 +835,7 @@ loop_222:
                                 var_r5_6 = (s8) M2C_FIELD(var_r19_2, u8 *, 0x28) + 1;
                                 var_r4_17 = lbl_7_data_0 + 0x18C + (var_r5_6 * 3);
 loop_228:
-                                if ((var_r5_6 < 0x4CU) && !(temp_r5_2 & M2C_FIELD(var_r4_17, u8 *, 2))) {
+                                if ((var_r5_6 < 0x4CU) && !(M2C_FIELD & temp_r5_2(var_r4_17, u8 *, 2))) {
                                     var_r4_17 += 3;
                                     var_r5_6 += 1;
                                     goto loop_228;

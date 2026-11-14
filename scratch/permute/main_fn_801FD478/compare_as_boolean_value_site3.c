@@ -254,11 +254,11 @@ block_63:
                             return;
                         }
                         temp_f6 = sp8 - lbl_8038B388;
-                        sp28 = temp_f6;
+                        *((s32 *) &sp28) = temp_f6;
                         temp_f2 = lbl_8038B3B8 * temp_f6;
                         temp_f1_2 = (lbl_8038B3C0 * temp_f6) - (lbl_8038B3C8 * (temp_f6 * temp_f6 * -((temp_f6 * -((lbl_8038B3B0 * temp_f6) - lbl_8038B3A8)) - lbl_8038B3A0)));
                         temp_f0_2 = temp_f2 + temp_f1_2;
-                        sp30 = temp_f0_2;
+                        *((s32 *) &sp30) = temp_f0_2;
                         unksp34 = 0;
                         var_f0 = temp_f1_2 - (temp_f0_2 - temp_f2);
                         goto block_80;
@@ -295,8 +295,8 @@ block_63:
                     sp20 = temp_f1_3;
                     unksp24 = 0;
                     temp_f0_3 = sp20 * sp20;
-                    temp_f2_2 = *((u8 *)&lbl_8021CBE0 + 0x10 + temp_r9_3);
-                    temp_f27_2 = temp_f28 * -((sp20 * (temp_f30 - (temp_f12 - temp_f5))) - -((sp20 * temp_f12) - temp_f31));
+  temp_f27_2 = temp_f28 * -((sp20 * (temp_f30 - (temp_f12 - temp_f5))) - -((sp20 * temp_f12) - temp_f31));
+                     temp_f2_2 = *((u8 *)&lbl_8021CBE0 + 0x10 + temp_r9_3);
                     temp_f3 = (f64) var_r10_2;
                     temp_f12_2 = (temp_f27_2 * (sp20 + temp_f1_3)) + (temp_f27 * temp_f27 * ((temp_f27 * ((temp_f27 * ((temp_f27 * ((temp_f27 * ((lbl_8038B400 * temp_f27) + lbl_8038B3F8)) + lbl_8038B3F0)) + lbl_8038B3E8)) + lbl_8038B3E0)) + lbl_8038B3D8));
                     sp28 = temp_f3;

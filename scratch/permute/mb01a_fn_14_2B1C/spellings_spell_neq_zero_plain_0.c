@@ -6,7 +6,7 @@ extern void fn_8001FDE0(void *);
 extern void fn_8003FB50(u32, f32, f32);
 extern void fn_80094B80(void *, s16, f32);
 extern s32 fn_800940CC(void *, void *, void *);
-extern f32 lbl_80385B00;
+extern volatile f32 lbl_80385B00;
 extern const f32 lbl_14_rodata_A8;
 extern const f32 lbl_14_rodata_B8;
 extern const f64 lbl_14_rodata_C0;

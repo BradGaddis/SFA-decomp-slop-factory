@@ -11,12 +11,12 @@ __declspec(section ".data") extern const f32 lbl_11_rodata_1188;
 void fn_11_24CD0(u8 * __restrict arg0, void const * __restrict arg1, u8 * __restrict arg2) {
     u8 *self = arg0;
     s16 temp_r0_2;
-    u16 temp_r3;
-    u32 temp_r0;
     u32 temp_r3_2;
+    u32 temp_r0;
+    u16 temp_r3;
     u32 temp_ret;
-    u32 b0;
     u32 temp_r3_3;
+    u32 b0;
 
     temp_r3 = M2C_FIELD(arg1, u16 *, 0x28);
     M2C_FIELD(self, u16 *, 0x12E) = (u16) (M2C_FIELD(self, u16 *, 0x12E) | 0x200);

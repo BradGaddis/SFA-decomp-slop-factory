@@ -23,7 +23,7 @@ extern f32 lbl_80389C68;
 extern const f32 lbl_80389C6C;
 extern const f32 lbl_80389C74;
 extern const f32 lbl_80389C78;
-extern f32 lbl_80389C7C;
+extern const f32 lbl_80389C7C;
 extern const f32 lbl_80389C80;
 extern f32 lbl_80389C84;
 extern const f32 lbl_80389C88;
@@ -142,8 +142,8 @@ u32 fn_800FBAE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     if (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) != 1) || (var_r3 = M2C_FIELD(&lbl_802A2B60, u8 *, 0x168), ((!var_r3) != 0))) {
         var_r3 = M2C_FIELD(&lbl_802A2B60, u16 *, 0x14A) & 0x10;
         if (var_r3 == 0) {
-            temp_r5 = lbl_80385B14 * 0x70;
-            var_r3 = M2C_FIELD((arg0 + temp_r5), u8 *, 0xA8);
+  var_r3 = M2C_FIELD((arg0 + temp_r5), u8 *, 0xA8);
+             temp_r5 = lbl_80385B14 * 0x70;
             if ((var_r3 != 0) && ((s32) lbl_80385B14 < 4)) {
                 temp_r30 = (void *)(arg0 + (temp_r5 + 0x40));
                 if (!(M2C_FIELD(arg0, f32 *, 0x3C) > lbl_80389C54)) {

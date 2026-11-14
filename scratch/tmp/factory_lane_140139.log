@@ -1,0 +1,13 @@
+{"frontier_pruned_matched": 7}
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "auto_lane_140139", "selected": 12, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
+cand_store: main:fn_801EDA98: not persisted (database is locked)
+cand_store: main:fn_80132214: not persisted (database is locked)
+cand_store: main:fn_80132214: not persisted (database is locked)
+cand_store: main:fn_801EDA98: not persisted (database is locked)
+cand_store: main:fn_80132214: not persisted (database is locked)
+cand_store: main:fn_801EDA98: not persisted (database is locked)
+cand_store: main:fn_80132214: not persisted (database is locked)
+cand_store: main:fn_801EDA98: not persisted (database is locked)
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-y9zt5w2b', '/mp-r2pquq3r', '/mp-srnf7qog', '/mp-zwsj9ye5', '/mp-4ws7_gq5'}
+  warnings.warn(

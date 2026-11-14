@@ -1,0 +1,50 @@
+#include "types.h"
+
+__declspec(section ".sdata") extern u8 *lbl_80386018;
+__declspec(section ".sdata") extern f32 lbl_80388BCC;
+
+u32 fn_801621B0(u32, f32);
+void fn_80160E14(u32, u32, void *);
+void fn_8015E974(void *, void *);
+void fn_80196B38(s32, s32);
+u32 fn_80196AC8(u32, s32, f32);
+
+u32 fn_800A22B4(u32 arg0, f32 farg0) {
+    f32 vec[4] __attribute__((aligned(16)));
+    u8 blkA[0x10];
+
+    f32 temp_f0;
+    f32 d0;
+    f32 d1;
+    f32 d2;
+    f32 s0;
+    f32 s1;
+    f32 s2;
+    u8 *p;
+    s32 idx;
+    s32 off;
+    s32 count;
+
+    if (lbl_80386018 == 0) {
+        return fn_801621B0(arg0, farg0);
+    }
+    fn_80160E14(arg0, -1U, blkA);
+    fn_8015E974(vec, blkA);
+    count = 0;
+    idx = 0;
+  p = (unsigned char *) (lbl_80386018 + 0x90);
+     off = idx * 4;
+    u32* p = (u32*)((void*)0);
+for (idx = 0; idx < 4; idx++) {
+(?P<body>)(?P<tail>})
+        }
+        fn_80196B38(idx, 0);
+next:
+        off += 4;
+        p += 0xC;
+    }
+    if (count) {
+        return fn_80196AC8(arg0, 1, farg0);
+    }
+    return fn_801621B0(arg0, farg0);
+}

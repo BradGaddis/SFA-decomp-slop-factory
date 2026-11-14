@@ -145,7 +145,7 @@ extern "C" u32 fn_80092630(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f
         return 0U;
     }
     if (var_f1 < lbl_80388658) {
-        var_f1 = lbl_80388658;
+        *((s32 *) &var_f1) = lbl_80388658;
     }
     temp_r6 = M2C_FIELD(temp_r20, s16 *, 4);
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
@@ -298,7 +298,7 @@ extern "C" u32 fn_80092630(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f
             }
         } else {
 block_46:
-            var_ctr_5 = var_r4;
+            *((s32 *) &var_ctr_5) = var_r4;
             do {
                 M2C_FIELD(var_r3, f32 *, 0) = (f32) lbl_80388658;
                 M2C_FIELD(var_r3, f32 *, 4) = (f32) lbl_80388658;

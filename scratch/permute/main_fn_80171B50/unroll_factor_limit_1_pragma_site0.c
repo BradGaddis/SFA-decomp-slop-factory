@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 sp2F;
 extern u32 sp2E;
@@ -65,8 +67,8 @@ u32 fn_80171B50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
         }
         fn_8017B5CC(arg2, (u32) &sp20, (u32) &sp1C, (u32) &sp18, (u32) &sp14);
     }
-  temp_f29 = lbl_8038AD64 / (f32) sp1C;
-   temp_f30 = lbl_8038AD64 / (f32) sp20;
+  temp_f30 = lbl_8038AD64 / (f32) sp20;
+   temp_f29 = lbl_8038AD64 / (f32) sp1C;
     fn_8016F2BC(arg3);
     var_f31 = lbl_8038AD60;
     temp_r31 = fn_8017F550(0, (s32) arg2, sp18, sp14);
@@ -122,8 +124,8 @@ loop_15:
         goto loop_15;
     }
     fn_801818A4();
-    sp3C = fn_8017528C() - sp38;
-    temp_f31 = var_f31 / (f32) arg1;
+  temp_f31 = var_f31 / (f32) arg1;
+     sp3C = fn_8017528C() - sp38;
     if ((s32) temp_r31 != 0xD) {
         sp30 = &lbl_802FAA00;
         sp34 = lbl_8038698C;

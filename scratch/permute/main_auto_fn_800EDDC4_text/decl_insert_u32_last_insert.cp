@@ -49,6 +49,7 @@ extern "C" u32 fn_800EDDC4(u32 arg0) {
     s32 sp10;
     f32 temp_f25;
     f32 temp_f30;
+    u32 b0;
     M2C_UNK *var_r31;
     f32 temp_f24;
     s32 spC;
@@ -63,7 +64,6 @@ extern "C" u32 fn_800EDDC4(u32 arg0) {
     s32 temp_r27;
     s32 temp_r3;
     s32 var_r28;
-    u32 b0;
 
     fn_800D6DF4();
     if ((s8) lbl_80386254 != 0) {

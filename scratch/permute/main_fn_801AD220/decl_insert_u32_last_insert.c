@@ -10,6 +10,7 @@ typedef struct {
     u32 size;         /* 0x80365604 */
     u32 base;         /* 0x80365608 */
     s32 tbl[0x60];    /* 0x8036560C */
+    u8 _pad8[0x8];
 } SfaArBlk;
 
 extern SfaArBlk lbl_803655F8;
@@ -19,12 +20,12 @@ extern void *memset(void *, int, u32);
 void fn_801AD220(void)
 {
     u16 s0;
+    u32 b0;
     SfaArBlk *blk = &lbl_803655F8;
     u32 *p;
     u32 iVar1;
-    u32 uVar2;
     u32 iVar3;
-    u32 b0;
+    u32 uVar2;
     register u32 n;
 
     if ((*blk).count == 0) {

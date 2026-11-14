@@ -128,7 +128,7 @@ void fn_15_577C(void *arg0) {
             sp20 = temp_f5_2;
             sp24 = temp_f30;
             M2C_FIELD(phi_r12, f32 *, 0x34) = (f32) ((f32) temp_f6 + (M2C_FIELD(arg0, f32 *, 0xA0) * temp_f5));
-            sp28 = temp_f6;
+            *((s32 *) &sp28) = temp_f6;
             temp_ctr = phi_ctr - 1;
             phi_r24 += 1;
             phi_r11 += 4;

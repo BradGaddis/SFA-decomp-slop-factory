@@ -19,15 +19,15 @@ extern "C" M2C_UNK lbl_80386C9C;
 
 extern "C" void fn_80011798(void) {
     u8 temp_r3;
-    s32 var_ctr;
     u8 temp_r0;
+    s32 var_ctr;
     void *temp_r28;
     u8 *temp_r6;
     u8 *var_r30;
     u8 *var_r6;
     s32 var_r29;
-    u8 temp_r3_2;
     u8 temp_r0_2;
+    u8 temp_r3_2;
 
     u8 *b = (u8 *) &lbl_80200B40;
     fn_8001CCE0( (void *)(M2C_UNK)(NULL) );
@@ -49,8 +49,8 @@ extern "C" void fn_80011798(void) {
         var_r29 += 1;
         var_r30 += 0x1B4;
     } while (var_r29 < 0x14);
-    var_r6 = (u8 *)(&lbl_8021D06C);
-    var_ctr = 8;
+  var_ctr = 8;
+     var_r6 = (u8 *)(&lbl_8021D06C);
     do {
         if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0xC4) != 0) {
             temp_r3 = M2C_FIELD(var_r6, u8 *, 0);

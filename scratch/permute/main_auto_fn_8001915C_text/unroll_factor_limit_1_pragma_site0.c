@@ -8,7 +8,6 @@ extern s32 lbl_80385C28;
 u32 fn_8001915C(u32 arg0) {
     M2C_UNK sp8;
     M2C_UNK *var_r10;
-    f32 temp_f1;
     s32 temp_r4;
     s32 temp_r5;
     s32 temp_r6;
@@ -30,7 +29,8 @@ u32 fn_8001915C(u32 arg0) {
     return -1U;
 block_2:
     var_r31 = 0;
-    temp_f1 = M2C_BITS_F32(fn_8001747C(M2C_BITS_F32(fn_8001A598((s32) arg0, &sp8)), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+    fn_8001A598((s32) arg0, &sp8);
+    fn_8001747C();
     if ((u32) sp40 == 3) {
         goto block_4;
     }
@@ -40,7 +40,8 @@ block_4:
     if (var_r31 == 0) {
         goto block_13;
     }
-    fn_8001A658(M2C_FIELD(&lbl_8029BD9C, s32 *, 0x18), (s32) (u32) (u64) fn_8001747C(temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+    fn_8001747C();
+    fn_8001A658(M2C_FIELD(&lbl_8029BD9C, s32 *, 0x18));
     if ((s32) lbl_80385C18 <= 0) {
         goto block_13;
     }
@@ -58,7 +59,7 @@ block_4:
     }
 loop_8:
     temp_r5 = (var_r8 + 1) * 0x1C;
-    temp_r6 = 2 + var_r8;
+    temp_r6 = var_r8 + 2;
     var_r8 += 2;
     temp_r9 = (u8 *)&lbl_8029BD9C + temp_r5;
     M2C_FIELD(var_r10, s32 *, 0) = (s32) M2C_FIELD(temp_r9, s32 *, 0);

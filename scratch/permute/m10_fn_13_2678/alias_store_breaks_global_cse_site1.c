@@ -6,7 +6,7 @@ __declspec(section ".data") extern f32 lbl_13_rodata_1A0;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802A50C0;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385AF8;
+extern const f32 lbl_80385AF8;
 extern u8 lbl_80385C90;
 
 void fn_13_2678(u8 * __restrict arg0) {
@@ -37,7 +37,7 @@ void fn_13_2678(u8 * __restrict arg0) {
 block_3:
     fn_80106DBC(&spC, &sp8);
     temp_r0 = (s32) (lbl_13_rodata_1A0 * sp8) + (spC * 0x64);
-    spC = temp_r0;
+    *((s32 *) &spC) = temp_r0;
     M2C_FIELD(&lbl_13_bss_190, s16 *, 0x2DC) = (s16) temp_r0;
     goto loop_13;
 block_4:
@@ -86,7 +86,7 @@ block_14:
     }
     goto block_18;
 block_17:
-    *((s32 *) &var_r5) = NULL;
+    var_r5 = NULL;
 block_18:
     if (var_r5 != NULL) {
         goto block_21;
@@ -107,7 +107,7 @@ block_21:
     }
     goto block_25;
 block_24:
-    var_r5_2 = NULL;
+    *((s32 *) &var_r5_2) = NULL;
 block_25:
     if (var_r5_2 != NULL) {
         goto block_28;

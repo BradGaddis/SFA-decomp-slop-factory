@@ -17,8 +17,8 @@ void fn_17_5FB8(void const *arg0, s32 arg3) {
     s32 temp_r6;
     s32 var_r0;
     s32 var_r0_2;
-    void *temp_r3_2;
     u32 b0;
+    void *temp_r3_2;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x108);
     temp_r31 = (M2C_FIELD(arg0, s32 *, 0x10C) + M2C_FIELD(arg0, s32 *, 0x110)) % 6;

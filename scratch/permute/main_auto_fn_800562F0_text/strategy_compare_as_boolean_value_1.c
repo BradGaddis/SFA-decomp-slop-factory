@@ -184,8 +184,8 @@ loop_34:
                 }
             }
         }
-        sp4C = M2C_FIELD(temp_r29, f32 *, 0x88);
-        temp_r27 = (unsigned char *) (M2C_FIELD(temp_r29, s32 *, 0x7C) + (M2C_FIELD(temp_r29, s32 *, 0x74) * 0x44));
+  temp_r27 = (unsigned char *) (M2C_FIELD(temp_r29, s32 *, 0x7C) + (M2C_FIELD(temp_r29, s32 *, 0x74) * 0x44));
+         sp4C = M2C_FIELD(temp_r29, f32 *, 0x88);
         sp50 = M2C_FIELD(temp_r29, f32 *, 0x8C);
         sp54 = M2C_FIELD(temp_r29, f32 *, 0x90);
         fn_800FA944(temp_r29 + 0x88, temp_r27, temp_r27 + 0xC, temp_r27 + 0x18, temp_r27 + 0x24, ((s32)0));
@@ -261,7 +261,7 @@ loop_34:
     var_f3 = lbl_80387A24;
     M2C_FIELD(temp_r29, f32 *, 0x84) = (f32) -((lbl_80387A0C * fn_8003C7E8(M2C_FIELD(temp_r29, s32 *, 0xA4))) - M2C_FIELD(temp_r29, f32 *, 0x84));
     temp_f1 = M2C_FIELD(temp_r29, f32 *, 0x84);
-    if (var_f3 > temp_f1) {
+    if (temp_f1 < var_f3) {
 
     } else {
         *((s32 *) &var_f3) = temp_f1;

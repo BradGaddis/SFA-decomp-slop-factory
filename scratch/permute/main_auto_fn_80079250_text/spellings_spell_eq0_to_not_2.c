@@ -6,7 +6,7 @@ extern const f32 lbl_80388178;
 extern const f32 lbl_803881A0;
 
 u32 fn_80079250(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
-    u8 sp_frame[48] __attribute__((aligned(16)));
+    u8 sp_frame[40] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s16 *)(sp_frame - 0x10))
 #define arg_sp14 (*(u16 *)(sp_frame - 0xC))

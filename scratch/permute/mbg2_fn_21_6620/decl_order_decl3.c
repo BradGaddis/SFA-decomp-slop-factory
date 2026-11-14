@@ -10,8 +10,8 @@ void fn_21_6620(s32 arg0, u8 arg1, M2C_UNK arg_sp0) {
     u8 temp_r28;
     u8 *temp_r3;
     s32 phi_r27;
-    void *phi_r29;
     u8 phi_r28;
+    void *phi_r29;
     void *phi_r30;
 
     u32 saved_reg_r28;
@@ -21,7 +21,7 @@ void fn_21_6620(s32 arg0, u8 arg1, M2C_UNK arg_sp0) {
     phi_r29 = NULL;
     phi_r30 = (void *) (saved_reg_r30);
     phi_r27 = saved_reg_r27;
-    phi_r28 = saved_reg_r28;
+    *((s32 *) &phi_r28) = saved_reg_r28;
     if (temp_r0 <= 3U) {
         phi_r29 = (u8 *)&lbl_21_data_7390 + 0x60 + 0xC0;
         phi_r30 = (u8 *)&lbl_21_bss_18 + 0x178;

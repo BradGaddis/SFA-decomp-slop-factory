@@ -49,7 +49,7 @@ extern "C" void fn_801076BC(void const __restrict[0] arg0) {
         sp8 = lbl_80389F90;
         var_r7 = &sp8;
         spC = lbl_80389F90;
-        sp10 = lbl_80389F94;
+        *((s32 *) &sp10) = lbl_80389F94;
         sp14 = lbl_80389F98;
         sp18 = lbl_80389F94;
         sp1C = lbl_80389F90;

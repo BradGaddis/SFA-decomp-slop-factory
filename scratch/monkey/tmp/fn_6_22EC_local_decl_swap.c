@@ -43,8 +43,8 @@ void fn_6_22EC(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, f32 fa0, 
 {
   u8 loc[2];
   u32 c0;
-  u32 c2;
   u32 c1;
+  u32 c2;
   u32 c3;
   u32 c4;
   u32 c5;
@@ -57,7 +57,7 @@ void fn_6_22EC(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, f32 fa0, 
   L_2398: ;
   fn_800A8D94((u32)(0), (u32)(0));
   fn_800A8DA8((u32)(39));
-  goto L_23C4;
+  goto L_252C;
   L_23B0: ;
   fn_800A8D94((u32)(-2), (u32)(0));
   fn_800A8DA8((u32)(24));
@@ -68,7 +68,7 @@ void fn_6_22EC(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, f32 fa0, 
   fn_800A7134((u8 *)(lbl_6_rodata_510), (f32)(*(f32 *)(lbl_6_rodata_510)), (f32)(*(f32 *)(lbl_6_rodata_510)), (f32)(*(f32 *)(lbl_6_rodata_510)), (f32)(*(f32 *)(lbl_6_rodata_510)));
   fn_800A719C((u32)(22), (u32)(260));
   if ((s32)(*(u8 *)(((u8 *)(a0) + 0x50))) == 48) goto L_2440;
-  goto L_252C;
+  goto L_23C4;
   L_2440: ;
   if ((s32)(*(u32 *)(((u8 *)(a0) + 0x88))) != 1) goto L_2728;
   fn_800A70F4((u8 *)(lbl_6_rodata_640), (f32)(*(f32 *)(lbl_6_rodata_640)), (f32)(*(f32 *)(lbl_6_rodata_640)));

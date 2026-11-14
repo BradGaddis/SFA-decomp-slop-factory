@@ -1,3 +1,7 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 saved_reg_lr;
 
@@ -8,9 +12,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8037EEF0;
 u32 fn_801DC930(u32 arg0) {
     M2C_UNK sp4;
     M2C_UNK sp8;
+    u32 var_r3;
     u32 temp_r0;
     u8 *temp_r4;
-    u32 var_r3;
 
     memset(0, 0x1C0);
     M2C_FIELD(arg0, s32 *, 0) = 1;

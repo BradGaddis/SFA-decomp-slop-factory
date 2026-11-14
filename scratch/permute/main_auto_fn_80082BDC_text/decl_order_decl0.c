@@ -10,11 +10,11 @@ extern const f32 lbl_80388350;
 u32 fn_80082BDC(u32 arg0) {
     s32 temp_r30_2;
     s32 temp_r30_3;
-    u32 temp_r31;
+    s32 temp_r31_2;
     s32 temp_r4;
     u8 temp_r0_3;
     u32 temp_r30;
-    s32 temp_r31_2;
+    u32 temp_r31;
     u32 temp_r31_3;
     u32 var_r3;
     u8 temp_r0;

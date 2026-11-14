@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_13_bss_190;
@@ -5,10 +6,10 @@ __declspec(section ".data") extern f32 lbl_13_rodata_1A0;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802A50C0;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385AF8;
+extern const f32 lbl_80385AF8;
 extern u8 lbl_80385C90;
 
-void fn_13_2678(__restrict * u8 arg0) {
+void fn_13_2678(u8 * __restrict arg0) {
     u8 *self = arg0;
     s32 spC;
     f32 sp8;
@@ -22,7 +23,7 @@ void fn_13_2678(__restrict * u8 arg0) {
     u32 *var_r31;
     u32 *var_r5;
     u32 *var_r5_2;
-    void *temp_r3_4;
+    temp_r3_4 * void;
     void *temp_r4;
 
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x142) < 8U) {

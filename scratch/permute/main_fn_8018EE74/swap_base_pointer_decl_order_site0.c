@@ -75,7 +75,7 @@ loop_33:
 block_24:
                 temp_ret = fn_80135E18(var_r30);
                 if (temp_ret == 1) {
-                    fn_80194930(M2C_FIELD(var_r31, u32 *, 0x94), (u32) (u64) temp_ret, M2C_ERROR(/* Read from unset register $r5 */));
+                    fn_80194930(M2C_FIELD(var_r31, u32 *, 0x94), (u32) (u64) temp_ret);
                     var_r27 = var_r31;
                     M2C_FIELD(var_r31, u32 *, 0x94) = -1U;
                     var_r26 = 0;
@@ -91,7 +91,7 @@ block_24:
                     } while (var_r26 < 2);
                     M2C_FIELD(var_r31, u16 *, 0x10) = 0U;
                 } else {
-                    fn_8018CE8C(M2C_BITS_F32(temp_ret), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+                    fn_8018CE8C(M2C_BITS_F32(temp_ret));
                 }
             }
             break;

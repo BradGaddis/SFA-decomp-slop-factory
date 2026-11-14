@@ -32,8 +32,8 @@ void fn_800F287C(u32 *arg0) {
             if (temp_r3 != NULL) {
                 fn_800D31D8((u32) var_r30, 1U, lbl_803899B4, M2C_ERROR(/* Read from unset register $f2 */));
                 fn_800D335C((u32) &sp10, (u32) var_r30, (u32) temp_r3, 0x29FU, 0U, 0U, 0U, 1U, lbl_803899DC);
-  temp_r5 = M2C_FIELD(var_r30, s32 *, 4);
-   sp18 = M2C_FIELD(var_r30, s32 *, 0);
+  sp18 = M2C_FIELD(var_r30, s32 *, 0);
+   temp_r5 = M2C_FIELD(var_r30, s32 *, 4);
                 sp1C = temp_r5;
                 fn_800D1CF0(&sp18, (u8) (1 << var_r29), temp_r5);
                 temp_r6 = M2C_FIELD(var_r30, s32 *, 0);

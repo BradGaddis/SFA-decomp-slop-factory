@@ -34,12 +34,12 @@ u32 fn_8016D684(u32 arg0) {
     u32 temp_r3;
     u32 var_r0;
     u32 var_r4;
-    void *temp_r3_2;
     void *temp_r3_3;
+    void *temp_r3_2;
 
     f32 __m2c_bw1;
-    temp_r3_2 = M2C_FIELD(arg0, void **, 0x88);
-    var_r5 = M2C_FIELD(temp_r3_2, u32 **, 0x14);
+  temp_r3_2 = M2C_FIELD(arg0, void **, 0x88);
+   var_r5 = M2C_FIELD(temp_r3_2, u32 **, 0x14);
     if (var_r5 != NULL) {
         goto block_2;
     }
@@ -235,7 +235,7 @@ block_63:
     sp10 = lbl_8038ACC8;
     sp14 = lbl_8038ACC8;
     sp18 = var_f3 * lbl_8038ACDC;
-    sp1C = lbl_8038ACC8;
+    *((s32 *) &sp1C) = lbl_8038ACC8;
     __m2c_bw1 = (fn_801828EC(1U, (u32) &sp8, 1U, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */)));
     fn_8016E80C(arg0, 0U, (*( f32 *)(void *)&__m2c_bw1), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));
     M2C_FIELD((arg0 + (M2C_FIELD(arg0, u32 *, 0) * 4)), s32 *, 0x94) = 0x3C;

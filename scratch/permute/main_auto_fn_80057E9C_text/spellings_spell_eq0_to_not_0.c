@@ -270,7 +270,7 @@ loop_27:
     M2C_FIELD(var_r6_3, f32 *, 0x88) = (f32) lbl_80387A98;
     M2C_FIELD(var_r6_3, f32 *, 0x8C) = (f32) lbl_80387A98;
     M2C_FIELD(var_r6_3, s32 *, 0x90) = 0x01020004;
-    var_r6_3 += 0xA0;
+    var_r6_3 = (u8 *) var_r6_3 + 0xA0;
     var_ctr_3 -= 1;
     if (var_ctr_3 != 0) {
         goto loop_27;

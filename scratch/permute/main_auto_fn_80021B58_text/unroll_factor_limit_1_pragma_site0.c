@@ -61,8 +61,8 @@ void fn_80021B58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u8 *arg4, u32 arg5) {
     u32 sp24[2];
     u32 sp1C[2];
     u32 sp14[2];
-    u32 sp10;
     u32 sp8;
+    u32 sp10;
     u32 spC;
     u32 t;
     u32 r24;

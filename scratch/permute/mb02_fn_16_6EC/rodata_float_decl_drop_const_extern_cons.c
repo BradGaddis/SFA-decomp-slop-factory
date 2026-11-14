@@ -10,7 +10,7 @@ extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
 void fn_16_6EC(u8 *arg0) {
-    u8 sp_frame[20] __attribute__((aligned(16)));
+    u8 sp_frame[16] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 
@@ -42,8 +42,7 @@ block_4:
         goto block_7;
     }
     temp_f2 = M2C_FIELD(arg0, f32 *, 0xC0);
-    ((s32)0);
-    if (temp_f2 != M2C_FIELD(arg0, f32 *, 0xC4)) {
+    if (!(temp_f2 <= M2C_FIELD(arg0, f32 *, 0xC4))) {
         goto block_8;
     }
 block_7:
@@ -52,8 +51,7 @@ block_7:
 block_8:
     M2C_FIELD(arg0, f32 *, 0xC0) = (f32) (temp_f2 - lbl_80385B08);
     M2C_FIELD(arg0, f32 *, 0xC4) = (f32) (M2C_FIELD(arg0, f32 *, 0xC4) - lbl_80385B08);
-    ((s32)0);
-    if (M2C_FIELD(arg0, f32 *, 0xC4) != lbl_16_rodata_23C) {
+    if (!(M2C_FIELD(arg0, f32 *, 0xC4) <= lbl_16_rodata_23C)) {
         goto block_12;
     }
     fn_8015E8A8(&arg_sp10, var_r5 + 0x80, arg0 + 0x70);
@@ -71,12 +69,12 @@ block_8:
     fn_8015E8DC(temp_r3_2 + 0xC0, &arg_sp10, (s32) &lbl_80385B08);
     temp_f1 = (f32) M2C_FIELD(temp_r31, s16 *, 2);
     M2C_FIELD(temp_r3_2, f32 *, 0xCC) = (f32) (temp_f1 / ((f32) M2C_FIELD(temp_r31, s16 *, 0) / lbl_16_rodata_274));
-    fn_800319F0(temp_r3_2 + 0x90, temp_r3_2 + 0x94, temp_r3_2 + 0xC0, temp_f1, (f32) lbl_16_rodata_250, ((s32)0), ((s32)0));
+    fn_800319F0(temp_r3_2 + 0x90, temp_r3_2 + 0x94, temp_r3_2 + 0xC0, temp_f1, (f32) lbl_16_rodata_250);
     temp_r31_2 = (unsigned char *) (temp_r3_2 + 0x40);
     fn_8015D1C4();
     fn_80020318(temp_r31_2 + 0x40);
-    temp_ret = fn_8015D484(M2C_FIELD(temp_r31_2, u32 *, 0x54), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    fn_8015D2A4(M2C_FIELD(temp_r31_2, u32 *, 0x50), (u32) (u64) temp_ret, ((s32)0), (*( f32 *)(void *)&(temp_ret)), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    temp_ret = fn_8015D484(M2C_FIELD(temp_r31_2, u32 *, 0x54));
+    fn_8015D2A4(M2C_FIELD(temp_r31_2, u32 *, 0x50), (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret)));
     fn_8015D25C(temp_r31_2);
     fn_800D12C0((s32) temp_r3_2, 0x66, (s32) temp_r31_2, temp_r3_2 + 0x80, 1);
     M2C_FIELD(temp_r3_2, f32 *, 0xD0) = (f32) (lbl_16_rodata_278 * lbl_80385B08);

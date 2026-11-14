@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_80213D60;
 __declspec(section ".data") extern M2C_UNK lbl_8025AE00;
-extern Elem51344 lbl_802A2B60[];
+__declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern f32 lbl_8038552C;
 extern s32 lbl_8038553C;
 extern f32 lbl_80385540;
@@ -38,7 +38,7 @@ extern const f32 lbl_80389660;
 extern const f32 lbl_80389678;
 extern f32 lbl_80389694;
 extern const f32 lbl_803896F0;
-extern volatile s32 lbl_8038B6C0;
+extern s32 lbl_8038B6C0;
 extern u16 lbl_8038B6C4;
 
     extern M2C_UNK fn_800E5710;
@@ -248,7 +248,6 @@ void fn_800E7584(u32 arg0, u32 arg1, u32 arg2) {
     u32 var_r29;
     u32 var_r29_2;
     u32 var_r31_2;
-    u32 var_r3;
     u32 var_r3_2;
     u8 temp_r28;
     u8 var_r4;

@@ -55,7 +55,7 @@ u32 fn_801EDA98(u32 arg0, u32 arg1) {
         temp_r4_6 = temp_r4_5 + 0x20;
         M2C_DCACHE_INVALIDATE(temp_r4_6 + var_r3);
         temp_r4_7 = temp_r4_6 + 0x20;
-        M2C_DCACHE_INVALIDATE(temp_r4_7 + var_r3);
+        M2C_DCACHE_INVALIDATE(var_r3 + temp_r4_7);
         var_r4 = temp_r4_7 + 0x20;
         var_ctr -= 1;
         } while (var_ctr != 0);

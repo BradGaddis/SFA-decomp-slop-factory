@@ -1,23 +1,23 @@
 #include "types.h"
 
 typedef struct {
-    u8 *p;
+    u8 r;
     u8 g;
     u8 b;
-    u8 a;
+        GXColor t;
 } GXColor;
 
 extern const f32 lbl_8038ACD8;
 extern void fn_80184810(s32, GXColor *);
 
 void fn_8016A5EC(u8 *arg0) {
-    u8 r;
+    u8 *p;
 
     p = M2C_FIELD(arg0, u8 **, 0x8C);
     switch (M2C_FIELD(arg0, s32 *, 0x60)) {
     case 2: {
         GXColor c;
-        GXColor t;
+    u8 a;
         t.r = 0;
         t.g = 0;
         t.b = 0;

@@ -24,6 +24,7 @@ extern u8 lbl_8021A08C[];
 
 s32 fn_801B2624(s32 n, Handler * __restrict mem) {
     Handler *self = mem;
+    u16 s0;
     s32 i;
     Entry *p;
 
@@ -37,7 +38,7 @@ s32 fn_801B2624(s32 n, Handler * __restrict mem) {
     fn_801DF584((u32 *)self, 0, (sizeof(Handler) + (n - 1) * sizeof(Entry)) / sizeof(u32));
     lbl_8036A4E8->cb = 0;
     lbl_8036A4E8->arg = 0;
-    lbl_8036A4E8->cmd = 0;
+    if (lbl_8036A4E8->arg) lbl_8036A4E8->cmd = 0;
     lbl_8036A4E8->count = n;
     p = lbl_8036A4E8->entry;
     for (i = 0; i < n; i++) {

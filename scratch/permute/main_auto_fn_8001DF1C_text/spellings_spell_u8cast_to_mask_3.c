@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memset(); /* extern */
@@ -6,8 +7,8 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2DFC;
 
 void fn_8001DF1C(void) {
     s32 var_r30;
-    M2C_UNK *var_r29;
-    M2C_UNK *var_r28;
+    u8 *var_r29;
+    u8 *var_r28;
     s16 temp_r3;
     s16 temp_r0;
 
@@ -16,7 +17,7 @@ void fn_8001DF1C(void) {
     M2C_FIELD(&lbl_802A2D20, s16 *, 0xAC) = 0;
     memset((u8 *)&lbl_802A2D20 + 0x24, 0, 0x80, &lbl_802A2D20);
     memset((u8 *)&lbl_802A2D20 + 0xAE, 0, 4);
-    var_r28 = &lbl_802A2DFC;
+    var_r28 = (u8 *)(&lbl_802A2DFC);
     var_r30 = 0;
     M2C_FIELD(&lbl_802A2D20, s32 *, 0xC4) = 0;
     M2C_FIELD(&lbl_802A2D20, s32 *, 0xC8) = 0;

@@ -38,7 +38,7 @@ M2C_UNK *fn_8_9660(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4, u8 arg5, f
     M2C_UNK **temp_r4;
     M2C_UNK **temp_r4_3;
     M2C_UNK *temp_r4_2;
-    M2C_UNK *temp_r4_4;
+    temp_r4_4 * M2C_UNK;
     M2C_UNK *var_r23;
     M2C_UNK *var_r24;
     M2C_UNK *var_r27;
@@ -235,7 +235,7 @@ block_47:
     if (var_r3_2 == -1) {
         goto block_49;
     }
-    var_r6_2 = 1 << (lbl_8_bss_30 + (1 + var_r3_2));
+    var_r6_2 = 1 << (lbl_8_bss_30 + (var_r3_2 + 1));
 block_49:
     temp_r0_3 = var_r6_2 + 0x10;
     if (temp_r0_3 <= (u32) lbl_8_bss_1C) {

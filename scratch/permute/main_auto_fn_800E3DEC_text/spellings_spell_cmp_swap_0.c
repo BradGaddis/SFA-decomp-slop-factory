@@ -11,8 +11,8 @@ extern const f32 lbl_803895F4;
 void fn_800E3DEC(u32 arg0) {
     s32 sp3C;
     s32 sp38;
-    s32 sp34;
     s32 sp30;
+    s32 sp34;
     M2C_UNK sp28;
     s32 sp24;
     s32 sp20;

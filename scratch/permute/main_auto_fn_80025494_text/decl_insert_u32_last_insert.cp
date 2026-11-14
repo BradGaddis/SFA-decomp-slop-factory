@@ -18,6 +18,7 @@ extern "C" u32 fn_80025494(u32 arg0, f32 farg0) {
     f32 sp48;
     u32 var_r29;
     f32 sp40;
+    u32 b0;
     u8 *var_r30;
     f32 sp38;
     f32 sp34;
@@ -27,7 +28,6 @@ extern "C" u32 fn_80025494(u32 arg0, f32 farg0) {
     f32 sp20;
     M2C_UNK sp10;
     u32 saved_reg_lr;
-    u32 b0;
     f32 (*temp_r12)(u32, void **);
     f32 var_f1;
     s16 temp_r27;

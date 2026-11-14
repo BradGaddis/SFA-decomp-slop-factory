@@ -29,7 +29,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_C1C;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_C24;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_C2C;
 
-fn_8_46A3C * M2C_UNK(void) {
+M2C_UNK *fn_8_46A3C(void) {
     s32 sp1B4;
     s32 sp1B0;
     s32 sp1AC;
@@ -38,7 +38,7 @@ fn_8_46A3C * M2C_UNK(void) {
     s32 sp19C;
     s32 sp194;
     s32 sp190;
-    s32 spB4;
+    s32 sp18C;
     s32 sp184;
     s32 sp180;
     s32 sp17C;
@@ -78,7 +78,7 @@ fn_8_46A3C * M2C_UNK(void) {
     s32 spC4;
     s32 spC0;
     s32 spBC;
-    s32 sp18C;
+    s32 spB4;
     s32 spB0;
     s32 spAC;
     s32 spA4;
@@ -304,5 +304,5 @@ fn_8_46A3C * M2C_UNK(void) {
         M2C_FIELD(&lbl_8_bss_304, s32 *, 0x1AC) = 0;
         lbl_8_bss_301 = 1;
     }
-    return &lbl_8_bss_304;
+    lbl_8_bss_304 & return;
 }

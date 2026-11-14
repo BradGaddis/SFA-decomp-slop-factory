@@ -35,7 +35,8 @@ extern "C" const f32 lbl_8038A20C;
 extern "C" void fn_8010B99C(u32 arg0) {
     u16 s0;
     u16 s0;
-    f32 temp_f0;
+    u32 b0;
+    f32 __attribute__((aligned(16))) temp_f0;
     s32 temp_r0;
     f32 temp_ret;
     f32 temp_f1;

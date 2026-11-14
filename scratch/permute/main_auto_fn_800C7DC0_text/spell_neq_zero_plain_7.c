@@ -299,8 +299,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     arg_sp54 = 0x10003A1B;
     arg_sp3C = 0;
     arg_sp38 = 0;
-    var_ctr_5 = 2;
-    do {
+    for (var_ctr_5 = 0; var_ctr_5 < 2; var_ctr_5++) {
         temp_r6_2 = var_r6_3 + 0x10;
         temp_r6_3 = temp_r6_2 + 0x10;
         M2C_FIELD(var_r7_2, f32 *, 0) = lbl_8038920C;
@@ -318,8 +317,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r7_2, f32 *, 0x60) = (f32) lbl_8038920C;
         M2C_FIELD(var_r7_2, f32 *, 0x64) = (f32) temp_r6_4;
         var_r7_2 += 0x80;
-        var_ctr_5 -= 1;
-    } while (var_ctr_5 != 0);
+    }
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 1);
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 8);
     arg_sp3C = 2;
@@ -433,7 +431,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r5_8, f32 *, 4) = (f32) lbl_803892D0;
         var_r5_8 += 0x20;
         var_ctr_10 -= 1;
-    } while (var_ctr_10);
+    } while (var_ctr_10 != 0);
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 0x1E);
     arg_sp3C = 0;
     var_r5_9 = &arg_sp60;
@@ -447,7 +445,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r5_9, f32 *, 4) = (f32) temp_r4_13;
         var_r5_9 += 0x20;
         var_ctr_11 -= 1;
-    } while (var_ctr_11 != 0);
+    } while (var_ctr_11);
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 0xD);
     temp_r6_5 = 0x144 - 0x10;
     arg_sp60 = (f32) 0x6C;

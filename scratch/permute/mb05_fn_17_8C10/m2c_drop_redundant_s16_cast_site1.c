@@ -20,6 +20,8 @@ extern volatile f32 lbl_80385AA8;
 extern s32 lbl_80385AFC;
 extern M2C_UNK lbl_80386170;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_17_8C10(u8 *arg0) {
     u8 sp_frame[196] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x10))

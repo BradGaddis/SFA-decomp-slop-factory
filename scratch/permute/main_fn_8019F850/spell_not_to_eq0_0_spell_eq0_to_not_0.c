@@ -3,7 +3,7 @@
 __declspec(section ".data") extern s32 lbl_802971A4;
 
 u32 fn_8019F850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    M2C_UNK sp14;
+    M2C_UNK __attribute__((aligned(16))) sp14;
     s32 sp10;
     s16 spE;
     s16 spC;
@@ -13,8 +13,8 @@ u32 fn_8019F850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 temp_r0;
     s32 temp_r28;
     s32 temp_r5;
-    s32 var_r30;
     u32 temp_r31;
+    s32 var_r30;
     u32 temp_r3;
 
     u8 *sp18;
@@ -106,7 +106,7 @@ block_2:
     var_r30 = 0x20;
     goto loop_29;
 block_22:
-    spC = var_r27;
+    *((s32 *) &spC) = var_r27;
     if (fn_801A0D0C((u32) &spC, 2U, 1U, arg1) != 1) {
         goto block_58;
     }
@@ -200,11 +200,11 @@ block_46:
     }
     temp_r5 = M2C_FIELD(arg0, s32 *, 0x2F4);
     var_r30 += 8;
-    if ((!temp_r5)) {
+    if (!temp_r5) {
         goto block_52;
     }
     temp_r3 = M2C_FIELD(arg0, u32 *, 0x2F0);
-    if (temp_r3 == 0) {
+    if ((temp_r3 == 0)) {
         goto block_52;
     }
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x2F4);

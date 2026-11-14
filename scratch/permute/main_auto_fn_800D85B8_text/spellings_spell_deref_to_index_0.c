@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_800D6E3C(u32);                           /* extern */
@@ -167,7 +168,7 @@ loop_31:
                     var_f0_2 = lbl_803894E0;
                 }
                 var_f2 = (f32) var_f0_2;
-            } else if (var_f27 >= lbl_803894D0) {
+            } else if ((var_f27 >= lbl_803894D0) != 0) {
                 var_f2 = M2C_FIELD(arg1, f32 *, 4) / var_f27;
             } else {
                 var_f2 = lbl_803894D0;

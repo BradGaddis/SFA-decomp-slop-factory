@@ -52,7 +52,7 @@ void fn_801D2E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
             temp_r5 = M2C_FIELD(temp_r9, s32 *, 0x7C);
             temp_r6 = M2C_FIELD(temp_r9, s32 *, 0x78);
             temp_r11_3 = (temp_r5 + temp_r29) / 60;
-            var_r4 = (temp_r3 + temp_r4) % temp_r0;
+            var_r4 = (temp_r4 + temp_r3) % temp_r0;
             temp_r5_2 = (temp_r5 + temp_r29) % 60;
             if (((s32) M2C_FIELD(temp_r9, s32 *, 0x70) != 0) && (temp_r5_2 == 0) && ((((temp_r11_3 + temp_r6) % 60) % 10) != 0) && ((var_r4 == 0) || (var_r4 == 1))) {
                 var_r4 = 2;

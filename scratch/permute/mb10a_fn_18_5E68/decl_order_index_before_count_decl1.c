@@ -17,8 +17,8 @@ void fn_18_5E68(u8 *arg0) {
     s16 spC;
     s16 spA;
     s16 sp8;
-    f32 temp_f1;
     f32 temp_f2;
+    f32 temp_f1;
     s16 *var_r30;
     s32 temp_r6;
     s32 var_r27;
@@ -29,10 +29,12 @@ void fn_18_5E68(u8 *arg0) {
     u32 *temp_r3_4;
     u32 *temp_r3_5;
     void *temp_r3_6;
-    u8 *var_r31;
     void *temp_r5;
+    u8 *var_r31;
+    u32 b0;
 
     temp_r3 = M2C_FIELD(arg0, u32 **, 0x3C);
+    sp30 = lbl_18_rodata_16C;
     if (temp_r3 == NULL) {
         goto block_3;
     }
@@ -93,7 +95,6 @@ loop_17:
     temp_r6 = fn_8015F1BC(M2C_FIELD(temp_r3_6, f32 *, 0xC8), M2C_FIELD(temp_r3_6, f32 *, 0xD0), ((s32)0)) + 0x10000;
     sp2C = 0;
     sp28 = (temp_r6 + *var_r30) - 0x8000;
-    sp30 = lbl_18_rodata_16C;
     fn_8003C754(&sp1C, &sp28);
     temp_f2 = sp20;
     temp_f1 = temp_f2 - lbl_18_rodata_160;

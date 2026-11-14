@@ -4,6 +4,30 @@
 
 
 
+
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -34,13 +58,13 @@ extern "C" s32 fn_8_2954(void *arg0, s32 arg1, u8 arg2) {
     s32 sp18;
     s32 sp14;
     s32 sp10;
-    s32 spC;
     s32 sp8;
+    s32 spC;
     void **temp_r3;
     void *temp_r28;
     void *temp_r3_2;
-    s32 phi_r31;
     void *phi_r28;
+    s32 phi_r31;
 
   sp18 = M2C_FIELD(&lbl_8_data_9B0, s32 *, 4);
      sp14 = M2C_FIELD(&lbl_8_data_9B0, s32 *, 0);
@@ -53,12 +77,12 @@ extern "C" s32 fn_8_2954(void *arg0, s32 arg1, u8 arg2) {
     }
     goto block_3;
 block_2:
-    phi_r28 = fn_8_5039C((void *)((void *)((void *)(temp_r28))),1);
+    phi_r28 = fn_8_5039C((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)(temp_r28))))))))),1);
 block_3:
     if (phi_r28 == NULL) {
         goto block_5;
     }
-    __ptmf_scall((void *)((void *)((void *)(M2C_UNK)(phi_r28))));
+    __ptmf_scall((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)(M2C_UNK)(phi_r28))))))))));
     phi_r31 = 1;
 block_5:
     if (phi_r28 == NULL) {

@@ -1,21 +1,16 @@
 #include "types.h"
 
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_80024BB0(M2C_UNK, M2C_UNK);
-
 __declspec(section ".data") extern M2C_UNK lbl_80223460;
 __declspec(section ".data") extern M2C_UNK lbl_80223CE8;
-extern "C" const f32 lbl_80386EF8;
-extern "C" const f32 lbl_80386F04;
+extern const f32 lbl_80386EF8;
+extern const f32 lbl_80386F04;
 
     extern M2C_UNK fn_8001F928;
     extern M2C_UNK fn_8001FA30;
     extern M2C_UNK fn_8001FB80;
-extern "C" u32 fn_8001FBCC(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
+u32 fn_8001FBCC(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
+        goto block_3;
     u16 temp_r3_2;
-    u16 temp_r3;
     u32 temp_r31;
 
     temp_r31 = arg0 + 0xC0;
@@ -36,7 +31,7 @@ extern "C" u32 fn_8001FBCC(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
         goto block_3;
     }
     if ((s32) arg1 >= 0xD8) {
-        goto block_3;
+    u16 temp_r3;
     }
     fn_80024BB0(temp_r31, arg1);
     M2C_FIELD(arg0, void **, 0xC0) = (void *) ((u8 *)&lbl_80223CE8 + (arg1 << 5));

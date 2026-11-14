@@ -8,7 +8,7 @@ u32 fn_800A6CF4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     u32 *sp80;
     M2C_UNK *sp7C;
     s32 sp78;
-    f64 sp40;
+    M2C_UNK sp74;
     M2C_UNK sp70;
     M2C_UNK sp6C;
     s32 sp68;
@@ -16,7 +16,7 @@ u32 fn_800A6CF4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f64 sp58;
     f64 sp50;
     f64 sp48;
-    M2C_UNK sp74;
+    f64 sp40;
     f64 sp38;
     f64 sp30;
     f64 sp28;

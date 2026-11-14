@@ -1,10 +1,9 @@
 #include "types.h"
 
-
-void fn_801F05B4(u32 arg0) {
+u32 fn_801F05B4(u32 arg0) {
     s32 sp48;
     s32 sp44;
-    u8 *sp18;
+    s32 sp40;
     u32 sp3C;
     s32 sp38;
     s32 sp34;
@@ -30,7 +29,7 @@ void fn_801F05B4(u32 arg0) {
     u8 *sp24;
     u8 *sp20;
     u8 *sp1C;
-    s32 sp40;
+    u8 *sp18;
     u8 *sp14;
     fn_801F14E8(M2C_FIELD(arg0, u32 *, 0x290));
     if (sp10 == NULL) {
@@ -103,7 +102,7 @@ block_19:
 loop_26:
     switch (var_r26) {
     case 16:
-        if (fn_801EF50C(M2C_FIELD(arg0, u32 *, 0x294), M2C_FIELD(sp30, u32 *, 4), (u32) &spC, ((s32)0)) == 0) {
+        if (fn_801EF50C(M2C_FIELD(arg0, u32 *, 0x294), M2C_FIELD(sp30, u32 *, 4), (u32) &spC) == 0) {
         case 0:
         case 2:
         case 3:
@@ -122,7 +121,7 @@ block_41:
         }
         break;
     case 12:
-        if (fn_801EF50C(M2C_FIELD(arg0, u32 *, 0x294), M2C_FIELD(sp30, u32 *, 4), (u32) &spC, ((s32)0)) == 0) {
+        if (fn_801EF50C(M2C_FIELD(arg0, u32 *, 0x294), M2C_FIELD(sp30, u32 *, 4), (u32) &spC) == 0) {
             goto block_41;
         }
         break;
@@ -133,7 +132,7 @@ block_41:
 loop_36:
         if (var_r29 >= (s32) (u16) M2C_FIELD(sp30, s16 *, 2)) {
             var_r0_3 = 0;
-        } else if (fn_801EF50C(temp_r28, M2C_FIELD(var_r26_2, u32 *, 0xC), (u32) &sp8, ((s32)0)) != 0) {
+        } else if (fn_801EF50C(temp_r28, M2C_FIELD(var_r26_2, u32 *, 0xC), (u32) &sp8) != 0) {
             var_r0_3 = 1;
         } else {
             var_r26_2 += 4;
@@ -166,8 +165,7 @@ loop_36:
         } else {
             M2C_FIELD(temp_r4_3, void **, 0xC) = (void *) (M2C_FIELD(arg0, s32 **, 0x298) + spC);
         }
-        fn_801F0328(arg0, sp24, sp14 + M2C_FIELD(sp30, s32 *, 8));
-        return;
+        return fn_801F0328(arg0, sp24, sp14 + M2C_FIELD(sp30, s32 *, 8));
     }
     fn_801F0BD4(arg0, (u32) &sp10, (u32) sp30);
     temp_r4_4 = (unsigned char *) (M2C_FIELD(arg0, s32 *, 0x288) + M2C_FIELD(sp30, s16 *, 0xA));
@@ -180,5 +178,5 @@ loop_36:
     } else {
         M2C_FIELD(temp_r4_4, void **, 0xC) = (void *) (M2C_FIELD(arg0, s32 **, 0x298) + spC);
     }
-    fn_801F0328(arg0, sp24, sp14 + (u16) M2C_FIELD(sp30, s32 *, 8));
+    return fn_801F0328(arg0, sp24, sp14 + (u16) M2C_FIELD(sp30, s32 *, 8));
 }

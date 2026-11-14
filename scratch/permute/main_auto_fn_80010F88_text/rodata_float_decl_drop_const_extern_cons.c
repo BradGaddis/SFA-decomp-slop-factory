@@ -1,74 +1,94 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
+typedef struct S_auto_fn_80010F88_text_0 {
+    u8 pad_000[0x6];
+    u8 f_006;
+    u8 pad_007[0x2D];
+    s32 f_034;
+    u8 pad_038[0x30];
+    f32 f_068;
+    u8 pad_06C[0x4];
+    f32 f_070;
+} S_auto_fn_80010F88_text_0;
+extern void fn_800A1160(...);
+extern void fn_800A12A8();
 extern f32 lbl_80386C50;
+extern u8 lbl_802A2D0C[];
 
-u32 fn_80010F88(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
+void fn_80010F88(S_auto_fn_80010F88_text_0 *arg0, f32 farg0, f32 farg1, f32 farg2, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
     s32 temp_r0;
     s32 temp_r0_2;
     s32 var_r3;
+    s32 var_r4;
+    s32 var_r5;
+    s32 var_r6;
+    s32 var_r7;
+    s32 var_r8;
 
+    var_r4 = arg1;
+    var_r5 = arg2;
+    var_r6 = arg3;
+    var_r7 = arg4;
+    var_r8 = arg5;
     var_r3 = 0;
-    temp_r0 = M2C_FIELD(arg0, s32 *, 0x34);
-    if (temp_r0 >= 9) {
-        goto block_4;
+    temp_r0 = arg0->f_034;
+    if (temp_r0 < 9) {
+        if (temp_r0 < 6) {
+            if (temp_r0 < 2) {
+
+            } else {
+                var_r4 = 0x10;
+                var_r3 = 0x10003A53;
+                var_r5 = 0;
+                var_r6 = 0xFF;
+                var_r7 = 0xFF;
+                var_r8 = 0xFF;
+            }
+        } else {
+            var_r4 = 0x85;
+            var_r5 = 0x9A;
+            if ((s32) M2C_FIELD(lbl_802A2D0C, u8 *, 6) != 2) {
+                if ((s32) M2C_FIELD(lbl_802A2D0C, u8 *, 6) < 2) {
+                    if ((s32) M2C_FIELD(lbl_802A2D0C, u8 *, 6) < 1) {
+
+                    } else {
+                        var_r6 = 0;
+                        var_r7 = 0x46;
+                        var_r8 = 0xFF;
+                    }
+                }
+            } else {
+                var_r6 = 0xDC;
+                var_r7 = 0;
+                var_r8 = 0;
+            }
+            var_r3 = 0x10003317;
+        }
+    } else if (temp_r0 < 0xF) {
+        if (temp_r0 < 0xC) {
+            var_r4 = 0x9D;
+            var_r3 = 0x10003319;
+            var_r5 = 0xB7;
+            var_r6 = 0xFF;
+            var_r7 = 0xFF;
+            var_r8 = 0xFF;
+        } else {
+            var_r4 = 0xE1;
+            var_r3 = 0x10003318;
+            var_r5 = 0x7D;
+            var_r6 = 0xFF;
+            var_r7 = 0xFF;
+            var_r8 = 0xFF;
+        }
     }
-    if (6 <= temp_r0) {
-        goto block_8;
+    if (var_r3 != 0) {
+        fn_800A12A8(var_r3, var_r4, var_r5, var_r6, var_r7, var_r8, 0, 0, arg0->f_068, lbl_80386C50, lbl_80386C50);
     }
-    if (temp_r0 >= 2) {
-        goto block_7;
+    temp_r0_2 = arg0->f_034;
+    if (temp_r0_2 < 6) {
+        if (temp_r0_2 < 4) {
+            return;
+        }
+        fn_800A1160(0x10003A54U, 0x10, 0x167, arg0->f_070 * arg0->f_068);
     }
-    goto block_17;
-block_4:
-    if (temp_r0 >= 0xF) {
-        goto block_17;
-    }
-    if (temp_r0 >= 0xC) {
-        goto block_14;
-    }
-    goto block_15;
-block_7:
-    var_r3 = 0x10003A53;
-    goto block_17;
-block_8:
-    if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) == 2) {
-        goto block_13;
-    }
-    if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) >= 2) {
-        goto block_16;
-    }
-    if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) >= 1) {
-        goto block_12;
-    }
-    goto block_14;
-block_12:
-    goto block_14;
-block_13:
-block_14:
-    var_r3 = 0x10003317;
-    goto block_17;
-block_15:
-    var_r3 = 0x10003319;
-    goto block_17;
-block_16:
-    var_r3 = 0x10003318;
-block_17:
-    if (var_r3 == 0) {
-        goto block_19;
-    }
-    var_r3 = fn_800A12A8((u32) var_r3, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), 0U, 0U, M2C_FIELD(arg0, f32 *, 0x68), lbl_80386C50, lbl_80386C50);
-block_19:
-    temp_r0_2 = M2C_FIELD(arg0, s32 *, 0x34);
-    if (temp_r0_2 >= 6) {
-        goto block_23;
-    }
-    if (temp_r0_2 >= 4) {
-        goto block_22;
-    }
-    return (u32) var_r3;
-block_22:
-    var_r3 = fn_800A1160(0x10003A54U, 0x10U, 0x167U, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_FIELD(arg0, f32 *, 0x70) * M2C_FIELD(arg0, f32 *, 0x68), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */));
-block_23:
-    return (u32) var_r3;
 }

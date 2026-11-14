@@ -45,8 +45,8 @@ block_4:
 block_6:
   temp_r5 = temp_r4 + 0xF;
      temp_r4 = M2C_FIELD(arg0, s32 *, 0x1C);
-    temp_r5_2 = temp_r5 >> 0x1FU;
-    temp_r4_2 = (temp_r5 << 0x1C) - temp_r5_2;
+  temp_r4_2 = (temp_r5 << 0x1C) - temp_r5_2;
+     temp_r5_2 = temp_r5 >> 0x1FU;
     temp_r31 = (void *) (arg0 + ((temp_r4 << 5) + 0x38));
     temp_r5_3 = M2C_FIELD((arg0 + ((((temp_r4_2 << 4) | (temp_r4_2 >> 0x1CU)) + temp_r5_2) << 5)), s32 *, 0x38);
     temp_r4_3 = (s32) ~((temp_r5_3 - 0x7FFFFFFF) | (0x7FFFFFFF - temp_r5_3)) >> 0x1F;

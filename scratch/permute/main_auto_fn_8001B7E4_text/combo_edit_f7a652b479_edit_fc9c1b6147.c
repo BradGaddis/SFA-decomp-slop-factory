@@ -20,9 +20,9 @@ extern const M2C_UNK lbl_80386E98;
 
 M2C_UNK *fn_8001B7E4(void) {
     M2C_UNK *var_r6;
-    s32 var_ctr;
-    s32 var_r10;
     s32 var_r29;
+    s32 var_r10;
+    s32 var_ctr;
     s32 var_r3;
     u32 var_r30;
     void *temp_r28;
@@ -120,7 +120,7 @@ block_33:
                     }
                 }
             }
-            if (0xA <= var_r3) {
+            if ((0xA <= var_r3) != 0) {
                 if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) != 1) {
                     if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0x94) == 0) {
                         M2C_FIELD(&lbl_8029E460, u8 *, 0x94) = 1U;

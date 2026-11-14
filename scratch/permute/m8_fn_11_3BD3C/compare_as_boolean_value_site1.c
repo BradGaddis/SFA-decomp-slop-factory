@@ -39,7 +39,7 @@ s32 fn_11_3BD3C(u32 arg0, u8 * __restrict arg1) {
         return -1;
     }
     temp_r4 = M2C_FIELD(self, u8 *, 0xF);
-    if (((s8) temp_r4 != 0) && ((s32) M2C_FIELD(&lbl_802A2B60, u8 *, 0x141) >= (s8) temp_r4)) {
+    if (((s8) temp_r4) && ((s32) M2C_FIELD(&lbl_802A2B60, u8 *, 0x141) >= (s8) temp_r4)) {
         return -1;
     }
     if (arg0 == 0U) {

@@ -12,7 +12,7 @@ extern void fn_17_B500();
 extern void fn_17_B548();
 __declspec(section ".data") extern M2C_UNK lbl_17_data_E8;
 __declspec(section ".data") extern const f32 lbl_17_rodata_13C;
-__declspec(section ".data") extern f32 lbl_17_rodata_1D0;
+__declspec(section ".data") extern const f32 lbl_17_rodata_1D0;
 __declspec(section ".data") extern const f32 lbl_17_rodata_1D4;
 __declspec(section ".data") extern const f32 lbl_17_rodata_C0;
 extern M2C_UNK lbl_80230734;
@@ -29,8 +29,8 @@ void fn_17_85E8(s32 arg0, s32 arg1) {
     u32 temp_r3_5;
     u32 temp_r3_6;
     u32 temp_ret;
-    u32 temp_ret_2;
     u32 temp_ret_3;
+    u32 temp_ret_2;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x3F0);
     *((s32 *) &temp_r3) = temp_ret;

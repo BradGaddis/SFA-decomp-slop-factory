@@ -168,8 +168,8 @@ loop_7:
         var_r27 = (unsigned int *) ((u8 *)&lbl_8025F760 + 0x32C);
         var_r23_2 = 0U;
         do {
-  var_r28 = 0;
-   spC = fn_8006F160(*var_r24) + 1;
+  spC = fn_8006F160(*var_r24) + 1;
+   var_r28 = 0;
 loop_24:
             if (var_r28 < spC) {
                 if (fn_8006F028((u32) *var_r24, (u32) var_r28, (u32) &sp44, (u32) &sp30) >= 0) {

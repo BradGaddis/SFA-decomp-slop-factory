@@ -51,8 +51,8 @@ void fn_8006C8C4(u32 arg0, u32 arg1) {
             if (lbl_80387F10 > lbl_80385DF4) {
                 temp_f31 = lbl_80387DE8 - lbl_80385DF4;
                 if ((s32 *) lbl_80385DD0 != NULL) {
-  temp_r31 = (void *)(temp_r4 + (arg1 * 8));
-                     temp_r4 = *lbl_80385DD0;
+                    temp_r4 = *lbl_80385DD0;
+                    temp_r31 = (void *)(temp_r4 + (arg1 * 8));
                     fn_80014854(&sp30, temp_r4);
                     if (!(M2C_FIELD(temp_r31, s16 *, 6) & lbl_80385E2C)) {
                         if ((s16) M2C_FIELD(temp_r31, s16 *, 4) != 1) {

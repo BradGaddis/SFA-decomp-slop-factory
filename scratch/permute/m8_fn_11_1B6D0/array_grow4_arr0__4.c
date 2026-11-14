@@ -28,10 +28,10 @@ extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
 
     extern M2C_UNK __m2c_bw3;
-    extern M2C_UNK __m2c_bw2;
-    extern M2C_UNK __m2c_bw1;
+    extern M2C_UNK __attribute__((aligned(16))) __m2c_bw2;
+    extern M2C_UNK __attribute__((aligned(16))) __m2c_bw1;
 s32 fn_11_1B6D0(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
-    f32 __m2c_bw1;
+    f32 __attribute__((aligned(16))) __m2c_bw1;
     f32 __m2c_bw2;
     f32 __m2c_bw3;
     u8 sp_frame[308] __attribute__((aligned(16)));
@@ -117,7 +117,7 @@ s32 fn_11_1B6D0(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s
     }
     return 0;
 block_2:
-    if ((s16) M2C_FIELD(temp_r31, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(temp_r31, s16 *, 0xDE) > 0) {
         goto block_4;
     }
     return 0;

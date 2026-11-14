@@ -18,10 +18,10 @@ extern "C" const f32 lbl_80389958;
 
 extern "C" u32 fn_800EFFD8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     u8 *unksp37;
-    u8 *unksp3D;
     u8 *unksp3E;
     u8 *unksp3B;
     u8 *unksp3F;
+    u8 *unksp3D;
     s32 sp3C;                                       /* compiler-managed */
     f32 phi_f10;
     s32 sp34;

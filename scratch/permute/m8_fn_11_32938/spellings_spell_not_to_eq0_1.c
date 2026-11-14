@@ -11,7 +11,7 @@ extern u8 *lbl_80386450;
 
 u32 fn_11_32938(void *arg0, s32 arg1, void *arg2, void *arg3, s32 arg4, s8 arg5, s32 arg6, s32 arg7) {
     s32 temp_r0_2;
-    s32 temp_r0_3;
+    s32 __attribute__((aligned(16))) temp_r0_3;
     s32 temp_r0_4;
     s32 temp_r0_5;
     s32 temp_r0_6;
@@ -36,9 +36,9 @@ u32 fn_11_32938(void *arg0, s32 arg1, void *arg2, void *arg3, s32 arg4, s8 arg5,
     u8 temp_r4_4;
     u8 temp_r6;
     u8 temp_r6_2;
-    u8 temp_r6_3;
     void *temp_r4;
     void *temp_r4_2;
+    u8 temp_r6_3;
 
     temp_r0 = M2C_FIELD(arg3, u8 *, 4);
     if (temp_r0 & 4) {
@@ -88,16 +88,16 @@ block_13:
     if (temp_r0_2 == 3) {
         goto block_169;
     }
-    if (temp_r0_2 >= 3) {
+    if (!(temp_r0_2 < 3)) {
         goto block_19;
     }
     if (temp_r0_2 == 1) {
         goto block_73;
     }
-    if (temp_r0_2 >= 1) {
+    if (!(temp_r0_2 < 1)) {
         goto block_124;
     }
-    if (temp_r0_2 >= 0) {
+    if (!(temp_r0_2 < 0)) {
         goto block_22;
     }
     goto block_304;

@@ -19,9 +19,9 @@ u32 fn_8008A798(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 sp10;
     f32 spC;
     f32 sp8;
+    u32 temp_ret;
     u32 temp_r3;
     void *__restrict temp_r30;
-    u32 temp_ret;
 
     if ((arg1 < 0) || ((s32) arg1 >= 0x1F)) {
         return 0U;
@@ -33,7 +33,7 @@ u32 fn_8008A798(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
         M2C_FIELD(temp_r3, s16 *, 0xE) = 0x150;
         M2C_FIELD(temp_r3, M2C_UNK **, 0x1C) = (int *)(&lbl_803884A8);
         M2C_FIELD(temp_r3, u32 (**)(u32), 0x20) = fn_8008A384;
-        fn_8002010C(temp_r3, 2U, M2C_BITWISE(f32, temp_ret), ((s32)0));
+        fn_8002010C(temp_r3, 2U, (temp_ret), ((s32)0));
         M2C_FIELD(temp_r3, void (**)(void *), 0x24) = (void (*)(void *))(fn_8008A6C4);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *)(&fn_8008A6F0);
         M2C_FIELD(temp_r3, s8 *, 4) = 0xD;
@@ -56,7 +56,7 @@ u32 fn_8008A798(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
         fn_800139B8(temp_r3 + 0xF8, arg3, arg4, arg2);
         fn_80011CCC(temp_r3 + 0x40, temp_r3 + 0xF8);
         M2C_FIELD(temp_r3, s16 *, 0xEE) = (s16) arg5;
-        sp8 = lbl_80388478;
+        *((s32 *) &sp8) = lbl_80388478;
         spC = lbl_80388478;
         sp10 = lbl_80388478;
         sp14 = lbl_8038847C;

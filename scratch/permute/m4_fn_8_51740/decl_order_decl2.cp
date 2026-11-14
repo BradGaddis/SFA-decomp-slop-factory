@@ -1,5 +1,17 @@
 #include "types.h"
 
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 /* One-shot PMF table fix-up plus a pointer-to-member-function dispatch.
  * On the first call the 18-word block at lbl_8_data_2978+0xC0 is copied to +0xFC
  * (the live PMF table) except the three words at +0x30, which come from
@@ -22,9 +34,9 @@ typedef struct Blk3 {
     u32 w0, w1, w2;
 } Blk3;
 
-extern s8 lbl_8_bss_4C1;
-extern u8 lbl_8_data_2978[];
-extern u8 lbl_8021C890[];
+extern "C" s8 lbl_8_bss_4C1;
+extern "C" u8 lbl_8_data_2978[];
+extern "C" u8 lbl_8021C890[];
 
 extern "C" u32 fn_801EF7D0(void *);
 
@@ -34,7 +46,7 @@ extern "C" void fn_8_51740(Base *self)
     u32 *b = (u32 *)lbl_8021C890;
     u8 *p = *(u8 **)((u8 *)self + 0xB8);
     u32 idx;
-    s32 n;
+    s16 n;
     PMF f;
 
     if (lbl_8_bss_4C1 == 0) {
@@ -48,7 +60,7 @@ extern "C" void fn_8_51740(Base *self)
     n = *(s32 *)(p + 8);
     idx = *(u32 *)(*(u8 **)(*(u8 **)((u8 *)self + 0x20) + 0x20) + n * 8);
     f = *(PMF *)(data + 0xFC + idx * 0xC);
-    if (fn_801EF7D0(&f) != 0) {
+    if (fn_801EF7D0((void *)((void *)((void *)(&f)))) != 0) {
         (self->*f)(p, 0);
     }
     *(u8 **)((u8 *)self + 0xB8) = p + 0x48;

@@ -7,6 +7,7 @@ s32 fn_8009F84C(void *arg0) {
     s32 temp_r4_2;
     s32 var_r4;
     s32 var_r5;
+    u32 b0;
     u8 *var_r3;
 
     var_r3 = arg0;
@@ -44,7 +45,7 @@ block_9:
     }
     var_r4 = var_r5 + 1;
 block_12:
-    var_r5 = var_r4;
+    *((s32 *) &var_r5) = var_r4;
     var_r3 += 0x20;
     goto loop_14;
 block_13:

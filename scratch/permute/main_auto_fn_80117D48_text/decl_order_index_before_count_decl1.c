@@ -73,8 +73,8 @@ void fn_80117D48(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 temp_f4;
     f32 temp_f5;
     f32 temp_f6;
-    M2C_UNK sp14;
     f32 var_f1;
+    M2C_UNK sp14;
     s32 *var_r27;
     s32 temp_r3;
     s32 temp_r5;
@@ -85,8 +85,8 @@ void fn_80117D48(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s32 var_r29;
     u32 var_r27_2;
     M2C_UNK sp5C;
-    u8 temp_r0_2;
     u8 temp_r0;
+    u8 temp_r0_2;
 
     u32 saved_reg_lr;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, 4) = (s32) saved_reg_lr;

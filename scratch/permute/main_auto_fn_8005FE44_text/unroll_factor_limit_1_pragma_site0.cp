@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802B86A8;
@@ -151,8 +153,8 @@ loop_39:
             if ((int) var_r27 >= 0) {
                 sp3C = (temp_f23 * (temp_f20 + (f32)(u32) var_r28)) + temp_f24;
                 sp40 = (temp_f15 * (temp_f20 + (f32) var_r29)) + temp_f14_2;
-  temp_f1_2 = (temp_f19 * (temp_f20 + (f32)(u32) var_r27)) + temp_f22;
-   sp38 = temp_f1_2;
+  sp38 = temp_f1_2;
+   temp_f1_2 = (temp_f19 * (temp_f20 + (f32)(u32) var_r27)) + temp_f22;
                 var_r3 = (int *) (fn_80013454(temp_f1_2, ((s32)0), var_f3, ((s32)0), ((s32)0), ((s32)0)));
                 temp_f5_4 = temp_f27 - sp38;
                 temp_f4_2 = temp_f28 - sp40;

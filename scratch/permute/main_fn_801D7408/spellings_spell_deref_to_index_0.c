@@ -102,7 +102,7 @@ loop_9:
     fn_801DBDB8(var_r27);
     var_r28 += 1;
     var_r27 += 0x20;
-    if ((var_r28 < 5) != 0) {
+    if (var_r28 < 5) {
         goto loop_9;
     }
     fn_801DBDB8(temp_r31 + 0x3578);

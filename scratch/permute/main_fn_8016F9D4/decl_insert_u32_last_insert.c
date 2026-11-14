@@ -16,6 +16,7 @@ void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s32 sp94;
     s32 sp90;
     s32 sp8C;
+    u32 b0;
     M2C_UNK *sp88;
     u32 sp84;
     u32 sp80;
@@ -91,7 +92,6 @@ void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s8 *temp_r3_9;
     u32 temp_r0;
     u32 temp_r31;
-    u32 b0;
 
     temp_f1 = fn_8016F3CC((s32) arg0);
     if (lbl_8038AD20 > temp_f1) {

@@ -2,8 +2,8 @@
 
 extern u32 lbl_80385DCC;
 extern void *__restrict lbl_80385DD0;
-extern f32 lbl_80385DD4;
-extern volatile f32 lbl_80385DD8;
+extern volatile f32 lbl_80385DD4;
+extern f32 lbl_80385DD8;
 extern u32 lbl_80385DE4;
 extern const f32 lbl_80387DE8;
 extern f32 lbl_80387E7C;

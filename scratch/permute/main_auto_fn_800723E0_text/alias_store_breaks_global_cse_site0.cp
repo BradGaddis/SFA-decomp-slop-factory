@@ -82,7 +82,7 @@ extern "C" u32 fn_800723E0(Obj *o, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     temp_r3 = fn_8001CDA4();
     if (!temp_r3) {
         temp_r4 = lbl_802BD0A0[lbl_80385B14];
-        lbl_80385E2C = temp_r4;
+        *((s32 *) &lbl_80385E2C) = temp_r4;
         if (lbl_803853A0 != NULL) {
             if ((s8) M2C_FIELD(lbl_803853A0, u8 *, 0x23D) != 0) {
                 if (!(temp_r4 & 0xC00)) {

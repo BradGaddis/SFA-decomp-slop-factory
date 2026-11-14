@@ -46,11 +46,11 @@ block_6:
     sp8 = M2C_FIELD(var_r29, s32 *, 0);
     spC = (s32) M2C_FIELD(var_r29, s16 *, 0x16);
     sp10 = M2C_FIELD(temp_r24, s32 *, 4);
-    var_r3 = fn_80110844(arg0, M2C_FIELD(temp_r24, u32 *, 0), (u32) M2C_FIELD(var_r29, s16 *, 0x14), (u32) M2C_FIELD(temp_r24, u8 *, 8), M2C_FIELD(temp_r24, u32 *, 0x14), temp_r24 + 0x18, temp_r24 + 0x30, var_r29 + 8, M2C_FIELD(temp_r24, f32 *, 0x10), M2C_FIELD(var_r29, f32 *, 4));
+    var_r3 = fn_80110844(arg0, M2C_FIELD(temp_r24, u32 *, 0), (u32) M2C_FIELD(var_r29, s16 *, 0x14), (u32) M2C_FIELD(temp_r24, u8 *, 8), M2C_FIELD(temp_r24, u32 *, 0x14), temp_r24 + 0x18, temp_r24 + 0x30, 8 + var_r29, M2C_FIELD(temp_r24, f32 *, 0x10), M2C_FIELD(var_r29, f32 *, 4));
     var_r29 += 0x18;
     var_r25 += 1;
 loop_7:
-    if ((var_r25 < temp_r30) != 0) {
+    if (var_r25 < temp_r30) {
         goto block_6;
     }
     var_r28 += 0x40;

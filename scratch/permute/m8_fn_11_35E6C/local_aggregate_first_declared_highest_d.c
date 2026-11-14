@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 void *fn_11_34440(u8, s16);                         /* extern */
@@ -41,8 +42,8 @@ void fn_11_35E6C(void *arg0, void *arg1) {
                 if ((s8) temp_r3_2 == 1) {
                     temp_r6 = M2C_FIELD(lbl_80386450, s16 *, 0x128);
                     if (temp_r6 < 0x14) {
-                        phi_r4 = lbl_80386450;
-                        phi_ctr = temp_r6;
+  phi_ctr = temp_r6;
+                         phi_r4 = lbl_80386450;
                         phi_r7 = 1;
                         if (temp_r6 > 0) {
                             do {
@@ -62,8 +63,8 @@ void fn_11_35E6C(void *arg0, void *arg1) {
                 } else if ((s8) temp_r3_2 == 2) {
                     temp_r6_2 = M2C_FIELD(lbl_80386450, s16 *, 0x12A);
                     if (temp_r6_2 < 0x14) {
-                        phi_r4_2 = lbl_80386450;
-                        phi_ctr_2 = temp_r6_2;
+  phi_ctr_2 = temp_r6_2;
+                         phi_r4_2 = lbl_80386450;
                         phi_r7_2 = 1;
                         if (temp_r6_2 > 0) {
                             do {

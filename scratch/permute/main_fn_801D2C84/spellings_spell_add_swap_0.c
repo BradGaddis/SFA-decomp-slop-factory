@@ -66,7 +66,7 @@ void fn_801D2C84(u32 param_1,u32 param_2,int param_3,int param_4,int param_5,
     iVar9 = uVar2 - iVar1 * *piVar5;
     iVar7 = iVar9 / piVar5[1];
     iVar9 = iVar9 - iVar7 * piVar5[1];
-    if (iVar9 < piVar5[2]) {
+    if (iVar9 < piVar5[6]) {
       iVar6 = 0;
       iVar3 = iVar9 / piVar5[5];
       iVar9 = iVar9 - iVar3 * piVar5[5];

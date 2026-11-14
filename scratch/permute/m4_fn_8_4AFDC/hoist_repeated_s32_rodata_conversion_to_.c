@@ -85,8 +85,8 @@ block_12:
     *(lbl_8_bss_24 + temp_r7) = M2C_FIELD(var_r4, M2C_UNK *, 0);
     goto block_33;
 block_13:
-  var_r7 = 1 << (lbl_8_bss_30 + (var_r3 + 1));
-   var_r4 = lbl_8_bss_18;
+  var_r4 = lbl_8_bss_18;
+   var_r7 = 1 << (lbl_8_bss_30 + (var_r3 + 1));
     if (var_r3 != -1) {
         goto block_15;
     }

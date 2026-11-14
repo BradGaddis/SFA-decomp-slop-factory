@@ -64,7 +64,7 @@ u32 fn_80056C4C(u32 arg0) {
     phi_f31 = lbl_803879F0 * M2C_FIELD(&lbl_802B2BE0, f32 *, 0x64);
     phi_r30 = M2C_FIELD(&lbl_802B2BE0, s16 *, 0x68);
     if (temp_r0 != 2) {
-        if (temp_r0 < 2) {
+        if ((temp_r0 < 2) != 0) {
             if (temp_r0 != 0) {
                 if (temp_r0 < 0) {
 
@@ -88,11 +88,11 @@ block_13:
                         sp28 = sp38;
                         *((s32 *) &sp2C) = sp3C;
                         fn_800D2D78(&sp28, arg0 + 0x70);
-                        sp20 = sp38;
-                        sp24 = sp3C;
+                        *((s32 *) &sp20) = sp38;
+                        *((s32 *) &sp24) = sp3C;
                         fn_800D2718(&sp20, sp38);
                         fn_800D335C((u32) &sp18, (u32) &sp38, arg0, 0x12CU, 0U, 0U, 0U, 1U, lbl_80387A0C);
-                        sp10 = sp38;
+                        *((s32 *) &sp10) = sp38;
                         *((s32 *) &sp14) = sp3C;
                         fn_800D2D78(&sp10, arg0 + 0x70);
                         sp8 = sp38;

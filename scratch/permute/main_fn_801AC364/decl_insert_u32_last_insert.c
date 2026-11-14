@@ -9,6 +9,7 @@ void fn_801AC364(u32 arg0, u32 arg1) {
     s32 temp_ctr_2;
     s32 temp_r8;
     s32 temp_r8_2;
+    u32 b0;
     void **temp_r3;
     void *temp_r4;
     s32 phi_r0;
@@ -24,7 +25,6 @@ void fn_801AC364(u32 arg0, u32 arg1) {
     s32 phi_ctr_2;
     s32 phi_r27;
     s32 phi_r8_4;
-    u32 b0;
 
     temp_cr0_eq = arg0 == 0;
     if (temp_cr0_eq == 0) {

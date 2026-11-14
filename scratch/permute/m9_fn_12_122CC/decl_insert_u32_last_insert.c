@@ -11,8 +11,10 @@ __declspec(section ".data") extern f32 lbl_12_rodata_804;
 __declspec(section ".data") extern f32 lbl_12_rodata_824;
 
 void fn_12_122CC(u8 *arg0) {
-    M2C_UNK sp58;
     u32 sp54;
+    M2C_UNK sp58;
+    u32 b0;
+    u32 b0;
     u32 *sp50;
     u32 sp4C;
     u32 *sp48;
@@ -30,7 +32,7 @@ void fn_12_122CC(u8 *arg0) {
     s32 sp10;
     s32 spC;
     s32 sp8;
-    u8 var_r4_5;
+    u32 *temp_r3;
     u32 *temp_r3_2;
     u32 *temp_r3_3;
     u32 *var_r5;
@@ -40,13 +42,12 @@ void fn_12_122CC(u8 *arg0) {
     u8 var_r4_2;
     u8 var_r4_3;
     u8 var_r4_4;
-    u32 *temp_r3;
+    u8 var_r4_5;
     u8 var_r4_6;
     void *temp_r11;
     void *temp_r30;
     void *temp_r30_2;
     void *temp_r30_3;
-    u32 b0;
 
     temp_r11 = M2C_FIELD(arg0, void **, 0x10);
     sp14 = lbl_12_rodata_7A8;
@@ -67,7 +68,7 @@ void fn_12_122CC(u8 *arg0) {
     }
     var_r4 = 1;
 block_3:
-    if (!var_r4) {
+    if (var_r4 == 0) {
         goto block_11;
     }
     sp50 = M2C_FIELD(arg0, u32 **, 0x154);
@@ -87,7 +88,7 @@ block_3:
     }
     var_r4_2 = 1;
 block_7:
-    if (!var_r4_2) {
+    if (var_r4_2 == 0) {
         goto block_9;
     }
     goto block_10;

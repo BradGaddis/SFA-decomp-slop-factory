@@ -10,6 +10,7 @@ extern const f32 lbl_8038852C;
 
 u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, s32 arg_sp8) {
     M2C_UNK sp8;
+    u32 b0;
     M2C_UNK *var_r3;
     f32 temp_f0;
     f32 temp_f0_2;
@@ -24,7 +25,7 @@ u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f2_3;
-    f32 temp_f8_3;
+    f32 temp_f2_4;
     f32 temp_f3;
     f32 temp_f3_2;
     f32 var_f28;
@@ -39,7 +40,7 @@ u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f7_3;
     f32 temp_f8;
     f32 temp_f8_2;
-    f32 temp_f2_4;
+    f32 temp_f8_3;
     f32 temp_f9;
     f32 var_f0;
     f32 var_f0_2;
@@ -78,7 +79,6 @@ u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_ret;
     u8 *var_r31;
     s32 var_r30;
-    u32 b0;
 
     var_f31 = lbl_8038850C;
     var_f19 = var_f31;

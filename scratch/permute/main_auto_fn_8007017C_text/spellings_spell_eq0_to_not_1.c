@@ -91,8 +91,8 @@ block_10:
     fn_80015A30(&arg_sp30);
     fn_8015D214((s32) &arg_sp30);
 block_11:
-    temp_f2 = M2C_FIELD(temp_r30, f32 *, 8);
-    var_f30 = lbl_80385DD4 * temp_f2;
+  temp_f2 = M2C_FIELD(temp_r30, f32 *, 8);
+   var_f30 = lbl_80385DD4 * temp_f2;
     if (!(temp_f2 > lbl_80387DE8)) {
         goto block_13;
     }
@@ -207,7 +207,7 @@ block_44:
     }
     goto block_51;
 block_46:
-    if (!(temp_f1 < (lbl_80387DF4 + temp_f2_2))) {
+    if (!(temp_f1 < (temp_f2_2 + lbl_80387DF4))) {
         goto block_48;
     }
     var_f0 = lbl_80387E44 * (temp_f1 - temp_f2_2);

@@ -4,6 +4,14 @@
 
 
 
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -288,8 +296,8 @@ loop_54:
                     if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_5) {
                         lbl_8_bss_2C = (M2C_UNK *) M2C_FIELD(temp_r3_5, M2C_UNK **, 0);
                     }
-                    temp_r7_3 = M2C_FIELD(temp_r3_5, u32 *, 8);
-                    var_r6_3 = (1 << (temp_r7_3 + (lbl_8_bss_30 + 1))) + 0x10;
+  var_r6_3 = (1 << (temp_r7_3 + (lbl_8_bss_30 + 1))) + 0x10;
+                     temp_r7_3 = M2C_FIELD(temp_r3_5, u32 *, 8);
                     if (temp_r7_3 >= (u32) lbl_8_bss_34) {
                         var_r6_3 = ((temp_r7_3 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }

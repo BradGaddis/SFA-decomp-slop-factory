@@ -21,8 +21,8 @@ typedef struct Blk {
 
 u32 fn_801D8854(u32 arg0, u32 arg1, u32 arg2, f64 *out) {
     u16 s0;
-    f64 d0;
     f64 d1;
+    f64 d0;
     Blk *b;
     Ent *e;
     u32 total;

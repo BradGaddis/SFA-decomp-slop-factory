@@ -34,7 +34,7 @@ u32 fn_800189E8(u32 arg0) {
     s16 *tab2;
     u8 **tab3;
 
-    if (lbl_80385C18 <= 0) {
+    if (0 >= lbl_80385C18) {
         return -1;
     }
     ret = 0;
@@ -55,7 +55,7 @@ u32 fn_800189E8(u32 arg0) {
             tab3 = (u8 **) (g + 0x398);
             tab[lbl_80385C14] = (s16) *slot;
             tab2[idx] = (s16) *slot;
-            tab3[*slot] = rec;
+            tab3[slot[0]] = rec;
             lbl_80385C10 = lbl_80385C10 + blk.len;
             lbl_80385C14 = lbl_80385C14 + 1;
         }

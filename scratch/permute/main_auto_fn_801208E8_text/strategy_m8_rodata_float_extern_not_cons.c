@@ -13,6 +13,7 @@ extern f32 lbl_8038A7BC;
     extern M2C_UNK fn_80120BD4;
     extern M2C_UNK fn_80120B68;
 u32 fn_801208E8(u32 arg0) {
+    u16 s0;
     s16 spC;
     f32 temp_f31_2;
     s16 sp8;

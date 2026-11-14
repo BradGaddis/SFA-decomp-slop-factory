@@ -35,8 +35,8 @@ u32 fn_8003ACC4(u32 arg0, f32 farg0) {
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x154) == 0) {
         return 0U;
     }
-    var_f31 = farg0;
-    temp_r29 = M2C_FIELD(M2C_FIELD(&lbl_802A2B60, void **, 0x188), u16 *, 8);
+  temp_r29 = M2C_FIELD(M2C_FIELD(&lbl_802A2B60, void **, 0x188), u16 *, 8);
+     var_f31 = farg0;
     var_r31 = M2C_FIELD(M2C_FIELD(&lbl_802A2B60, void **, 0x188), void **, 0x18);
     var_r30 = NULL;
     for (var_r28 = 0; var_r28 < (s32) temp_r29; var_r28++) {

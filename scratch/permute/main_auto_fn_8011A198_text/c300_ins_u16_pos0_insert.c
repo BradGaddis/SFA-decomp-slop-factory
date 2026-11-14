@@ -61,8 +61,8 @@ u32 fn_8011A198(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     }
     return var_r3;
 block_3:
-    sp3C = M2C_FIELD(&lbl_80215A98, f32 *, 0);
-    sp40 = M2C_FIELD(&lbl_80215A98, f32 *, 4);
+  sp40 = M2C_FIELD(&lbl_80215A98, f32 *, 4);
+     sp3C = M2C_FIELD(&lbl_80215A98, f32 *, 0);
     sp44 = M2C_FIELD(&lbl_80215A98, f32 *, 8);
     sp3C = M2C_FIELD(temp_r31, f32 *, 0x80);
     temp_f3 = M2C_FIELD(lbl_80385190, f32 *, 4);
@@ -123,7 +123,7 @@ loop_5:
     temp_r5_5 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_5 + 4);
     *temp_r5_5 = sp18;
-    if (var_r4 >= 2) {
+    if (!(var_r4 < 2)) {
         goto block_7;
     }
     var_f0 = lbl_8038A6A4 * (M2C_FIELD(temp_r31, f32 *, 0x21C) * temp_f1);

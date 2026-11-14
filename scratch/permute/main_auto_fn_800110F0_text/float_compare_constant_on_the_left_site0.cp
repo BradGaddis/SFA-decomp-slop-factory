@@ -18,15 +18,15 @@ __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern "C" f32 lbl_80385AF8;
 extern "C" f32 lbl_80385B00;
 extern "C" s8 lbl_80386148;
-extern "C" f32 lbl_80386C48;
+extern "C" const f32 lbl_80386C48;
 extern "C" const f32 lbl_80386C50;
 extern "C" const f32 lbl_80386C54;
 extern "C" const f32 lbl_80386C58;
-extern "C" f32 lbl_80386C5C;
+extern "C" const f32 lbl_80386C5C;
 extern "C" const f32 lbl_80386C60;
 extern "C" const f32 lbl_80386C64;
 extern "C" f32 lbl_80386C68;
-extern "C" f32 lbl_80386C6C;
+extern "C" const f32 lbl_80386C6C;
 
     extern M2C_UNK jumptable_8021D170;
 extern "C" void fn_800110F0(u32 arg0) {

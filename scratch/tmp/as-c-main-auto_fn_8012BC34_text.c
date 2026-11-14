@@ -21,9 +21,9 @@ u32 memcpy(s32, void *, s32);                       /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_80215BE4;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern M2C_UNK lbl_80385774;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern s32 lbl_80386470;
-extern f32 lbl_8038A92C;
+extern const f32 lbl_8038A92C;
 
 u32 fn_8012BC34(u32 arg0) {
     s32 temp_r3;
@@ -73,17 +73,21 @@ u32 fn_8012BC34(u32 arg0) {
         var_r3 = fn_80152F68(M2C_FIELD(arg0, u32 *, 0x6C), M2C_FIELD(arg0, u32 *, 0x108), 0U, 0U);
         if ((s32) var_r3 != -1) {
             M2C_FIELD(arg0, u32 *, 0x34) = 3U;
-                }
+            return var_r3;
+        }
     case -1:                                        /* switch 2 */
-        case 3:                                         /* switch 1 */
+        return var_r3;
+    case 3:                                         /* switch 1 */
         return fn_8012CDF8(arg0, 6U);
     case 6:                                         /* switch 1 */
         var_r3 = fn_8015276C((s32) M2C_FIELD(arg0, u32 *, 0x6C), 0);
         if ((s32) var_r3 != -1) {
             M2C_FIELD(arg0, u32 *, 0x34) = 7U;
-                }
+            return var_r3;
+        }
         /* Duplicate return node #286. Try simplifying control flow for better match */
-        case 7:                                         /* switch 1 */
+        return var_r3;
+    case 7:                                         /* switch 1 */
         return fn_8012CB64(arg0, 9U);
     case 9:                                         /* switch 1 */
         var_r3 = fn_80153EA8(M2C_FIELD(arg0, u32 *, 0x6C), arg0 + 0x38, arg0 + 0x88);
@@ -95,98 +99,131 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_2 != 1) {
                     if ((s32) temp_r0_2 < 1) {
                         if ((s32) temp_r0_2 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_2 != 0x1A) {
                 if ((s32) temp_r0_2 < 0x1A) {
                     if ((s32) temp_r0_2 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
+                    return var_r3;
+                }
                 /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case -4:                                    /* switch 2 */
+            return var_r3;
+        case -4:                                    /* switch 2 */
             M2C_FIELD(arg0, s32 *, 0x74) = 7;
             temp_r0_3 = M2C_FIELD(arg0, u32 *, 0x34);
             if ((s32) temp_r0_3 < 0xA) {
                 if ((s32) temp_r0_3 != 1) {
                     if ((s32) temp_r0_3 < 1) {
                         if ((s32) temp_r0_3 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_3 != 0x1A) {
                 if ((s32) temp_r0_3 < 0x1A) {
                     if ((s32) temp_r0_3 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
+                    return var_r3;
+                }
                 /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case -6:                                    /* switch 2 */
+            return var_r3;
+        case -6:                                    /* switch 2 */
             M2C_FIELD(arg0, s32 *, 0x74) = 5;
             temp_r0_4 = M2C_FIELD(arg0, u32 *, 0x34);
             if ((s32) temp_r0_4 < 0xA) {
                 if ((s32) temp_r0_4 != 1) {
                     if ((s32) temp_r0_4 < 1) {
                         if ((s32) temp_r0_4 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_4 != 0x1A) {
                 if ((s32) temp_r0_4 < 0x1A) {
                     if ((s32) temp_r0_4 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
+                    return var_r3;
+                }
                 /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case 0:                                     /* switch 2 */
+            return var_r3;
+        case 0:                                     /* switch 2 */
             M2C_FIELD(arg0, u32 *, 0x34) = 0xCU;
-                default:                                    /* switch 2 */
+            return var_r3;
+        default:                                    /* switch 2 */
             M2C_FIELD(arg0, s32 *, 0x74) = 1;
             temp_r0_5 = M2C_FIELD(arg0, u32 *, 0x34);
             if ((s32) temp_r0_5 < 0xA) {
                 if ((s32) temp_r0_5 != 1) {
                     if ((s32) temp_r0_5 < 1) {
                         if ((s32) temp_r0_5 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_5 != 0x1A) {
                 if ((s32) temp_r0_5 < 0x1A) {
                     if ((s32) temp_r0_5 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
-            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                    return var_r3;
                 }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
+            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+            return var_r3;
+        }
         break;
     case 12:                                        /* switch 1 */
         var_r3 = fn_801551DC(M2C_FIELD(arg0, u32 *, 0x6C), (u32) &lbl_80385774);
@@ -198,26 +235,35 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_6 != 1) {
                     if ((s32) temp_r0_6 < 1) {
                         if ((s32) temp_r0_6 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_6 != 0x1A) {
                 if ((s32) temp_r0_6 < 0x1A) {
                     if ((s32) temp_r0_6 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
+                    return var_r3;
+                }
                 /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case 0:                                     /* switch 3 */
+            return var_r3;
+        case 0:                                     /* switch 3 */
             M2C_FIELD(arg0, u32 *, 0x34) = 0xDU;
-                default:                                    /* switch 3 */
+            return var_r3;
+        default:                                    /* switch 3 */
         case -2:                                    /* switch 3 */
         case -128:                                  /* switch 3 */
             M2C_FIELD(arg0, s32 *, 0x74) = 1;
@@ -226,25 +272,34 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_7 != 1) {
                     if ((s32) temp_r0_7 < 1) {
                         if ((s32) temp_r0_7 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_7 != 0x1A) {
                 if ((s32) temp_r0_7 < 0x1A) {
                     if ((s32) temp_r0_7 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
-            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case -1:                                    /* switch 3 */
+                    return var_r3;
                 }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
+            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+            return var_r3;
+        case -1:                                    /* switch 3 */
+            return var_r3;
+        }
         break;
     case 13:                                        /* switch 1 */
         return fn_8012C7F4(arg0, 0x14U);
@@ -264,24 +319,32 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_8 != 1) {
                     if ((s32) temp_r0_8 < 1) {
                         if ((s32) temp_r0_8 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_8 != 0x1A) {
                 if ((s32) temp_r0_8 < 0x1A) {
                     if ((s32) temp_r0_8 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
+                    return var_r3;
+                }
                 /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case -1:                                    /* switch 4 */
+            return var_r3;
+        case -1:                                    /* switch 4 */
             M2C_FIELD(arg0, s32 *, 0x74) = 0xF;
             return M2C_FIELD(arg0, u32 (**)(s32, s32), 0x68)(M2C_FIELD(arg0, s32 *, 0x10), arg0 + 0x6C);
         case -4:                                    /* switch 4 */
@@ -291,24 +354,32 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_9 != 1) {
                     if ((s32) temp_r0_9 < 1) {
                         if ((s32) temp_r0_9 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_9 != 0x1A) {
                 if ((s32) temp_r0_9 < 0x1A) {
                     if ((s32) temp_r0_9 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
+                    return var_r3;
+                }
                 /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case -14:                                   /* switch 4 */
+            return var_r3;
+        case -14:                                   /* switch 4 */
         case -11:                                   /* switch 4 */
             M2C_FIELD(arg0, s32 *, 0x74) = 0x11;
             temp_r0_10 = M2C_FIELD(arg0, u32 *, 0x34);
@@ -316,24 +387,32 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_10 != 1) {
                     if ((s32) temp_r0_10 < 1) {
                         if ((s32) temp_r0_10 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_10 != 0x1A) {
                 if ((s32) temp_r0_10 < 0x1A) {
                     if ((s32) temp_r0_10 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
+                    return var_r3;
+                }
                 /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                case 0:                                     /* switch 4 */
+            return var_r3;
+        case 0:                                     /* switch 4 */
             M2C_FIELD(arg0, s32 *, 0x74) = 0;
             M2C_FIELD(arg0, u32 *, 0x34) = 0x16U;
             return 0U;
@@ -344,24 +423,32 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_11 != 1) {
                     if ((s32) temp_r0_11 < 1) {
                         if ((s32) temp_r0_11 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_11 != 0x1A) {
                 if ((s32) temp_r0_11 < 0x1A) {
                     if ((s32) temp_r0_11 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
-            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                    return var_r3;
                 }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
+            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+            return var_r3;
+        }
         break;
     case 22:                                        /* switch 1 */
         temp_r4 = M2C_FIELD(arg0, u32 *, 0x58);
@@ -388,7 +475,7 @@ u32 fn_8012BC34(u32 arg0) {
         if ((var_r3_2 != (u32) M2C_FIELD(var_r31, u32 *, 0)) || (fn_801F6ED0((u32) (var_r31 + 4), (u32) &lbl_80215BE4, 8U, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */)) != 0)) {
             lbl_80386470 = M2C_FIELD(var_r30, s32 *, 0xC);
             var_r3 = fn_801F6ED0((u32) (var_r30 + 4), (u32) &lbl_80215BE4, 8U, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */));
-            if ((s32) !var_r3) {
+            if ((s32) var_r3 == NULL) {
                 var_r3 = fn_8001EBF4(M2C_FIELD(var_r30, s32 *, 0x10) + 0x10);
                 if ((var_r3 == (u32) M2C_FIELD(var_r30, u32 *, 0)) && ((var_r29 != 0U) || (var_r28 != 0U))) {
                     temp_r3_4 = memcpy(M2C_FIELD(arg0, s32 *, 0x60), var_r30 + 0x14, M2C_FIELD(var_r30, s32 *, 0x10));
@@ -403,24 +490,32 @@ u32 fn_8012BC34(u32 arg0) {
                 if ((s32) temp_r0_12 != 1) {
                     if ((s32) temp_r0_12 < 1) {
                         if ((s32) temp_r0_12 < 0) {
-                                                }
-                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
-                                        }
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
+                            return var_r3;
                         }
+                        M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                        return var_r3;
+                    }
+                    M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
+                    return var_r3;
+                }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
             if ((s32) temp_r0_12 != 0x1A) {
                 if ((s32) temp_r0_12 < 0x1A) {
                     if ((s32) temp_r0_12 < 0x19) {
                         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
-                                        }
+                        return var_r3;
+                    }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                                }
-                /* Duplicate return node #286. Try simplifying control flow for better match */
-                        }
-            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+                    return var_r3;
                 }
+                /* Duplicate return node #286. Try simplifying control flow for better match */
+                return var_r3;
+            }
+            M2C_FIELD(arg0, u32 *, 0x34) = 0x1BU;
+            return var_r3;
+        }
         temp_r3_3 = memcpy(M2C_FIELD(arg0, s32 *, 0x60), var_r31 + 0x14, M2C_FIELD(var_r31, s32 *, 0x10));
         M2C_FIELD(arg0, u32 *, 0x34) = 0x19U;
         M2C_FIELD(arg0, s32 *, 0x10C) = (s32) (M2C_FIELD(arg0, s32 *, 0x10C) | 2);
@@ -466,9 +561,11 @@ u32 fn_8012BC34(u32 arg0) {
         }
         if ((s32) var_r3 != -1) {
             M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                }
+            return var_r3;
+        }
         /* Duplicate return node #286. Try simplifying control flow for better match */
-        case 26:                                        /* switch 1 */
+        return var_r3;
+    case 26:                                        /* switch 1 */
         temp_r3_5 = fn_801531A4(M2C_FIELD(arg0, u32 *, 0x6C));
         switch (temp_r3_5) {                        /* switch 8; irregular */
         case 0:                                     /* switch 8 */
@@ -519,9 +616,11 @@ u32 fn_8012BC34(u32 arg0) {
                 return fn_8003CFD0((u32) &lbl_802B2900, arg0);
             }
             /* Duplicate return node #286. Try simplifying control flow for better match */
-                }
+            return var_r3;
+        }
         M2C_FIELD(arg0, u32 (**)(s32, s32), 0x68)(M2C_FIELD(arg0, s32 *, 0x10), arg0 + 0x6C);
         var_r3 = fn_8003CFD0((u32) &lbl_802B2900, arg0);
         /* Duplicate return node #286. Try simplifying control flow for better match */
-        }
+        return var_r3;
+    }
 }

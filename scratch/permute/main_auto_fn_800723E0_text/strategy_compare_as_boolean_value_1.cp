@@ -60,7 +60,7 @@ extern "C" u32 fn_800723E0(Obj *o, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     dx = dx + dy;
     dx = dz + dx;
     if (dx < temp_f0) {
-        idx = lbl_80385B14;
+        *((s32 *) &idx) = lbl_80385B14;
         if ((sp[2] > lbl_8038805C) != 0) {
             lbl_802BD0A0[idx] |= o->f6C;
         } else {

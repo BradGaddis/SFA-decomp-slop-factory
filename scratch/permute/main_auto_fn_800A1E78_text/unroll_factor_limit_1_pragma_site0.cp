@@ -22,7 +22,7 @@ extern "C" void fn_800A1E78(void) {
     f32 *var_r23;
     f32 temp_f3;
     f32 *var_r26;
-    f32 temp_f2;
+    f32 __attribute__((aligned(16))) temp_f2;
     f32 temp_f31;
     f32 *var_r25;
     u32 sp8;

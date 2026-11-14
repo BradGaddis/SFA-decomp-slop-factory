@@ -6,9 +6,9 @@ __declspec(section ".data") extern M2C_UNK lbl_80358D30;
 
 void fn_801A5F60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 *var_r3;
-    s32 temp_r0;
-    s32 temp_r0_2;
     s32 temp_r29;
+    s32 temp_r0_2;
+    s32 temp_r0;
     s32 temp_r29_2;
     s32 temp_r3_2;
     s32 temp_r3_3;
@@ -27,8 +27,8 @@ void fn_801A5F60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     void *temp_r3;
     u8 *temp_r5;
     u8 *temp_r6;
-    u8 *var_r4_2;
     u8 *var_r4;
+    u8 *var_r4_2;
 
     if (arg0 < 0) {
         goto block_2;
@@ -84,8 +84,8 @@ block_11:
     if ((s32) arg1 <= 8) {
         goto block_16;
     }
-    var_r4 = temp_r5;
-    var_ctr = (u32) (temp_r3_2 + 7) >> 3U;
+  var_ctr = (u32) (temp_r3_2 + 7) >> 3U;
+   var_r4 = temp_r5;
     if ((temp_r3_2 <= 0) != 0) {
         goto block_16;
     }

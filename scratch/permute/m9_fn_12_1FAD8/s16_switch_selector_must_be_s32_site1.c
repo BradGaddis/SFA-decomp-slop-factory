@@ -15,8 +15,8 @@ s32 fn_12_1FAD8(void *arg0, void *arg1, s32 arg2) {
     s16 temp_r3_2;
     s32 temp_r3_3;
     s32 temp_r4;
-    s32 temp_r3_4;
     u32 temp_r3;
+    s32 temp_r3_4;
 
     if ((u8) M2C_FIELD(arg1, u8 *, 0x2A) == 5) {
         return 0;
@@ -41,7 +41,7 @@ s32 fn_12_1FAD8(void *arg0, void *arg1, s32 arg2) {
             fn_8001D1FC(temp_r3_2, 7, &lbl_12_rodata_D8C, &lbl_80385B00, &lbl_12_rodata_D84, lbl_80385B00, lbl_12_rodata_D8C, lbl_12_rodata_D88);
         } else {
             temp_r3_3 = M2C_FIELD(arg0, s16 *, 0x1AA);
-            if (temp_r4 <= temp_r3_3) {
+            if ((temp_r4 <= temp_r3_3) != 0) {
                 M2C_FIELD(arg0, s16 *, 0x1AA) = (s16) (temp_r3_3 - 0x9C4);
                 if (M2C_FIELD(arg0, s16 *, 0x1AA) < 0) {
                     M2C_FIELD(arg0, s16 *, 0x1AA) = 0;

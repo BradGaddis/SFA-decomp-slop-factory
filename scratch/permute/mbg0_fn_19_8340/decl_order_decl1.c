@@ -16,8 +16,8 @@ s16 fn_19_8340(M2C_UNK arg_sp0) {
     void *temp_r28;
     void *temp_r30;
     void *temp_r4;
-    void *temp_r5;
     void *temp_r4_2;
+    void *temp_r5;
 
     if ((s8) M2C_FIELD(&lbl_19_bss_18, u8 *, 0x39A) != 0) {
         goto block_2;

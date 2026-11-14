@@ -1,11 +1,12 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 u32 fn_801DDEE8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
-    s32 temp_r0;
+    s32 var_r0_2;
     s32 temp_r3;
     s32 var_ctr;
     s32 var_r0;
-    s32 var_r0_2;
+    s32 temp_r0;
     s32 var_r6;
     u32 var_r0_3;
     void *var_r3;
@@ -23,7 +24,7 @@ u32 fn_801DDEE8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 block_4:
         var_r6 = 1;
     }
-    if (var_r6 == 0) {
+    if (!var_r6) {
         var_r0 = 0;
     } else {
         temp_r3 = M2C_FIELD(arg0, s32 *, 0xC);
@@ -31,13 +32,13 @@ block_4:
         if ((temp_r3 == 0x6B) || (temp_r3 >= 0x6E)) {
             var_r0_2 = 1;
         }
-        if (!var_r0_2) {
+        if (var_r0_2 == 0) {
             var_r0 = 0;
         } else {
             var_r0 = 1;
         }
     }
-    if (var_r0 == 0) {
+    if (!var_r0) {
         var_r3 = NULL;
     } else {
         var_r3 = NULL;

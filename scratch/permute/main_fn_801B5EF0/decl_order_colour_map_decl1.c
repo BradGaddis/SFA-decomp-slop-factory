@@ -20,8 +20,8 @@ u32 fn_801B5EF0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 var_r3_2;
     s32 var_r3_3;
     s32 var_r3_4;
-    s32 var_r3_5;
     s32 var_r3_6;
+    s32 var_r3_5;
     u32 *var_r5;
     u32 temp_r4;
     u32 temp_r6;
@@ -36,8 +36,8 @@ u32 fn_801B5EF0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 var_r9;
     u32 var_r9_2;
     void *temp_r3_2;
-    void *temp_r6_3;
     void *temp_r6_2;
+    void *temp_r6_3;
 
     M2C_FIELD(arg0, s32 *, 0x1334) = 3;
     M2C_FIELD(M2C_FIELD(arg1, M2C_UNK *, 0), M2C_UNK (**)(u32, M2C_UNK, M2C_UNK, s32), 0x18)(arg1, 1, 0x7FFFFFFF, arg0 + 0x1308);
@@ -229,7 +229,7 @@ loop_44:
         goto block_47;
     }
     var_r3_6 = var_r3_3 + 1;
-    if (var_r3_6 < 0x20) {
+    if ((var_r3_6 < 0x20) != 0) {
         goto block_52;
     }
     var_r3_6 -= 0x20;
@@ -237,7 +237,7 @@ loop_44:
     goto block_52;
 block_47:
     var_r3_3 += 9;
-    if (var_r3_3 < 0x20) {
+    if ((var_r3_3 < 0x20) != 0) {
         goto block_49;
     }
     var_r3_3 -= 0x20;

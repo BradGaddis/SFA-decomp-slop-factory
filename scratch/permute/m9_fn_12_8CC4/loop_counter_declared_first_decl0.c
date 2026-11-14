@@ -1,8 +1,9 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_12_data_3A0;
 __declspec(section ".data") extern f32 lbl_12_rodata_3A8;
-__declspec(section ".data") extern f32 lbl_12_rodata_3B8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3B8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3C4;
 __declspec(section ".data") extern f32 lbl_12_rodata_3E0;
 __declspec(section ".data") extern f32 lbl_12_rodata_3FC;
@@ -21,6 +22,8 @@ extern M2C_UNK lbl_8021D22C;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
+extern f32 fn_8015ECBC();
+extern f64 fn_8015ECE4();
 void fn_12_8CC4(u8 *arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;

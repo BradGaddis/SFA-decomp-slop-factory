@@ -4,7 +4,7 @@
 extern const f64 lbl_803892E8;
 extern f32 lbl_803892F0;
 extern const f32 lbl_803892F4;
-extern f32 lbl_803892F8;
+extern const f32 lbl_803892F8;
 extern f32 lbl_803892FC;
 
 u32 fn_800C93A0(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, void *arg0, void *arg1, void *arg2) {

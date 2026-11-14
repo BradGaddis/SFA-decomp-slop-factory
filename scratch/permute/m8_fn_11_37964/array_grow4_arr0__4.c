@@ -64,8 +64,8 @@ void fn_11_37964(u8 *arg0) {
 block_1:
     arg_sp30 = M2C_FIELD(var_r30, f32 *, 4) - (temp_f25 + arg_sp24);
     arg_sp34 = M2C_FIELD(var_r30, f32 *, 8) - (arg_sp28 + temp_f26);
-    arg_sp34 = temp_f25_2;
-    arg_sp38 = M2C_FIELD(var_r30, f32 *, 0xC) - (temp_f31 + arg_sp2C);
+  arg_sp34 = temp_f25_2;
+   arg_sp38 = M2C_FIELD(var_r30, f32 *, 0xC) - (temp_f31 + arg_sp2C);
     fn_8015E904(&arg_sp30, &arg_sp30);
     temp_f1 = temp_f28 + ((f32) ((fn_80015AB8(0) % 100) + 1) / temp_f27);
     M2C_FIELD(var_r29, f32 *, 0x264) = (f32) (arg_sp30 * temp_f1);

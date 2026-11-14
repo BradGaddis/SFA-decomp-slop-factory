@@ -73,11 +73,11 @@ s32 fn_8_26434(u8 *arg0) {
             if (sp14 != NULL) {
                 temp_r3_3 = sp14 - 0x10;
                 if ((s32) temp_r3_3 & 0xF) {
-                    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+                    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1);
                 } else if ((s32) M2C_FIELD(temp_r3_3, s32 *, 0xC) != 0) {
-                    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+                    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1);
                 } else if (((unsigned int) (u32) sp14 < (u32) lbl_8_bss_10) || ((unsigned int) (u32) sp14 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
-                    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+                    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1);
                 } else {
                     temp_r4_2 = M2C_FIELD(temp_r3_3, M2C_UNK ***, 4);
                     if (temp_r4_2 != NULL) {
@@ -90,8 +90,8 @@ s32 fn_8_26434(u8 *arg0) {
                     if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_3) {
                         lbl_8_bss_2C = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
                     }
-  var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
-                     temp_r7 = M2C_FIELD(temp_r3_3, u32 *, 8);
+  temp_r7 = M2C_FIELD(temp_r3_3, u32 *, 8);
+   var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
                     if (temp_r7 >= (u32) lbl_8_bss_34) {
                         var_r6 = ((temp_r7 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }
@@ -131,11 +131,11 @@ s32 fn_8_26434(u8 *arg0) {
             if (sp1C != NULL) {
                 temp_r3_4 = sp1C - 0x10;
                 if ((s32) temp_r3_4 & 0xF) {
-                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_304, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_304, var_f1));
                 } else if ((s32) M2C_FIELD(temp_r3_4, s32 *, 0xC) != 0) {
-                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_330, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_330, var_f1));
                 } else if (((unsigned int) (u32) sp1C < (u32) lbl_8_bss_10) || ((unsigned int) (u32) sp1C >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
-                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_364, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_364, var_f1));
                 } else {
                     temp_r4_4 = M2C_FIELD(temp_r3_4, M2C_UNK ***, 4);
                     if (temp_r4_4 != NULL) {
@@ -183,11 +183,11 @@ s32 fn_8_26434(u8 *arg0) {
             if (sp24 != NULL) {
                 temp_r3_5 = sp24 - 0x10;
                 if ((s32) temp_r3_5 & 0xF) {
-                    fn_801F75F0((u32) &lbl_8_rodata_304, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+                    fn_801F75F0((u32) &lbl_8_rodata_304, var_f1);
                 } else if ((s32) M2C_FIELD(temp_r3_5, s32 *, 0xC) != 0) {
-                    fn_801F75F0((u32) &lbl_8_rodata_330, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+                    fn_801F75F0((u32) &lbl_8_rodata_330, var_f1);
                 } else if (((unsigned int) (u32) sp24 < (u32) lbl_8_bss_10) || ((unsigned int) (u32) sp24 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
-                    fn_801F75F0((u32) &lbl_8_rodata_364, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+                    fn_801F75F0((u32) &lbl_8_rodata_364, var_f1);
                 } else {
                     temp_r4_6 = M2C_FIELD(temp_r3_5, M2C_UNK ***, 4);
                     if (temp_r4_6 != NULL) {

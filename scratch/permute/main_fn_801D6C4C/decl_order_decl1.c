@@ -5,9 +5,9 @@ extern M2C_UNK (*lbl_8037EED4)(u32 *);
 extern void *memcpy(...);
 u32 fn_801D6C4C(u32 arg0, u32 arg1) {
     s32 sp248;
-    s32 sp244;
     M2C_UNK spB4;
-    M2C_UNK sp70;
+    s32 sp244;
+    M2C_UNK __attribute__((aligned(16))) sp70;
     M2C_UNK sp6C;
     M2C_UNK sp30;
     M2C_UNK sp14;
@@ -35,8 +35,8 @@ u32 fn_801D6C4C(u32 arg0, u32 arg1) {
     u32 temp_r29;
     void *temp_r22;
     u32 var_r3_2;
-    s32 temp_r23;
     u32 temp_r3_2;
+    s32 temp_r23;
 
     u8 *sp28;
     var_r30 = 0;

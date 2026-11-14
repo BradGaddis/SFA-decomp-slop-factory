@@ -13,8 +13,8 @@ extern "C" int fn_8_36E0(s32* self, u32 idx, u32 key) {
     cmp.idx = idx;
     cmp.base = (u32*)self;
     cmp.key = key;
-    E* t = fn_8_3BCC(e->begin, e->end, &lbl_8_data_A28, cmp);
-    if (t != e->end && fn_801FA700(*self + t->v, key) == 0) {
+    E* t = fn_8_3BCC((*e).begin, e->end, &lbl_8_data_A28, cmp);
+    if (t != e->end && fn_801FA700(self[0] + t->v, key) == 0) {
         return t - e->begin;
     }
     return -1;

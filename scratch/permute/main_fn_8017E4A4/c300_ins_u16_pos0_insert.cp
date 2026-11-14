@@ -27,9 +27,9 @@ public:
 
 extern "C" u32 fn_8017E4A4(u32 arg0, u32 arg1) {
     u16 s0;
-    M2C_UNK *sp8;
-    M2C_UNK *spC;
-    M2C_UNK *temp_r5;
+    u8 *sp8;
+    u8 *spC;
+    u8 *temp_r5;
     u32 temp_r3_2;
     u8 *temp_r30;
     void *temp_r3;
@@ -57,24 +57,24 @@ extern "C" u32 fn_8017E4A4(u32 arg0, u32 arg1) {
         temp_r30 = (unsigned char *) (M2C_FIELD(arg0, void **, 0xC));
         temp_r3_2 = fn_8017C340((void *)((void *)(M2C_UNK)(temp_r30 + 0x70)));
         if (temp_r3_2 != 0U) {
-            sp8 = M2C_FIELD(temp_r30, M2C_UNK **, 0x34);
+            sp8 = (u8 *)(M2C_FIELD(temp_r30, M2C_UNK **, 0x34));
 loop_18:
             if (sp8 != (void *) (temp_r30 + 0x34)) {
                 if ((u32) (sp8 + 8) == temp_r3_2) {
-                    spC = sp8;
+                    spC = (u8 *)(sp8);
                     if ((u32) M2C_FIELD(temp_r30, u32 *, 0x68) != 0U) {
                         *M2C_FIELD(sp8, M2C_UNK **, 4) = (int) (M2C_FIELD(sp8, M2C_UNK **, 0));
                         M2C_FIELD(M2C_FIELD(sp8, M2C_UNK **, 0), M2C_UNK **, 4) = (M2C_UNK *) M2C_FIELD(sp8, M2C_UNK **, 4);
-                        temp_r5 = M2C_FIELD(temp_r30, M2C_UNK **, 4);
-                        M2C_FIELD(sp8, M2C_UNK **, 0) = temp_r5;
+                        temp_r5 = (u8 *)(M2C_FIELD(temp_r30, M2C_UNK **, 4));
+                        M2C_FIELD(sp8, M2C_UNK **, 0) = (M2C_UNK *)temp_r5;
                         M2C_FIELD(sp8, M2C_UNK **, 4) = (M2C_UNK *) M2C_FIELD(temp_r5, M2C_UNK **, 4);
                         *M2C_FIELD(temp_r5, M2C_UNK **, 4) = (int) (sp8);
-                        M2C_FIELD(temp_r5, M2C_UNK **, 4) = sp8;
+                        M2C_FIELD(temp_r5, M2C_UNK **, 4) = (M2C_UNK *)sp8;
                         M2C_FIELD(temp_r30, u32 *, 0x68) = (u32) (M2C_FIELD(temp_r30, u32 *, 0x68) - 1);
                     }
                     fn_8017EC40((u32) (temp_r30 + 0x70), arg1);
                 } else {
-                    sp8 = M2C_FIELD(sp8, M2C_UNK **, 0);
+                    sp8 = (u8 *)(M2C_FIELD(sp8, M2C_UNK **, 0));
                     goto loop_18;
                 }
             }

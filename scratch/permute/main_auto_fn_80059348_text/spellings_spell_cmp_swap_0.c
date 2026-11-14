@@ -50,7 +50,7 @@ extern f32 lbl_80387BA8;
 extern const f32 lbl_80387BAC;
 extern f32 lbl_80387BB0;
 extern const f32 lbl_80387BB4;
-extern f32 lbl_80387BB8;
+extern const f32 lbl_80387BB8;
 extern const f32 lbl_80387BBC;
 extern f32 lbl_80387BC0;
 extern f32 lbl_80387BC4;
@@ -303,7 +303,7 @@ u32 fn_80059348(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
         }
         sp2C = lbl_80387AF8;
         sp28 = M2C_FIELD(&lbl_802A2B60, f32 *, 0x198);
-        sp30 = lbl_80387AF8;
+        *((s32 *) &sp30) = lbl_80387AF8;
         sp8 = (s16) M2C_FIELD(lbl_80385B10, s32 *, 0x50);
         spA = (s16) M2C_FIELD(lbl_80385B10, s32 *, 0x54);
         spC = (s16) M2C_FIELD(lbl_80385B10, s32 *, 0x58);

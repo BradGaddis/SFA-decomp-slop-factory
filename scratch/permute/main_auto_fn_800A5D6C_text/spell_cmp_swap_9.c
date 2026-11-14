@@ -4,7 +4,7 @@ __declspec(section ".data") extern M2C_UNK lbl_80248BB0;
 __declspec(section ".data") extern M2C_UNK lbl_802D1650;
 extern s32 lbl_80386020;
 extern u8 lbl_80386024;
-extern f32 lbl_80388C20;
+extern volatile f32 lbl_80388C20;
 extern f32 lbl_80388C38;
 extern f32 lbl_80388C44;
 extern f32 lbl_80388C48;
@@ -13,7 +13,7 @@ extern f32 lbl_80388DD0;
 extern f32 lbl_80388DE8;
 
 void fn_800A5D6C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
-    u8 sp_frame[800] __attribute__((aligned(16)));
+    u8 sp_frame[804] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp18 (*(f32 *)(sp_frame - 0x8))

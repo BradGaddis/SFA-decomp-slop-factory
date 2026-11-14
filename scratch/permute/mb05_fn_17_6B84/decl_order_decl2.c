@@ -4,7 +4,7 @@ extern void fn_17_7D9C();
 extern void *lbl_17_bss_268;
 __declspec(section ".data") extern f32 lbl_17_rodata_12C;
 __declspec(section ".data") extern const f32 lbl_17_rodata_13C;
-__declspec(section ".data") extern const f32 lbl_17_rodata_150;
+__declspec(section ".data") extern f32 lbl_17_rodata_150;
 __declspec(section ".data") extern f32 lbl_17_rodata_154;
 __declspec(section ".data") extern f32 lbl_17_rodata_1B8;
 __declspec(section ".data") extern f32 lbl_17_rodata_1BC;

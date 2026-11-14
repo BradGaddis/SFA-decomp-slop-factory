@@ -18,10 +18,10 @@ extern "C" const f32 lbl_80388BB8;
 
 extern "C" void fn_800A1E78(void) {
     s16 *var_r28;
-    f32 *var_r23;
-    f32 temp_f3;
     f32 *var_r26;
-    f32 temp_f2;
+    f32 temp_f3;
+    f32 *var_r23;
+    f32 __attribute__((aligned(16))) temp_f2;
     f32 temp_f31;
     f32 *var_r25;
     u32 sp8;
@@ -32,8 +32,8 @@ extern "C" void fn_800A1E78(void) {
     s32 *var_r27;
     s32 var_r20;
     s32 var_r22;
-    s32 var_r21;
     u32 var_r19;
+    s32 var_r21;
 
     var_r22 = 0;
     var_r27 = (int *) ((u8 *)&lbl_802CFF30 + 0x167C);

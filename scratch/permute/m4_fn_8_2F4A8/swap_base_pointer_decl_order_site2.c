@@ -46,13 +46,13 @@ s32 fn_8_2F4A8(void **arg0, void *arg1, void *arg2) {
     void **temp_r3_4;
     void **temp_r3_5;
     void **temp_r3_7;
+    void *temp_ret_2;
     void *temp_r28;
     u8 *temp_r3_2;
     void *temp_r3_6;
-    void *temp_ret_2;
 
-    temp_r5 = M2C_FIELD(arg2, M2C_UNK **, 4);
-    spC = temp_r5;
+  spC = temp_r5;
+     temp_r5 = M2C_FIELD(arg2, M2C_UNK **, 4);
     sp8 = M2C_FIELD(arg2, void ***, 0);
     if (temp_r5 == NULL) {
         goto block_2;
@@ -60,7 +60,7 @@ s32 fn_8_2F4A8(void **arg0, void *arg1, void *arg2) {
     *temp_r5 += 1;
 block_2:
     temp_ret = fn_8_2DA58(arg0, arg1, &sp8);
-    temp_f1 = temp_ret;
+    *((s32 *) &temp_f1) = temp_ret;
     if (spC == NULL) {
         goto block_30;
     }
@@ -147,8 +147,8 @@ block_27:
     }
     M2C_FIELD(*sp8, M2C_UNK (**)(M2C_UNK), 8)(1);
 block_29:
-    spC = NULL;
-    sp8 = NULL;
+  spC = NULL;
+   sp8 = NULL;
 block_30:
     if ((*( u8 *)(void *)&(temp_ret)) == 0) {
         goto block_32;

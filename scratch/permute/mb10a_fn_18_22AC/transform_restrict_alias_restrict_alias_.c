@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_18_bss_26C;
 __declspec(section ".data") extern f32 lbl_18_rodata_100;
 __declspec(section ".data") extern f32 lbl_18_rodata_104;
 __declspec(section ".data") extern const f32 lbl_18_rodata_74;
-__declspec(section ".data") extern f32 lbl_18_rodata_7C;
+__declspec(section ".data") extern const f32 lbl_18_rodata_7C;
 __declspec(section ".data") extern f32 lbl_18_rodata_AC;
 __declspec(section ".data") extern f64 lbl_18_rodata_F0;
 __declspec(section ".data") extern f64 lbl_18_rodata_F8;
@@ -62,8 +62,8 @@ void fn_18_22AC(u8 * __restrict arg0, f32 farg1, f32 farg2, f32 farg3) {
     u8 *temp_r5;
     u8 *var_r27;
 
-    temp_r5 = M2C_FIELD(self, void **, 0x50);
-    temp_r4 = M2C_FIELD(self, void **, 0x4C);
+  temp_r4 = M2C_FIELD(self, void **, 0x4C);
+     temp_r5 = M2C_FIELD(self, void **, 0x50);
     arg_sp40 = M2C_FIELD(temp_r5, f32 *, 0) - M2C_FIELD(temp_r4, f32 *, 0);
     arg_sp44 = M2C_FIELD(temp_r5, f32 *, 4) - M2C_FIELD(temp_r4, f32 *, 4);
     temp_f1 = M2C_FIELD(temp_r5, f32 *, 8);

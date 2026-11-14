@@ -109,8 +109,8 @@ loop_9:
     if (ARGetDMAStatus() != 0) {
         goto loop_9;
     }
-  temp_r24_8 = arg1 & 0x1F;
-   temp_r29 = fn_80144394();
+  temp_r29 = fn_80144394();
+   temp_r24_8 = arg1 & 0x1F;
     var_r25 = 0x08000000;
     if (temp_r24_8 == 0) {
         goto block_14;

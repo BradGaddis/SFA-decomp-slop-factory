@@ -1,7 +1,7 @@
 #include "types.h"
 
 extern u64 memset();              /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_16D0;
+__declspec(section ".data") extern const f32 lbl_11_rodata_16D0;
 __declspec(section ".data") extern f32 lbl_11_rodata_16D4;
 __declspec(section ".data") extern f64 lbl_11_rodata_16E8;
 __declspec(section ".data") extern f32 lbl_11_rodata_16F4;

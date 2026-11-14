@@ -72,8 +72,8 @@ u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
         }
         return (u32) var_r3_2;
     }
-    var_r3 = 0;
-    var_ctr_3 = 0x80;
+  var_ctr_3 = 0x80;
+     var_r3 = 0;
     do {
         if (var_r3 < (s32) arg1) {
             M2C_FIELD(var_r6, f32 *, 0) = (f32) M2C_FIELD(&lbl_8021BF78, f32 *, 0x40);

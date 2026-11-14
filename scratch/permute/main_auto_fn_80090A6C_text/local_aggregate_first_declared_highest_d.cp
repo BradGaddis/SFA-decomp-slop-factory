@@ -22,9 +22,9 @@ extern "C" f32 lbl_80388614;
 
 extern "C" u32 fn_80090A6C(u32 arg0) {
     M2C_UNK *var_r29;
-    M2C_UNK *var_r3;
-    f32 temp_f2;
     s16 *var_r29_2;
+    f32 temp_f2;
+    M2C_UNK *var_r3;
     s16 temp_r0;
     s16 temp_r4;
     s16 var_r5;
@@ -33,8 +33,8 @@ extern "C" u32 fn_80090A6C(u32 arg0) {
     s32 var_r28;
     s32 var_r28_2;
     s32 var_r31;
-    void *temp_r28;
     void *temp_r0_2;
+    void *temp_r28;
 
     var_r29 = &lbl_802C07B0;
     var_r28 = 0;

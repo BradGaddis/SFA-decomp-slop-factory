@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -108,7 +109,7 @@ loop_8:
     temp_r4 = M2C_FIELD(var_r7, s32 *, 0);
     temp_r8 = M2C_FIELD(var_r7, u32 *, 4);
     temp_r5 = (temp_r8 >> 0x18U) | ((temp_r4 << 8));
-    temp_r9 = (M2C_FIELD(var_r7, u8 *, 8) & ~0xFFFFFF00) | (temp_r8 << 8);
+    temp_r9 = (temp_r8 << 8) | (M2C_FIELD(var_r7, u8 *, 8) & ~0xFFFFFF00);
     temp_r10 = temp_r4 ^ temp_r5;
     temp_r7 = (unsigned char *) (var_r7 + temp_r3);
     temp_r0_2 = temp_r8 ^ temp_r9;
@@ -118,7 +119,7 @@ loop_8:
     temp_r4_2 = M2C_FIELD(temp_r7, s32 *, 0);
     temp_r8_2 = M2C_FIELD(temp_r7, u32 *, 4);
     temp_r5_2 = ((temp_r4_2 << 8) & ~0xFF) | (temp_r8_2 >> 0x18U);
-    temp_r9_2 = (M2C_FIELD(temp_r7, u8 *, 8) & ~0xFFFFFF00) | (temp_r8_2 << 8);
+    temp_r9_2 = (temp_r8_2 << 8) | (M2C_FIELD(temp_r7, u8 *, 8) & ~0xFFFFFF00);
     temp_r10_2 = temp_r4_2 ^ temp_r5_2;
     var_r7 = (s32) (temp_r7 + temp_r3);
     temp_r0_3 = temp_r8_2 ^ temp_r9_2;

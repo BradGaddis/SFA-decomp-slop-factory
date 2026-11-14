@@ -39,9 +39,9 @@ u32 fn_12_EC4(s32 arg0, u32 arg1) {
     u32 var_r28;
     u8 var_r4;
 
-    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
-    temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x3C0);
-    temp_r3 = temp_ret;
+  temp_r3 = temp_ret;
+     /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
+     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x3C0);
     if (temp_r3 != 0) {
         fn_8002010C(temp_r3, 4U, 0x7BU);
         M2C_FIELD(temp_r3, s16 *, 0xC8) = 0xC100;
@@ -94,7 +94,7 @@ u32 fn_12_EC4(s32 arg0, u32 arg1) {
                 sp30 = M2C_FIELD(temp_r3, u32 *, 0x208);
                 fn_800D32DC(&sp2C, 1, ((s32)0), ((s32)0));
             }
-            *((s32 *) &var_r28) = temp_r3;
+            var_r28 = temp_r3;
             var_r27 = 0;
             do {
                 M2C_FIELD(var_r28, s32 **, 0x234) = fn_12_2E40(temp_r3, &lbl_12_data_33C, 4 & ~-((var_r27 == 0) & 1));

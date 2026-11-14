@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
@@ -233,10 +235,10 @@ void fn_12_2153C(u8 *arg0) {
     temp_f2 = lbl_12_rodata_D54 + temp_f31;
     M2C_FIELD(arg0, s16 *, 0x140) = (s16) ((lbl_80385B00 * (lbl_12_rodata_E50 * temp_f2 * fn_8015F068((s32) M2C_FIELD(arg0, s32 *, 0x1A4) >> 4))) + (f32) M2C_FIELD(arg0, s16 *, 0x140));
     temp_f4 = lbl_12_rodata_E54;
-    M2C_FIELD(arg0, s16 *, 0x1B4) = (s16) ((temp_f4 * lbl_80385B00 * temp_f2) + (f32) M2C_FIELD(arg0, s16 *, 0x1B4));
-    M2C_FIELD(arg0, s16 *, 0x1B6) = (s16) ((temp_f4 * lbl_80385B00 * temp_f2) + (f32) M2C_FIELD(arg0, s16 *, 0x1B6));
-    M2C_FIELD(arg0, s16 *, 0x1B8) = (s16) ((temp_f4 * lbl_80385B00 * temp_f2) + (f32) M2C_FIELD(arg0, s16 *, 0x1B8));
-    M2C_FIELD(arg0, s16 *, 0x1BA) = (s16) ((temp_f4 * lbl_80385B00 * temp_f2) + (f32) M2C_FIELD(arg0, s16 *, 0x1BA));
+    M2C_FIELD(arg0, s16 *, 0x1B4) = (s16) ((temp_f4 * (lbl_80385B00 * temp_f2)) + (f32) M2C_FIELD(arg0, s16 *, 0x1B4));
+    M2C_FIELD(arg0, s16 *, 0x1B6) = (s16) ((temp_f4 * (lbl_80385B00 * temp_f2)) + (f32) M2C_FIELD(arg0, s16 *, 0x1B6));
+    M2C_FIELD(arg0, s16 *, 0x1B8) = (s16) ((temp_f4 * (lbl_80385B00 * temp_f2)) + (f32) M2C_FIELD(arg0, s16 *, 0x1B8));
+    M2C_FIELD(arg0, s16 *, 0x1BA) = (s16) ((temp_f4 * (lbl_80385B00 * temp_f2)) + (f32) M2C_FIELD(arg0, s16 *, 0x1BA));
     temp_r4_2 = M2C_FIELD(arg0, s16 *, 0x192);
     if (temp_r4_2 != 7) {
         var_f3 = lbl_12_rodata_D7C * temp_f30;

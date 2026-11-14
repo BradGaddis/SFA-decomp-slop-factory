@@ -11,8 +11,8 @@ s32 fn_11_3499C(u32 arg0, void const *arg1, void *arg2) {
     u16 s0;
     f32 temp_f1;
     f32 temp_f1_2;
-    s16 temp_r0;
     s16 var_ctr;
+    s16 temp_r0;
     s32 *var_r4;
     s32 var_r7;
     void *temp_r4;
@@ -120,7 +120,7 @@ block_27:
 block_29:
     return 1;
 block_30:
-    var_r31 += 0x20;
+    var_r31 = (u8 *) var_r31 + 0x20;
     var_ctr -= 1;
     if (var_ctr) {
         goto loop_24;

@@ -4,6 +4,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8021AC10;
 
 void fn_801E0F04(u32 arg0, u32 arg1, u32 arg2) {
     s32 sp10;
+    u32 b0;
     u8 *sp14;
     s32 sp8;
     s32 temp_r0;
@@ -31,12 +32,12 @@ void fn_801E0F04(u32 arg0, u32 arg1, u32 arg2) {
     if (temp_r0 >= 2) {
         goto block_4;
     }
-    if ((temp_r0 >= 1) != 0) {
+    if (!(temp_r0 < 1)) {
         goto block_6;
     }
     goto block_9;
 block_4:
-    if (temp_r0 >= 4) {
+    if (!(temp_r0 < 4)) {
         goto block_9;
     }
     goto block_8;
@@ -88,7 +89,7 @@ block_13:
     if (temp_r0_2 == 2) {
         goto block_20;
     }
-    if (temp_r0_2 >= 2) {
+    if ((temp_r0_2 >= 2) != 0) {
         goto block_17;
     }
     if (temp_r0_2 >= 1) {

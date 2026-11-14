@@ -22,9 +22,9 @@ extern const f32 lbl_80389610;
 extern const f32 lbl_80389628;
 extern const f32 lbl_80389630;
 extern const f32 lbl_8038963C;
-extern const f32 lbl_80389650;
+extern f32 lbl_80389650;
 extern f32 lbl_80389654;
-extern const f32 lbl_8038965C;
+extern f32 lbl_8038965C;
 extern const f32 lbl_80389660;
 extern const f32 lbl_80389664;
 
@@ -68,6 +68,7 @@ void fn_800E4F08(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     M2C_UNK sp10;
     s32 spC;
     s32 sp8;
+    u32 b0;
     M2C_UNK *var_r28;
     f32 temp_f0;
     f32 temp_f0_2;

@@ -2,9 +2,10 @@
 
 
 u32 fn_801E802C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
+    u16 s0;
     s32 temp_r0;
-    s32 temp_r7;
     s32 var_r6;
+    s32 temp_r7;
     s32 var_ctr;
     s32 temp_r9;
     u8 *var_r9;
@@ -16,8 +17,8 @@ u32 fn_801E802C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 temp_r30_2;
     u32 temp_r30_3;
     u32 temp_r30_4;
-    u32 temp_r30;
     u32 temp_r3;
+    u32 temp_r30;
 
     temp_r9 = M2C_FIELD(arg1, s32 *, 4);
     var_r6 = 0;
@@ -36,7 +37,7 @@ block_1:
 loop_2:
     temp_r30 = *var_r10;
     temp_r10 = var_r10 + temp_r0;
-    M2C_FIELD(var_r9, s32 *, 0) = (s32) (M2C_FIELD(var_r9, s32 *, 0) & (((temp_r30 >> 8U) & 0xFF00 & ~0xFF000000) | (temp_r30 & 0xFF000000) | 0xFF0000 | 0xFF));
+    M2C_FIELD(var_r9, s32 *, 0) = (s32) (M2C_FIELD(var_r9, s32 *, 0) & (((temp_r30 >> 8U) & 0xFF00 & ~0xFF000000) | 0xFF0000 | 0xFF)) | (temp_r30 & 0xFF000000);
     M2C_FIELD(var_r9, s32 *, 4) = (s32) (M2C_FIELD(var_r9, s32 *, 4) & (((temp_r30 << 8) & 0xFF00 & ~0xFF000000) | ((temp_r30 << 0x10) & 0xFF000000) | 0xFF0000 | 0xFF));
     temp_r30_2 = *temp_r10;
     temp_r10_2 = temp_r10 + temp_r0;

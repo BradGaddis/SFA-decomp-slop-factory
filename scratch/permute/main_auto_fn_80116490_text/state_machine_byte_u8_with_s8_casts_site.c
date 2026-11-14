@@ -24,7 +24,7 @@ extern const f32 lbl_8038A60C;
 extern const f32 lbl_8038A614;
 
 u32 fn_80116490(u32 arg0) {
-    s8 sp16C;
+    u8 sp16C;
     f32 sp168;
     f32 sp164;
     f32 sp160;
@@ -211,7 +211,7 @@ u32 fn_80116490(u32 arg0) {
                         var_f5 *= lbl_8038A5EC;
                     }
                     M2C_FIELD(arg0, u32 *, 0x94) = (u32) (M2C_FIELD(arg0, u32 *, 0x94) - (s32) (lbl_8038A5F4 * ((lbl_8038A5F8 * ((f32) M2C_FIELD(temp_r3, s16 *, 0x5A) * lbl_8038A5F0) * lbl_80385B00) / lbl_8038A5FC)));
-                    temp_r3_2 = (s32) (lbl_8038A5F4 * ((lbl_8038A5F8 * var_f5 * lbl_80385B00) / lbl_8038A5FC));
+                    temp_r3_2 = (s32) (lbl_8038A5F4 * ((lbl_8038A5F8 * (var_f5 * lbl_80385B00)) / lbl_8038A5FC));
                     if ((temp_r3_2 > 0) && ((s8) M2C_FIELD(arg0, u8 *, 0x1BD) == 0)) {
                         temp_r0 = M2C_FIELD(arg0, s32 *, 0x90);
                         if (temp_r0 > -0x3800) {

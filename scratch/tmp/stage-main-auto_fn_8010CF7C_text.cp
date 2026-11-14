@@ -1,5 +1,6 @@
 #include "types.h"
 
+extern f32 fn_800317AC();
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_8010942C(M2C_UNK);
@@ -34,9 +35,9 @@ extern "C" M2C_UNK fn_80091A44(...);
 extern "C" M2C_UNK fn_800317AC(...);
 extern "C" u32 fn_8010CF7C(u32 arg0) {
     M2C_UNK *var_r27;
-    M2C_UNK *var_r30;
-    M2C_UNK *var_r31;
     f32 var_f1;
+    M2C_UNK *var_r31;
+    M2C_UNK *var_r30;
     f32 var_f1_10;
     f32 var_f1_11;
     f32 var_f1_12;
@@ -112,8 +113,8 @@ extern "C" u32 fn_8010CF7C(u32 arg0) {
                 }
             }
         }
-  temp_r27 = (void *) (temp_r24 + var_r26);
-   temp_r0 = M2C_FIELD(temp_r27, u8 *, 0x90);
+        temp_r27 = (void *) (temp_r24 + var_r26);
+        temp_r0 = M2C_FIELD(temp_r27, u8 *, 0x90);
         switch ((s8) temp_r0) {                     /* irregular */
         case 1:
             M2C_FIELD(var_r29, f32 *, 0xB4) = (f32) lbl_8038A21C;
@@ -208,7 +209,7 @@ extern "C" u32 fn_8010CF7C(u32 arg0) {
         case 4:
             M2C_FIELD(var_r29, f32 *, 0x134) = (f32) ((lbl_8038A274 * lbl_80385B08) + M2C_FIELD(var_r29, f32 *, 0x134));
             M2C_FIELD(var_r29, f32 *, 0x144) = (f32) ((lbl_8038A274 * lbl_80385B08) + M2C_FIELD(var_r29, f32 *, 0x144));
-            M2C_FIELD(var_r29, f32 *, 0x154) = (f32) ((lbl_80385B08 * lbl_8038A274) + M2C_FIELD(var_r29, f32 *, 0x154));
+            M2C_FIELD(var_r29, f32 *, 0x154) = (f32) ((lbl_8038A274 * lbl_80385B08) + M2C_FIELD(var_r29, f32 *, 0x154));
             M2C_FIELD(var_r29, f32 *, 0x164) = (f32) -((lbl_8038A274 * lbl_80385B08) - M2C_FIELD(var_r29, f32 *, 0x164));
             M2C_FIELD(var_r29, f32 *, 0x174) = (f32) -((lbl_8038A274 * lbl_80385B08) - M2C_FIELD(var_r29, f32 *, 0x174));
             M2C_FIELD(var_r29, f32 *, 0x184) = (f32) -((lbl_8038A274 * lbl_80385B08) - M2C_FIELD(var_r29, f32 *, 0x184));

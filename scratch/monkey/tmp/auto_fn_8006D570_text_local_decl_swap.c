@@ -18,17 +18,17 @@ extern "C" f32 lbl_80387F38;
 extern "C" f32 lbl_80387F3C;
 
 extern "C" void fn_8006D570(void) {
-    f32 sp18;
     f32 sp14;
+    f32 sp18;
     f32 sp10;
-    f32 temp_f28;
+    s16 spC;
     s16 spA;
     s16 sp8;
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f26;
     f32 temp_f27;
-    s16 spC;
+    f32 temp_f28;
     f32 temp_f2;
     f32 temp_f30;
     f32 temp_f31;

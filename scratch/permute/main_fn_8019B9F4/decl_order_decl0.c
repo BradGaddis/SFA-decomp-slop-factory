@@ -5,8 +5,8 @@ u32 fn_8019B9F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 temp_r10;
     u32 temp_r10_2;
     s32 temp_r4;
-    s32 temp_r5;
     u32 temp_r31;
+    s32 temp_r5;
     s32 temp_r11;
     u32 temp_r10_3;
     u32 b0;

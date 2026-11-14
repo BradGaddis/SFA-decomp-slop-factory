@@ -10,7 +10,7 @@ extern u16 *lbl_80386424;
 extern s32 lbl_80386428;
 
 u32 fn_80114A18(u32 arg0, f32 farg0) {
-    u8 sp_frame[96] __attribute__((aligned(16)));
+    u8 sp_frame[104] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))

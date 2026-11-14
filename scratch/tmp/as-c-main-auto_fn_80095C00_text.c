@@ -8,7 +8,7 @@ extern f64 lbl_80388688;
 extern const f32 lbl_80388690;
 extern const f32 lbl_80388694;
 
-extern void *memcpy(...);
+extern void memcpy[0](...);
 extern M2C_UNK fn_8015EFD0(...);
 extern M2C_UNK fn_8015F068(...);
 extern M2C_UNK fn_800139B8(...);
@@ -147,7 +147,7 @@ void fn_80095C00(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
         M2C_FIELD(var_r30, f32 *, 8) = (f32) ((temp_f1_3 * temp_f24) + sp48);
         var_f7 = temp_f26 * ((M2C_FIELD(arg2, f32 *, 8) * (M2C_FIELD(var_r30, f32 *, 8) - M2C_FIELD(arg0, f32 *, 8))) + ((M2C_FIELD(arg2, f32 *, 0) * (M2C_FIELD(var_r30, f32 *, 0) - M2C_FIELD(arg0, f32 *, 0))) + (M2C_FIELD(arg2, f32 *, 4) * (M2C_FIELD(var_r30, f32 *, 4) - M2C_FIELD(arg0, f32 *, 4)))));
         if (var_f7 < temp_f28_2) {
-            var_f7 = temp_f28_2;
+            *((s32 *) &var_f7) = temp_f28_2;
         }
         if (var_f7 > temp_f29_2) {
             var_f7 = temp_f29_2;
@@ -194,7 +194,7 @@ void fn_80095C00(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
         }
         temp_f4_5 = M2C_FIELD(var_r30, f32 *, 0x18);
         if (temp_f4_5 < temp_f29_2) {
-            M2C_FIELD(var_r30, f32 *, 0x18) = (f32) (var_f5 + temp_f4_5);
+            M2C_FIELD(var_r30, f32 *, 0x18) = (f32) (temp_f4_5 + var_f5);
             if (M2C_FIELD(var_r30, f32 *, 0x18) > temp_f29_2) {
                 M2C_FIELD(var_r30, f32 *, 0x18) = temp_f29_2;
             }

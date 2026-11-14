@@ -49,6 +49,7 @@ loop_4:
     arg_sp10 = M2C_FIELD(&lbl_16_rodata_228, f32 *, 0);
     arg_sp14 = M2C_FIELD(&lbl_16_rodata_228, f32 *, 4);
     arg_sp18 = M2C_FIELD(&lbl_16_rodata_228, f32 *, 8);
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x400);
     temp_r3_2 = temp_ret_2;
     if (temp_r3_2 == 0) {
@@ -76,7 +77,6 @@ loop_4:
     M2C_FIELD(temp_r3_2, s32 *, 0x138) = 0x2000;
     M2C_FIELD(temp_r3_2, s32 *, 0x13C) = -0x2000;
     M2C_FIELD(temp_r3_2, s16 *, 0xDE) = 0x96;
-    /* add `extern f32 fn_800554C8(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_3 = fn_800554C8(temp_r3_2, 0U, 0U, 0U);
     M2C_FIELD(temp_r3_2, u32 *, 0x174) = temp_r3_3;
     if (temp_r3_3 == 0) {

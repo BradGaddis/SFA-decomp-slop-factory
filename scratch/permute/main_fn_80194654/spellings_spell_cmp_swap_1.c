@@ -153,7 +153,7 @@ block_32:
     }
     return (u32) temp_r3;
 block_34:
-    M2C_FIELD(((u8 *)&lbl_803358E8 + temp_r25), s32 *, 0x3C) = temp_r3;
+    M2C_FIELD(((u8 *)&temp_r25 + lbl_803358E8), s32 *, 0x3C) = temp_r3;
     return (u32) var_r31;
 block_35:
     return (u32) var_r31;

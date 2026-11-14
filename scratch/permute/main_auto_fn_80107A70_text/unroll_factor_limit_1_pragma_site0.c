@@ -51,7 +51,7 @@ u32 fn_80107A70(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
             var_f24 = lbl_80389FB0;
         }
         var_r3 = &lbl_802A2E54;
-        *((s32 *) &var_r28) = arg0;
+        var_r28 = arg0;
         var_r27 = arg0;
         var_r24 = 0;
         do {

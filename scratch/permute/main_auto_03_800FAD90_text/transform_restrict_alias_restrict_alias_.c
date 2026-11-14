@@ -1,7 +1,7 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802D7B98;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern s32 lbl_80385B14;
 extern const f32 lbl_80389BE4;
 extern const f32 lbl_80389C00;
@@ -9,12 +9,12 @@ extern const f32 lbl_80389C18;
 
 void fn_800FAD90(f32 * __restrict arg0) {
     f32 *self = arg0;
-    self[0] += lbl_80389C18 * lbl_80385B08;
+    *self += lbl_80389C18 * lbl_80385B08;
     ((s32)0);
     if (*self == lbl_80389C18) {
         *self = lbl_80389BE4;
     }
-    if (self[0] > lbl_80389C00) {
+    if (*self > lbl_80389C00) {
 
     }
 }

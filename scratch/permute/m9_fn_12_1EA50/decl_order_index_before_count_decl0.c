@@ -111,7 +111,7 @@ void fn_12_1EA50(u8 *arg0) {
             M2C_FIELD(arg0, s16 *, 0x118) = (s16) M2C_FIELD(arg0, s16 *, 0x11C);
             M2C_FIELD(arg0, s16 *, 0x11A) = (s16) M2C_FIELD(arg0, s16 *, 0x11E);
             M2C_FIELD(arg0, s16 *, 0x11C) = (s16) (M2C_FIELD(arg0, s16 *, 0x118) + phi_r3);
-            if (!phi_r3) {
+            if (phi_r3 == 0) {
                 M2C_FIELD(arg0, s16 *, 0x11E) = (s16) (M2C_FIELD(arg0, s16 *, 0x11A) - 1);
             } else {
                 M2C_FIELD(arg0, s16 *, 0x11E) = (s16) M2C_FIELD(arg0, s16 *, 0x11A);

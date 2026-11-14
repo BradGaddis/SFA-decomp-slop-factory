@@ -218,8 +218,8 @@ block_28:
     temp_r17_5 = M2C_FIELD(temp_r30, s32 *, 0x110);
     temp_r24 = M2C_FIELD(arg0, void **, 0x1FB8);
     var_r20 = -1U;
-    var_r22 = -1U;
-    var_r25 = -1;
+  var_r25 = -1;
+     var_r22 = -1U;
     var_r19 = -1;
     if (temp_r3_7 != 0) {
         fn_801D8854(arg0, (u32) M2C_FIELD(arg0, s32 *, 0x1FC0), temp_r3_7);
@@ -245,7 +245,7 @@ block_28:
             }
             temp_r4_3 = 0 ^ 0x80000000;
             var_r20 = (unsigned int) (sp3C - M2C_FIELD(arg0, s32 *, 0xE7C));
-            var_r21 = (sp38 - M2C_FIELD(arg0, s32 *, 0xE78)) - !M2C_CARRY;
+            var_r21 = (sp38 - M2C_FIELD(arg0, s32 *, 0xE78)) - (M2C_CARRY == 0);
             if (-((temp_r4_3 - temp_r4_3) - !M2C_CARRY) != 0) {
 
             } else {
@@ -304,7 +304,7 @@ block_28:
     if (var_r17_2 == 0) {
         var_r5_2 = 0;
         temp_r4_4 = var_r22 ^ 0x80000000;
-        if (-((temp_r4_4 - temp_r4_4) - (M2C_CARRY == 0)) != 0) {
+        if (-((temp_r4_4 - temp_r4_4) - !M2C_CARRY) != 0) {
             if ((s32) M2C_FIELD(temp_r29, s32 *, 0x30) != 0) {
                 if ((s8) M2C_FIELD(temp_r29, u8 *, 0x57) == 0) {
                     if (temp_r18_2 != 0) {

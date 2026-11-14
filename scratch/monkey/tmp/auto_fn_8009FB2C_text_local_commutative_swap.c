@@ -43,7 +43,7 @@ void fn_8009FB2C(u32 arg0) {
     u8 sp9;
     u8 sp8;
     u8 *g;
-    p * u32;
+    u32 *p;
     s32 r;
     u32 t;
     s8 v29;
@@ -87,7 +87,7 @@ void fn_8009FB2C(u32 arg0) {
     }
     if (p != NULL) {
         g = &lbl_802A2D0C;
-        a = fn_800A8E98(&lbl_80235580, p, (u32)(*(u8 *)(g + 6) != 1));
+        a = fn_800A8E98(&lbl_80235580, p, (u32)(*(u8 *)(6 + g) != 1));
         r = fn_800A9068(a);
         fn_801775E4();
         fn_801803D0(0x2000, lbl_80388AA0, lbl_80388AA4, lbl_80388AA8);

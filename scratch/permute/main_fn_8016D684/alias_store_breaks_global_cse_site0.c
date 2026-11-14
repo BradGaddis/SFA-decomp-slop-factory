@@ -34,12 +34,12 @@ u32 fn_8016D684(u32 arg0) {
     u32 temp_r3;
     u32 var_r0;
     u32 var_r4;
-    void *temp_r3_2;
     void *temp_r3_3;
+    void *temp_r3_2;
 
     f32 __m2c_bw1;
   var_r5 = M2C_FIELD(temp_r3_2, u32 **, 0x14);
-     temp_r3_2 = M2C_FIELD(arg0, void **, 0x88);
+   temp_r3_2 = M2C_FIELD(arg0, void **, 0x88);
     if (var_r5 != NULL) {
         goto block_2;
     }

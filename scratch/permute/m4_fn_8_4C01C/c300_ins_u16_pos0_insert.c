@@ -155,7 +155,7 @@ loop_68:
                     temp_r5_2 = M2C_FIELD(phi_r25, s32 **, 4);
                     if (temp_r5_2 != NULL) {
                         temp_r3_3 = (unsigned char *) (temp_r5_2 - 0x10);
-                        if ((s32) temp_r3_3 & 0xF) {
+                        if ((s32) temp_r3_3 & ~0xFFFFFFF0) {
                             __m2c_bw4 = (fn_801F75F0((u32) &lbl_8_rodata_304, phi_f1_2));
                             phi_f1_2 = (*( f32 *)(void *)&__m2c_bw4);
                         } else if ((s32) M2C_FIELD(temp_r3_3, s32 *, 0xC) != 0) {

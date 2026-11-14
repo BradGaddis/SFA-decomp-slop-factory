@@ -10,13 +10,13 @@ s32 fn_17_328C(u8 *arg0) {
     f32 temp_f3;
     f32 temp_f4;
     s32 var_r3_2;
+    u32 b0;
     s32 *var_r5_2;
     s32 temp_r3_2;
     s32 var_r31;
     s32 var_r3;
     s32 *var_r5;
     void *temp_r3;
-    u32 b0;
 
     temp_f4 = M2C_FIELD(arg0, f32 *, 0x134);
     temp_f2 = M2C_FIELD(arg0, f32 *, 0x138);

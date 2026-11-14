@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".sdata") extern u8 *lbl_80386018;
@@ -33,8 +32,8 @@ u32 fn_800A22B4(u32 arg0, f32 farg0) {
     fn_8015E974(vec, blkA);
     count = 0;
     idx = 0;
-    off = idx * 4;
-    p = (unsigned char *) (lbl_80386018 + 0x90);
+  p = (unsigned char *) (lbl_80386018 + 0x90);
+     off = idx * 4;
     for (idx = 0; idx < 4; idx++) {
         if (*(u32 *)(lbl_80386018 + (off + 0xC0)) != 0U) {
             d0 = *vec - *(f32 *)(p + 0);
@@ -58,7 +57,7 @@ next:
         off += 4;
         p += 0xC;
     }
-    if (count != 0) {
+    if (count) {
         return fn_80196AC8(arg0, 1, farg0);
     }
     return fn_801621B0(arg0, farg0);

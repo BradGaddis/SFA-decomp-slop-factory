@@ -9,7 +9,7 @@ extern "C" M2C_UNK fn_800C25B8(M2C_UNK);
 extern "C" M2C_UNK fn_8015F430();
 
 s32 fn_800C25B8(M2C_UNK);                           /* extern */
-s32 fn_80126778(M2C_UNK);                           /* extern */
+extern "C" s32 fn_80126778(M2C_UNK);                           /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802A2D20;
 extern "C" u8 *lbl_80386118;
@@ -21,6 +21,7 @@ extern "C" const f32 lbl_803890C8;
 extern "C" u32 fn_800C1C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     f32 temp_f2;
     s32 var_r7;
+    u32 b0;
     void *temp_r3_3;
     s32 temp_r3_7;
     s32 var_r0;
@@ -82,7 +83,6 @@ extern "C" u32 fn_800C1C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     u8 *var_r7_3;
     u8 *var_r7_6;
     u8 *var_r7_7;
-    u32 b0;
 
     temp_r3 = fn_8001DBB8(0U);
     if (temp_r3 == 0) {

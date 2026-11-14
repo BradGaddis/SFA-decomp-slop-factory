@@ -20,12 +20,14 @@ extern const f32 lbl_80389EEC;
 extern f32 lbl_80389EF0;
 extern f32 lbl_80389EF4;
 
+extern f32 fn_800317AC();
+extern f32 fn_8015F068();
 u32 fn_80103C58(u32 arg0) {
-    s32 sp1C;
+    u32 var_r4;
     s32 sp18;
-    s32 sp14;
+    s32 sp1C;
     s32 sp10;
-    M2C_UNK *var_r27;
+    u32 temp_r3_2;
     M2C_UNK *var_r29;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -38,16 +40,16 @@ u32 fn_80103C58(u32 arg0) {
     s32 var_r26;
     u32 temp_r25;
     u32 temp_r3;
-    u32 temp_r3_2;
+    M2C_UNK *var_r27;
     u32 var_r3;
     u32 var_r28;
-    u32 var_r4;
+    s32 sp14;
     u8 temp_r4;
 
     var_r3 = arg0;
     temp_r25 = var_r3;
     if (!(M2C_FIELD(&lbl_802A2B60, u16 *, 0x14A) & 4) && (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) != 1) || (var_r3 = fn_800446B0(), ((var_r3 == NULL) != 0)))) {
-        if ((s16) M2C_FIELD(temp_r25, s16 *, 0x180) == 0) {
+        if (M2C_FIELD(temp_r25, s16 *, 0x180) == 0) {
             lbl_803862D8 = M2C_BITWISE(f32, fn_800317AC(0x1AEU, lbl_803862D8, lbl_80389E84, lbl_80389E88, ((s32)0), ((s32)0), ((s32)0)));
             temp_f1 = M2C_BITWISE(f32, fn_800317AC(0x1AEU, lbl_803862DC, lbl_80389E84, lbl_80389E88, ((s32)0), ((s32)0), ((s32)0)));
             lbl_803862DC = temp_f1;
@@ -55,7 +57,7 @@ u32 fn_80103C58(u32 arg0) {
                 M2C_FIELD(temp_r25, s16 *, 0x180) = 1;
             }
         }
-        if ((s16) M2C_FIELD(temp_r25, s16 *, 0x182) == 0) {
+        if (M2C_FIELD(temp_r25, s16 *, 0x182) == 0) {
             lbl_803862E0 = M2C_BITWISE(f32, fn_800317AC(0x1AEU, lbl_803862E0, lbl_80389E84, lbl_80389EE0, ((s32)0), ((s32)0), ((s32)0)));
             temp_f1_2 = M2C_BITWISE(f32, fn_800317AC(0x1AEU, lbl_803862E4, lbl_80389E84, lbl_80389EE0, ((s32)0), ((s32)0), ((s32)0)));
             lbl_803862E4 = temp_f1_2;
@@ -127,7 +129,7 @@ u32 fn_80103C58(u32 arg0) {
         var_r4 = temp_r25;
         var_ctr = 4;
         do {
-            if ((s16) M2C_FIELD(var_r3, s16 *, 0x128) != 0) {
+            if (M2C_FIELD(var_r3, s16 *, 0x128) != 0) {
                 if (lbl_80389E84 == M2C_FIELD(var_r4, f32 *, 0x138)) {
                     M2C_FIELD(var_r4, f32 *, 0x138) = (f32) lbl_80389EF4;
                 }

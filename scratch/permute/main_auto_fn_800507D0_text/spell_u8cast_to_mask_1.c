@@ -62,12 +62,12 @@ block_8:
         goto block_10;
     }
     M2C_FIELD(var_r3, u8 *, 0x336) = 3U;
-    var_r4 = (u32) (u64) fn_800421E4((s32) M2C_FIELD(var_r3, u8 *, 0xE6), 3, 6, M2C_ERROR(/* Read from unset register $r6 */));
+    var_r4 = (u32) (u64) fn_800421E4((s32) M2C_FIELD(var_r3, u8 *, 0xE6), 3, 6);
 block_10:
     if ((M2C_FIELD & 0xFF)(var_r3, u8 *, 0x12C) != 1) {
         goto block_12;
     }
-    var_f1 = fn_8003C180(0, (s32) var_r4, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+    var_f1 = fn_8003C180(0, (s32) var_r4);
     goto block_23;
 block_12:
     var_f1 = lbl_80387854 * M2C_FIELD(var_r3, f32 *, 0x114);

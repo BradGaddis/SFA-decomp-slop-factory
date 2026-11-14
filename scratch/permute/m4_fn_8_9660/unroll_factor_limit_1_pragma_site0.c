@@ -26,7 +26,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_2A0;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_2D0;
 
     extern M2C_UNK __m2c_bw2;
-    extern M2C_UNK __m2c_bw1;
+    extern M2C_UNK __attribute__((aligned(16))) __m2c_bw1;
 M2C_UNK *fn_8_9660(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4, u8 arg5, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     void *sp24;
     M2C_UNK *sp20;
@@ -65,8 +65,8 @@ M2C_UNK *fn_8_9660(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4, u8 arg5, f
     u32 temp_r5_2;
     u32 temp_r7;
     u32 temp_r7_2;
-    void **temp_r3_2;
     void *temp_r4_5;
+    void **temp_r3_2;
 
     var_f1 = farg0;
     temp_r3 = 0x113U >> lbl_8_bss_30;

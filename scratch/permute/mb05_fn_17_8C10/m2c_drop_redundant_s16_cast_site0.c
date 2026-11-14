@@ -20,6 +20,8 @@ extern volatile f32 lbl_80385AA8;
 extern s32 lbl_80385AFC;
 extern M2C_UNK lbl_80386170;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_17_8C10(u8 *arg0) {
     u8 sp_frame[196] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x10))
@@ -171,7 +173,7 @@ block_16:
     if ((u8) M2C_FIELD(M2C_FIELD(arg0, void **, 0x37C), u8 *, 0x2D0) == 0) {
         goto block_36;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
         goto block_36;
     }
     var_f2 = (temp_f30 * temp_f30) + (temp_f31 * temp_f31);

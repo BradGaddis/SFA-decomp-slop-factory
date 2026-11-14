@@ -44,8 +44,8 @@ void fn_80098028(u8 *arg0) {
             }
         }
     }
-    f6 = F(0xEC, f32);
-    t = tbl + F(0xE4, s16) * 0xC;
+  t = tbl + F(0xE4, s16) * 0xC;
+     f6 = F(0xEC, f32);
     sp[0] = *(f32 *)(t + 4) - f6;
     sp[1] = *(f32 *)(t + 8) - F(0xF0, f32);
     sp[2] = *(f32 *)(t + 0xC) - F(0xF4, f32);

@@ -4,12 +4,13 @@ extern Elem51344 lbl_802A2B60[];
 extern f32 lbl_80385AA8;
 extern f32 lbl_80385B08;
 extern f32 lbl_8038A80C;
+extern f32 lbl_8038A830;
 extern f32 lbl_8038A838;
 extern f64 lbl_8038A840;
 extern f64 lbl_8038A848;
 
 u32 fn_80122B14(u32 arg0) {
-    u8 sp_frame[160] __attribute__((aligned(16)));
+    u8 sp_frame[164] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
@@ -83,7 +84,7 @@ block_8:
     M2C_FIELD(arg0, u16 *, 6) = (u16) (M2C_FIELD(arg0, u16 *, 6) & 0xFFFFFFFD);
 block_9:
     temp_r4 = M2C_FIELD(arg0, u8 *, 0x174);
-    if (temp_r4 == 0) {
+    if (!temp_r4) {
         goto block_51;
     }
     if (temp_r4 == 3) {
@@ -107,7 +108,7 @@ block_14:
     if (!(temp_r3_2 & 0x100)) {
         goto block_18;
     }
-    fn_8015E8DC(&arg_sp60, arg0 + 0x110, ((s32)0));
+    fn_8015E8DC(&arg_sp60, arg0 + 0x110, (f32) (M2C_FIELD(arg0, f32 *, 0x180) / lbl_8038A830) * lbl_80385B08);
     temp_r3_3 = (unsigned char *) (arg0 + 0x80);
     fn_8015E874(temp_r3_3, temp_r3_3, &arg_sp60);
     goto block_51;

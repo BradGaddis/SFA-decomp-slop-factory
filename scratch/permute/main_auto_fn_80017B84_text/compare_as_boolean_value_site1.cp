@@ -31,7 +31,7 @@ extern "C" u32 fn_80017B84(u32 arg0) {
     M2C_UNK sp8;
     s16 *var_r29;
     s32 temp_r27_2;
-    s16 temp_r27_4;
+    s32 temp_r3_3;
     s32 *var_r3;
     s32 temp_r26;
     s32 temp_r27;
@@ -39,7 +39,7 @@ extern "C" u32 fn_80017B84(u32 arg0) {
     s32 temp_r31;
     s32 temp_r3;
     s32 temp_r3_2;
-    s32 temp_r3_3;
+    s16 temp_r27_4;
     s32 var_ctr;
     s32 var_r26;
     u8 *temp_r27_3;

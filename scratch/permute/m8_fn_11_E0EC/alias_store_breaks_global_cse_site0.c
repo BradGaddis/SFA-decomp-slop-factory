@@ -35,18 +35,18 @@ void fn_11_E0EC(u8 *arg0) {
     if (temp_r0 == 2) {
         goto block_19;
     }
-    if (temp_r0 >= 2) {
+    if ((temp_r0 >= 2) != 0) {
         goto block_5;
     }
     if (temp_r0 == 0) {
         goto block_7;
     }
-    if (temp_r0 >= 0) {
+    if ((temp_r0 >= 0) != 0) {
         goto block_16;
     }
     goto block_30;
 block_5:
-    if (temp_r0 >= 4) {
+    if ((temp_r0 >= 4) != 0) {
         goto block_30;
     }
     goto block_22;
@@ -124,8 +124,8 @@ block_24:
     M2C_FIELD(arg0, s32 *, 0x144) = 1;
 block_26:
     fn_8015E8A8(&arg_sp20, arg0 + 0x110, arg0 + 0x80);
-  *((s32 *) &arg_sp24) = lbl_11_rodata_A88;
-   __m2c_bw1 = (fn_8015ECE4());
+  __m2c_bw1 = (fn_8015ECE4());
+   *((s32 *) &arg_sp24) = lbl_11_rodata_A88;
     if (!((*( f32 *)(void *)&__m2c_bw1) < lbl_11_rodata_A9C)) {
         goto block_28;
     }

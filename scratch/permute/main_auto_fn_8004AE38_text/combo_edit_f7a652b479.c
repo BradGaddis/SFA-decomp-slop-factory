@@ -1,3 +1,6 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_80047C18();         /* extern */
@@ -8,7 +11,7 @@ extern Elem51344 lbl_802A2B60[];
 __declspec(section ".data") extern M2C_UNK lbl_802A2D20;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern const f32 lbl_80385B00;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern const f32 lbl_80387808;
 extern const f32 lbl_8038780C;
 extern const f32 lbl_80387814;

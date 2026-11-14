@@ -60,7 +60,7 @@ u32 fn_8008A384(u32 arg0) {
         }
     }
     temp_ret = fn_80013454(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));
-    var_r3 = temp_ret;
+    *((s32 *) &var_r3) = temp_ret;
     if ((s8) M2C_FIELD(arg0, u8 *, 0xEB) > 0) {
         M2C_FIELD(arg0, u16 *, 6) = (u16) (M2C_FIELD(arg0, u16 *, 6) & 0xFFFFFFFD);
         if ((s32) M2C_FIELD(arg0, u8 *, 0xEB) == 0x3C) {

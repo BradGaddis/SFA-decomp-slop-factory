@@ -18,10 +18,10 @@ extern M2C_UNK lbl_802B2900;
 
 u32 fn_13_A0B0(s32 arg0) {
     s32 temp_r3_2;
-    u32 temp_ret;
-    u32 temp_r3;
-    s32 var_r28;
     u32 var_r30;
+    u32 temp_ret;
+    s32 var_r28;
+    u32 temp_r3;
 
     memset((u8 *)&lbl_13_bss_478 + 0x260, 0, 0x50);
     memset((u8 *)&lbl_13_bss_478 + 0x2B0, 0, 0x28);
@@ -30,7 +30,7 @@ u32 fn_13_A0B0(s32 arg0) {
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;
     if (temp_r3 != 0) {
-        fn_8002010C(temp_r3, 4U, M2C_BITWISE(f32, temp_ret), ((s32)0));
+        fn_8002010C(temp_r3, 4U, (temp_ret), ((s32)0));
         M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_13_8D0C);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = (int *) (&fn_13_8CAC);
         M2C_FIELD(temp_r3, s32 *, 0xA8) = 0x16CC;

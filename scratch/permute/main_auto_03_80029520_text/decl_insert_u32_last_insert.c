@@ -3,7 +3,6 @@
 extern const f32 lbl_8038711C;
 
 void fn_80029520(void *arg0, void *arg1) {
-    u16 s0;
     u32 *var_r6;
     u32 b0;
 

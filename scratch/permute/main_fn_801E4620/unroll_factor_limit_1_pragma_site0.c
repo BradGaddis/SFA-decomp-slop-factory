@@ -13,8 +13,8 @@ void fn_801E4620(u32 arg0, u32 arg1) {
     u32 temp_r29_2;
     u32 temp_r3;
     u32 temp_ret;
-    u32 temp_ret_2;
     u32 temp_ret_4;
+    u32 temp_ret_2;
     void *var_r4;
 
     temp_ret = fn_801E5250((s32) arg0);

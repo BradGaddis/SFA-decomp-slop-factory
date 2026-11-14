@@ -92,7 +92,7 @@ block_10:
     fn_8015D214((s32) &arg_sp30);
 block_11:
   var_f30 = lbl_80385DD4 * temp_f2;
-     temp_f2 = M2C_FIELD(temp_r30, f32 *, 8);
+   temp_f2 = M2C_FIELD(temp_r30, f32 *, 8);
     if (!(temp_f2 > lbl_80387DE8)) {
         goto block_13;
     }

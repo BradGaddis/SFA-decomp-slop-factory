@@ -1,7 +1,7 @@
 #include "types.h"
 
-extern void fn_13_5258();
-extern void fn_13_5400();
+extern void fn_13_5258(...);
+extern void fn_13_5400(...);
 extern void fn_13_57FC();
 extern void fn_13_6464();
 extern void fn_13_79E0();

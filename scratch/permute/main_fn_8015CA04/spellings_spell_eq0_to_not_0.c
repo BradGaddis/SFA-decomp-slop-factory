@@ -17,8 +17,8 @@ u32 fn_8015CA04(u32 arg0) {
     u32 temp_ret_2;
     u8 *var_r24;
 
-  temp_r3 = (int *) (fn_80174E1C());
-   temp_r29 = M2C_FIELD(temp_r3, u32 *, 0);
+  temp_r29 = M2C_FIELD(temp_r3, u32 *, 0);
+   temp_r3 = (int *) (fn_80174E1C());
     temp_r25 = M2C_FIELD(temp_r3, u32 *, 4);
     temp_ret = fn_80194654(arg0, 2U, 1U, 3U, 0U);
     temp_r3_2 = temp_ret;

@@ -1,22 +1,23 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_12_8868(); /* extern */
 __declspec(section ".data") extern const f32 lbl_12_rodata_3A8;
 __declspec(section ".data") extern const f32 lbl_12_rodata_3AC;
 __declspec(section ".data") extern const f32 lbl_12_rodata_3B0;
-__declspec(section ".data") extern f32 lbl_12_rodata_3B4;
-__declspec(section ".data") extern f32 lbl_12_rodata_3B8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3B4;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3B8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3C4;
-__declspec(section ".data") extern f32 lbl_12_rodata_3D8;
-__declspec(section ".data") extern f32 lbl_12_rodata_3E0;
-__declspec(section ".data") extern f32 lbl_12_rodata_3E8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3D8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3E0;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3E8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3EC;
 __declspec(section ".data") extern f32 lbl_12_rodata_3F4;
 __declspec(section ".data") extern f32 lbl_12_rodata_3F8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3FC;
-__declspec(section ".data") extern f32 lbl_12_rodata_408;
-__declspec(section ".data") extern f32 lbl_12_rodata_40C;
-__declspec(section ".data") extern f32 lbl_12_rodata_410;
+__declspec(section ".data") extern const f32 lbl_12_rodata_408;
+__declspec(section ".data") extern const f32 lbl_12_rodata_40C;
+__declspec(section ".data") extern const f32 lbl_12_rodata_410;
 __declspec(section ".data") extern f32 lbl_12_rodata_428;
 __declspec(section ".data") extern f32 lbl_12_rodata_42C;
 __declspec(section ".data") extern f32 lbl_12_rodata_430;

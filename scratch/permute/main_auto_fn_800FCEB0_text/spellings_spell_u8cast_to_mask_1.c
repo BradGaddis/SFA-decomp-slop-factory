@@ -137,7 +137,7 @@ block_16:
     if (lbl_80389D68 != temp_f1_2) {
         goto block_18;
     }
-    sp10 = lbl_80389D50;
+    *((s32 *) &sp10) = lbl_80389D50;
     sp14 = lbl_80389D68;
     goto block_50;
 block_18:

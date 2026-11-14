@@ -2,6 +2,7 @@
 
 extern M2C_UNK fn_801CB768;
 u32 fn_801CB5F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+    u16 s0;
     s32 spC;
     u32 var_r21;
     s32 temp_r4;
@@ -14,9 +15,9 @@ u32 fn_801CB5F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r5;
     u32 var_r24;
     u32 var_r25;
+    u32 b0;
     void *temp_r31;
     u32 var_r3;
-    u32 b0;
 
     var_r3 = arg0;
     temp_r28 = var_r3;

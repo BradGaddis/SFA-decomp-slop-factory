@@ -26,6 +26,7 @@ extern "C" u32 fn_80106134(u32 arg0) {
     u8 temp_r0_4;
     u8 temp_r7;
     u8 var_r3;
+    u32 b0;
     void *temp_r4_2;
     void *temp_r4_3;
     void *temp_r4_4;

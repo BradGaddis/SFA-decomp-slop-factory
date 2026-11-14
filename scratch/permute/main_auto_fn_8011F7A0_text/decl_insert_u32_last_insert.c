@@ -20,6 +20,7 @@ u32 fn_8011F7A0(u32 arg0) {
     s16 spC;
     s16 spA;
     s16 sp8;
+    u32 b0;
     M2C_UNK *var_r27;
     M2C_UNK *var_r29_2;
     M2C_UNK *var_r3;
@@ -37,10 +38,10 @@ u32 fn_8011F7A0(u32 arg0) {
     u32 var_r28_2;
     f32 temp_f29;
     void *temp_r3;
-    u32 b0;
 
     var_r27 = &lbl_8025F7C0;
     var_r28 = 0U;
+    temp_f28 = lbl_8038A6D8;
 loop_1:
     sp10 = 0;
     sp12 = 0;
@@ -75,7 +76,6 @@ loop_1:
     goto block_8;
 block_6:
     temp_f29 = M2C_FIELD(&lbl_80223460, f32 *, 0);
-    temp_f28 = lbl_8038A6D8;
     temp_f30 = M2C_FIELD(&lbl_80223460, f32 *, 4);
     var_r28_2 = var_r27_2;
     temp_f31 = M2C_FIELD(&lbl_80223460, f32 *, 8);

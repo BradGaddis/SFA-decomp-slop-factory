@@ -1,7 +1,7 @@
 #include "types.h"
 
 
-void fn_21_36CC(arg0 * u8, u32 arg1, M2C_UNK arg_sp0) {
+void fn_21_36CC(u8 *arg0, u32 arg1, M2C_UNK arg_sp0) {
     u16 s0;
     s32 temp_r27;
     s32 temp_r27_2;

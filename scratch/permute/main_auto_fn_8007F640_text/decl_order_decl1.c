@@ -25,8 +25,8 @@ u32 fn_8007F640(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     void *var_r30;
     void *temp_r4;
 
-  var_f30 = lbl_803882B0 * lbl_803882B0;
-   temp_f31 = -lbl_803882B0;
+  temp_f31 = -lbl_803882B0;
+   var_f30 = lbl_803882B0 * lbl_803882B0;
     var_r30 = M2C_FIELD(&lbl_802B2900, void **, 0);
     var_r29 = 0;
     temp_r28 = M2C_FIELD(&lbl_802B2900, s32 *, 0x20) + M2C_FIELD(&lbl_802B2900, s32 *, 0x3C) + M2C_FIELD(&lbl_802B2900, s32 *, 0x58) + M2C_FIELD(&lbl_802B2900, s32 *, 0x74);

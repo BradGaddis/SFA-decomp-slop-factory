@@ -133,8 +133,8 @@ block_2:
     var_r3 = 0;
     goto loop_11;
 block_3:
-    temp_cr0_eq = (s32) !arg4;
-    if (temp_cr0_eq) {
+    temp_cr0_eq = (s32) arg4 == 0;
+    if (temp_cr0_eq != 0) {
         goto block_7;
     }
     var_r0 = var_r30 | 0xE0030000;
@@ -153,7 +153,7 @@ block_3:
     }
     var_r0 = var_r30 | 0xF0030000;
 block_6:
-    sp4C = var_r0;
+    *((s32 *) &sp4C) = var_r0;
     sp70 = 0x4E800020;
     TRK_flush_cache((s32) &sp4C, 0x28);
     var_r3 = TRKAppendBuffer1_ui64((void *) arg2, (s32) (u32) ((u64 (*)(s32 *, M2C_UNK *)) &sp4C)(&spC, &lbl_80383F4C), spC, sp10);
@@ -176,7 +176,7 @@ block_7:
     }
     var_r0_2 = var_r30 | 0xF0030000;
 block_9:
-    sp24 = var_r0_2;
+    *((s32 *) &sp24) = var_r0_2;
     sp48 = 0x4E800020;
     TRK_flush_cache((s32) &sp24, 0x28);
     ((M2C_UNK (*)(s32 *, M2C_UNK *)) &sp24)(&spC, &lbl_80383F4C);
@@ -186,7 +186,7 @@ block_10:
     var_r27 += 1;
     M2C_FIELD(arg3, u8 ***, 0) = (unsigned char **) ((s32) (M2C_FIELD(arg3, M2C_UNK *, 0) + 8));
 loop_11:
-    if ((var_r27 > arg1) != 0) {
+    if (var_r27 > arg1) {
         goto block_13;
     }
     if (var_r3 == 0) {

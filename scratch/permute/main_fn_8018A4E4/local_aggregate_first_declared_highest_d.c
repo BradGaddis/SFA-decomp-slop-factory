@@ -17,8 +17,8 @@ u32 fn_8018A4E4(u32 arg0) {
     s32 temp_r5_2;
     s32 var_r27;
     s32 var_r28;
-    u32 temp_r3_2;
     u32 temp_r3;
+    u32 temp_r3_2;
 
     lbl_80386B04 = arg0;
     var_r29 = (int *) ((u8 *)&lbl_802FD048 + 0x4C00);

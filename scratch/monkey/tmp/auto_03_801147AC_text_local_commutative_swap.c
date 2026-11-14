@@ -47,7 +47,7 @@ s8 fn_801147F4(void) {
         var_r0_4 = -1U;
     }
     if ((s8) var_r0_4 > 0) {
-        return (s8) (1 + var_r3);
+        return (s8) (var_r3 + 1);
     }
     return var_r3;
 }
@@ -103,7 +103,7 @@ void fn_801149B4(s16 arg0) {
     }
 }
 
-void fn_801149DC(void *arg0) {
+void fn_801149DC(arg0 * void) {
     if (((void *) lbl_80386420 != NULL) && ((u32) M2C_FIELD(lbl_80386420, u32 *, 0x5C) != 1U)) {
         M2C_FIELD(lbl_80386420, f32 *, 0x50) = (f32) M2C_FIELD(arg0, f32 *, 0);
         M2C_FIELD(lbl_80386420, f32 *, 0x54) = (f32) M2C_FIELD(arg0, f32 *, 4);

@@ -30,8 +30,8 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
     u32 temp_r3_3;
     u32 temp_r3_4;
     u32 temp_ret;
-    u32 temp_ret_2;
     u32 temp_ret_3;
+    u32 temp_ret_2;
     void *temp_r6;
     void *temp_r4;
 
@@ -61,7 +61,7 @@ block_4:
     }
     temp_r4 = (u8 *)&lbl_17_data_0 + 0xE8 + (temp_r0 * 0x14);
     temp_r0_2 = M2C_FIELD(temp_r4, s32 *, 0);
-    if (0 > temp_r0_2) {
+    if (temp_r0_2 < 0) {
         goto block_7;
     }
     M2C_FIELD(temp_r3, s32 *, 0xA8) = temp_r0_2;

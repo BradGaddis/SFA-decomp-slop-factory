@@ -74,7 +74,7 @@ extern u32 fn_800E9D04();
     sp24 = -1;
     fn_800D335C((u32) &sp18, (u32) &sp20, arg0, 0x17BU, 0U, 0U, 0U, 1U, lbl_8038972C);
     sp10 = sp20;
-    sp14 = sp24;
+    *((s32 *) &sp14) = sp24;
     fn_800D2EF8(&sp10, arg0 + 0x40);
     sp8 = sp20;
     spC = sp24;

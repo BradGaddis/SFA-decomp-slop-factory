@@ -9,14 +9,14 @@ M2C_UNK memcpy(s32, u32, s32);                      /* extern */
 extern "C" u32 fn_800EFAA0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 temp_r29;
     u32 var_r6;
-    s32 var_ctr_2;
+    u8 temp_r0;
     s32 var_r29;
     s32 var_r4;
     u32 temp_r3;
     u32 var_ctr;
     s32 temp_r3_2;
     u8 *var_r3;
-    u8 temp_r0;
+    s32 var_ctr_2;
     u8 temp_r0_2;
 
     var_r29 = 0;

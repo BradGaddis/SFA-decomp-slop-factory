@@ -38,7 +38,7 @@ s32 fn_14_2B1C(u8 *self) {
                 *(u8 **)(self + 0x110) = q + 4;
             }
         }
-        if (flag != 0) {
+        if (flag) {
             fn_80094D18(base, *(s16 *)*(u8 **)(self + 0x110));
         }
         *(u8 *)(self + 0x10E) = 0;

@@ -27,7 +27,7 @@ s32 fn_19_1D14(s32 arg0, Obj *self) {
         result = 0x969;
     } else {
         TblEntry *e = (TblEntry *)((u8 *)lbl_19_data_A260 + idx * 0x14);
-        self->q = (*e).q;
+        (*self).q = (*e).q;
         if (e->q.a == 0) {
             result = 0x969;
         } else {

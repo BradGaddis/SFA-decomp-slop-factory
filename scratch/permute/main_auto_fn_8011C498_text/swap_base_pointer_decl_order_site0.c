@@ -1,131 +1,228 @@
-/* Ghidra emitter builtins (x is the high part, y the low part). A raw decompiler body
- * names these but the lifting scaffold's prefix is not stored with it, so MWCC emitted a
- * CALL to an undefined function - `bl CONCAT11` - in a body the factory ranked best
- * (lane121 #293). Definitions use plain C types, so they cannot clash with a body's own
- * typedefs. */
-#ifndef CONCAT11
-#define CONCAT11(x, y) ((unsigned short)(((unsigned short)(unsigned char)(x) << 8) | (unsigned char)(y)))
-#define CONCAT12(x, y) ((unsigned int)(((unsigned int)(unsigned char)(x) << 16) | (unsigned short)(y)))
-#define CONCAT13(x, y) ((unsigned int)(((unsigned int)(unsigned char)(x) << 24) | (unsigned int)(y)))
-#define CONCAT21(x, y) ((unsigned int)(((unsigned int)(unsigned short)(x) << 8) | (unsigned char)(y)))
-#define CONCAT22(x, y) ((unsigned int)(((unsigned int)(unsigned short)(x) << 16) | (unsigned short)(y)))
-#define CONCAT31(x, y) ((unsigned int)(((unsigned int)(x) << 8) | (unsigned char)(y)))
-#define CONCAT44(x, y) ((unsigned long long)(((unsigned long long)(unsigned int)(x) << 32) | (unsigned int)(y)))
-#define SUB41(x, y) ((unsigned char)((unsigned char)(x) - (unsigned char)(y)))
-#define SUB42(x, y) ((unsigned short)((unsigned short)(x) - (unsigned short)(y)))
-#define SUB84(x, y) ((unsigned int)((unsigned long long)(x) - (unsigned int)(y)))
-#define CARRY4(x, y) ((unsigned int)(((unsigned long long)(unsigned int)(x) + (unsigned int)(y)) >> 32) & 1)
-#endif
-
+#pragma optimization_level 3
 typedef unsigned char u8;
 typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long long u64;
 typedef signed char s8;
-typedef short s16;
-typedef int s32;
-typedef long long s64;
-typedef unsigned char undefined1;
-typedef unsigned short undefined2;
-typedef unsigned int undefined4;
-typedef unsigned long long undefined8;
-typedef int int3;
-typedef unsigned int uint3;
-typedef unsigned char undefined;
-typedef unsigned char uchar;
-typedef unsigned short ushort;
-typedef unsigned int uint;
-typedef unsigned long ulong;
-typedef long long longlong;
-typedef unsigned long long ulonglong;
-typedef int size_t;
-typedef int ssize_t;
-typedef unsigned char bool;
-typedef unsigned char byte;
-typedef int BOOL;
-typedef int M2C_UNK;
-typedef signed char M2C_UNK8;
-typedef short M2C_UNK16;
-typedef int M2C_UNK32;
-typedef long long M2C_UNK64;
-typedef void code;
-#define true 1
-#define false 0
-#define NULL ((void *)0)
-extern s32 lbl_8025FDAC;
-extern u8 lbl_8038A6D8;
-extern u8 lbl_8038A6DC;
-extern u8 lbl_8038A710;
-extern u8 lbl_8038A750;
-extern u8 lbl_8038A754;
-void fn_8011C498(int param_1)
-
+typedef signed short s16;
+typedef unsigned int u32;
+typedef signed int s32;
+typedef float f32;
+typedef double f64;
+typedef unsigned long long u64;
+typedef signed long long s64;
+extern u8 lbl_8025FDAC[];
+extern f32 lbl_8038A6D8;
+extern f32 lbl_8038A6DC;
+extern f64 lbl_8038A710;
+extern f32 lbl_8038A750;
+extern f32 lbl_8038A754;
+extern u32 fn_80019808(u32, u32, u32);
+extern u32 fn_80019898(u32, u32);
+extern u32 fn_800198B8();
+extern u32 fn_80019A1C(u32);
+extern u32 fn_80019B90();
+extern u32 fn_80019BE0();
+extern u32 fn_80019C50(u32);
+extern u32 fn_80070990(u32, u32, f32);
+extern u32 fn_8015D214(u32);
+extern u32 fn_8015D2A4(u32);
+extern u32 fn_8015D484(u32);
+extern u32 fn_8015D660(u32);
+extern u32 fn_8015D840(f32, f32, f32);
+extern u32 fn_801621B0(u32, f32);
+void fn_8011C498(u32 a0)
 {
-  float fVar1;
-  float fVar2;
-  int iVar3;
-  float *pfVar4;
-  int iVar5;
-  double dVar6;
-  double dVar7;
-  
-  iVar5 = param_1 + 0x40;
-  dVar6 = (double)fn_80070990((double)*(float *)(&lbl_8038A6DC),*(undefined4 *)(param_1 + 0xa8)
-                              ,iVar5);
-  if ((double)*(float *)(&lbl_8038A6D8) == dVar6) {
-    *(undefined1 *)(param_1 + 0xe2) = 0;
-  }
-  else {
-    *(undefined1 *)(param_1 + 0xe2) = 1;
-    fn_8015D214(iVar5);
-    fn_80019BE0();
-    fn_80019A1C(0);
-    fn_80019A1C(1);
-    fn_80019C50(param_1 + 0x1d0);
-    fn_80019808(0,param_1 + 0x1f8,param_1 + 0x1e0);
-    fn_80019898(0,1);
-    if (*(int *)(param_1 + 0xd0) != 0) {
-      fn_8015D2A4();
-    }
-    if (*(int *)(param_1 + 0xd4) != 0) {
-      fn_8015D484();
-    }
-    if (*(int *)(param_1 + 0xd8) != 0) {
-      fn_8015D660();
-    }
-    fn_801621B0(dVar6,*(undefined4 *)(param_1 + 0xa8));
-    fn_8015D214(param_1 + 0x100);
-    fn_801621B0(dVar6,0x47d);
-    fn_801621B0(dVar6,0x47f);
-    fn_8015D214(param_1 + 0x140);
-    fn_801621B0(dVar6,0x47e);
-    fn_8015D214(param_1 + 0x180);
-    fn_801621B0(dVar6,0x480);
-  dVar7 = *(double *)(&lbl_8038A710);
-     fVar1 = *(float *)(&lbl_8038A750);
-    pfVar4 = (float *)&lbl_8025FDAC;
-    fVar2 = *(float *)(&lbl_8038A754);
-    iVar3 = 0;
-    do {
-      fn_8015D214(iVar5);
-      fn_8015D840((double)*pfVar4,(double)pfVar4[1],(double)pfVar4[2]);
-      fn_8015D660((int)(fVar1 * ((float)((double)CONCAT44(0x43300000,
-                                                          (int)*(short *)(pfVar4 + 4) ^ 0x80000000)
-                                        - dVar7) / fVar2)));
-      fn_8015D484((int)(fVar1 * ((float)((double)CONCAT44(0x43300000,
-                                                          (int)*(short *)((int)pfVar4 + 0xe) ^
-                                                          0x80000000) - dVar7) / fVar2)));
-      fn_8015D2A4(*(int *)(param_1 + 0xe4) +
-                  (int)(fVar1 * ((float)((double)CONCAT44(0x43300000,
-                                                          (int)*(short *)(pfVar4 + 3) ^ 0x80000000)
-                                        - dVar7) / fVar2)));
-      fn_801621B0(dVar6,0x481);
-      iVar3 = iVar3 + 1;
-      pfVar4 = pfVar4 + 5;
-    } while (iVar3 < 3);
-    fn_800198B8();
-    fn_800198B8();
-    fn_80019B90();
-  }
+  u8 buf[0x30] __attribute__((aligned(8)));
+  u32 v30;
+  f32 t1;
+  u32 v31;
+  u32 t2;
+  u32 t3;
+  f32 t4;
+  f32 fv29;
+  f32 t5;
+  u32 t6;
+  u32 t7;
+  u32 t8;
+  u32 t9;
+  u32 t10;
+  u32 t11;
+  u32 t12;
+  u32 t13;
+  u32 t14;
+  u32 t15;
+  u32 t16;
+  u32 t17;
+  u32 t18;
+  u32 t19;
+  f32 t20;
+  u32 t21;
+  u32 t22;
+  f32 t23;
+  u32 t24;
+  f32 t25;
+  u32 t26;
+  u32 t27;
+  f32 t28;
+  u32 t29;
+  u32 t30;
+  f32 t31;
+  u32 t32;
+  f32 fv30;
+  f32 fv31;
+  u32 v28;
+  f32 fv28;
+  u32 v27;
+  u32 v29;
+  u32 t33;
+  f32 t34;
+  f32 t35;
+  f32 t36;
+  u32 t37;
+  u32 t38;
+  f32 t39;
+  f32 t40;
+  f32 t41;
+  f32 t42;
+  u32 t43;
+  u32 t44;
+  u32 t45;
+  f32 t46;
+  f32 t47;
+  f32 t48;
+  f32 t49;
+  u32 t50;
+  u32 t51;
+  u32 t52;
+  u32 t53;
+  f32 t54;
+  f32 t55;
+  f32 t56;
+  f32 t57;
+  u32 t58;
+  u32 t59;
+  f32 t60;
+  u32 t61;
+  t1 = lbl_8038A6DC;
+   v30 = (u32)(a0);
+  v31 = (u32)((v30 + 64));
+  t2 = *(u32 *)(((u8 *)(a0) + 0xa8));
+  t3 = v31;
+  t4 = fn_80070990((u32)(t2), (u32)(t3), (f32)(t1));
+  fv29 = t4;
+  t5 = lbl_8038A6D8;
+  if (t5 != fv29) goto L_8011C4FC;
+  t6 = 0;
+  *(u8 *)(((u8 *)(v30) + 0xe2)) = (u8)(t6);
+  goto L_8011C6BC;
+  L_8011C4FC: ;
+  t7 = 1;
+  t8 = v31;
+  *(u8 *)(((u8 *)(v30) + 0xe2)) = (u8)(t7);
+  fn_8015D214((u32)(t8));
+  fn_80019BE0();
+  t9 = 0;
+  fn_80019A1C((u32)(t9));
+  t10 = 1;
+  fn_80019A1C((u32)(t10));
+  t11 = (v30 + 464);
+  fn_80019C50((u32)(t11));
+  t12 = (v30 + 504);
+  t13 = (v30 + 480);
+  t14 = 0;
+  fn_80019808((u32)(t14), (u32)(t12), (u32)(t13));
+  t15 = 0;
+  t16 = 1;
+  fn_80019898((u32)(t15), (u32)(t16));
+  t17 = *(u32 *)(((u8 *)(v30) + 0xd0));
+  if ((s32)(t17) == 0) goto L_8011C554;
+  fn_8015D2A4((u32)(t17));
+  L_8011C554: ;
+  t18 = *(u32 *)(((u8 *)(v30) + 0xd4));
+  if ((s32)(t18) == 0) goto L_8011C564;
+  fn_8015D484((u32)(t18));
+  L_8011C564: ;
+  t19 = *(u32 *)(((u8 *)(v30) + 0xd8));
+  if ((s32)(t19) == 0) goto L_8011C574;
+  fn_8015D660((u32)(t19));
+  L_8011C574: ;
+  t20 = fv29;
+  t21 = *(u32 *)(((u8 *)(v31) + 0x68));
+  fn_801621B0((u32)(t21), (f32)(t20));
+  t22 = (v30 + 256);
+  fn_8015D214((u32)(t22));
+  t23 = fv29;
+  t24 = 1149;
+  fn_801621B0((u32)(t24), (f32)(t23));
+  t25 = fv29;
+  t26 = 1151;
+  fn_801621B0((u32)(t26), (f32)(t25));
+  t27 = (v30 + 320);
+  fn_8015D214((u32)(t27));
+  t28 = fv29;
+  t29 = 1150;
+  fn_801621B0((u32)(t29), (f32)(t28));
+  t30 = (v30 + 384);
+  fn_8015D214((u32)(t30));
+  t31 = fv29;
+  t32 = 1152;
+  fn_801621B0((u32)(t32), (f32)(t31));
+  fv30 = lbl_8038A750;
+  fv31 = lbl_8038A710;
+  v28 = (u32)(lbl_8025FDAC);
+  fv28 = lbl_8038A754;
+  v27 = (u32)(0);
+  v29 = (u32)(0x43300000);
+  L_8011C5E4: ;
+  t33 = v31;
+  fn_8015D214((u32)(t33));
+  t34 = *(f32 *)(v28);
+  t35 = *(f32 *)(((u8 *)(v28) + 0x4));
+  t36 = *(f32 *)(((u8 *)(v28) + 0x8));
+  fn_8015D840((f32)(t34), (f32)(t35), (f32)(t36));
+  t37 = *(s16 *)(((u8 *)(v28) + 0x10));
+  *(u32 *)(buf) = v29;
+  t38 = ((u32)(t37) ^ 0x80000000);
+  *(u32 *)(((u8 *)(buf) + 0x4)) = t38;
+  t39 = *(f64 *)(buf);
+  t40 = (t39 - fv31);
+  t41 = (t40 / fv28);
+  t42 = (fv30 * t41);
+  *(f64 *)(((u8 *)(buf) + 0x8)) = ((f32)(t42));
+  t43 = *(u32 *)(((u8 *)(buf) + 0xc));
+  fn_8015D660((u32)(t43));
+  t44 = *(s16 *)(((u8 *)(v28) + 0xe));
+  *(u32 *)(((u8 *)(buf) + 0x10)) = v29;
+  t45 = ((u32)(t44) ^ 0x80000000);
+  *(u32 *)(((u8 *)(buf) + 0x14)) = t45;
+  t46 = *(f64 *)(((u8 *)(buf) + 0x10));
+  t47 = (t46 - fv31);
+  t48 = (t47 / fv28);
+  t49 = (fv30 * t48);
+  *(f64 *)(((u8 *)(buf) + 0x18)) = ((f32)(t49));
+  t50 = *(u32 *)(((u8 *)(buf) + 0x1c));
+  fn_8015D484((u32)(t50));
+  t51 = *(s16 *)(((u8 *)(v28) + 0xc));
+  *(u32 *)(((u8 *)(buf) + 0x20)) = v29;
+  t52 = ((u32)(t51) ^ 0x80000000);
+  t53 = *(u32 *)(((u8 *)(v30) + 0xe4));
+  *(u32 *)(((u8 *)(buf) + 0x24)) = t52;
+  t54 = *(f64 *)(((u8 *)(buf) + 0x20));
+  t55 = (t54 - fv31);
+  t56 = (t55 / fv28);
+  t57 = (fv30 * t56);
+  *(f64 *)(((u8 *)(buf) + 0x28)) = ((f32)(t57));
+  t58 = *(u32 *)(((u8 *)(buf) + 0x2c));
+  t59 = (t53 + t58);
+  fn_8015D2A4((u32)(t59));
+  t60 = fv29;
+  t61 = 1153;
+  fn_801621B0((u32)(t61), (f32)(t60));
+  v27 = (u32)((v27 + 1));
+  v28 = (u32)((v28 + 20));
+  if ((s32)(v27) < 3) goto L_8011C5E4;
+  fn_800198B8();
+  fn_800198B8();
+  fn_80019B90();
+  L_8011C6BC: ;
   return;
 }

@@ -3,12 +3,12 @@
 extern M2C_UNK fn_13_24DC();                /* extern */
 extern s32 fn_13_2538();                                /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_13_bss_450;
-__declspec(section ".data") extern f32 lbl_13_rodata_140;
+__declspec(section ".data") extern const f32 lbl_13_rodata_140;
 __declspec(section ".data") extern const f32 lbl_13_rodata_144;
-__declspec(section ".data") extern f32 lbl_13_rodata_148;
+__declspec(section ".data") extern const f32 lbl_13_rodata_148;
 __declspec(section ".data") extern f32 lbl_13_rodata_14C;
-__declspec(section ".data") extern f32 lbl_13_rodata_150;
-__declspec(section ".data") extern f32 lbl_13_rodata_158;
+__declspec(section ".data") extern const f32 lbl_13_rodata_150;
+__declspec(section ".data") extern const f32 lbl_13_rodata_158;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
@@ -30,7 +30,7 @@ void fn_13_1080(u8 *arg0) {
 #define arg_sp48 (*(f32 *)(sp_frame + 0x38))
 
     f32 temp_f1;
-        goto block_32;
+    f32 temp_f2;
     f32 temp_f31;
     f32 temp_f3;
     f32 var_f31;
@@ -49,7 +49,7 @@ block_3:
     var_r31 = NULL;
 block_4:
     fn_8001FDE0(arg0);
-    if (var_r31 == NULL) {
+    if (!var_r31) {
         goto block_33;
     }
     M2C_FIELD(arg0, f32 *, 0x120) = (f32) M2C_FIELD(var_r31, f32 *, 0x80);
@@ -104,7 +104,7 @@ block_16:
     }
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
     if (M2C_FIELD(arg0, f32 *, 0x130) != M2C_FIELD(arg0, f32 *, 0x138)) {
-        goto block_19;
+        goto block_29;
     }
     fn_13_24DC(arg0, 0);
     M2C_FIELD(arg0, u8 *, 0x12C) = 1U;
@@ -152,8 +152,8 @@ block_26:
     if ((u16) M2C_FIELD(arg0, u16 *, 0xE2) == 0) {
         goto block_30;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
-        goto block_29;
+    if (M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
+        goto block_19;
     }
     fn_800D335C((u32) &arg_sp10, 0U, 0U, 0x230U, (u32) (arg0 + 0x80), 0U, 0U, 1U, lbl_13_rodata_150);
     fn_8009145C(0x38U, (u32) (arg0 + 0x80), 0U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_13_rodata_150, lbl_13_rodata_148);
@@ -165,7 +165,7 @@ block_29:
     M2C_FIELD(arg0, u16 *, 0xE2) = 0U;
 block_30:
     if (fn_13_2538(M2C_FIELD(arg0, u16 *, 0x104)) == 0) {
-    f32 temp_f2;
+        goto block_32;
     }
     fn_8003CE84((u32) &lbl_802B2900, (u32) arg0);
     fn_8003CFD0((u32) &lbl_802B2900, (u32) arg0);

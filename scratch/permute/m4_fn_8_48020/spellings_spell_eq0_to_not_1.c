@@ -48,8 +48,8 @@ void fn_8_48020(s32 arg0, void * __restrict arg1, void * __restrict arg2) {
     M2C_UNK phi_r6_2;
     void *phi_r3_7;
 
-  sp10 = temp_r6;
-   temp_r6 = M2C_FIELD(self, u32 *, 0x14);
+  temp_r6 = M2C_FIELD(self, u32 *, 0x14);
+   sp10 = temp_r6;
     if ((temp_r6 != 0U) && (temp_r6 == (u32) M2C_FIELD(arg2, u32 *, 0x14))) {
         temp_r3 = (void *) (fn_801EF850(M2C_FIELD(fn_8_47CCC(arg0 + 0x150, &sp10), u32 *, 0x10), 0U, (u32) ((u8 *)&lbl_8_data_A40 + 0x964), (u32) ((u8 *)&lbl_8_data_A40 + 0x5B0), 0U));
         temp_r27 = temp_r3;

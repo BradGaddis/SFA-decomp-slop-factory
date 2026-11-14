@@ -525,6 +525,7 @@ def residual_class(unit: str, source: str, compiler: str | None = None,
     had 2 real residuals - one extra `li` shifted the whole tail).
     """
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    from handlers.protofast import _obj_sha  # noqa: PLC0415
     out = prepare_candidate(unit, source, compiler, flags, post)
     if not out.get("built"):
         return {"built": False, "error": (out.get("error") or "")[-1200:]}
@@ -554,6 +555,7 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     spelling space without writing files or looping unit_diff by hand.
     """
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    from handlers.protofast import _obj_sha  # noqa: PLC0415
     # An empty (or filtered-to-empty) list used to crash at `vp[0]` with an IndexError, so a
     # caller that built its variants programmatically saw a traceback instead of an answer
     # (lane124 #302).
@@ -751,6 +753,10 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
                              # The object this trial produced, so a winner can be disassembled
                              # without re-probing it (the response had no path at all).
                              "src": str(path), "obj": out.get("obj"),
+                             # Same evidence probe_body now reports: identical metrics with
+                             # a different object hash is a real result, not a cache replay.
+                             **({"object_sha1": _obj_sha(out.get("obj"))}
+                                if _obj_sha(out.get("obj")) else {}),
                              "pct": r["text_pct"],
                              "pct_means": "positional; rank on seq_exact/folded_exact",
                              "seq_exact": seq_exact, "folded_exact": folded_exact,
@@ -1362,6 +1368,7 @@ def region_diff(unit: str, source: str | None = None, offset: int = 0,
                 src: str | None = None) -> dict:
     """Side-by-side listings around one offset - zoom into a residual without re-reading files."""
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
+    from handlers.protofast import _obj_sha  # noqa: PLC0415
     import insn_diff as ID  # noqa: PLC0415
     # Every sibling tool calls this argument `src`; region_diff took only `source`, so a lane
     # that copied a call got "Missing key: source" for a body it had passed (lane84, lane82).

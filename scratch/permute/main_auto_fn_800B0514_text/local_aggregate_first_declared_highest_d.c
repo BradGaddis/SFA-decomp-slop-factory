@@ -91,8 +91,8 @@ u32 fn_800B0514(u32 arg0, u32 arg1, u32 arg2) {
     u8 *var_r25_3;
     u8 *var_r25_4;
     u8 *var_r27_2;
-    u8 *var_r4;
     u8 *var_r3;
+    u8 *var_r4;
 
 
     if ((void *) lbl_80386070 != NULL) {

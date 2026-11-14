@@ -156,7 +156,7 @@ block_28:
     if (temp_r0_2 == 1) {
         goto block_33;
     }
-    if (temp_r0_2 >= 1) {
+    if ((temp_r0_2 >= 1) != 0) {
         goto block_34;
     }
     if (temp_r0_2 >= 0) {
@@ -203,10 +203,10 @@ block_40:
     if (temp_r0_3 == 1) {
         goto block_45;
     }
-    if (1 <= temp_r0_3) {
+    if (temp_r0_3 >= 1) {
         goto block_46;
     }
-    if (temp_r0_3 >= 0) {
+    if (0 <= temp_r0_3) {
         goto block_44;
     }
         goto block_24;

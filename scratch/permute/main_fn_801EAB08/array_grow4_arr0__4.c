@@ -19,7 +19,7 @@ u32 fn_801EAB08(u32 arg0) {
 #define arg_sp100 (*(M2C_UNK *)(sp_frame + 0xF0))
 
     s32 temp_r26;
-    s8 var_r28;
+    u8 var_r28;
     s32 temp_r29;
     s32 temp_r28;
     u16 temp_r27;

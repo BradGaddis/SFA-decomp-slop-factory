@@ -9,10 +9,10 @@ u32 fn_8003E580(u32 arg0, u32 arg1, f32 farg0) {
     s32 temp_r0;
     s32 temp_r3;
     s32 temp_r7;
+    u32 b0;
     void *temp_r3_2;
     void *temp_r4;
     u8 *temp_r6;
-    u32 b0;
 
     if ((s32) arg0 < 5) {
         temp_r6 = (unsigned char *) (*((u8 *)&lbl_802B2B00 + (arg0 * 4)));

@@ -24,8 +24,9 @@ extern u8 *lbl_8021A038[];
 extern u8 lbl_8021A08C[];
 
 s32 fn_801B2624(s32 n, Handler *mem) {
-    Entry *p;
+    u16 s0;
     s32 i;
+    Entry *p;
 
     lbl_8036A4E4 = lbl_8021A038;
     if (lbl_8021A08C[0] != 1) {

@@ -26,8 +26,8 @@ u32 fn_8004E25C(u32 arg0) {
     f32 sp38;
     f32 sp34;
     f32 sp30;
-    s32 sp1C;
     u32 sp24;
+    s32 sp1C;
     u32 *sp20;
     M2C_UNK sp28;
     s32 sp18;
@@ -52,8 +52,8 @@ u32 fn_8004E25C(u32 arg0) {
     void *temp_r30;
     s32 phi_r3;
     s32 phi_r4;
-    u32 phi_r3_2;
     u8 phi_r4_2;
+    u32 phi_r3_2;
 
     temp_r30 = M2C_FIELD(arg0, void **, 0x2C0);
     phi_r3 = (s32) arg0;
@@ -84,14 +84,14 @@ u32 fn_8004E25C(u32 arg0) {
                     return temp_r3_2;
                 }
                 M2C_FIELD(&lbl_802A2D20, s8 *, 2) = 0;
-                fn_8009145C(0x112U, arg0 + 0x80, 0U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_80387808, lbl_8038780C);
+                fn_8009145C(0x112U, arg0 + 0x80, 0U, 0U, lbl_80387808, lbl_8038780C);
                 fn_8004827C((s32) arg0);
-                fn_800D31D8(arg0 + 0x3DC, 1, M2C_ERROR(/* Read from unset register $r5 */));
+                fn_800D31D8(arg0 + 0x3DC, 1);
                 sp8 = 0;
                 spC = -1;
                 fn_800D335C((u32) &sp10, (u32) &sp8, arg0, 0x12CU, 0U, 0U, 0U, 1U, lbl_80387814);
                 sp18 = sp8;
-                sp1C = spC;
+                *((s32 *) &sp1C) = spC;
                 fn_800D2D78(&sp18, arg0 + 0x70);
                 M2C_FIELD(arg0, s8 *, 0x157) = 0;
                 M2C_FIELD(arg0, s8 *, 0x156) = 0;
@@ -156,7 +156,7 @@ u32 fn_8004E25C(u32 arg0) {
     if ((u8) M2C_FIELD(arg0, u8 *, 0x154) == 2) {
         phi_r4 = 5;
     }
-    phi_r3_2 = fn_800FE83C(M2C_FIELD(arg0, s32 *, 0x94), phi_r4, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */));
+    phi_r3_2 = fn_800FE83C(M2C_FIELD(arg0, s32 *, 0x94), phi_r4);
     if ((s32) M2C_FIELD(arg0, s32 *, 0x2AC) == 0) {
         temp_r3_7 = M2C_FIELD(arg0, u32 **, 0x3DC);
         phi_r4_2 = 0U;

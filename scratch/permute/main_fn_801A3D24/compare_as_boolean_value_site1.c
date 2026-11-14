@@ -35,7 +35,7 @@ u32 fn_801A3D24(u32 arg0) {
     spC = 0;
     sp8 = 0;
     temp_r3 = M2C_FIELD(arg0, u8 *, 2);
-    if ((((s8) temp_r3 == 0) || ((s8) temp_r3 == 1)) && ((s32) M2C_FIELD(arg0, u8 *, 0xA8) == 1)) {
+    if ((((s8) !temp_r3) || ((s8) temp_r3 == 1)) && ((s32) M2C_FIELD(arg0, u8 *, 0xA8) == 1)) {
         var_r3 = fn_801A18F8(M2C_FIELD(arg0, void **, 8));
         if (var_r3 != 2) {
             temp_r3_2 = M2C_FIELD(arg0, void ***, 0x10);

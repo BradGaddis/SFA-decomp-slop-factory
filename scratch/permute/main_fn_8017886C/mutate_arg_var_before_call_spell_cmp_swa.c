@@ -257,8 +257,8 @@ block_19:
             M2C_FIELD(arg0, f32 *, 8) = M2C_BITWISE(f32, sp38);
         }
         temp_r0_2 = M2C_FIELD(M2C_FIELD(arg1, void **, 0), u8 *, 0xF) & 0xF;
-        if (temp_r0_2 < 6) {
-            if (0 > temp_r0_2) {
+        if (6 > temp_r0_2) {
+            if (temp_r0_2 < 0) {
                 goto block_40;
             }
             sp10 = M2C_FIELD(var_r7, u8 *, 1);

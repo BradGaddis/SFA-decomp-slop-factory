@@ -27,8 +27,8 @@ u32 fn_80027C58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 temp_r3_2;
     u32 temp_ret;
     u32 var_r3;
-    void *temp_r28;
     u32 b0;
+    void *temp_r28;
     u32 b0;
 
     var_r3 = arg0;

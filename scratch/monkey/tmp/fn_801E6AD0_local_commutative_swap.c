@@ -1,14 +1,15 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8021BF78;
 
 u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0, f32 farg1) {
     f32 temp_f10;
-    f32 temp_f4;
+    s32 temp_r3_2;
     s32 temp_r0;
     s32 temp_r3;
-    s32 temp_r3_2;
+    f32 temp_f4;
     s32 temp_r8;
     s32 temp_r8_2;
     s32 var_ctr;
@@ -18,8 +19,8 @@ u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     s32 var_r3;
     s32 var_r3_2;
     u32 var_r6;
-    var_r11 * u8;
-    u8 *var_r12;
+    u8 *var_r11;
+    var_r12 * u8;
     u32 var_r10;
 
     var_r6 = arg3;
@@ -93,6 +94,6 @@ u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
         var_r6 += 0x20;
         var_r3 = temp_r3_2 + 1;
         var_ctr_3 -= 1;
-    } while (var_ctr_3 != 0);
+    } while (var_ctr_3);
     return (u32) var_r3;
 }

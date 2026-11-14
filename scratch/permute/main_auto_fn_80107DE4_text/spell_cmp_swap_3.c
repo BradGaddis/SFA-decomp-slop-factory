@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
@@ -12,11 +13,13 @@ extern const f32 lbl_80389FC4;
 extern const f32 lbl_80389FC8;
 extern const f32 lbl_80389FCC;
 extern const f32 lbl_80389FD0;
-extern f32 lbl_80389FD4;
-extern f32 lbl_80389FD8;
+extern const f32 lbl_80389FD4;
+extern const f32 lbl_80389FD8;
 extern const f32 lbl_80389FDC;
-extern f32 lbl_80389FE0;
+extern const f32 lbl_80389FE0;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_80107DE4(u32 arg0) {
     M2C_UNK *var_r3;
     f32 temp_f0;
@@ -150,8 +153,8 @@ block_16:
     M2C_FIELD(arg0, s32 *, 0x194) = 0;
     M2C_FIELD(arg0, s32 *, 0x34) = (s32) (M2C_FIELD(arg0, s32 *, 0x34) + 1);
 block_18:
-    temp_f31 = fn_8015EFD0(M2C_FIELD(arg0, s32 *, 0x194));
-    temp_ret = fn_8015F068(M2C_FIELD(arg0, s32 *, 0x194));
+  temp_f31 = fn_8015EFD0(M2C_FIELD(arg0, s32 *, 0x194));
+   temp_ret = fn_8015F068(M2C_FIELD(arg0, s32 *, 0x194));
     temp_f1 = temp_ret;
     temp_r3 = (*( u32 *)(void *)&(temp_ret));
     M2C_FIELD(arg0, f32 *, 0x60) = (f32) lbl_80389FD4;
@@ -183,9 +186,9 @@ block_23:
 block_24:
     var_f2 = lbl_80389FD0;
     if (!(var_f4 < var_f2)) {
-        goto block_26;
-    }
     goto block_27;
+    }
+        goto block_26;
 block_26:
     var_f2 = var_f4;
 block_27:
@@ -196,15 +199,15 @@ block_28:
     fn_801047D4((s32) M2C_FIELD(arg0, u32 *, 0x14C));
     M2C_FIELD(arg0, s32 *, 0x34) = (s32) (M2C_FIELD(arg0, s32 *, 0x34) + 1);
 block_29:
-    M2C_FIELD(arg0, s32 *, 0x194) = (s32) (M2C_FIELD(arg0, s32 *, 0x194) + (5 * lbl_80385AFC));
+    M2C_FIELD(arg0, s32 *, 0x194) = (s32) (M2C_FIELD(arg0, s32 *, 0x194) + (lbl_80385AFC * 5));
     temp_r3_3 = M2C_FIELD(arg0, s32 *, 0x194);
     if (0x8000 >= temp_r3_3) {
         goto block_31;
     }
     return fn_8003CFD0((u32) &lbl_802B2900, arg0);
 block_31:
-    var_f2_2 = lbl_80389FDC;
-    temp_f0_2 = lbl_80389FE0 * fn_8015F068(temp_r3_3);
+  temp_f0_2 = lbl_80389FE0 * fn_8015F068(temp_r3_3);
+     var_f2_2 = lbl_80389FDC;
     if (!(temp_f0_2 < var_f2_2)) {
         goto block_33;
     }

@@ -4,10 +4,9 @@ __declspec(section ".data") extern M2C_UNK lbl_802C0370;
 extern const f32 lbl_80388508;
 extern const f32 lbl_8038850C;
 
-    extern M2C_UNK __m2c_bw1;
 u32 fn_8008C92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 __m2c_bw1;
-    u8 sp_frame[324] __attribute__((aligned(16)));
+    u8 sp_frame[212] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp8 (*(s32 *)(sp_frame - 0x18))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -135,492 +134,592 @@ u32 fn_8008C92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     arg_sp20 = lbl_8038850C;
     arg_sp24 = lbl_8038850C;
     arg_sp2C = lbl_80388508;
-    if ((s32) arg6 != 0) {
-        if ((s32) arg6 < 0) {
-            if ((s32) arg6 < -1) {
-
-            } else {
-                arg_sp8 = 0;
-                __m2c_bw1 = (fn_8008B92C(var_r3, (u32) &arg_spA0, (u32) &arg_sp30, (u32) &arg_sp60, (u32) &arg_sp20, (u32) &arg_sp10, arg4, arg5, lbl_8038850C, farg1, farg2, farg3, farg4, farg5, farg6, ((s32)0)));
-                temp_f1 = (*( f32 *)(void *)&__m2c_bw1);
-                arg_sp8 = 1;
-                var_r3 = fn_8008B92C(var_r3, (u32) &arg_spB8, (u32) &arg_sp3C, (u32) &arg_sp70, (u32) &arg_sp24, (u32) &arg_sp14, arg4, arg5, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-                temp_r8 = (u8 *)&lbl_802C0370 + 0x260;
-                temp_r4 = (u8 *)&lbl_802C0370 + 0x290;
-                var_f30 = lbl_8038850C;
-                temp_r5 = (u8 *)&lbl_802C0370 + 0x278;
-                var_f0 = arg_spA0 + arg_spB8;
-                var_f1 = arg_spA4 + arg_spBC;
-                var_f2 = arg_spA8 + arg_spC0;
-                var_f3 = arg_spAC + arg_spC4;
-                var_f4 = arg_spB0 + arg_spC8;
-                arg_sp14 = var_f30;
-                var_f5 = arg_spB4 + arg_spCC;
-                arg_sp70 = var_f30;
-                arg_sp74 = var_f30;
-                arg_sp78 = var_f30;
-                arg_spE8 = M2C_FIELD(&lbl_802C0370, f32 *, 0x260);
-                arg_spEC = M2C_FIELD(&lbl_802C0370, f32 *, 0x264);
-                arg_spF0 = M2C_FIELD(&lbl_802C0370, f32 *, 0x268);
-                arg_spF4 = M2C_FIELD(temp_r8, f32 *, 0xC);
-                arg_spF8 = M2C_FIELD(temp_r8, f32 *, 0x10);
-                arg_spFC = M2C_FIELD(temp_r8, f32 *, 0x14);
-                arg_sp54 = M2C_FIELD(&lbl_802C0370, f32 *, 0x278);
-                arg_sp58 = M2C_FIELD(temp_r5, f32 *, 4);
-                arg_sp5C = M2C_FIELD(temp_r5, f32 *, 8);
-                arg_sp90 = M2C_FIELD(&lbl_802C0370, f32 *, 0x290);
-                arg_sp94 = M2C_FIELD(temp_r4, f32 *, 4);
-                arg_sp98 = M2C_FIELD(temp_r4, f32 *, 8);
-                arg_sp9C = M2C_FIELD(temp_r4, f32 *, 0xC);
-                if ((var_f0 < var_f30) != 0) {
-
-                } else {
-                    var_f30 = lbl_80388508;
-                    if (var_f0 > var_f30) {
-
-                    } else {
-                        var_f30 = var_f0;
-                    }
-                }
-                var_f6 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 0) = var_f30;
-                if (var_f1 < var_f6) {
-
-                } else {
-                    var_f6 = lbl_80388508;
-                    if (var_f1 > var_f6) {
-
-                    } else {
-                        var_f6 = var_f1;
-                    }
-                }
-                var_f7 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 4) = var_f6;
-                if (var_f2 < var_f7) {
-
-                } else {
-                    *((s32 *) &var_f7) = lbl_80388508;
-                    if (var_f2 > var_f7) {
-
-                    } else {
-                        *((s32 *) &var_f7) = var_f2;
-                    }
-                }
-                var_f6_2 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 8) = var_f7;
-                if (var_f3 < var_f6_2) {
-
-                } else {
-                    var_f6_2 = lbl_80388508;
-                    if (var_f3 > var_f6_2) {
-
-                    } else {
-                        var_f6_2 = var_f3;
-                    }
-                }
-                var_f7_2 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 0xC) = var_f6_2;
-                if (var_f4 < var_f7_2) {
-
-                } else {
-                    var_f7_2 = lbl_80388508;
-                    if (var_f4 > var_f7_2) {
-
-                    } else {
-                        var_f7_2 = var_f4;
-                    }
-                }
-                var_f6_3 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 0x10) = var_f7_2;
-                if (var_f5 < var_f6_3) {
-
-                } else {
-                    var_f6_3 = lbl_80388508;
-                    if (var_f5 > var_f6_3) {
-
-                    } else {
-                        var_f6_3 = var_f5;
-                    }
-                }
-                M2C_FIELD(arg1, f32 *, 0x14) = var_f6_3;
-                var_f7_3 = (arg_sp34 * arg_sp20) + (arg_sp40 * arg_sp24);
-                var_f6_4 = (arg_sp30 * arg_sp20) + (arg_sp3C * arg_sp24);
-                var_f8 = (arg_sp38 * arg_sp20) + (arg_sp44 * arg_sp24);
-                ((s32)0);
-                if (((var_f8 * var_f8) + ((var_f6_4 * var_f6_4) + (var_f7_3 * var_f7_3))) == lbl_8038850C) {
-                    temp_f8 = arg_sp20 + arg_sp24;
-                    var_f6_4 = arg_sp30 * temp_f8;
-                    var_f7_3 = arg_sp34 * temp_f8;
-                    var_f8 = arg_sp38 * temp_f8;
-                }
-                temp_f24 = lbl_80388508 - (arg_sp20 + arg_sp24);
-                if (temp_f24 > lbl_8038850C) {
-                    temp_f28 = lbl_80388508 - temp_f24;
-                    temp_f26 = (var_f7_3 * temp_f28) + (arg_sp58 * temp_f24);
-                    temp_f27 = (var_f6_4 * temp_f28) + (arg_sp54 * temp_f24);
-                    temp_f25 = (var_f8 * temp_f28) + (arg_sp5C * temp_f24);
-                    var_f0 += arg_spE8 * temp_f24;
-                    var_f1 += arg_spEC * temp_f24;
-                    var_f2 += arg_spF0 * temp_f24;
-                    var_f3 += arg_spF4 * temp_f24;
-                    var_f4 += arg_spF8 * temp_f24;
-                    var_f5 += arg_spFC * temp_f24;
-                    ((s32)0);
-                    if (((temp_f25 * temp_f25) + ((temp_f27 * temp_f27) + (temp_f26 * temp_f26))) == lbl_8038850C) {
-                        temp_f28_2 = temp_f28 + temp_f24;
-                        var_f6_4 *= temp_f28_2;
-                        var_f7_3 *= temp_f28_2;
-                        var_f8 *= temp_f28_2;
-                    } else {
-                        var_f6_4 = temp_f27;
-                        var_f7_3 = temp_f26;
-                        var_f8 = temp_f25;
-                    }
-                }
-                var_f10 = lbl_8038850C;
-                if (var_f0 < var_f10) {
-
-                } else {
-                    var_f10 = lbl_80388508;
-                    if (var_f0 > var_f10) {
-
-                    } else {
-                        var_f10 = var_f0;
-                    }
-                }
-                var_f9 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 0) = var_f10;
-                if (var_f1 < var_f9) {
-
-                } else {
-                    var_f9 = lbl_80388508;
-                    if (var_f1 > var_f9) {
-
-                    } else {
-                        var_f9 = var_f1;
-                    }
-                }
-                var_f0_2 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 4) = var_f9;
-                if (var_f2 < var_f0_2) {
-
-                } else {
-                    var_f0_2 = lbl_80388508;
-                    if (var_f2 > var_f0_2) {
-
-                    } else {
-                        var_f0_2 = var_f2;
-                    }
-                }
-                var_f1_2 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 8) = var_f0_2;
-                if (var_f3 < var_f1_2) {
-
-                } else {
-                    var_f1_2 = lbl_80388508;
-                    if (var_f3 > var_f1_2) {
-
-                    } else {
-                        var_f1_2 = var_f3;
-                    }
-                }
-                var_f0_3 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 0xC) = var_f1_2;
-                if (var_f4 < var_f0_3) {
-
-                } else {
-                    var_f0_3 = lbl_80388508;
-                    if (var_f4 > var_f0_3) {
-
-                    } else {
-                        var_f0_3 = var_f4;
-                    }
-                }
-                var_f2_2 = lbl_8038850C;
-                M2C_FIELD(arg1, f32 *, 0x10) = var_f0_3;
-                if (var_f5 < var_f2_2) {
-
-                } else {
-                    var_f2_2 = lbl_80388508;
-                    if (var_f5 > var_f2_2) {
-
-                    } else {
-                        var_f2_2 = var_f5;
-                    }
-                }
-                M2C_FIELD(arg1, f32 *, 0x14) = var_f2_2;
-                temp_f0 = (var_f8 * var_f8) + ((var_f6_4 * var_f6_4) + (var_f7_3 * var_f7_3));
-                ((s32)0);
-                if (temp_f0 == lbl_8038850C) {
-                    M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
-                    M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
-                    M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
-                } else {
-                    temp_f0_2 = (f32) __frsqrte(temp_f0);
-                    M2C_FIELD(arg2, f32 *, 0) = (f32) (var_f6_4 * temp_f0_2);
-                    M2C_FIELD(arg2, f32 *, 4) = (f32) (var_f7_3 * temp_f0_2);
-                    M2C_FIELD(arg2, f32 *, 8) = (f32) (var_f8 * temp_f0_2);
-                }
-                temp_f5 = lbl_80388508 - arg_sp10;
-                var_f3_2 = arg_sp60 * arg_sp10;
-                var_f6_5 = arg_sp64 * arg_sp10;
-                var_f4_2 = arg_sp68 * arg_sp10;
-                if (temp_f5 > lbl_8038850C) {
-                    var_f3_2 += arg_sp90 * temp_f5;
-                    var_f6_5 += arg_sp94 * temp_f5;
-                    var_f4_2 += arg_sp98 * temp_f5;
-                }
-                var_f0_4 = lbl_8038850C;
-                if (var_f3_2 < var_f0_4) {
-
-                } else {
-                    var_f0_4 = lbl_80388508;
-                    if (var_f3_2 > var_f0_4) {
-
-                    } else {
-                        var_f0_4 = var_f3_2;
-                    }
-                }
-                var_f1_3 = lbl_8038850C;
-                M2C_FIELD(arg3, f32 *, 0) = var_f0_4;
-                if (var_f6_5 < var_f1_3) {
-
-                } else {
-                    var_f1_3 = lbl_80388508;
-                    if (var_f6_5 > var_f1_3) {
-
-                    } else {
-                        var_f1_3 = var_f6_5;
-                    }
-                }
-                var_f0_5 = lbl_8038850C;
-                M2C_FIELD(arg3, f32 *, 4) = var_f1_3;
-                if (var_f4_2 < var_f0_5) {
-
-                } else {
-                    var_f0_5 = lbl_80388508;
-                    if (var_f4_2 > var_f0_5) {
-
-                    } else {
-                        var_f0_5 = var_f4_2;
-                    }
-                }
-                M2C_FIELD(arg3, f32 *, 8) = var_f0_5;
-            }
-        } else if ((s32) arg6 < 2) {
-            arg_sp8 = 1;
-            var_r3 = fn_8008B92C(var_r3, (u32) &arg_spB8, (u32) &arg_sp3C, (u32) &arg_sp70, (u32) &arg_sp24, (u32) &arg_sp14, arg4, arg5, lbl_8038850C, farg1, farg2, farg3, farg4, farg5, farg6, ((s32)0));
-            M2C_FIELD(arg1, f32 *, 0) = (f32) (arg_spB8 * arg_sp24);
-            M2C_FIELD(arg1, f32 *, 4) = (f32) (arg_spBC * arg_sp24);
-            M2C_FIELD(arg1, f32 *, 8) = (f32) (arg_spC0 * arg_sp24);
-            M2C_FIELD(arg1, f32 *, 0xC) = (f32) (arg_spC4 * arg_sp24);
-            M2C_FIELD(arg1, f32 *, 0x10) = (f32) (arg_spC8 * arg_sp24);
-            M2C_FIELD(arg1, f32 *, 0x14) = (f32) (arg_spCC * arg_sp24);
-            M2C_FIELD(arg3, f32 *, 0) = (f32) (arg_sp70 * arg_sp14);
-            M2C_FIELD(arg3, f32 *, 4) = (f32) (arg_sp74 * arg_sp14);
-            M2C_FIELD(arg3, f32 *, 8) = (f32) (arg_sp78 * arg_sp14);
-            temp_f0_3 = (arg_sp44 * arg_sp44) + ((arg_sp3C * arg_sp3C) + (arg_sp40 * arg_sp40));
-            ((s32)0);
-            if (temp_f0_3 == lbl_8038850C) {
-                M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
-                M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
-                M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
-            } else {
-                temp_f1_2 = (f32) __frsqrte(temp_f0_3);
-                M2C_FIELD(arg2, f32 *, 0) = (f32) (arg_sp3C * temp_f1_2);
-                M2C_FIELD(arg2, f32 *, 4) = (f32) (arg_sp40 * temp_f1_2);
-                M2C_FIELD(arg2, f32 *, 8) = (f32) (arg_sp44 * temp_f1_2);
-            }
-        }
-    } else {
-        arg_sp8 = 0;
-        var_r3 = fn_8008B92C(var_r3, (u32) &arg_spA0, (u32) &arg_sp30, (u32) &arg_sp60, (u32) &arg_sp20, (u32) &arg_sp10, arg4, arg5, lbl_8038850C, farg1, farg2, farg3, farg4, farg5, farg6, ((s32)0));
-        temp_r8_2 = (u8 *)&lbl_802C0370 + 0x260;
-        temp_r4_2 = (u8 *)&lbl_802C0370 + 0x290;
-        temp_r5_2 = (u8 *)&lbl_802C0370 + 0x278;
-        temp_f7 = lbl_80388508 - arg_sp20;
-        var_f0_6 = arg_spA0 * arg_sp20;
-        var_f1_4 = arg_spA4 * arg_sp20;
-        var_f2_3 = arg_spA8 * arg_sp20;
-        var_f3_3 = arg_spAC * arg_sp20;
-        var_f4_3 = arg_spB0 * arg_sp20;
-        var_f5_2 = arg_spB4 * arg_sp20;
-        temp_f29 = M2C_FIELD(temp_r5_2, f32 *, 4);
-        temp_f13 = M2C_FIELD(temp_r5_2, f32 *, 8);
-        arg_spE8 = M2C_FIELD(&lbl_802C0370, f32 *, 0x260);
-        arg_spEC = M2C_FIELD(&lbl_802C0370, f32 *, 0x264);
-        arg_spF0 = M2C_FIELD(&lbl_802C0370, f32 *, 0x268);
-        arg_spF4 = M2C_FIELD(temp_r8_2, f32 *, 0xC);
-        arg_spF8 = M2C_FIELD(temp_r8_2, f32 *, 0x10);
-        arg_spFC = M2C_FIELD(temp_r8_2, f32 *, 0x14);
-        arg_sp54 = M2C_FIELD(&lbl_802C0370, f32 *, 0x278);
-        arg_sp58 = temp_f29;
-        arg_sp5C = temp_f13;
-        arg_sp90 = M2C_FIELD(&lbl_802C0370, f32 *, 0x290);
-        arg_sp94 = M2C_FIELD(temp_r4_2, f32 *, 4);
-        arg_sp98 = M2C_FIELD(temp_r4_2, f32 *, 8);
-        arg_sp9C = M2C_FIELD(temp_r4_2, f32 *, 0xC);
-        if (temp_f7 > lbl_8038850C) {
-            var_f31 = (arg_sp34 * arg_sp20) + (temp_f29 * temp_f7);
-            var_f28 = (arg_sp30 * arg_sp20) + (M2C_FIELD(&lbl_802C0370, f32 *, 0x278) * temp_f7);
-            var_f27 = (arg_sp38 * arg_sp20) + (temp_f13 * temp_f7);
-            var_f0_6 += arg_spE8 * temp_f7;
-            var_f1_4 += arg_spEC * temp_f7;
-            var_f2_3 += arg_spF0 * temp_f7;
-            var_f3_3 += arg_spF4 * temp_f7;
-            var_f4_3 += arg_spF8 * temp_f7;
-            var_f5_2 += arg_spFC * temp_f7;
-            ((s32)0);
-            if (((var_f27 * var_f27) + ((var_f28 * var_f28) + (var_f31 * var_f31))) == lbl_8038850C) {
-                temp_f6 = arg_sp20 + temp_f7;
-                var_f28 = arg_sp30 * temp_f6;
-                var_f31 = arg_sp34 * temp_f6;
-                var_f27 = arg_sp38 * temp_f6;
-            }
-            temp_f6_2 = (var_f27 * var_f27) + ((var_f28 * var_f28) + (var_f31 * var_f31));
-            ((s32)0);
-            if (temp_f6_2 == lbl_8038850C) {
-                M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
-                M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
-                M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
-            } else {
-                temp_f6_3 = (f32) __frsqrte(temp_f6_2);
-                M2C_FIELD(arg2, f32 *, 0) = (f32) (var_f28 * temp_f6_3);
-                M2C_FIELD(arg2, f32 *, 4) = (f32) (var_f31 * temp_f6_3);
-                M2C_FIELD(arg2, f32 *, 8) = (f32) (var_f27 * temp_f6_3);
-            }
-        } else {
-            temp_f6_4 = (arg_sp38 * arg_sp38) + ((arg_sp30 * arg_sp30) + (arg_sp34 * arg_sp34));
-            ((s32)0);
-            if (temp_f6_4 == lbl_8038850C) {
-                M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
-                M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
-                M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
-            } else {
-                temp_f7_2 = (f32) __frsqrte(temp_f6_4);
-                M2C_FIELD(arg2, f32 *, 0) = (f32) (arg_sp30 * temp_f7_2);
-                M2C_FIELD(arg2, f32 *, 4) = (f32) (arg_sp34 * temp_f7_2);
-                M2C_FIELD(arg2, f32 *, 8) = (f32) (arg_sp38 * temp_f7_2);
-            }
-        }
-        var_f6_6 = lbl_8038850C;
-        if (var_f0_6 < var_f6_6) {
-
-        } else {
-            var_f6_6 = lbl_80388508;
-            if (var_f0_6 > var_f6_6) {
-
-            } else {
-                var_f6_6 = var_f0_6;
-            }
-        }
-        var_f0_7 = lbl_8038850C;
-        M2C_FIELD(arg1, f32 *, 0) = var_f6_6;
-        if (var_f1_4 < var_f0_7) {
-
-        } else {
-            var_f0_7 = lbl_80388508;
-            if (var_f1_4 > var_f0_7) {
-
-            } else {
-                var_f0_7 = var_f1_4;
-            }
-        }
-        var_f1_5 = lbl_8038850C;
-        M2C_FIELD(arg1, f32 *, 4) = var_f0_7;
-        if (var_f2_3 < var_f1_5) {
-
-        } else {
-            var_f1_5 = lbl_80388508;
-            if (var_f2_3 > var_f1_5) {
-
-            } else {
-                var_f1_5 = var_f2_3;
-            }
-        }
-        var_f0_8 = lbl_8038850C;
-        M2C_FIELD(arg1, f32 *, 8) = var_f1_5;
-        if (var_f3_3 < var_f0_8) {
-
-        } else {
-            var_f0_8 = lbl_80388508;
-            if (var_f3_3 > var_f0_8) {
-
-            } else {
-                var_f0_8 = var_f3_3;
-            }
-        }
-        var_f1_6 = lbl_8038850C;
-        M2C_FIELD(arg1, f32 *, 0xC) = var_f0_8;
-        if (var_f4_3 < var_f1_6) {
-
-        } else {
-            var_f1_6 = lbl_80388508;
-            if (var_f4_3 > var_f1_6) {
-
-            } else {
-                var_f1_6 = var_f4_3;
-            }
-        }
-        var_f0_9 = lbl_8038850C;
-        M2C_FIELD(arg1, f32 *, 0x10) = var_f1_6;
-        if (var_f5_2 < var_f0_9) {
-
-        } else {
-            var_f0_9 = lbl_80388508;
-            if (var_f5_2 > var_f0_9) {
-
-            } else {
-                var_f0_9 = var_f5_2;
-            }
-        }
-        M2C_FIELD(arg1, f32 *, 0x14) = var_f0_9;
-        temp_f5_2 = lbl_80388508 - arg_sp10;
-        var_f3_4 = arg_sp60 * arg_sp10;
-        var_f6_7 = arg_sp64 * arg_sp10;
-        var_f4_4 = arg_sp68 * arg_sp10;
-        if (temp_f5_2 > lbl_8038850C) {
-            var_f3_4 += arg_sp90 * temp_f5_2;
-            var_f6_7 += arg_sp94 * temp_f5_2;
-            var_f4_4 += arg_sp98 * temp_f5_2;
-        }
-        var_f0_10 = lbl_8038850C;
-        if (var_f3_4 < var_f0_10) {
-
-        } else {
-            var_f0_10 = lbl_80388508;
-            if (var_f3_4 > var_f0_10) {
-
-            } else {
-                var_f0_10 = var_f3_4;
-            }
-        }
-        var_f1_7 = lbl_8038850C;
-        M2C_FIELD(arg3, f32 *, 0) = var_f0_10;
-        if (var_f6_7 < var_f1_7) {
-
-        } else {
-            var_f1_7 = lbl_80388508;
-            if (var_f6_7 > var_f1_7) {
-
-            } else {
-                var_f1_7 = var_f6_7;
-            }
-        }
-        var_f0_11 = lbl_8038850C;
-        M2C_FIELD(arg3, f32 *, 4) = var_f1_7;
-        if (var_f4_4 < var_f0_11) {
-
-        } else {
-            var_f0_11 = lbl_80388508;
-            if (var_f4_4 > var_f0_11) {
-
-            } else {
-                var_f0_11 = var_f4_4;
-            }
-        }
-        M2C_FIELD(arg3, f32 *, 8) = var_f0_11;
+    if ((s32) arg6 == 0) {
+        goto block_6;
     }
+    if ((s32) arg6 >= 0) {
+        goto block_4;
+    }
+    if ((s32) arg6 >= -1) {
+        goto block_66;
+    }
+    goto block_153;
+block_4:
+    if ((s32) arg6 >= 2) {
+        goto block_153;
+    }
+    goto block_63;
+block_6:
+    arg_sp8 = 0;
+    var_r3 = fn_8008B92C(var_r3, (u32) &arg_spA0, (u32) &arg_sp30, (u32) &arg_sp60, (u32) &arg_sp20, (u32) &arg_sp10, arg4, arg5, lbl_8038850C, farg1, farg2, farg3, farg4, farg5, farg6);
+    temp_r8 = (u8 *)&lbl_802C0370 + 0x260;
+    temp_r4 = (u8 *)&lbl_802C0370 + 0x290;
+    temp_r5 = (u8 *)&lbl_802C0370 + 0x278;
+    temp_f7 = lbl_80388508 - arg_sp20;
+    var_f0 = arg_spA0 * arg_sp20;
+    var_f1 = arg_spA4 * arg_sp20;
+    var_f2 = arg_spA8 * arg_sp20;
+    var_f3 = arg_spAC * arg_sp20;
+    var_f4 = arg_spB0 * arg_sp20;
+    var_f5 = arg_spB4 * arg_sp20;
+    temp_f29 = M2C_FIELD(temp_r5, f32 *, 4);
+    temp_f13 = M2C_FIELD(temp_r5, f32 *, 8);
+    arg_spE8 = M2C_FIELD(&lbl_802C0370, f32 *, 0x260);
+    arg_spEC = M2C_FIELD(&lbl_802C0370, f32 *, 0x264);
+    arg_spF0 = M2C_FIELD(&lbl_802C0370, f32 *, 0x268);
+    arg_spF4 = M2C_FIELD(temp_r8, f32 *, 0xC);
+    arg_spF8 = M2C_FIELD(temp_r8, f32 *, 0x10);
+    arg_spFC = M2C_FIELD(temp_r8, f32 *, 0x14);
+    arg_sp54 = M2C_FIELD(&lbl_802C0370, f32 *, 0x278);
+    arg_sp58 = temp_f29;
+    arg_sp5C = temp_f13;
+    arg_sp90 = M2C_FIELD(&lbl_802C0370, f32 *, 0x290);
+    arg_sp94 = M2C_FIELD(temp_r4, f32 *, 4);
+    arg_sp98 = M2C_FIELD(temp_r4, f32 *, 8);
+    arg_sp9C = M2C_FIELD(temp_r4, f32 *, 0xC);
+    if (!(temp_f7 > lbl_8038850C)) {
+        goto block_12;
+    }
+    var_f31 = (arg_sp34 * arg_sp20) + (temp_f29 * temp_f7);
+    var_f28 = (arg_sp30 * arg_sp20) + (M2C_FIELD(&lbl_802C0370, f32 *, 0x278) * temp_f7);
+    var_f27 = (arg_sp38 * arg_sp20) + (temp_f13 * temp_f7);
+    var_f0 += arg_spE8 * temp_f7;
+    var_f1 += arg_spEC * temp_f7;
+    var_f2 += arg_spF0 * temp_f7;
+    var_f3 += arg_spF4 * temp_f7;
+    var_f4 += arg_spF8 * temp_f7;
+    var_f5 += arg_spFC * temp_f7;
+    if (!(((var_f27 * var_f27) + ((var_f28 * var_f28) + (var_f31 * var_f31))) <= lbl_8038850C)) {
+        goto block_9;
+    }
+    temp_f6 = arg_sp20 + temp_f7;
+    var_f28 = arg_sp30 * temp_f6;
+    var_f31 = arg_sp34 * temp_f6;
+    var_f27 = arg_sp38 * temp_f6;
+block_9:
+    temp_f6_2 = (var_f27 * var_f27) + ((var_f28 * var_f28) + (var_f31 * var_f31));
+    if (!(temp_f6_2 <= lbl_8038850C)) {
+        goto block_11;
+    }
+    M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
+    M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
+    M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
+    goto block_15;
+block_11:
+    temp_f6_3 = (f32) __frsqrte(temp_f6_2);
+    M2C_FIELD(arg2, f32 *, 0) = (f32) (var_f28 * temp_f6_3);
+    M2C_FIELD(arg2, f32 *, 4) = (f32) (var_f31 * temp_f6_3);
+    M2C_FIELD(arg2, f32 *, 8) = (f32) (var_f27 * temp_f6_3);
+    goto block_15;
+block_12:
+    temp_f6_4 = (arg_sp38 * arg_sp38) + ((arg_sp30 * arg_sp30) + (arg_sp34 * arg_sp34));
+    if (!(temp_f6_4 <= lbl_8038850C)) {
+        goto block_14;
+    }
+    M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
+    M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
+    M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
+    goto block_15;
+block_14:
+    temp_f7_2 = (f32) __frsqrte(temp_f6_4);
+    M2C_FIELD(arg2, f32 *, 0) = (f32) (arg_sp30 * temp_f7_2);
+    M2C_FIELD(arg2, f32 *, 4) = (f32) (arg_sp34 * temp_f7_2);
+    M2C_FIELD(arg2, f32 *, 8) = (f32) (arg_sp38 * temp_f7_2);
+block_15:
+    var_f6 = lbl_8038850C;
+    if (!(var_f0 < var_f6)) {
+        goto block_17;
+    }
+    goto block_20;
+block_17:
+    var_f6 = lbl_80388508;
+    if (!(var_f0 > var_f6)) {
+        goto block_19;
+    }
+    goto block_20;
+block_19:
+    var_f6 = var_f0;
+block_20:
+    var_f0_2 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0) = var_f6;
+    if (!(var_f1 < var_f0_2)) {
+        goto block_22;
+    }
+    goto block_25;
+block_22:
+    var_f0_2 = lbl_80388508;
+    if (!(var_f1 > var_f0_2)) {
+        goto block_24;
+    }
+    goto block_25;
+block_24:
+    var_f0_2 = var_f1;
+block_25:
+    var_f1_2 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 4) = var_f0_2;
+    if (!(var_f2 < var_f1_2)) {
+        goto block_27;
+    }
+    goto block_30;
+block_27:
+    var_f1_2 = lbl_80388508;
+    if (!(var_f2 > var_f1_2)) {
+        goto block_29;
+    }
+    goto block_30;
+block_29:
+    var_f1_2 = var_f2;
+block_30:
+    var_f0_3 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 8) = var_f1_2;
+    if (!(var_f3 < var_f0_3)) {
+        goto block_32;
+    }
+    goto block_35;
+block_32:
+    var_f0_3 = lbl_80388508;
+    if (!(var_f3 > var_f0_3)) {
+        goto block_34;
+    }
+    goto block_35;
+block_34:
+    var_f0_3 = var_f3;
+block_35:
+    var_f1_3 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0xC) = var_f0_3;
+    if (!(var_f4 < var_f1_3)) {
+        goto block_37;
+    }
+    goto block_40;
+block_37:
+    var_f1_3 = lbl_80388508;
+    if (!(var_f4 > var_f1_3)) {
+        goto block_39;
+    }
+    goto block_40;
+block_39:
+    var_f1_3 = var_f4;
+block_40:
+    var_f0_4 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0x10) = var_f1_3;
+    if (!(var_f5 < var_f0_4)) {
+        goto block_42;
+    }
+    goto block_45;
+block_42:
+    var_f0_4 = lbl_80388508;
+    if (!(var_f5 > var_f0_4)) {
+        goto block_44;
+    }
+    goto block_45;
+block_44:
+    var_f0_4 = var_f5;
+block_45:
+    M2C_FIELD(arg1, f32 *, 0x14) = var_f0_4;
+    temp_f5 = lbl_80388508 - arg_sp10;
+    var_f3_2 = arg_sp60 * arg_sp10;
+    var_f6_2 = arg_sp64 * arg_sp10;
+    var_f4_2 = arg_sp68 * arg_sp10;
+    if (!(temp_f5 > lbl_8038850C)) {
+        goto block_47;
+    }
+    var_f3_2 += arg_sp90 * temp_f5;
+    var_f6_2 += arg_sp94 * temp_f5;
+    var_f4_2 += arg_sp98 * temp_f5;
+block_47:
+    var_f0_5 = lbl_8038850C;
+    if (!(var_f3_2 < var_f0_5)) {
+        goto block_49;
+    }
+    goto block_52;
+block_49:
+    var_f0_5 = lbl_80388508;
+    if (!(var_f3_2 > var_f0_5)) {
+        goto block_51;
+    }
+    goto block_52;
+block_51:
+    var_f0_5 = var_f3_2;
+block_52:
+    var_f1_4 = lbl_8038850C;
+    M2C_FIELD(arg3, f32 *, 0) = var_f0_5;
+    if (!(var_f6_2 < var_f1_4)) {
+        goto block_54;
+    }
+    goto block_57;
+block_54:
+    var_f1_4 = lbl_80388508;
+    if (!(var_f6_2 > var_f1_4)) {
+        goto block_56;
+    }
+    goto block_57;
+block_56:
+    var_f1_4 = var_f6_2;
+block_57:
+    var_f0_6 = lbl_8038850C;
+    M2C_FIELD(arg3, f32 *, 4) = var_f1_4;
+    if (!(var_f4_2 < var_f0_6)) {
+        goto block_59;
+    }
+    goto block_62;
+block_59:
+    var_f0_6 = lbl_80388508;
+    if (!(var_f4_2 > var_f0_6)) {
+        goto block_61;
+    }
+    goto block_62;
+block_61:
+    var_f0_6 = var_f4_2;
+block_62:
+    M2C_FIELD(arg3, f32 *, 8) = var_f0_6;
+    goto block_153;
+block_63:
+    arg_sp8 = 1;
+    var_r3 = fn_8008B92C(var_r3, (u32) &arg_spB8, (u32) &arg_sp3C, (u32) &arg_sp70, (u32) &arg_sp24, (u32) &arg_sp14, arg4, arg5, lbl_8038850C, farg1, farg2, farg3, farg4, farg5, farg6);
+    M2C_FIELD(arg1, f32 *, 0) = (f32) (arg_spB8 * arg_sp24);
+    M2C_FIELD(arg1, f32 *, 4) = (f32) (arg_spBC * arg_sp24);
+    M2C_FIELD(arg1, f32 *, 8) = (f32) (arg_spC0 * arg_sp24);
+    M2C_FIELD(arg1, f32 *, 0xC) = (f32) (arg_spC4 * arg_sp24);
+    M2C_FIELD(arg1, f32 *, 0x10) = (f32) (arg_spC8 * arg_sp24);
+    M2C_FIELD(arg1, f32 *, 0x14) = (f32) (arg_spCC * arg_sp24);
+    M2C_FIELD(arg3, f32 *, 0) = (f32) (arg_sp70 * arg_sp14);
+    M2C_FIELD(arg3, f32 *, 4) = (f32) (arg_sp74 * arg_sp14);
+    M2C_FIELD(arg3, f32 *, 8) = (f32) (arg_sp78 * arg_sp14);
+    temp_f0 = (arg_sp44 * arg_sp44) + ((arg_sp3C * arg_sp3C) + (arg_sp40 * arg_sp40));
+    if (!(temp_f0 <= lbl_8038850C)) {
+        goto block_65;
+    }
+    M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
+    M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
+    M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
+    goto block_153;
+block_65:
+    temp_f1 = (f32) __frsqrte(temp_f0);
+    M2C_FIELD(arg2, f32 *, 0) = (f32) (arg_sp3C * temp_f1);
+    M2C_FIELD(arg2, f32 *, 4) = (f32) (arg_sp40 * temp_f1);
+    M2C_FIELD(arg2, f32 *, 8) = (f32) (arg_sp44 * temp_f1);
+    goto block_153;
+block_66:
+    arg_sp8 = 0;
+    __m2c_bw1 = (fn_8008B92C(var_r3, (u32) &arg_spA0, (u32) &arg_sp30, (u32) &arg_sp60, (u32) &arg_sp20, (u32) &arg_sp10, arg4, arg5, lbl_8038850C, farg1, farg2, farg3, farg4, farg5, farg6));
+    temp_f1_2 = (*( f32 *)(void *)&__m2c_bw1);
+    arg_sp8 = 1;
+    var_r3 = fn_8008B92C(var_r3, (u32) &arg_spB8, (u32) &arg_sp3C, (u32) &arg_sp70, (u32) &arg_sp24, (u32) &arg_sp14, arg4, arg5, temp_f1_2);
+    temp_r8_2 = (u8 *)&lbl_802C0370 + 0x260;
+    temp_r4_2 = (u8 *)&lbl_802C0370 + 0x290;
+    var_f30 = lbl_8038850C;
+    temp_r5_2 = (u8 *)&lbl_802C0370 + 0x278;
+    var_f0_7 = arg_spA0 + arg_spB8;
+    var_f1_5 = arg_spA4 + arg_spBC;
+    var_f2_2 = arg_spA8 + arg_spC0;
+    var_f3_3 = arg_spAC + arg_spC4;
+    var_f4_3 = arg_spB0 + arg_spC8;
+    arg_sp14 = var_f30;
+    var_f5_2 = arg_spB4 + arg_spCC;
+    arg_sp70 = var_f30;
+    arg_sp74 = var_f30;
+    arg_sp78 = var_f30;
+    arg_spE8 = M2C_FIELD(&lbl_802C0370, f32 *, 0x260);
+    arg_spEC = M2C_FIELD(&lbl_802C0370, f32 *, 0x264);
+    arg_spF0 = M2C_FIELD(&lbl_802C0370, f32 *, 0x268);
+    arg_spF4 = M2C_FIELD(temp_r8_2, f32 *, 0xC);
+    arg_spF8 = M2C_FIELD(temp_r8_2, f32 *, 0x10);
+    arg_spFC = M2C_FIELD(temp_r8_2, f32 *, 0x14);
+    arg_sp54 = M2C_FIELD(&lbl_802C0370, f32 *, 0x278);
+    arg_sp58 = M2C_FIELD(temp_r5_2, f32 *, 4);
+    arg_sp5C = M2C_FIELD(temp_r5_2, f32 *, 8);
+    arg_sp90 = M2C_FIELD(&lbl_802C0370, f32 *, 0x290);
+    arg_sp94 = M2C_FIELD(temp_r4_2, f32 *, 4);
+    arg_sp98 = M2C_FIELD(temp_r4_2, f32 *, 8);
+    arg_sp9C = M2C_FIELD(temp_r4_2, f32 *, 0xC);
+    if (!(var_f0_7 < var_f30)) {
+        goto block_68;
+    }
+    goto block_71;
+block_68:
+    var_f30 = lbl_80388508;
+    if (!(var_f0_7 > var_f30)) {
+        goto block_70;
+    }
+    goto block_71;
+block_70:
+    var_f30 = var_f0_7;
+block_71:
+    var_f6_3 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0) = var_f30;
+    if (!(var_f1_5 < var_f6_3)) {
+        goto block_73;
+    }
+    goto block_76;
+block_73:
+    var_f6_3 = lbl_80388508;
+    if (!(var_f1_5 > var_f6_3)) {
+        goto block_75;
+    }
+    goto block_76;
+block_75:
+    var_f6_3 = var_f1_5;
+block_76:
+    var_f7 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 4) = var_f6_3;
+    if (!(var_f2_2 < var_f7)) {
+        goto block_78;
+    }
+    goto block_81;
+block_78:
+    var_f7 = lbl_80388508;
+    if (!(var_f2_2 > var_f7)) {
+        goto block_80;
+    }
+    goto block_81;
+block_80:
+    var_f7 = var_f2_2;
+block_81:
+    var_f6_4 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 8) = var_f7;
+    if (!(var_f3_3 < var_f6_4)) {
+        goto block_83;
+    }
+    goto block_86;
+block_83:
+    var_f6_4 = lbl_80388508;
+    if (!(var_f3_3 > var_f6_4)) {
+        goto block_85;
+    }
+    goto block_86;
+block_85:
+    var_f6_4 = var_f3_3;
+block_86:
+    var_f7_2 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0xC) = var_f6_4;
+    if (!(var_f4_3 < var_f7_2)) {
+        goto block_88;
+    }
+    goto block_91;
+block_88:
+    var_f7_2 = lbl_80388508;
+    if (!(var_f4_3 > var_f7_2)) {
+        goto block_90;
+    }
+    goto block_91;
+block_90:
+    var_f7_2 = var_f4_3;
+block_91:
+    var_f6_5 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0x10) = var_f7_2;
+    if (!(var_f5_2 < var_f6_5)) {
+        goto block_93;
+    }
+    goto block_96;
+block_93:
+    var_f6_5 = lbl_80388508;
+    if (!(var_f5_2 > var_f6_5)) {
+        goto block_95;
+    }
+    goto block_96;
+block_95:
+    var_f6_5 = var_f5_2;
+block_96:
+    M2C_FIELD(arg1, f32 *, 0x14) = var_f6_5;
+    var_f7_3 = (arg_sp34 * arg_sp20) + (arg_sp40 * arg_sp24);
+    var_f6_6 = (arg_sp30 * arg_sp20) + (arg_sp3C * arg_sp24);
+    var_f8 = (arg_sp38 * arg_sp20) + (arg_sp44 * arg_sp24);
+    if (!(((var_f8 * var_f8) + ((var_f6_6 * var_f6_6) + (var_f7_3 * var_f7_3))) <= lbl_8038850C)) {
+        goto block_98;
+    }
+    temp_f8 = arg_sp20 + arg_sp24;
+    var_f6_6 = arg_sp30 * temp_f8;
+    var_f7_3 = arg_sp34 * temp_f8;
+    var_f8 = arg_sp38 * temp_f8;
+block_98:
+    temp_f24 = lbl_80388508 - (arg_sp20 + arg_sp24);
+    if (!(temp_f24 > lbl_8038850C)) {
+        goto block_102;
+    }
+    temp_f28 = lbl_80388508 - temp_f24;
+    temp_f26 = (var_f7_3 * temp_f28) + (arg_sp58 * temp_f24);
+    temp_f27 = (var_f6_6 * temp_f28) + (arg_sp54 * temp_f24);
+    temp_f25 = (var_f8 * temp_f28) + (arg_sp5C * temp_f24);
+    var_f0_7 += arg_spE8 * temp_f24;
+    var_f1_5 += arg_spEC * temp_f24;
+    var_f2_2 += arg_spF0 * temp_f24;
+    var_f3_3 += arg_spF4 * temp_f24;
+    var_f4_3 += arg_spF8 * temp_f24;
+    var_f5_2 += arg_spFC * temp_f24;
+    if (!(((temp_f25 * temp_f25) + ((temp_f27 * temp_f27) + (temp_f26 * temp_f26))) <= lbl_8038850C)) {
+        goto block_101;
+    }
+    temp_f28_2 = temp_f28 + temp_f24;
+    var_f6_6 *= temp_f28_2;
+    var_f7_3 *= temp_f28_2;
+    var_f8 *= temp_f28_2;
+    goto block_102;
+block_101:
+    var_f6_6 = temp_f27;
+    var_f7_3 = temp_f26;
+    var_f8 = temp_f25;
+block_102:
+    var_f10 = lbl_8038850C;
+    if (!(var_f0_7 < var_f10)) {
+        goto block_104;
+    }
+    goto block_107;
+block_104:
+    var_f10 = lbl_80388508;
+    if (!(var_f0_7 > var_f10)) {
+        goto block_106;
+    }
+    goto block_107;
+block_106:
+    var_f10 = var_f0_7;
+block_107:
+    var_f9 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0) = var_f10;
+    if (!(var_f1_5 < var_f9)) {
+        goto block_109;
+    }
+    goto block_112;
+block_109:
+    var_f9 = lbl_80388508;
+    if (!(var_f1_5 > var_f9)) {
+        goto block_111;
+    }
+    goto block_112;
+block_111:
+    var_f9 = var_f1_5;
+block_112:
+    var_f0_8 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 4) = var_f9;
+    if (!(var_f2_2 < var_f0_8)) {
+        goto block_114;
+    }
+    goto block_117;
+block_114:
+    var_f0_8 = lbl_80388508;
+    if (!(var_f2_2 > var_f0_8)) {
+        goto block_116;
+    }
+    goto block_117;
+block_116:
+    var_f0_8 = var_f2_2;
+block_117:
+    var_f1_6 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 8) = var_f0_8;
+    if (!(var_f3_3 < var_f1_6)) {
+        goto block_119;
+    }
+    goto block_122;
+block_119:
+    var_f1_6 = lbl_80388508;
+    if (!(var_f3_3 > var_f1_6)) {
+        goto block_121;
+    }
+    goto block_122;
+block_121:
+    var_f1_6 = var_f3_3;
+block_122:
+    var_f0_9 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0xC) = var_f1_6;
+    if (!(var_f4_3 < var_f0_9)) {
+        goto block_124;
+    }
+    goto block_127;
+block_124:
+    var_f0_9 = lbl_80388508;
+    if (!(var_f4_3 > var_f0_9)) {
+        goto block_126;
+    }
+    goto block_127;
+block_126:
+    var_f0_9 = var_f4_3;
+block_127:
+    var_f2_3 = lbl_8038850C;
+    M2C_FIELD(arg1, f32 *, 0x10) = var_f0_9;
+    if (!(var_f5_2 < var_f2_3)) {
+        goto block_129;
+    }
+    goto block_132;
+block_129:
+    var_f2_3 = lbl_80388508;
+    if (!(var_f5_2 > var_f2_3)) {
+        goto block_131;
+    }
+    goto block_132;
+block_131:
+    var_f2_3 = var_f5_2;
+block_132:
+    M2C_FIELD(arg1, f32 *, 0x14) = var_f2_3;
+    temp_f0_2 = (var_f8 * var_f8) + ((var_f6_6 * var_f6_6) + (var_f7_3 * var_f7_3));
+    if (!(temp_f0_2 <= lbl_8038850C)) {
+        goto block_134;
+    }
+    M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
+    M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
+    M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
+    goto block_135;
+block_134:
+    temp_f0_3 = (f32) __frsqrte(temp_f0_2);
+    M2C_FIELD(arg2, f32 *, 0) = (f32) (var_f6_6 * temp_f0_3);
+    M2C_FIELD(arg2, f32 *, 4) = (f32) (var_f7_3 * temp_f0_3);
+    M2C_FIELD(arg2, f32 *, 8) = (f32) (var_f8 * temp_f0_3);
+block_135:
+    temp_f5_2 = lbl_80388508 - arg_sp10;
+    var_f3_4 = arg_sp60 * arg_sp10;
+    var_f6_7 = arg_sp64 * arg_sp10;
+    var_f4_4 = arg_sp68 * arg_sp10;
+    if (!(temp_f5_2 > lbl_8038850C)) {
+        goto block_137;
+    }
+    var_f3_4 += arg_sp90 * temp_f5_2;
+    var_f6_7 += arg_sp94 * temp_f5_2;
+    var_f4_4 += arg_sp98 * temp_f5_2;
+block_137:
+    var_f0_10 = lbl_8038850C;
+    if (!(var_f3_4 < var_f0_10)) {
+        goto block_139;
+    }
+    goto block_142;
+block_139:
+    var_f0_10 = lbl_80388508;
+    if (!(var_f3_4 > var_f0_10)) {
+        goto block_141;
+    }
+    goto block_142;
+block_141:
+    var_f0_10 = var_f3_4;
+block_142:
+    var_f1_7 = lbl_8038850C;
+    M2C_FIELD(arg3, f32 *, 0) = var_f0_10;
+    if (!(var_f6_7 < var_f1_7)) {
+        goto block_144;
+    }
+    goto block_147;
+block_144:
+    var_f1_7 = lbl_80388508;
+    if (!(var_f6_7 > var_f1_7)) {
+        goto block_146;
+    }
+    goto block_147;
+block_146:
+    var_f1_7 = var_f6_7;
+block_147:
+    var_f0_11 = lbl_8038850C;
+    M2C_FIELD(arg3, f32 *, 4) = var_f1_7;
+    if (!(var_f4_4 < var_f0_11)) {
+        goto block_149;
+    }
+    goto block_152;
+block_149:
+    var_f0_11 = lbl_80388508;
+    if (!(var_f4_4 > var_f0_11)) {
+        goto block_151;
+    }
+    goto block_152;
+block_151:
+    var_f0_11 = var_f4_4;
+block_152:
+    M2C_FIELD(arg3, f32 *, 8) = var_f0_11;
+block_153:
     M2C_FIELD(arg3, f32 *, 0xC) = (f32) lbl_80388508;
     return var_r3;
 }

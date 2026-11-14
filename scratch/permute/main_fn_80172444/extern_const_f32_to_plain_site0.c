@@ -28,6 +28,7 @@ extern f32 lbl_8038AD8C;
 extern f32 lbl_8038AD90;
 
 u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+    u16 s0;
     s32 sp44;
     s32 sp40;
     s32 sp3C;

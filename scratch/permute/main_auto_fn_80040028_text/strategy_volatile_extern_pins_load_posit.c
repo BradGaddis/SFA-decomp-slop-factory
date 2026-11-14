@@ -1,7 +1,7 @@
 #include "types.h"
 
-extern f32 lbl_80385B08;
-extern volatile f32 lbl_80387540;
+extern volatile f32 lbl_80385B08;
+extern f32 lbl_80387540;
 extern const f32 lbl_80387544;
 extern const f32 lbl_803875A8;
 
@@ -88,7 +88,7 @@ u32 fn_80040028(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     }
     return var_r3;
 block_6:
-    if (temp_r0 >= 5) {
+    if ((temp_r0 >= 5) != 0) {
         goto block_38;
     }
     goto block_10;

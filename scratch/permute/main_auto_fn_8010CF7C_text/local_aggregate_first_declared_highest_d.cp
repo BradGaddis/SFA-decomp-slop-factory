@@ -55,9 +55,9 @@ extern "C" u32 fn_8010CF7C(u32 arg0) {
     u32 var_r22;
     u32 var_r26;
     u32 var_r29;
-    u8 *temp_r5;
-    void *temp_r27;
     u32 var_r3;
+    void *temp_r27;
+    u8 *temp_r5;
     u8 temp_r0;
 
     var_r3 = arg0;
@@ -112,8 +112,8 @@ extern "C" u32 fn_8010CF7C(u32 arg0) {
                 }
             }
         }
-  temp_r0 = M2C_FIELD(temp_r27, u8 *, 0x90);
-         temp_r27 = (void *) (temp_r24 + var_r26);
+        temp_r27 = (void *) (temp_r24 + var_r26);
+        temp_r0 = M2C_FIELD(temp_r27, u8 *, 0x90);
         switch ((s8) temp_r0) {                     /* irregular */
         case 1:
             M2C_FIELD(var_r29, f32 *, 0xB4) = (f32) lbl_8038A21C;

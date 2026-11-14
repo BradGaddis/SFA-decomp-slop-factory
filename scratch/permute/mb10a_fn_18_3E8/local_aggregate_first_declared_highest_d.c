@@ -31,9 +31,9 @@ extern M2C_UNK lbl_802B2900;
     extern M2C_UNK fn_8003D75C;
 void fn_18_3E8(void *arg0) {
     s32 *temp_r4;
-    u32 temp_r3;
-    u32 temp_r3_2;
     u32 temp_r3_3;
+    u32 temp_r3_2;
+    u32 temp_r3;
     u32 temp_r3_4;
     u32 temp_r3_5;
     u32 temp_r3_6;
@@ -41,8 +41,8 @@ void fn_18_3E8(void *arg0) {
     u32 temp_r4_2;
     u32 temp_r4_3;
     u32 temp_r4_4;
-    s32 phi_r0;
     u32 temp_ret;
+    s32 phi_r0;
 
     temp_r3 = fn_8001DB04((u32) M2C_FIELD(arg0, u8 *, 0xD4));
     if (temp_r3 != 0) {

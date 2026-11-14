@@ -10,13 +10,13 @@ void fn_8011BDA0(u32 arg0) {
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
 #define arg_sp28 (*(f32 *)(sp_frame + 0x8))
 
-    u32 temp_ret;
         goto block_5;
+    u32 temp_ret_2;
     u8 *temp_r31;
 
     temp_r31 = (unsigned char *) (arg0 + 0x40);
     if ((s8) M2C_FIELD(arg0, u8 *, 0xC1) != 0) {
-    u32 temp_ret_2;
+    u32 temp_ret;
     }
     if (lbl_8038A6D8 == fn_80070990(M2C_FIELD(temp_r31, void **, 0x68), (s32) temp_r31, ((s32)0))) {
         goto block_5;

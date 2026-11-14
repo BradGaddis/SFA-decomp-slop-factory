@@ -14,11 +14,11 @@ extern u8 *fn_8003C9F8(u8 *p);
 
 u32 fn_8003ACC4(u32 arg0, f32 farg0) {
     u8 sp_frame[96] __attribute__((aligned(16)));
-#define arg_sp10 (*(M2C_UNK *)(sp_frame + 0x30))
-#define arg_sp20 (*(f32 *)(sp_frame + 0x20))
-#define arg_sp24 (*(f32 *)(sp_frame + 0x24))
-#define arg_sp28 (*(f32 *)(sp_frame + 0x28))
-#define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x30))
+#define arg_sp10 (*(M2C_UNK *)(sp_frame + 0x00))
+#define arg_sp20 (*(f32 *)(sp_frame + 0x10))
+#define arg_sp24 (*(f32 *)(sp_frame + 0x14))
+#define arg_sp28 (*(f32 *)(sp_frame + 0x18))
+#define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x20))
 
     f32 temp_f1;
     u8 *var_r30;
@@ -60,7 +60,7 @@ u32 fn_8003ACC4(u32 arg0, f32 farg0) {
 block_11:
                 var_r0 = 0;
             }
-            if (var_r0 != 0) {
+            if (var_r0) {
                 fn_8015E8A8(&arg_sp20, var_r31 + 0x80, (void *) arg0);
                 temp_f1 = (arg_sp28 * arg_sp28) + ((lbl_80387488 * (arg_sp24 * arg_sp24)) + (arg_sp20 * arg_sp20));
                 if (lbl_8038748C == temp_f1) {
@@ -77,6 +77,7 @@ block_11:
                 }
             }
         }
+        /* add `extern f32 fn_8003C9F8(s32);` at file scope if retail shows a bare `bl` with no conversion */
         var_r31 = fn_8003C9F8(var_r31);
     }
     return (u32) var_r30;

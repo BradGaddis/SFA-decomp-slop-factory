@@ -31,12 +31,12 @@ u32 fn_80198F1C(u32 arg0, u32 arg1, u32 arg2) {
     u8 *temp_r5_4;
     u8 *temp_r5_5;
     u8 *temp_r5_6;
-    s32 temp_r6;
+    u32 phi_ctr_2;
     s32 phi_ctr;
     s32 phi_r3;
     u8 *phi_r4;
     u8 *phi_r5_2;
-    u32 phi_ctr_2;
+    s32 temp_r6;
     s32 phi_r6;
     s32 *phi_r3_2;
     u8 *phi_r4_2;

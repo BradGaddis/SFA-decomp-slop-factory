@@ -16,10 +16,10 @@ s32 fn_6_96C(s32 arg0) {
     u32 temp_r26;
     u32 var_r20_2;
     u32 var_r21;
+    u32 b0;
     void *temp_r24;
     u8 *temp_r29;
     u8 *temp_r30;
-    u32 b0;
 
     u8 *sp40;
     var_r27 = 0;

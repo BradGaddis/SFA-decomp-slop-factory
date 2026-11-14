@@ -39,8 +39,8 @@ extern "C" u32 fn_800EF924(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
                 } while (var_ctr);
             }
         }
-  var_r3 = arg2 + (4 * var_r4);
-   var_ctr_2 = arg1 - var_r4;
+  var_ctr_2 = arg1 - var_r4;
+   var_r3 = arg2 + (4 * var_r4);
         if (var_r4 < (s32) arg1) {
             do {
                 temp_r0_2 = M2C_FIELD(var_r3, M2C_UNK *, 0);

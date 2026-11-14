@@ -8,7 +8,7 @@ u32 fn_8018B05C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     s32 var_r31;
 
     var_r31 = fn_8018D670((s32) (u16) arg0);
-    if (0 <= var_r31) {
+    if (var_r31 >= 0) {
         goto block_2;
     }
     goto block_5;

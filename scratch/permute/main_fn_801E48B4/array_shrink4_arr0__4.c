@@ -47,8 +47,8 @@ void fn_801E48B4(int param_1,u32 param_2,u32 param_3)
 
 {
   char cVar1;
-  int iVar2;
   u32 uVar3;
+  int iVar2;
   u8 *puVar4;
   int iVar5;
   int local_28[1];
@@ -116,7 +116,7 @@ void fn_801E48B4(int param_1,u32 param_2,u32 param_3)
       iVar2 = fn_801E3ED8();
       if ((iVar2 == 1) && (*(int *)(param_1 + 0xc) == 1)) {
         iVar2 = fn_801D947C(uVar3,6,local_28);
-        if (!iVar2) {
+        if ((iVar2 == 0)) {
           if (local_28[0] == 1) {
             fn_801E5338(param_1);
           }

@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_800C25B8();                      /* extern */
@@ -62,8 +64,8 @@ void fn_12_2028C(u8 *arg0, f32 farg3, f32 farg4) {
     s32 temp_r27_2;
     s32 temp_r30;
     s32 temp_r3;
-    s32 temp_r3_2;
     s32 temp_r4;
+    s32 temp_r3_2;
     void *temp_r4_2;
     u8 *temp_r5;
     f32 phi_f4;

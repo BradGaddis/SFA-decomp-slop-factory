@@ -14,8 +14,8 @@ void fn_800958A8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
     f32 sp10;
     f32 temp_f1_3;
     s16 spA;
-    s16 sp8;
     f32 temp_f1;
+    s16 sp8;
     u8 *var_r28;
     s16 spC;
     u8 *sp18;
@@ -32,8 +32,8 @@ void fn_800958A8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
     void *temp_r26;
     void *temp_r6;
     u8 *var_r27;
-    u8 *var_r30;
     f32 temp_f1_2;
+    u8 *var_r30;
 
     f32 temp_f31;
     u8 *sp14;

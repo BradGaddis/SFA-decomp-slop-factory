@@ -21,14 +21,14 @@ extern "C" void fn_8009ADB8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     f32 temp_f2;
     f32 temp_f3;
     f32 temp_f3_2;
-    s16 temp_r5;
+    f32 temp_f5;
     f32 temp_f6;
-    f32 temp_f7;
     f32 temp_f7_2;
+    f32 temp_f7;
     s16 temp_r0;
     s16 temp_r0_2;
     s16 temp_r0_3;
-    f32 temp_f5;
+    s16 temp_r5;
 
     temp_f0 = M2C_FIELD(arg0, f32 *, 0x17C);
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);

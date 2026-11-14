@@ -36,10 +36,10 @@ void fn_11_3B2EC(u8 *arg0, s32 arg1, void *arg2, s32 *arg3) {
     s16 temp_r0_2;
     s32 temp_r0;
     s32 temp_r31;
-    s32 temp_r5;
     u32 temp_r8;
-    u32 var_r23;
+    s32 temp_r5;
     void *temp_r24;
+    u32 var_r23;
 
     u8 *sp40;
     temp_r0 = *arg3;
@@ -83,9 +83,9 @@ block_10:
     var_r23 = 1U;
     goto loop_14;
 block_11:
-    fn_800D335C((u32) &sp54, (u32) temp_r24, 0U, 0xD6U, 0U, 0U, 0U, 1U, (f32) *(&temp_r31 + sp5C));
-  temp_r5 = M2C_FIELD(temp_r24, s32 *, 0);
-   sp4C = temp_r5;
+    fn_800D335C((u32) &sp54, (u32) temp_r24, 0U, 0xD6U, 0U, 0U, 0U, 1U, (f32) *(&sp5C + temp_r31));
+  sp4C = temp_r5;
+     temp_r5 = M2C_FIELD(temp_r24, s32 *, 0);
     sp50 = M2C_FIELD(temp_r24, s32 *, 4);
     if (fn_800D1468(&sp4C, 0x2800, temp_r5, ((s32)0)) != 0) {
         goto block_13;

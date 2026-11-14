@@ -463,7 +463,7 @@ block_100:
     sp24 = M2C_FIELD(temp_r30, f32 *, 0xFC) * lbl_80389474;
     sp40 = sp28;
     sp38 = sp20;
-    sp3C = sp24;
+    *((s32 *) &sp3C) = sp24;
     temp_r31 = fn_8015F1BC(sp38, sp40, lbl_80389474);
     temp_f1_2 = (sp38 * sp38) + (sp40 * sp40);
     if (lbl_8038946C != temp_f1_2) {

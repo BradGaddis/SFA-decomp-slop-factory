@@ -254,7 +254,7 @@ block_38:
     goto block_42;
 block_40:
     var_r3_2 = 0x1F - CLZ(temp_r0_2);
-    if (var_r3_2 < a = (s32) lbl_8_bss_34;   /* once, before the first call that uses it */) {
+    if (var_r3_2 < (s32) lbl_8_bss_34) {
         goto block_42;
     }
     var_r3_2 = -1;
@@ -518,7 +518,7 @@ block_114:
     goto block_118;
 block_116:
     var_r3_4 = 0x1F - CLZ(temp_r0_4);
-    if (var_r3_4 < (s32) lbl_8_bss_34) {
+    if (var_r3_4 < a = (s32) lbl_8_bss_34;   /* once, before the first call that uses it */) {
         goto block_118;
     }
     var_r3_4 = -1;

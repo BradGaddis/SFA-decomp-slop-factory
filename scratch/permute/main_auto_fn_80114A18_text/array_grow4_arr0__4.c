@@ -6,10 +6,10 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2D20;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern void *lbl_80386420;
 extern u16 *lbl_80386424;
-extern volatile s32 lbl_80386428;
+extern s32 lbl_80386428;
 
 u32 fn_80114A18(u32 arg0, f32 farg0) {
-    u8 sp_frame[116] __attribute__((aligned(16)));
+    u8 sp_frame[108] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
@@ -23,6 +23,7 @@ u32 fn_80114A18(u32 arg0, f32 farg0) {
     u16 temp_r3;
     u32 *temp_r4;
 
+    f32 __m2c_bw1;
     var_r29 = 0;
     var_r28 = lbl_80386424;
     var_r31 = var_r28;
@@ -77,7 +78,8 @@ block_14:
     goto block_18;
 block_16:
     fn_8015E8A8(&arg_sp10, var_r31 + 0x10, &arg_sp20);
-    if (!(M2C_BITS_F32(fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */))) < farg0)) {
+    __m2c_bw1 = (fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    if (!((*( f32 *)(void *)&__m2c_bw1) < farg0)) {
         goto block_18;
     }
     M2C_FIELD(var_r31, u16 *, 0) |= 0x6000;

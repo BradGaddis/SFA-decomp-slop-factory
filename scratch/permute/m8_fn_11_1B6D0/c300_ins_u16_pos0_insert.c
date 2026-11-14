@@ -118,7 +118,7 @@ s32 fn_11_1B6D0(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s
     }
     return 0;
 block_2:
-    if ((s16) M2C_FIELD(temp_r31, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(temp_r31, s16 *, 0xDE) > 0) {
         goto block_4;
     }
     return 0;

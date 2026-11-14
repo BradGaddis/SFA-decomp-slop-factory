@@ -2,7 +2,7 @@
 typedef struct { s32 a,b,c,d; } Quad;
 typedef struct { s32 (*fn)(void); Quad q; } TblEntry;
 typedef struct {
-    u8 _pad0[0x11F0];
+    u8 __attribute__((aligned(16))) _pad0[0x11F0];
     Quad q;
     u8 _pad1[0x1364 - 0x1200];
     u8 f1364;
@@ -23,22 +23,22 @@ s32 fn_19_1D14(s32 arg0, Obj *self) {
     u8 idx = self->f1364;
     (void)arg0;
 
-    if (1 <= idx) {
+    if (idx >= 1) {
         result = 0x969;
     } else {
         TblEntry *e = (TblEntry *)((u8 *)lbl_19_data_A260 + idx * 0x14);
-        self->q = (*e).q;
+        (*self).q = (*e).q;
         if (e->q.a == 0) {
             result = 0x969;
         } else {
-            if (e->fn) {
+            if ((*e).fn) {
                 return e->fn();
             }
 
             if (flag) {
-                (*self).f138E = 5;
+                self->f138E = 5;
                 self->f1389 = 0xf;
-                if (self->f13FC != 8) {
+                if ((*self).f13FC != 8) {
                     return result;
                 }
                 self->f138D = 1;

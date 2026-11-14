@@ -52,11 +52,11 @@ u32 fn_800D9878(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
         if (var_r3_2 == 0) {
             goto block_5;
         }
-        temp_f1 = M2C_BITWISE(f32, fn_800D9AA4((u32) &sp2C, arg1, arg2 - 1, ((s32)0), ((s32)0), var_f1, farg1, farg2, farg3));
+        temp_f1 = M2C_BITWISE(f32, fn_800D9AA4((u32) &sp2C, arg1, arg2 - 1, var_f1, farg1, farg2, farg3));
         sp44 = sp2C;
         sp48 = (unsigned int) (sp30);
         sp4C = (float)(u32) (sp34);
-        fn_800D9AA4((u32) &sp20, arg1, arg2, sp30, sp2C, temp_f1, ((s32)0), ((s32)0), ((s32)0));
+        fn_800D9AA4((u32) &sp20, arg1, arg2, sp30, sp2C, temp_f1);
         sp38 = sp20;
         sp3C = (float)(u32) (sp24);
         sp40 = (float)(u32) (sp28);

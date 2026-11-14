@@ -14,7 +14,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
-void fn_8_39FCC(u8 arg0[0], void *arg1) {
+void fn_8_39FCC(u8 *arg0, void *arg1) {
     f32 temp_f1;
     f32 temp_f1_2;
     u32 temp_r31;
@@ -52,8 +52,8 @@ loop_40:
     if ((u32) phi_r30 != temp_r31) {
         temp_r29 = M2C_FIELD(phi_r30, void **, 8);
         temp_ret = fn_8_508D0(temp_r29, M2C_FIELD(arg1, s32 *, 0));
-        temp_r3 = temp_ret;
-        phi_f1 = (*( f32 *)(void *)&(temp_ret));
+  phi_f1 = (*( f32 *)(void *)&(temp_ret));
+         temp_r3 = temp_ret;
         if (temp_r3 != 0) {
             M2C_FIELD(M2C_FIELD(temp_r29, void **, 8), M2C_UNK (**)(void *, M2C_UNK), 8)(temp_r29, -1);
             temp_r3_2 = M2C_FIELD(arg1, void ***, 4);
@@ -72,7 +72,7 @@ loop_9:
                 if (temp_r3_3 != 0) {
                     M2C_FIELD(M2C_FIELD(temp_r25, void **, 8), M2C_UNK (**)(void *, M2C_UNK), 8)(temp_r25, -1);
                     temp_r3_4 = M2C_FIELD(arg1, void ***, 4);
-                    temp_f1_2 = M2C_FIELD(*temp_r3_4, f32 (**)(void **, void *), 0x10)(temp_r3_4, temp_r25);
+                    temp_f1_2 = M2C_FIELD(temp_r3_4[0], f32 (**)(void **, void *), 0x10)(temp_r3_4, temp_r25);
                     phi_f1 = temp_f1_2;
                     phi_f1 = temp_f1_2;
                 }

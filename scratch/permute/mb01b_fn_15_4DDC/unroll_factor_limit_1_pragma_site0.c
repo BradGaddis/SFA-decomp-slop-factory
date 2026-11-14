@@ -18,7 +18,7 @@ extern M2C_UNK lbl_80386170;
 void fn_15_4DDC(u8 const *arg0) {
     f32 sp8C;
     f32 sp88;
-    f32 sp84;
+    f32 __attribute__((aligned(16))) sp84;
     f32 sp80;
     f32 sp7C;
     f32 sp78;

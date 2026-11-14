@@ -51,8 +51,8 @@ void fn_8000E72C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
             if (lbl_80385B64 <= lbl_80386C24) {
                 lbl_80385B5C = 0;
                 if ((s32) lbl_80385B60 != 0) {
-  lbl_80385B64 = (f32) lbl_80385B60;
-                     lbl_80385B68 = lbl_80386C30;
+                    lbl_80385B68 = lbl_80386C30;
+                    lbl_80385B64 = (f32) lbl_80385B60;
                     fn_800A0EEC(0U, 0U, 0x280U, 0x1C0U, lbl_80386C24, lbl_80386C24, lbl_80386C24, lbl_80386C30, (f32) lbl_80386C40);
                 } else {
                     lbl_80385B6C = lbl_80386C24;

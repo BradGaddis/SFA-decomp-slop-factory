@@ -133,7 +133,7 @@ s32 fn_800B4BE8(void) {
     temp_r28 = fn_80126758(0x3C);
     temp_ret = fn_80126778(0x3C);
     var_f1 = (*( f32 *)(void *)&(temp_ret));
-    temp_r3_2 = temp_ret;
+    *((s32 *) &temp_r3_2) = temp_ret;
     var_r23 = &lbl_802562A4;
     var_r24 = 0;
 loop_472:

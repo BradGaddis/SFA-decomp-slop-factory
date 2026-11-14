@@ -18,6 +18,7 @@ extern f32 lbl_8038777C;
 void fn_80047DF4(u32 arg0) {
     u32 unksp13;
     u32 unksp17;
+    u32 b0;
     u32 sp44;
     u32 *sp40;
     u32 sp3C;
@@ -49,8 +50,8 @@ void fn_80047DF4(u32 arg0) {
     u32 *temp_r6_2;
     u32 var_r0;
     u8 var_r4;
-    u8 var_r4_3;
     u8 var_r4_2;
+    u8 var_r4_3;
 
     if (((u8) M2C_FIELD(arg0, u8 *, 0x156) != 0) && (M2C_FIELD(arg0, u8 *, 0x10D) & 1)) {
         temp_r3 = M2C_FIELD(arg0, u32 **, 0x1A8);

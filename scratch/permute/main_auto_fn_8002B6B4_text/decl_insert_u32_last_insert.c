@@ -8,6 +8,7 @@ extern f32 lbl_80387240;
 u32 fn_8002B6B4(u32 arg0, u32 arg1) {
     M2C_UNK sp30;
     u32 sp2C;
+    u32 b0;
     u32 *sp28;
     u32 sp24;
     u32 *sp20;
@@ -30,7 +31,6 @@ u32 fn_8002B6B4(u32 arg0, u32 arg1) {
     u8 phi_r4_2;
     u32 phi_r0;
     u32 phi_r3;
-    u32 b0;
 
     temp_r3 = fn_8002B934(arg0);
     phi_r3 = temp_r3;

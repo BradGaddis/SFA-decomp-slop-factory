@@ -4,6 +4,7 @@
 extern const f32 lbl_80389C48;
 
 u32 fn_800FB3A0(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
+    u16 s0;
     f32 temp_f0;
     f32 temp_f28;
     f32 temp_f29;
@@ -14,6 +15,7 @@ u32 fn_800FB3A0(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
     u32 var_r3_2;
 
     var_r3 = arg0;
+    temp_f29 = lbl_80389C48;
     M2C_FIELD(var_r3, s32 *, 0x40) = (s32) (M2C_FIELD(var_r3, s32 *, 0x40) | 0x20000);
     temp_r26 = var_r3;
     temp_f0 = M2C_FIELD(var_r3, f32 *, 0x20);
@@ -23,7 +25,6 @@ u32 fn_800FB3A0(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
         goto block_15;
     }
     temp_f28 = farg0 * temp_f0;
-    temp_f29 = lbl_80389C48;
     goto loop_3;
 block_2:
     M2C_FIELD(temp_r26, f32 *, 0x10) = (f32) ((temp_f29 * M2C_FIELD(temp_r26, f32 *, 0x18)) + farg1);

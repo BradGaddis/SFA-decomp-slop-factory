@@ -276,8 +276,8 @@ loop_61:
     if ((s8) M2C_FIELD(arg0, u8 *, 0x155) != 0) {
         goto block_67;
     }
-  arg_sp28 = M2C_FIELD(&lbl_80215B1C, u32 *, 0);
-   arg_sp2C = M2C_FIELD(&lbl_80215B1C, u32 *, 4);
+  arg_sp2C = M2C_FIELD(&lbl_80215B1C, u32 *, 4);
+   arg_sp28 = M2C_FIELD(&lbl_80215B1C, u32 *, 0);
     arg_sp30 = M2C_FIELD(&lbl_80215B1C, s32 *, 8);
     fn_800969D0(0x20U, (u32) &arg_sp28, M2C_FIELD(&lbl_80215B1C, u32 *, 4), M2C_FIELD(&lbl_80215B1C, u32 *, 0), var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     fn_800D335C((u32) &arg_sp18, 0U, 0U, 0x168U, (u32) &arg_sp28, 0U, 0U, 1U, lbl_8038A724);

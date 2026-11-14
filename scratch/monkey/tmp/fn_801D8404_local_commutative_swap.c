@@ -87,10 +87,10 @@ void fn_801D8404(u32 arg0, u32 arg1) {
                                     var_r27 = temp_r25_2;
                                     break;
                                 case 3:             /* switch 4 */
-                                    var_r27 = temp_r26 | temp_r25_2;
+                                    var_r27 = temp_r25_2 | temp_r26;
                                     break;
                                 case 0:             /* switch 4 */
-                                    var_r27 = temp_r25_2 & temp_r26;
+                                    var_r27 = temp_r26 & temp_r25_2;
                                     break;
                                 }
                             }

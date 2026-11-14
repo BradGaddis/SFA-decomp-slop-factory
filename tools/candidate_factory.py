@@ -355,6 +355,85 @@ def _delete_frontier_units(con, units: list[str]) -> int:
     return total
 
 
+def _order_by_probability(con, rows: list[dict]) -> list[dict]:
+    """Rank a sweep by the smart loop's P(install) snapshot.
+
+    MEASURED, NOT ASSERTED.  `tools/audit_smart_loop.py` on 30 days of decision rows
+    (2-day holdout, 56 first-time installs) puts the size-ascending order at 29,801 CPU-s
+    to reach 4 KB of fresh installable bytes, against 6,338 for this order - and at
+    32,000 CPU-s the size order has captured 15 installs / 4,380 B against 22 / 11,424.
+    That is the largest single lever measured in this audit, and it lives in the factory's
+    own sweep rather than in the companion loop.
+
+    The snapshot carries the score; when it is missing or older than two hours this falls
+    back to size ascending, because a stale ranking is not evidence.
+    """
+    try:
+        state = {r[0]: (float(r[1] or 0.0), float(r[2] or 0.0))
+                 for r in con.execute("SELECT unit, p_install, updated "
+                                      "FROM smart_loop_unit_state")}
+    except sqlite3.Error:
+        state = {}
+    if not state:
+        return rows
+    newest = max(ts for _, ts in state.values())
+    if time.time() - newest > 2 * 3600:
+        return rows
+    return sorted(rows, key=lambda r: (
+        -state.get(f"{r['module']}:{r['name']}", (0.0, 0.0))[0], r["text_size"],
+        r["name"]))
+
+
+def _stop_forkserver(wave: str | None = None) -> None:
+    """Kill THIS process's forkserver.  A wave that ends must not leave it running.
+
+    DEFECT #980: every finished wave left its forkserver alive with ~6 worker children.
+    259 of them were alive at once (oldest 16 h), each holding the project database open,
+    which is what made `begin immediate` time out for every other writer - including the
+    MCP tools that record findings.  `ProcessPoolExecutor` shuts its WORKERS down; the
+    forkserver is a separate process that only dies with `_stop()` or with the parent.
+    """
+    try:
+        from multiprocessing import forkserver  # noqa: PLC0415
+        srv = getattr(forkserver, "_forkserver", None)
+        if srv is not None:
+            srv._stop()
+    except Exception:  # noqa: BLE001 - cleanup must never fail a wave
+        pass
+    # The singleton stop is not sufficient on this box: the workers' server survived it
+    # (verified: a finished wave still had its forkserver processes).  Sweep /proc for any
+    # forkserver carrying THIS wave's command line and terminate it.  Bounded to our own
+    # wave, so a concurrent pass is never touched.
+    if not wave:
+        return
+    try:
+        import os as _os  # noqa: PLC0415
+        import signal as _sig  # noqa: PLC0415
+        for pid in _os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            try:
+                with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                    cmd = fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
+            except OSError:
+                continue
+            # Match the forkserver's own bootstrap line, not the phrase: a shell running
+            # `ps | grep multiprocessing.forkserver` is not a forkserver, and an earlier
+            # version of this sweep SIGKILLed a test wrapper that mentioned both strings.
+            if "from multiprocessing.forkserver import main" not in cmd:
+                continue
+            if f"--wave {wave}" not in cmd:
+                continue
+            # SIGTERM is ignored by the forkserver main; SIGKILL is required, and it is
+            # safe because the match is exact on this wave's command line.
+            try:
+                _os.kill(int(pid), _sig.SIGKILL)
+            except OSError:
+                pass
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def select_units(con: sqlite3.Connection, args) -> list[dict]:
     statuses = ["asm", "needs-tu"]
     if args.status and args.status != "all":
@@ -440,6 +519,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     else:
         q += " ORDER BY text_size ASC"
     rows = [dict(r) for r in con.execute(q, params)]
+    if getattr(args, "order", None) == "p":
+        rows = _order_by_probability(con, rows)
     if getattr(args, "order", None) == "model":
         try:
             import stat_ranker as _SR  # noqa: PLC0415
@@ -1266,7 +1347,9 @@ def main(argv: list[str]) -> int:
                     help="keep the six-hour freshness window even when new knowledge landed")
     ap.add_argument("--include-claimed", action="store_true")
     ap.add_argument("--order", default="size-asc",
-                    choices=["size-asc", "size-desc", "value", "sample"])
+                    choices=["size-asc", "size-desc", "value", "sample", "model", "p"],
+                    help="p = rank by the smart loop's P(install) (measured 4.7x better "
+                         "per fresh byte than size-asc); model = stat_ranker")
     ap.add_argument("--report", metavar="WAVE", help="print a wave report and exit")
     ap.add_argument("--plan", action="store_true",
                     help="print the selection (counts by status/module) and exit")
@@ -1373,60 +1456,64 @@ def main(argv: list[str]) -> int:
 
     counts = new_counts()
     t0 = time.time()
-    with ProcessPoolExecutor(max_workers=a.workers) as pool:
-        futures = {pool.submit(worker, j): j for j in jobs}
-        for fut in as_completed(futures):
-            out = fut.result()
-            counts["done"] += 1
-            if out.get("skipped_claimed"):
-                # A lane claimed the unit after selection: no measurement happened, so there
-                # is nothing to persist and it must not count as a failed unit.
-                counts["skipped_claimed"] += 1
-                continue
-            # Close the race between the worker's last boundary check and this write: a lane
-            # can take the unit while the result is queued.  One indexed SELECT per completed
-            # unit is cheap, and a claimed unit must not gain a candidate row.
-            if not getattr(a, "include_claimed", False) and \
-                    cand_search.claimed_by_lane(out["unit"]):
-                counts["skipped_claimed"] += 1
-                continue
-            counts["built"] += 1 if out.get("built") else 0
-            installable = 1 if (out.get("best") or {}).get("installable") else 0
-            counts["installable"] += installable
-            # A matched unit that a wave re-discovers is predicate-true but not work for
-            # the installer.  Count the open subset separately; `--land` uses it.
-            if installable and (out.get("unit_status") or "") != "matched":
-                counts["new_installable"] += 1
-            counts["failed"] += 0 if out.get("built") else 1
-            counts["cost_s"] += out.get("cost_s") or 0.0
-            counts["compiles"] += out.get("compiles") or 0
-            counts["skipped_repeat"] += out.get("skipped_repeat") or 0
-            counts["memo_hits"] += out.get("memo_hits") or 0
-            counts["cache_hits"] = counts.get("cache_hits", 0) + (out.get("cache_hits") or 0)
-            try:
-                persist(con, a.wave, out)
-                con.commit()
-            except Exception as exc:  # noqa: BLE001 - persistence failure is loud
-                print(json.dumps({"persist_error": out.get("unit"),
-                                  "error": f"{type(exc).__name__}: {exc}"}), flush=True)
-            if counts["done"] % 10 == 0:
-                print(json.dumps({"done": counts["done"], "of": len(units),
-                                  "installable": counts["installable"],
-                                  "new_installable": counts["new_installable"],
-                                  "failed": counts["failed"],
-                                  "elapsed_s": round(time.time() - t0, 1)}), flush=True)
-            # A live wave's row used to read `units` from the selection (715) while 1,852
-            # units had candidate rows, and exact/cpu stayed 0 until finish.  Keep the row
-            # honest as work lands so the audit and the loop's own stats agree with
-            # `--report`.
-            if counts["done"] % 50 == 0:
-                con.execute(
-                    "UPDATE candidate_wave SET units=(SELECT COUNT(DISTINCT unit) FROM "
-                    "  candidate WHERE wave=?), exact=?, installable=?, new_installable=?, "
-                    "  cpu_s=? WHERE wave=?",
-                    (a.wave, counts["installable"], counts["installable"],
-                     counts["new_installable"], round(counts["cost_s"], 2), a.wave))
-                con.commit()
+    # The forkserver is stopped in the `finally` below, whatever happens to the wave.
+    try:
+        with ProcessPoolExecutor(max_workers=a.workers) as pool:
+            futures = {pool.submit(worker, j): j for j in jobs}
+            for fut in as_completed(futures):
+                out = fut.result()
+                counts["done"] += 1
+                if out.get("skipped_claimed"):
+                    # A lane claimed the unit after selection: no measurement happened, so there
+                    # is nothing to persist and it must not count as a failed unit.
+                    counts["skipped_claimed"] += 1
+                    continue
+                # Close the race between the worker's last boundary check and this write: a lane
+                # can take the unit while the result is queued.  One indexed SELECT per completed
+                # unit is cheap, and a claimed unit must not gain a candidate row.
+                if not getattr(a, "include_claimed", False) and \
+                        cand_search.claimed_by_lane(out["unit"]):
+                    counts["skipped_claimed"] += 1
+                    continue
+                counts["built"] += 1 if out.get("built") else 0
+                installable = 1 if (out.get("best") or {}).get("installable") else 0
+                counts["installable"] += installable
+                # A matched unit that a wave re-discovers is predicate-true but not work for
+                # the installer.  Count the open subset separately; `--land` uses it.
+                if installable and (out.get("unit_status") or "") != "matched":
+                    counts["new_installable"] += 1
+                counts["failed"] += 0 if out.get("built") else 1
+                counts["cost_s"] += out.get("cost_s") or 0.0
+                counts["compiles"] += out.get("compiles") or 0
+                counts["skipped_repeat"] += out.get("skipped_repeat") or 0
+                counts["memo_hits"] += out.get("memo_hits") or 0
+                counts["cache_hits"] = counts.get("cache_hits", 0) + (out.get("cache_hits") or 0)
+                try:
+                    persist(con, a.wave, out)
+                    con.commit()
+                except Exception as exc:  # noqa: BLE001 - persistence failure is loud
+                    print(json.dumps({"persist_error": out.get("unit"),
+                                      "error": f"{type(exc).__name__}: {exc}"}), flush=True)
+                if counts["done"] % 10 == 0:
+                    print(json.dumps({"done": counts["done"], "of": len(units),
+                                      "installable": counts["installable"],
+                                      "new_installable": counts["new_installable"],
+                                      "failed": counts["failed"],
+                                      "elapsed_s": round(time.time() - t0, 1)}), flush=True)
+                # A live wave's row used to read `units` from the selection (715) while 1,852
+                # units had candidate rows, and exact/cpu stayed 0 until finish.  Keep the row
+                # honest as work lands so the audit and the loop's own stats agree with
+                # `--report`.
+                if counts["done"] % 50 == 0:
+                    con.execute(
+                        "UPDATE candidate_wave SET units=(SELECT COUNT(DISTINCT unit) FROM "
+                        "  candidate WHERE wave=?), exact=?, installable=?, new_installable=?, "
+                        "  cpu_s=? WHERE wave=?",
+                        (a.wave, counts["installable"], counts["installable"],
+                         counts["new_installable"], round(counts["cost_s"], 2), a.wave))
+                    con.commit()
+    finally:
+        _stop_forkserver(a.wave)
 
     con.execute(
         "UPDATE candidate_wave SET finished=?, units=(SELECT COUNT(DISTINCT unit) FROM "

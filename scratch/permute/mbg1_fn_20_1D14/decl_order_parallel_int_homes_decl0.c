@@ -21,6 +21,7 @@ s32 fn_20_1D14(s32 arg0, Obj *self) {
     s32 result = 0;
     s32 flag = 0;
     u8 idx = self->f1364;
+    u32 b0;
     (void)arg0;
 
     if (idx >= 1) {

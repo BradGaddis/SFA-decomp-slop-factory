@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8025FF90;
@@ -68,7 +70,7 @@ loop_22:
                 M2C_FIELD(var_r29, s16 *, 0xF0) = (s16) ((lbl_8038A818 * lbl_80385B08) + (f32) M2C_FIELD(var_r29, s16 *, 0xF0));
                 if ((u32) (var_r24 & 1) == (u32) (lbl_80385AE8 & 1)) {
                     fn_80061EE4(lbl_8038A81C, lbl_8038A818, lbl_8038A814, (f32) lbl_8038A828, lbl_8038A810, temp_f6);
-                    if (arg_sp40 >= 0) {
+                    if (0 <= arg_sp40) {
                         if (var_r24 != 4) {
                             fn_80160E14(*(M2C_FIELD(arg0, u8 ***, 0x114) + var_r28), -1U, (u32) &arg_sp30);
                         } else {

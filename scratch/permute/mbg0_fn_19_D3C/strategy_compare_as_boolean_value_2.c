@@ -56,9 +56,9 @@ loop_14:
         var_r30_2 = var_r30 + 0x13;
         if (temp_r29 > 0U) {
             temp_r4 = temp_r29 - 8;
-            if (temp_r29 > 8U) {
+            if ((temp_r29 > 8U) != 0) {
                 var_ctr = (u32) (temp_r4 + 7) >> 3U;
-                if ((temp_r4 > 0U) != 0) {
+                if (temp_r4 > 0U) {
                     do {
                         temp_r11 = temp_r28 + var_r3;
                         M2C_FIELD(var_r30_2, u8 *, 0) = *((u8 *) temp_r28 + (*(arg1 + (((temp_r11 >> 0xBU) & 0x1FFFFC) + 0x1280)) + var_r3));
@@ -77,7 +77,7 @@ loop_14:
                 }
             }
             var_ctr_2 = temp_r29 - var_r3;
-            if (var_r3 < temp_r29) {
+            if ((var_r3 < temp_r29) != 0) {
                 do {
                     temp_r0 = *(arg1 + ((((u32) (temp_r28 + var_r3) >> 0xBU) & 0x1FFFFC) + 0x1280)) + var_r3;
                     var_r3 += 1;

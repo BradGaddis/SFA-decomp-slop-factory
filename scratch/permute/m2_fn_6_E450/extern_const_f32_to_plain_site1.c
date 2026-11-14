@@ -19,10 +19,10 @@ extern void fn_800A1160(s32, s32, s32, f32);
 extern void fn_800A0FF0(s32, s32, s32, f32, f32, f32);
 extern void fn_6_C1B8(s32, s32, s32, void *);
 extern void fn_6_C108(s32, s32, void *);
-extern s32 fn_8001C924(s8);
-extern s32 fn_8001CAB4(s8);
-extern s32 fn_8001C644(s8, s32);
-extern s32 fn_8001C51C(s8, s32);
+extern s32 fn_8001C924(s32);
+extern s32 fn_8001CAB4(s32);
+extern s32 fn_8001C644(s32, s32);
+extern s32 fn_8001C51C(s32, s32);
 
 extern const f32 lbl_6_rodata_790;
 extern f32 lbl_6_rodata_794;
@@ -85,8 +85,8 @@ void fn_6_E450(u8 *arg0) {
     s32 j;
     u8 flag;
 
-    slot = *(u8 **) (*(u8 **) (arg0 + 0x1D4) + 0x10) + *(s32 *) (arg0 + 0x98) * 0x10;
-    slot[8] = 1;
+    slot = *(u8 **) (*(u8 **) (arg0 + 0x1D4) + 0x10);
+    slot[*(s32 *) (arg0 + 0x98) * 0x10 + 8] = 1;
     if (*(s32 *) (arg0 + 0x88) != 1) {
         return;
     }
@@ -118,7 +118,7 @@ void fn_6_E450(u8 *arg0) {
                             *(f32 *) (arg0 + 0xB4), lbl_6_rodata_880, lbl_6_rodata_79C);
             }
             flag = 0;
-            if ((i == 0) || (s8) *(u8 *) (ent + 0x13) >= 1) {
+            if (!i || (s8) *(u8 *) (ent + 0x13) >= 1) {
                 flag = 1;
             }
             if (flag) {
@@ -134,13 +134,11 @@ void fn_6_E450(u8 *arg0) {
         } while (i < 2);
         fn_800A7134(lbl_6_rodata_79C, lbl_6_rodata_79C, lbl_6_rodata_79C, lbl_6_rodata_79C);
         fn_800A8E04(lbl_6_rodata_79C, lbl_6_rodata_79C, lbl_6_rodata_79C, lbl_6_rodata_79C);
-        p7c = lbl_6_data_B7C;
-        p68 = lbl_6_data_B68;
         i = 0;
         do {
-            fn_800A719C(*p68, *p7c);
+            fn_800A719C(lbl_6_data_B68[i], lbl_6_data_B7C[i]);
             fn_800A6738((void *) lbl_6_rodata_7C0,
-                        fn_8001C644((s8) *(u8 *) (arg0 + 0x2FD), (4 - i) & ~-((!i) & 1)));
+                        fn_8001C644((s8) *(u8 *) (arg0 + 0x2FD), (4 - i) & ~-((i == 0) & 1)));
             i++;
         } while (i < 4);
         fn_800A719C(lbl_6_data_B68[4], lbl_6_data_B7C[4]);
@@ -150,7 +148,7 @@ void fn_6_E450(u8 *arg0) {
             if (*(u8 *) (arg0 + 0x301) == 0) {
                 n = 0;
             } else {
-                n = (s8) *(u8 *) (ent + 0x13);
+                n = *(s8 *) (ent + 0x13);
             }
             f29 = lbl_6_rodata_894;
             fn_801F7320(sp14, (void *) lbl_6_rodata_838, n + 1);

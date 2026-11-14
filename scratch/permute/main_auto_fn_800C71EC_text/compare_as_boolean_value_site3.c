@@ -49,7 +49,7 @@ u32 fn_800C71EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 temp_r3_4;
     s32 temp_r6;
     s32 temp_ret;
-    s32 temp_ret_2;
+    u8 *phi_r29;
     s32 temp_ret_3;
     s32 temp_ret_4;
     u32 temp_r0;
@@ -72,7 +72,7 @@ u32 fn_800C71EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 phi_r4_2;
     u8 *phi_r5;
     u8 *phi_r5_2;
-    u8 *phi_r29;
+    s32 temp_ret_2;
     u8 *phi_r3_2;
     s32 phi_r6;
     u32 phi_r25;
@@ -109,8 +109,8 @@ loop_2:
     temp_f27_2 = lbl_8038921C;
     temp_f29_2 = lbl_80389218;
     temp_f30_2 = lbl_80389264;
-    temp_f31 = lbl_80389260;
-    temp_r28 = (s32) (M2C_FIELD(arg0, f32 *, 0x48) * (f32) strlen(temp_r26, phi_r4));
+  temp_r28 = (s32) (M2C_FIELD(arg0, f32 *, 0x48) * (f32) strlen(temp_r26, phi_r4));
+     temp_f31 = lbl_80389260;
     phi_r23_2 = 0;
     phi_r22_2 = 0;
     phi_r29 = (u8 *) temp_r26;

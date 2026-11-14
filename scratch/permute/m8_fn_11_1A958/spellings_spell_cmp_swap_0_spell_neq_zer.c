@@ -15,7 +15,7 @@ extern M2C_UNK lbl_80230734;
 extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802B2900;
 extern s32 lbl_80385AFC;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 
 void fn_11_1A958(void *arg0) {
     f32 sp10;
@@ -28,9 +28,9 @@ void fn_11_1A958(void *arg0) {
     s32 temp_r31;
     s32 temp_r3_2;
     u32 temp_r3;
-    f32 phi_f1;
     s32 phi_r27;
     u8 *phi_r29;
+    f32 phi_f1;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, M2C_FIELD(arg0, s32 *, 0x10), -1, 0x400);
     if (temp_r3) {
@@ -67,8 +67,8 @@ void fn_11_1A958(void *arg0) {
         if (lbl_11_rodata_E90 < temp_f1) {
             phi_f1 = lbl_11_rodata_E90;
         }
-        temp_r26 = (s32) ((lbl_11_rodata_F3C * (lbl_11_rodata_E90 - phi_f1)) + lbl_11_rodata_F38);
-        temp_r3_2 = 0x10000 / temp_r26;
+  temp_r3_2 = 0x10000 / temp_r26;
+         temp_r26 = (s32) ((lbl_11_rodata_F3C * (lbl_11_rodata_E90 - phi_f1)) + lbl_11_rodata_F38);
         temp_r31 = ((u32) temp_r3_2 >> 0x1FU) + temp_r3_2;
         phi_r29 = (void *) temp_r3;
         phi_r27 = 0;

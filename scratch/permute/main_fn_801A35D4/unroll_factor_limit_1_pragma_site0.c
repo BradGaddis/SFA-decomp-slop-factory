@@ -158,7 +158,7 @@ loop_24:
     fn_801A3310(temp_r30);
     return 0U;
 block_27:
-    fn_801A5670((s32) (temp_r30 + 0x18), (s32) arg0, temp_r29 + (arg0 * 0x40C0), ((s32)0));
+    fn_801A5670((s32) (temp_r30 + 0x18), (s32) arg0, temp_r29 + (arg0 * 0x40C0));
     M2C_FIELD(temp_r30, s32 *, 0xC) = (s32) ((s32)0);
     if ((u32) ((s32)0) != 0U) {
         goto block_29;

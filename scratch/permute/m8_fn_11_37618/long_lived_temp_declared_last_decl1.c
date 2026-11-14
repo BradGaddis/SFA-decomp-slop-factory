@@ -13,12 +13,12 @@ extern f32 lbl_80385B08;
 
 void fn_11_37618(u8 *arg0) {
     f32 temp_f1;
-    s16 temp_r0;
     s32 var_r5;
+    s16 temp_r0;
     u8 *var_r6;
     u8 *var_r7;
-    u32 b0;
     u8 *var_r8;
+    u32 b0;
 
     temp_f1 = M2C_FIELD(arg0, f32 *, 0x110);
     if (temp_f1 < lbl_11_rodata_14B0) {

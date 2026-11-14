@@ -31,14 +31,14 @@ extern "C" void fn_8006D570(void) {
     f32 temp_f28;
     f32 temp_f2;
     f32 temp_f30;
-    f32 temp_f31;
     s32 temp_r27;
+    f32 temp_f31;
+    u32 b0;
     void *temp_r30;
     void *temp_r31;
     u8 *phi_r30;
-    s32 phi_r28;
     s32 phi_r26;
-    u32 b0;
+    s32 phi_r28;
 
     if ((void *) lbl_80385DD0 != NULL) {
         temp_r31 = M2C_FIELD(lbl_80385DD0, void **, 8);

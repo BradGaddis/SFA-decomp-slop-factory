@@ -1,45 +1,50 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_8021BF78;
-__declspec(section ".data") extern s32 lbl_80298308;
-__declspec(section ".data") extern M2C_UNK lbl_80380860;
+typedef struct {
+    u8 pad[0x38];
+    f32 __attribute__((aligned(16))) unk38;
+    f32 unk3C;
+    u8 pad2[0x44 - 0x40];
+    f32 unk44;
+    f32 unk48;
+    u8 pad3[0x68 - 0x4C];
+    f64 unk68;
+    u8 pad4[0x84 - 0x70];
+    f32 unk84;
+} S;
 
-u32 fn_801E7858(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
-    f32 *var_r10;
-    f32 *var_r6;
-    f32 *var_r7;
-    f32 *var_r8;
-    f32 *var_r9;
-    s32 temp_r0;
-    s32 temp_r4;
-    s32 var_ctr;
-    s32 var_r5;
+extern S lbl_8021BF78;
+extern s32 lbl_80298308;
+extern u8 lbl_80380860[];
 
-    M2C_FIELD(&lbl_80380860, s32 *, 0x1420) = (s32) lbl_80298308;
-  var_r7 = (float *) ((u8 *)&lbl_80380860 + 0xC04);
-     var_r6 = (float *) ((u8 *)&lbl_80380860 + 0x1020);
-    var_r8 = (float *) ((u8 *)&lbl_80380860 + 0x804);
-    var_r9 = (float *) ((u8 *)&lbl_80380860 + 4);
-    var_r10 = (float *) ((u8 *)&lbl_80380860 + 0x404);
-    var_r5 = 0;
-    var_ctr = 0x100;
-loop_1:
-    temp_r4 = var_r5 - 0x10;
-    temp_r0 = var_r5 - 0x80;
-    var_r5 += 1;
-    *var_r7 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x3C) * (f32) temp_r0;
-    var_r7 += 4;
-    *var_r8 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x38) * (f32) temp_r0;
-    var_r8 += 4;
-    *var_r6 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x84) * (f32) temp_r4;
-    var_r6 += 4;
-    *var_r9 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x48) * (f32) temp_r0;
-    var_r9 += 4;
-    *var_r10 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x44) * (f32) temp_r0;
-    var_r10 += 4;
-    var_ctr -= 1;
-    if (var_ctr != 0) {
-        goto loop_1;
+void fn_801E7858(void) {
+    s32 i;
+    u32 n;
+    f32 *p4;
+    f32 *p404;
+    f32 *p804;
+    f32 *pC04;
+    f32 *p1020;
+
+    *(s32 *)(lbl_80380860 + 0x1420) = lbl_80298308;
+  pC04 = (f32 *)(lbl_80380860 + 0xC04);
+     p1020 = (f32 *)(lbl_80380860 + 0x1020);
+    p804 = (f32 *)(lbl_80380860 + 0x804);
+    p4 = (f32 *)(lbl_80380860 + 0x4);
+    p404 = (f32 *)(lbl_80380860 + 0x404);
+    i = 0;
+    n = 0x100;
+    while (n--) {
+        *pC04 = lbl_8021BF78.unk3C * (f32)(i - 0x80);
+        pC04++;
+        *p804 = lbl_8021BF78.unk38 * (f32)(i - 0x80);
+        p804++;
+        *p1020 = lbl_8021BF78.unk84 * (f32)(i - 0x10);
+        p1020++;
+        *p4 = lbl_8021BF78.unk48 * (f32)(i - 0x80);
+        p4++;
+        *p404 = lbl_8021BF78.unk44 * (f32)(i - 0x80);
+        p404++;
+        i++;
     }
-    return 0x43300000U;
 }

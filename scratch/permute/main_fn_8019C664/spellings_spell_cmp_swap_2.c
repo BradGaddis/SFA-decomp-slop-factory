@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802169E8;
@@ -11,7 +12,7 @@ u32 fn_8019C664(u32 arg0, u32 arg1, u32 arg2) {
     s16 sp1E;
     s16 sp1C;
     u32 temp_r28_13;
-    M2C_UNK sp14;
+    u32 temp_r27_15;
     s16 sp12;
     u8 sp11;
     u8 sp10;
@@ -113,7 +114,7 @@ u32 fn_8019C664(u32 arg0, u32 arg1, u32 arg2) {
     u32 temp_r27_12;
     u32 temp_r27_13;
     u32 temp_r27_14;
-    u32 temp_r27_15;
+    M2C_UNK sp14;
     u32 temp_r27_16;
     u32 temp_r27_17;
     u32 temp_r27_2;

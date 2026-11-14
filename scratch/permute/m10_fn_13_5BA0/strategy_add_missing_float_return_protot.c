@@ -1,7 +1,7 @@
 #include "types.h"
 
-extern void fn_13_5258();
-extern void fn_13_5400();
+extern void fn_13_5258(...);
+extern void fn_13_5400(...);
 extern void fn_13_57FC();
 extern void fn_13_6464();
 extern void fn_13_79E0();
@@ -15,8 +15,8 @@ __declspec(section ".data") extern const f32 lbl_13_rodata_6A8;
 __declspec(section ".data") extern f32 lbl_13_rodata_6AC;
 __declspec(section ".data") extern f32 lbl_13_rodata_6B0;
 __declspec(section ".data") extern const f32 lbl_13_rodata_6BC;
-__declspec(section ".data") extern f32 lbl_13_rodata_6C8;
-__declspec(section ".data") extern f32 lbl_13_rodata_6E0;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6C8;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6E0;
 __declspec(section ".data") extern f32 lbl_13_rodata_70C;
 __declspec(section ".data") extern const f32 lbl_13_rodata_710;
 __declspec(section ".data") extern const f32 lbl_13_rodata_714;

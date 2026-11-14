@@ -14,8 +14,8 @@ extern M2C_UNK lbl_802B2900;
 
 void fn_12_14FCC(u8 * __restrict arg0, void * __restrict arg1) {
     u16 s0;
-    u8 *self = arg0;
     u32 b0;
+    u8 *self = arg0;
     u8 sp_frame[108] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(u32* *)(sp_frame - 0x10))

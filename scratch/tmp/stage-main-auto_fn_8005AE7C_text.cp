@@ -151,12 +151,12 @@ extern "C" f32 fn_8005AE7C(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a
     Vec3 v10;
     VecA m;
     f32 d2;
-    f32 s;
     f32 rr;
+    f64 r;
     f32 f1v, f2v, f3v;
     f32 fa, fb, t;
     f32 F0,F1,F2,F3,F4,F5,F6,F7,F8,F9,F10,F11,F12,F13,F14,F15,F16,F17,F18,F19,F20,F21,F22,F23,F24,F25,F26,F27,F28,F29,F30,F31;
-    f64 r;
+    f32 s;
     u32 i;
     Vtx *p27;
     Vtx *p26;
@@ -939,7 +939,7 @@ L_B7AC:
     F9 = F5 * F17;
     F5 = F8 + F7;
     F8 = F4 * F17;
-    F3 = F17 * F3;
+    F3 = F3 * F17;
     p27[14].f1 = F5;
     F1 = F1 * F17;
     F0 = F0 * F17;

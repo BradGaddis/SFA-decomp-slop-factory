@@ -161,8 +161,8 @@ u32 fn_801DBDE8(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         if (-((temp_r4_2 - temp_r4_2) - !M2C_CARRY) != 0) {
             M2C_FIELD(arg0, s32 *, 8) = 1;
             if (((M2C_FIELD(arg0, s32 *, 0x17C) ^ -1) | (M2C_FIELD(arg0, s32 *, 0x178) ^ -1)) == 0) {
-  temp_r4_3 = M2C_FIELD(arg0, s32 *, 0x15C);
-                 temp_r8 = M2C_FIELD(arg1, u32 *, 0xC);
+                temp_r8 = M2C_FIELD(arg1, u32 *, 0xC);
+                temp_r4_3 = M2C_FIELD(arg0, s32 *, 0x15C);
                 temp_r7_2 = M2C_FIELD(arg0, u32 *, 0x158);
                 temp_ret = __div2i(MULTU_HI(temp_r8, temp_r4_3) + (M2C_FIELD(arg1, u32 *, 8) * temp_r4_3) + (temp_r8 * temp_r7_2), temp_r8 * temp_r4_3, M2C_FIELD(arg0, u32 *, 0x160), M2C_FIELD(arg0, u32 *, 0x164), temp_r7_2, temp_r8, (u32) &lbl_8037EEF0, ((s32)0));
                 var_r8 = (u32) (u64) temp_ret;

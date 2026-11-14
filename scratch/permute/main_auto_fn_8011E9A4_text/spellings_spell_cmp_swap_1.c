@@ -90,7 +90,7 @@ block_18:
     arg_sp34 = M2C_FIELD(arg0, f32 *, 0x74);
     arg_sp38 = M2C_FIELD(arg0, f32 *, 0x78);
 block_19:
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
         goto block_25;
     }
     temp_r3 = M2C_FIELD(arg0, u8 *, 0x10E);

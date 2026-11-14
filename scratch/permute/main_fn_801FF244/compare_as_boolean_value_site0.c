@@ -14,8 +14,8 @@ void fn_801FF244(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     s32 var_r0;
 
     u8 *unkspC;
-  temp_r6 = (*( s32 *)(void *)&(sp8));
-     sp8 = (f64) farg0;
+  sp8 = (f64) farg0;
+   temp_r6 = (*( s32 *)(void *)&(sp8));
     temp_r4 = temp_r6 & ~0x80000000;
     if ((temp_r4 >= 0x44100000) != 0) {
         if ((temp_r4 > 0x7FF00000) || (((u32) (temp_r4 + 0x80100000) == 0U) && (unkspC != 0))) {

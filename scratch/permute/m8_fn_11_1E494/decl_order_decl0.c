@@ -11,7 +11,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_101C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1020;
 __declspec(section ".data") extern f32 lbl_11_rodata_1024;
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_FB8;
-__declspec(section ".data") extern f32 lbl_11_rodata_FD4;
+__declspec(section ".data") extern const f32 lbl_11_rodata_FD4;
 __declspec(section ".data") extern f32 lbl_11_rodata_FD8;
 __declspec(section ".data") extern f32 lbl_11_rodata_FE4;
 __declspec(section ".data") extern f32 lbl_11_rodata_FFC;
@@ -155,7 +155,7 @@ void fn_11_1E494(u8 *arg0) {
         }
     }
     temp_r5 = M2C_FIELD(arg0, u32 *, 0x188);
-    if (temp_r5 != 0) {
+    if (temp_r5) {
         temp_r3_5 = M2C_FIELD(arg0, u32 *, 0x1B4);
         if (temp_r3_5 != 0U) {
             fn_800940CC(temp_r3_5 + 0x38, (u32) (arg0 + 0x18C), temp_r5, phi_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));

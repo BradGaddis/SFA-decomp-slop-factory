@@ -60,8 +60,8 @@ void fn_8_249EC(u8 *arg0) {
     fn_8_39790(&sp20, arg0 + 0x134, &sp24);
     temp_r3_2 = M2C_FIELD(arg0, void **, 0x138);
     sp28 = M2C_FIELD(temp_r3_2, void ***, 8);
-    temp_r4_2 = M2C_FIELD(temp_r3_2, M2C_UNK **, 0xC);
-    sp2C = temp_r4_2;
+  sp2C = temp_r4_2;
+     temp_r4_2 = M2C_FIELD(temp_r3_2, M2C_UNK **, 0xC);
     if (temp_r4_2 != NULL) {
         *temp_r4_2 += 1;
     }

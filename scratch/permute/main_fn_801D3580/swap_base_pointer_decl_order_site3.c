@@ -218,8 +218,8 @@ block_28:
      temp_r3_7 = fn_801B46BC(M2C_FIELD(arg1, u32 *, 0), M2C_FIELD(arg1, u32 *, 4), 4U);
     temp_r24 = M2C_FIELD(arg0, void **, 0x1FB8);
     var_r20 = -1U;
-    var_r22 = -1U;
-    var_r25 = -1;
+  var_r25 = -1;
+     var_r22 = -1U;
     var_r19 = -1;
     if (temp_r3_7 != 0) {
         fn_801D8854(arg0, (u32) M2C_FIELD(arg0, s32 *, 0x1FC0), temp_r3_7);

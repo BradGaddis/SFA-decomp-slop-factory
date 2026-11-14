@@ -80,8 +80,8 @@ void fn_800DA2AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
     temp_f11 = (f32) -M2C_FIELD(&lbl_802FA2B0, f32 *, 0x30);
   temp_f12 = (f32) -M2C_FIELD(&lbl_802FA2B0, f32 *, 0x38);
      arg_sp70 = M2C_FIELD(&lbl_80213D00, f64 *, 0x30);
-  arg_sp78 = M2C_FIELD(&lbl_80213D00, f64 *, 0x38);
-   arg_sp40 = M2C_FIELD(&lbl_80213D00, f64 *, 0);
+  arg_sp40 = M2C_FIELD(&lbl_80213D00, f64 *, 0);
+   arg_sp78 = M2C_FIELD(&lbl_80213D00, f64 *, 0x38);
     arg_sp10 = M2C_FIELD(arg2, f32 *, 0) - ((f32) arg_sp70 + ((temp_f12 * M2C_FIELD(&lbl_802FA2B0, f32 *, 8)) + ((temp_f11 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0)) + (temp_f3 * M2C_FIELD(&lbl_802FA2B0, f32 *, 4)))));
     arg_sp14 = M2C_FIELD(arg2, f32 *, 4) - (arg_sp74 + ((temp_f12 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x18)) + ((temp_f11 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x10)) + (temp_f3 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x14)))));
   *((s32 *) &arg_sp30) = arg_sp10;

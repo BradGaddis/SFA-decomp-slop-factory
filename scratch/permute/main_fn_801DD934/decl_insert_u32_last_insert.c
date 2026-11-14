@@ -8,9 +8,9 @@ u32 fn_801DD934(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 var_r0_2;
     s32 var_r7;
     u32 var_r0_3;
+    u32 b0;
     void *var_r7_2;
     u8 *var_r9;
-    u32 b0;
     u32 b0;
 
     var_r7 = 0;
@@ -74,7 +74,7 @@ loop_16:
         return 0U;
     }
     M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) M2C_FIELD(var_r7_2, u8 *, 0x1C);
-    M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) ((((u8) M2C_FIELD(var_r7_2, u8 *, 0x1D) >> 4U) & 0xF & ~0xFFFFFFF0) | (M2C_FIELD(arg2, M2C_UNK *, 0) << 4));
+    M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) ((M2C_FIELD(arg2, M2C_UNK *, 0) << 4) | (((u8) M2C_FIELD(var_r7_2, u8 *, 0x1D) >> 4U) & 0xF & ~0xFFFFFFF0));
     M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) (M2C_FIELD(arg2, M2C_UNK *, 0) & 0xFFF);
     M2C_FIELD(arg3, M2C_UNK *, 0) = (s32) M2C_FIELD(var_r7_2, u8 *, 0x1D);
     M2C_FIELD(arg3, M2C_UNK *, 0) = (s32) ((M2C_FIELD(var_r7_2, u8 *, 0x1E) & ~0xFFFFFF00) | (M2C_FIELD(arg3, M2C_UNK *, 0) << 8));

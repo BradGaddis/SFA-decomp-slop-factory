@@ -2,6 +2,30 @@
 
 
 
+
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -51,8 +75,8 @@ extern "C" void fn_8_51B44(S_fn_8_51B44_0 *arg0) {
     u8 *t7 = arg0->f_020;
     u8 *t30 = arg0->f_0B8;
     u8 *t31 = (u8 *) (*(s32 *) t7 + *(s32 *) (t30 + 4));
-    u8 *t6;
     u8 *slot = *(u8 **) (t7 + 0x20) + (*(s32 *) (t31 + 8) * 8);
+    u8 *t6;
 
     if (*(s8 *) lbl_8_bss_4C1 == 0) {
         d->f00 = *(s32 *) (tbl + 0xC0);

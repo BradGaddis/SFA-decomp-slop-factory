@@ -17,16 +17,16 @@ u32 fn_801A6380(u32 arg0, u32 arg1, u32 arg2) {
     u32 temp_r3_3;
     u32 temp_r7_2;
     u32 temp_r8;
-    u32 temp_r8_2;
     u32 temp_r8_3;
+    u32 temp_r8_2;
     void *temp_r4;
     void *temp_r7;
     void *temp_r7_3;
-    s32 phi_r30;
     s32 phi_r0;
+    s32 phi_r30;
 
-  temp_r0 = (lbl_80358C08 << 0x1C) - temp_r3;
-   temp_r3 = (u32) lbl_80358C08 >> 0x1FU;
+  temp_r3 = (u32) lbl_80358C08 >> 0x1FU;
+   temp_r0 = (lbl_80358C08 << 0x1C) - temp_r3;
     temp_r6 = M2C_FIELD(&lbl_80358C0C, u16 *, 8) + 1;
     M2C_FIELD(&lbl_80358C0C, u16 *, 8) = temp_r6;
   lbl_80358C08 = temp_r8;

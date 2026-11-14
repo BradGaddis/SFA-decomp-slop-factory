@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_12_bss_2D4;
 __declspec(section ".data") extern M2C_UNK lbl_12_data_109C;
 __declspec(section ".data") extern const f32 lbl_12_rodata_D54;
 __declspec(section ".data") extern const f32 lbl_12_rodata_D58;
-__declspec(section ".data") extern f32 lbl_12_rodata_DA0;
+__declspec(section ".data") extern const f32 lbl_12_rodata_DA0;
 __declspec(section ".data") extern f32 lbl_12_rodata_DA8;
 __declspec(section ".data") extern f32 lbl_12_rodata_DB8;
 __declspec(section ".data") extern f32 lbl_12_rodata_DDC;

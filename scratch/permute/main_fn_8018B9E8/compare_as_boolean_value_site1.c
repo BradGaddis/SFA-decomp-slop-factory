@@ -13,7 +13,7 @@ extern f32 lbl_8038AFE4;
 
 void fn_8018B9E8(void) {
     M2C_UNK *var_r28;
-    M2C_UNK *var_r30;
+    u8 temp_r0;
     M2C_UNK *var_r3;
     f32 temp_f2;
     f32 temp_f2_2;
@@ -23,7 +23,7 @@ void fn_8018B9E8(void) {
     s32 var_r27;
     s32 var_r26;
     s32 var_r29;
-    u8 temp_r0;
+    M2C_UNK *var_r30;
     void **var_r31;
     void *temp_r3;
     void *temp_r3_2;
@@ -57,7 +57,7 @@ block_21:
                 if ((var_r4 < -0x388) != 0) {
                     var_r4 = -0x388;
                 }
-                fn_80192BF0(*var_r31, (s32) var_r4);
+                fn_80192BF0(var_r31[0], (s32) var_r4);
                 goto block_26;
             case 2:
                 M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);

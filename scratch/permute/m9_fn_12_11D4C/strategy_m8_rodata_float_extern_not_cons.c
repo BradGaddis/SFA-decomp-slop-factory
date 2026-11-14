@@ -7,8 +7,8 @@ typedef struct {
 
 extern const f32 lbl_12_rodata_7E0;
 extern const f32 lbl_12_rodata_7E4;
-extern f32 lbl_12_rodata_818;
-extern const f32 lbl_12_rodata_81C;
+extern const f32 lbl_12_rodata_818;
+extern f32 lbl_12_rodata_81C;
 
 extern void fn_800D335C(void *, void *, void *, u32, void *, u32, u32, u32, f32);
 extern void fn_800D2EF8(void *, void *);
@@ -19,8 +19,9 @@ extern void fn_80115344(void *);
 extern void fn_80020FD4(void *, s32, void *, void *);
 extern void fn_800EB088(u8 *, u32, s32, s32);
 
-s32 fn_12_11D4C(u8 *p0, u8 *p1, u8 *p2) {
-    u8 *self = p0;
+s32 fn_12_11D4C(u8 * __restrict p0, u8 * __restrict p1, u8 * __restrict p2) {
+    u8 *self_ = p0;
+    u8 *self = self_;
     u8 *a2 = p2;
     u8 *a1 = p1;
     u8 out[8];

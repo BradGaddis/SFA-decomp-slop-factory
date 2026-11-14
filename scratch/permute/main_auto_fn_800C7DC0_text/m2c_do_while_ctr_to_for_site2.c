@@ -152,8 +152,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     arg_sp44 = lbl_80389208;
     arg_sp48 = lbl_80389208;
     arg_sp50 = 0x01020714;
-    var_ctr = 0xA;
-    do {
+    for (var_ctr = 0; var_ctr < 0xA; var_ctr++) {
         M2C_FIELD(var_r5, f32 *, 0x10) = (f32) lbl_80389208;
         M2C_FIELD(var_r5, f32 *, 0xC) = (f32) lbl_80389208;
         M2C_FIELD(var_r5, f32 *, 8) = (f32) lbl_8038922C;
@@ -185,8 +184,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r5, f32 *, 0x12C) = (f32) lbl_80389208;
         M2C_FIELD(var_r5, f32 *, 0x128) = (f32) lbl_8038922C;
         var_r5 += 0x140;
-        var_ctr -= 1;
-    } while (var_ctr != 0);
+    }
     arg_sp3C = 0;
     arg_sp54 = 0x10003A26;
     arg_sp38 = 0;
@@ -266,7 +264,8 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     var_r5_4 = 0x244;
     arg_sp38 = 0x8000;
     var_r6_2 = 0x1C;
-    for (var_ctr_4 = 0; var_ctr_4 < 5; var_ctr_4++) {
+    var_ctr_4 = 5;
+    do {
         temp_r5_2 = var_r5_4;
         temp_r6 = var_r6_2;
         var_r5_4 += 8;
@@ -274,7 +273,8 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r7, f32 *, 0) = (f32) temp_r5_2;
         M2C_FIELD(var_r7, f32 *, 4) = (f32) temp_r6;
         var_r7 += 0x20;
-    }
+        var_ctr_4 -= 1;
+    } while (var_ctr_4 != 0);
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 5);
     arg_sp3C = 4;
     arg_sp38 = 0;
@@ -297,8 +297,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     arg_sp54 = 0x10003A1B;
     arg_sp3C = 0;
     arg_sp38 = 0;
-    var_ctr_5 = 2;
-    do {
+    for (var_ctr_5 = 0; var_ctr_5 < 2; var_ctr_5++) {
         temp_r6_2 = var_r6_3 + 0x10;
         temp_r6_3 = temp_r6_2 + 0x10;
         M2C_FIELD(var_r7_2, f32 *, 0) = lbl_8038920C;
@@ -316,16 +315,14 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r7_2, f32 *, 0x60) = (f32) lbl_8038920C;
         M2C_FIELD(var_r7_2, f32 *, 0x64) = (f32) temp_r6_4;
         var_r7_2 += 0x80;
-        var_ctr_5 -= 1;
-    } while (var_ctr_5 != 0);
+    }
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 1);
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 8);
     arg_sp3C = 2;
     var_r5_5 = &arg_sp60;
     arg_sp38 = 0x4000;
     var_r4_2 = 0x200;
-    var_ctr_6 = 2;
-    do {
+    for (var_ctr_6 = 0; var_ctr_6 < 2; var_ctr_6++) {
         temp_r4_7 = var_r4_2 + 0x10;
         temp_r4_8 = temp_r4_7 + 0x10;
         temp_r4_9 = temp_r4_8 + 0x10;
@@ -343,8 +340,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r5_5, f32 *, 0x60) = (f32) temp_r4_9;
         M2C_FIELD(var_r5_5, f32 *, 0x64) = (f32) lbl_803892B4;
         var_r5_5 += 0x80;
-        var_ctr_6 -= 1;
-    } while (var_ctr_6 != 0);
+    }
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 8);
     fn_800A0EEC(0x28U, 0U, 8U, 0x30U, ((s32)0), ((s32)0), lbl_803892B8, lbl_803892BC, lbl_803892C0, lbl_80389208, ((s32)0));
     fn_800A0EEC(0x48U, 0U, 0x38U, 0x28U, ((s32)0), ((s32)0), lbl_803892B8, lbl_803892BC, lbl_803892C0, lbl_80389208, ((s32)0));
@@ -373,8 +369,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     arg_sp3C = 4;
     arg_sp38 = 0xC000;
     arg_sp54 = 0x10003A25;
-    var_ctr_7 = 9;
-    do {
+    for (var_ctr_7 = 0; var_ctr_7 < 9; var_ctr_7++) {
         temp_r4_10 = var_r7_3 + 0x1C;
         M2C_FIELD(var_r8, f32 *, 0) = (f32) (var_r7_3 + 4);
         temp_r4_11 = var_r7_3 + 0x24;
@@ -395,8 +390,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r8, f32 *, 0xA0) = (f32) temp_r4_12;
         M2C_FIELD(var_r8, f32 *, 0xA4) = (f32) lbl_803892C4;
         var_r8 += 0xC0;
-        var_ctr_7 -= 1;
-    } while (var_ctr_7 != 0);
+    }
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 1);
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 0x35);
     var_r5_6 = &arg_sp60;

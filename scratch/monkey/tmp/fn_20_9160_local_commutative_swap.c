@@ -12,10 +12,10 @@ __declspec(section ".data") extern f32 lbl_20_rodata_178;
 void fn_20_9160(M2C_UNK arg_sp0) {
     s32 temp_r3;
     void *temp_r10;
-    void *temp_r11;
+    temp_r11 * void;
     void *temp_r12;
     void *temp_r30;
-    temp_r4 * void;
+    void *temp_r4;
     void *temp_r5;
     void *temp_r6;
     void *temp_r7;

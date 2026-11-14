@@ -2,11 +2,11 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_8025F9BC;
 __declspec(section ".data") extern s32 lbl_8025FA5C;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern const f32 lbl_8038A6D8;
 extern const f32 lbl_8038A6E0;
 extern const f32 lbl_8038A6E4;
-extern f32 lbl_8038A6EC;
+extern const f32 lbl_8038A6EC;
 extern f32 lbl_8038A6F4;
 extern const f32 lbl_8038A6FC;
 extern const f32 lbl_8038A73C;
@@ -19,6 +19,10 @@ extern const f32 lbl_8038A788;
 extern const f32 lbl_8038A78C;
 
 u32 fn_8011E0B8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
+    f32 __m2c_bw1;
+    f32 __m2c_bw2;
+    f32 __m2c_bw3;
+    f32 __attribute__((aligned(16))) __m2c_bw4;
     u8 sp_frame[112] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x70))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x60))
@@ -72,10 +76,6 @@ u32 fn_8011E0B8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u8 *var_r28;
     u8 *var_r28_2;
 
-    f32 __m2c_bw1;
-    f32 __m2c_bw2;
-    f32 __m2c_bw3;
-    f32 __m2c_bw4;
     var_r28 = M2C_FIELD(arg0, void **, 0xC0);
     fn_8001DA20(0U, (u32) &arg_sp50);
     fn_80106FBC(&arg_sp60);
@@ -89,20 +89,19 @@ loop_1:
     arg_sp40 = arg_sp50 - M2C_FIELD(var_r28, f32 *, 0x70);
     arg_sp44 = arg_sp54 - M2C_FIELD(var_r28, f32 *, 0x74);
     arg_sp48 = arg_sp58 - M2C_FIELD(var_r28, f32 *, 0x78);
-    __m2c_bw1 = (fn_8015ECE4(arg_sp58, arg_sp54, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    __m2c_bw1 = (fn_8015ECE4(arg_sp58, arg_sp54));
     temp_f1 = (*( f32 *)(void *)&__m2c_bw1);
     if (!(temp_f1 < temp_f30)) {
         goto block_3;
     }
-    __m2c_bw2 = (fn_8015ECE4(temp_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    __m2c_bw2 = (fn_8015ECE4(temp_f1));
     var_f1 = -(*( f32 *)(void *)&__m2c_bw2);
     goto block_4;
 block_3:
-    __m2c_bw3 = (fn_8015ECE4(temp_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    __m2c_bw3 = (fn_8015ECE4(temp_f1));
     var_f1 = (*( f32 *)(void *)&__m2c_bw3);
 block_4:
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (var_f1 != temp_f31) {
+    if (!(var_f1 <= temp_f31)) {
         goto block_6;
     }
     M2C_FIELD(var_r26, u8 *, 0xE0) = 3U;
@@ -177,12 +176,12 @@ block_19:
     if (!(temp_f1_3 < lbl_8038A6D8)) {
         goto block_22;
     }
-    temp_ret = fn_8015ECE4(temp_f1_3, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
+    temp_ret = fn_8015ECE4(temp_f1_3);
     var_r3 = temp_ret;
     var_f1_2 = -(*( f32 *)(void *)&(temp_ret));
     goto block_23;
 block_22:
-    temp_ret_2 = fn_8015ECE4(temp_f1_3, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
+    temp_ret_2 = fn_8015ECE4(temp_f1_3);
     var_f1_2 = (*( f32 *)(void *)&(temp_ret_2));
     var_r3 = temp_ret_2;
 block_23:
@@ -247,8 +246,7 @@ block_39:
     goto block_53;
 block_41:
     var_r3 = arg_spCC;
-    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if ((((f32) var_r3 + arg_spD0) - lbl_8038A788) != lbl_8038A6D8) {
+    if (!((((f32) var_r3 + arg_spD0) - lbl_8038A788) >= lbl_8038A6D8)) {
         goto block_44;
     }
     temp_f2_4 = M2C_FIELD(var_r31, f32 *, 0xF8);
@@ -269,8 +267,7 @@ block_46:
 block_47:
     M2C_FIELD(var_r28_2, u8 *, 0xB1) = (u8) (M2C_FIELD(var_r28_2, u8 *, 0xB1) | 4);
     var_r3 = arg_spCC;
-    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if ((((f32) var_r3 + arg_spD0) - lbl_8038A788) != lbl_8038A6D8) {
+    if (!((((f32) var_r3 + arg_spD0) - lbl_8038A788) >= lbl_8038A6D8)) {
         goto block_50;
     }
     temp_f2_6 = M2C_FIELD(var_r31, f32 *, 0x138);

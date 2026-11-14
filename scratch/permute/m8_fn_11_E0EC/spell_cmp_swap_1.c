@@ -124,8 +124,8 @@ block_24:
     M2C_FIELD(arg0, s32 *, 0x144) = 1;
 block_26:
     fn_8015E8A8(&arg_sp20, arg0 + 0x110, arg0 + 0x80);
-  arg_sp24 = lbl_11_rodata_A88;
-   __m2c_bw1 = (fn_8015ECE4());
+  __m2c_bw1 = (fn_8015ECE4());
+   arg_sp24 = lbl_11_rodata_A88;
     if (!((*( f32 *)(void *)&__m2c_bw1) < lbl_11_rodata_A9C)) {
         goto block_28;
     }

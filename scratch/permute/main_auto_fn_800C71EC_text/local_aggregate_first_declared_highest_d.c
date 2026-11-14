@@ -17,8 +17,8 @@ extern f32 lbl_80389264;
 
 u32 fn_800C71EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     s32 sp8;
-    f32 temp_f0;
-    f32 temp_f0_2;
+    f32 __attribute__((aligned(16))) temp_f0;
+    f32 __attribute__((aligned(16))) temp_f0_2;
     f32 temp_f24;
     f32 temp_f26;
     f32 temp_f26_2;
@@ -80,8 +80,8 @@ u32 fn_800C71EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 phi_r22_3;
     M2C_UNK *phi_r26;
     s32 phi_r24;
-    s32 phi_r6_2;
     u32 phi_r3_3;
+    s32 phi_r6_2;
 
     fn_800C7964(arg0, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), farg0, farg1, farg2, farg3, farg4, farg5, farg6, farg7);
     temp_r22 = *((u8 *)&lbl_8025A8C0 + (M2C_FIELD(&lbl_802A2B60, u8 *, 0x140) * 8));

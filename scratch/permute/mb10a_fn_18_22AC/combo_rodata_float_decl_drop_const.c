@@ -61,8 +61,8 @@ void fn_18_22AC(u8 *arg0, f32 farg1, f32 farg2, f32 farg3) {
     u8 *temp_r5;
     u8 *var_r27;
 
-    temp_r5 = M2C_FIELD(arg0, void **, 0x50);
-    temp_r4 = M2C_FIELD(arg0, void **, 0x4C);
+  temp_r4 = M2C_FIELD(arg0, void **, 0x4C);
+     temp_r5 = M2C_FIELD(arg0, void **, 0x50);
     arg_sp40 = M2C_FIELD(temp_r5, f32 *, 0) - M2C_FIELD(temp_r4, f32 *, 0);
     arg_sp44 = M2C_FIELD(temp_r5, f32 *, 4) - M2C_FIELD(temp_r4, f32 *, 4);
     temp_f1 = M2C_FIELD(temp_r5, f32 *, 8);

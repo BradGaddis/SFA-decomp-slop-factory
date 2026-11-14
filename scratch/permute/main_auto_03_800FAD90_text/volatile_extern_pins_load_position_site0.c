@@ -1,19 +1,19 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802D7B98;
-extern volatile f32 lbl_80385B08;
-extern s32 lbl_80385B14;
+extern const f32 lbl_80385B08;
+extern volatile s32 lbl_80385B14;
 extern const f32 lbl_80389BE4;
 extern const f32 lbl_80389C00;
 extern const f32 lbl_80389C18;
 
 void fn_800FAD90(f32 *arg0) {
-    arg0[0] += lbl_80389C18 * lbl_80385B08;
+    *arg0 += lbl_80389C18 * lbl_80385B08;
     ((s32)0);
     if (*arg0 == lbl_80389C18) {
         *arg0 = lbl_80389BE4;
     }
-    if (arg0[0] > lbl_80389C00) {
+    if (*arg0 > lbl_80389C00) {
 
     }
 }

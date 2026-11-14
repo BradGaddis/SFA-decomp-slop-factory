@@ -566,7 +566,7 @@ block_132:
     fn_80160B24(M2C_FIELD(temp_r24_3, u32 *, 0));
 block_133:
     var_r26_3 += 1;
-    var_r25_3 += 0x30;
+    var_r25_3 = (u8 *) var_r25_3 + 0x30;
 loop_134:
     if (var_r26_3 < (u32) M2C_FIELD(arg0, u32 *, 0x10)) {
         goto block_117;

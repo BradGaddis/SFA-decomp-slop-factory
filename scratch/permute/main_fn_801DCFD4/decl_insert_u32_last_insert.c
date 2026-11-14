@@ -2,6 +2,8 @@
 
 u32 fn_801DCFD4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     s32 temp_r0;
+    u32 b0;
+    u32 b0;
     void *var_r3;
     s32 var_ctr;
     s32 var_r0;
@@ -12,7 +14,6 @@ u32 fn_801DCFD4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 temp_r0_2;
     s32 temp_r3;
     u8 *var_r8;
-    u32 b0;
 
     var_r6 = 0;
     M2C_FIELD(arg2, M2C_UNK *, 0) = 0;

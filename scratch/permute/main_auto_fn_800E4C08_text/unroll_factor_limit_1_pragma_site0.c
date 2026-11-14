@@ -54,8 +54,8 @@ void fn_800E4C08(u32 arg0) {
     if (var_r31 != 0) {
         M2C_FIELD(arg0, f32 *, 0x3C) = (f32) (M2C_FIELD(arg0, f32 *, 0x3C) - lbl_80385B08);
         if (M2C_FIELD(arg0, f32 *, 0x3C) < lbl_803895A8) {
-  temp_f31 = lbl_80385598;
-             temp_f30 = lbl_8038559C;
+  temp_f30 = lbl_8038559C;
+   temp_f31 = lbl_80385598;
             M2C_FIELD(arg0, f32 *, 0x3C) = (f32) (temp_f31 + (((temp_f30 - temp_f31) * (f32) fn_801F9500()) / lbl_803895B4));
             temp_r27 = lbl_803855A4 * 6;
             if ((s32) ((s32) ((temp_r27 + 0x3C) * fn_801F9500()) / 32768) < 0x3C) {

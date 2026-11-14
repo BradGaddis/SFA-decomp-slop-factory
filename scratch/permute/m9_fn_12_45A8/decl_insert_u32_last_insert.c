@@ -16,9 +16,9 @@ extern volatile f32 lbl_80385B08;
 void fn_12_45A8(void *arg0, u32 arg2, void *arg_sp0, s16 arg_sp10, s16 arg_sp18, f32 arg_sp20, f32 arg_sp24, f32 arg_sp28, f32 arg_sp2C, f32 arg_sp30, f32 arg_sp34, f32 arg_sp40, f32 arg_sp44, f32 arg_sp48, M2C_UNK arg_sp50, M2C_UNK arg_sp74) {
     s32 temp_r3;
     s32 temp_r3_2;
+    u32 b0;
     u32 *temp_r4;
     u8 temp_r4_2;
-    u32 b0;
 
     u8 *sp;
     u32 saved_reg_r31;

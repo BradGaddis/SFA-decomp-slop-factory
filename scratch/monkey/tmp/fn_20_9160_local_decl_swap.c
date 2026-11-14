@@ -10,7 +10,7 @@ __declspec(section ".data") extern f32 lbl_20_rodata_174;
 __declspec(section ".data") extern f32 lbl_20_rodata_178;
 
 void fn_20_9160(M2C_UNK arg_sp0) {
-                goto block_7;
+    s32 temp_r3;
     void *temp_r10;
     void *temp_r11;
     void *temp_r12;
@@ -18,8 +18,8 @@ void fn_20_9160(M2C_UNK arg_sp0) {
     void *temp_r4;
     void *temp_r5;
     void *temp_r6;
-    void *temp_r7;
     void *temp_r9;
+    void *temp_r7;
     void *temp_r8;
 
     fn_20_8960(&lbl_20_bss_18, &lbl_20_data_B388);
@@ -88,7 +88,7 @@ block_7:
             M2C_FIELD(&lbl_20_data_B388, s32 *, 0x3BC) = 0x32;
             return;
         }
-    s32 temp_r3;
+                goto block_7;
     }
 block_6:
     M2C_FIELD(&lbl_20_data_B388, s32 *, 0x3B4) = 2;

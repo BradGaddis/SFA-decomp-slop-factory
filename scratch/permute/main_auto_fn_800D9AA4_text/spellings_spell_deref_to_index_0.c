@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern void *lbl_803861D8;
@@ -9,10 +11,10 @@ extern void memcpy[0](...);
 void fn_800D9AA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp10;
     f32 spC;
-    f32 sp8;
+    f32 *var_r6_2;
     M2C_UNK ********var_r6;
     M2C_UNK ********var_r7_3;
-    f32 *var_r6_2;
+    f32 sp8;
     f32 temp_f3;
     f32 temp_f6;
     f32 temp_f7;
@@ -109,8 +111,8 @@ block_20:
         sp8 = M2C_FIELD(var_r8_2, f32 *, 0x24) + ((temp_f7 * M2C_FIELD(var_r8_2, f32 *, 0x18)) + ((temp_f6 * M2C_FIELD(var_r8_2, f32 *, 0)) + (temp_f3 * M2C_FIELD(var_r8_2, f32 *, 0xC))));
         spC = M2C_FIELD(var_r8_2, f32 *, 0x28) + ((temp_f7 * M2C_FIELD(var_r8_2, f32 *, 0x1C)) + ((temp_f6 * M2C_FIELD(var_r8_2, f32 *, 4)) + (temp_f3 * M2C_FIELD(var_r8_2, f32 *, 0x10))));
     } else {
-        temp_r7_2 = M2C_FIELD(lbl_803861E0, u8 *, 0x70) + 1;
-        var_r6_3 = (arg2 + *(arg1 + ((u8 *) M2C_FIELD((u32) lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r7_2;
+  var_r6_3 = (arg2 + *(arg1 + ((u8 *) M2C_FIELD((u32) lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r7_2;
+         temp_r7_2 = M2C_FIELD(lbl_803861E0, u8 *, 0x70) + 1;
         if (temp_r7_2 <= 2) {
             var_r6_2 = (float *) (arg1 + (M2C_FIELD(lbl_803861DC, u8 *, 0x56) + (var_r6_3 * 0xC)));
         } else {

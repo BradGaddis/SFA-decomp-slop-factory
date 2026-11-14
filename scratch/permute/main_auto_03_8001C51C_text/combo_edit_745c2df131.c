@@ -30,7 +30,7 @@ u32 fn_8001C51C(u32 arg0, u32 arg1) {
         if (0 < 0xA) {
             temp_r0 = var_r4 >> 3U;
             var_ctr = temp_r0;
-            if (temp_r0 != 0) {
+            if (temp_r0) {
                 do {
                     temp_r3 = var_r3 + (s8) M2C_FIELD(var_r7 + (var_r8 + 0x22), M2C_UNK *, 0) + (s8) M2C_FIELD(var_r7 + (var_r8 + 0x23), M2C_UNK *, 0) + (s8) M2C_FIELD(var_r7 + (var_r8 + 0x24), M2C_UNK *, 0) + (s8) M2C_FIELD(var_r7 + (var_r8 + 0x25), M2C_UNK *, 0) + (s8) M2C_FIELD(var_r7 + (var_r8 + 0x26), M2C_UNK *, 0);
                     temp_r0_2 = (s8) M2C_FIELD(var_r7 + (var_r8 + 0x27), M2C_UNK *, 0);

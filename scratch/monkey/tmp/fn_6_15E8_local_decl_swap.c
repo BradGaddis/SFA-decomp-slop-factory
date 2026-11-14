@@ -5,7 +5,7 @@ extern void *lbl_6_bss_260;
 __declspec(section ".data") extern M2C_UNK lbl_6_bss_264;
 __declspec(section ".data") extern M2C_UNK lbl_6_data_0;
 __declspec(section ".data") extern const f32 lbl_6_rodata_510;
-__declspec(section ".data") extern const f32 lbl_6_rodata_514;
+__declspec(section ".data") extern f32 lbl_6_rodata_514;
 __declspec(section ".data") extern f32 lbl_6_rodata_588;
 __declspec(section ".data") extern f32 lbl_6_rodata_58C;
 __declspec(section ".data") extern f32 lbl_6_rodata_590;
@@ -40,7 +40,7 @@ void fn_6_15E8(void *arg0, f32 farg3, f32 farg4) {
     u32 temp_r6;
     u32 temp_ret;
     u32 temp_ret_10;
-    u8 temp_r0_2;
+    u32 temp_ret_11;
     u32 temp_ret_2;
     u32 temp_ret_3;
     u32 temp_ret_4;
@@ -55,7 +55,7 @@ void fn_6_15E8(void *arg0, f32 farg3, f32 farg4) {
     u8 *temp_r21;
     u8 *temp_r22_2;
     u8 temp_r0;
-    u32 temp_ret_11;
+    u8 temp_r0_2;
     u8 temp_r0_3;
     u8 temp_r0_4;
     u8 temp_r7;
@@ -395,7 +395,7 @@ block_91:
     temp_ret_9 = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), (u32) &lbl_6_rodata_638, (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU);
     fn_800A8774(temp_ret_9, 3U, ((s32)0), ((s32)0), (*( f32 *)(void *)&(temp_ret_9)), ((s32)0));
     fn_800A8DA8(0);
-    goto block_103;
+        goto block_95;
 block_92:
     fn_800A1160(0x10020010U, 0x184U, ((s8) temp_r0_4 * 0x2D) + 0x78, ((s32)0), ((s32)0), M2C_FIELD(arg0, f32 *, 0xB4), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     fn_800A1160(0x10020011U, 0x1ECU, ((s8) M2C_FIELD(arg0, u8 *, 0x147) * 0x2D) + 0x78, ((s32)0), ((s32)0), M2C_FIELD(arg0, f32 *, 0xB4), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
@@ -406,7 +406,7 @@ block_92:
     temp_r22_4 = *((u8 *)&lbl_6_data_0 + 0x984 + (((s8) temp_r7 * 8) + ((s8) M2C_FIELD(((u8 *)&lbl_6_bss_264 + (s8) temp_r7), u8 *, 0x15) * 4)));
     fn_800A8E6C(0x1C, 0x15E);
     if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) == 1) {
-        goto block_95;
+    goto block_103;
     }
     goto block_96;
 block_95:

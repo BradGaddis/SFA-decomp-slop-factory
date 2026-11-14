@@ -17,8 +17,8 @@ void fn_11_30704(void *arg0, u32 arg2) {
     f32 temp_f1;
     f32 temp_f1_2;
     s16 temp_r0;
-    s16 temp_r0_4;
-    s16 temp_r0_5;
+    s32 temp_r0_4;
+    s32 temp_r0_5;
     s16 var_ctr_2;
     s32 *var_r7_2;
     s32 temp_r0_3;
@@ -96,7 +96,8 @@ void fn_11_30704(void *arg0, u32 arg2) {
                 } else {
                     temp_r0 = M2C_FIELD(lbl_80386450, s16 *, 0xD0);
                     switch (temp_r0) {              /* switch 2; irregular */
-                    default:                        /* switch 2 */
+                    case 0:
+    default:                        /* switch 2 */
                         if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13C) == 8) {
                             fn_801048D4(0);
                         } else {
@@ -124,7 +125,7 @@ void fn_11_30704(void *arg0, u32 arg2) {
     case 3:                                         /* switch 1 */
         if (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x142) == 5) && ((void *) lbl_80386450 != NULL)) {
             temp_r3 = fn_8001DBB8(0U);
-            if ((temp_r3 != 0) && ((s16) M2C_FIELD(temp_r3, s16 *, 0xDE) > 0)) {
+            if ((temp_r3 != 0) && (M2C_FIELD(temp_r3, s16 *, 0xDE) > 0)) {
                 fn_11_32010(arg0, 0U, 2);
                 if ((u8) M2C_FIELD(lbl_80386450, u8 *, 0xC4) != 0) {
                     fn_11_32010(arg0, 2U);
@@ -207,8 +208,7 @@ loop_93:
                         if (temp_r0_2 != temp_r9) {
                             var_r4 = M2C_FIELD(var_r5, void **, 8);
                             var_r7 = 0;
-                            var_ctr = 0x40;
-                            do {
+                            for (var_ctr = 0; var_ctr < 0x40; var_ctr++) {
                                 if (!(M2C_FIELD(var_r4, u8 *, 4) & 2)) {
                                     var_r6 = M2C_FIELD(var_r4, s16 *, 0) + ((s8) M2C_FIELD(var_r4, u8 *, 0xA) + var_r6);
                                 }
@@ -223,8 +223,7 @@ loop_93:
                                 }
                                 var_r7 += 4;
                                 var_r4 += 0x30;
-                                var_ctr -= 1;
-                            } while (var_ctr != 0);
+                            }
                             goto block_92;
                         }
                     } else {
@@ -285,7 +284,7 @@ loop_130:
                         var_ctr_2 = temp_r0_4;
                         if (temp_r0_4 > 0) {
 loop_123:
-                            if ((s16) M2C_FIELD(var_r4_2, s16 *, 0) == 0xC) {
+                            if (M2C_FIELD(var_r4_2, s16 *, 0) == 0xC) {
                                 temp_f1 = M2C_FIELD(var_r4_2, f32 *, 0xC);
                                 if (lbl_11_rodata_1488 != temp_f1) {
                                     M2C_FIELD(lbl_80386450, f32 *, 0x1E0) = temp_f1;
@@ -323,7 +322,8 @@ block_129:
                     temp_r0_5 = M2C_FIELD(lbl_80386450, s16 *, 0xD0);
                     switch (temp_r0_5) {            /* switch 3; irregular */
                     case 0:
-                    default:                        /* switch 3 */
+    case 0:
+    default:                        /* switch 3 */
                         if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13C) == 8) {
                             fn_801048D4(0);
                         } else {
@@ -348,7 +348,7 @@ block_129:
             M2C_FIELD(arg0, u32 *, 0x34) = 3U;
             if ((void *) lbl_80386450 != NULL) {
                 temp_r3_5 = fn_8001DBB8(0U);
-                if ((temp_r3_5 != 0) && ((s16) M2C_FIELD(temp_r3_5, s16 *, 0xDE) > 0)) {
+                if ((temp_r3_5 != 0) && (M2C_FIELD(temp_r3_5, s16 *, 0xDE) > 0)) {
                     fn_11_32010(arg0, 0U, 2);
                     if ((u8) M2C_FIELD(lbl_80386450, u8 *, 0xC4) != 0) {
                         fn_11_32010(arg0, 2U);
@@ -359,7 +359,7 @@ block_129:
         break;
     case 9:                                         /* switch 1 */
         temp_r3_6 = fn_8001DBB8(0U);
-        if ((temp_r3_6 != 0) && ((s16) M2C_FIELD(temp_r3_6, s16 *, 0xDE) > 0)) {
+        if ((temp_r3_6 != 0) && (M2C_FIELD(temp_r3_6, s16 *, 0xDE) > 0)) {
             fn_11_31560();
             do {
                 var_r28_3 = 0;

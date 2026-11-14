@@ -23,10 +23,10 @@ u32 fn_80091E9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1) {
     s32 temp_r4;
     s32 var_r31;
     s32 var_r3;
-    s32 var_r6;
     s8 var_r7;
-    void *var_r30;
+    s32 var_r6;
     void *temp_r29;
+    void *var_r30;
 
     u32 saved_reg_r30;
     var_r30 = (void *) (saved_reg_r30);

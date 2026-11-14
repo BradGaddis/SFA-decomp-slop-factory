@@ -207,8 +207,7 @@ extern "C" u32 fn_8001BC38(f32 farg0, f32 farg1, f32 farg2) {
     if ((u32) M2C_FIELD(&lbl_8029E460, u32 *, 0x88) != 0U) {
         var_r26 = (int *) (&sp8[8]);
         var_r27 = 0;
-        var_ctr_3 = 0xA;
-        do {
+        for (var_ctr_3 = 0; var_ctr_3 < 0xA; var_ctr_3++) {
             var_r8_2 = 0;
             temp_r25 = (void *) (lbl_80385C80 + var_r27);
             M2C_FIELD(var_r26, s32 *, 0) = 0;
@@ -237,8 +236,7 @@ extern "C" u32 fn_8001BC38(f32 farg0, f32 farg1, f32 farg2) {
             M2C_FIELD(var_r26, s32 *, 4) = (s32) (M2C_FIELD(var_r26, s32 *, 4) + M2C_FIELD(temp_r25_2, s32 *, 0x58));
             M2C_FIELD(var_r26, s32 *, 4) = (s32) (M2C_FIELD(var_r26, s32 *, 4) + M2C_FIELD(temp_r25_2, s32 *, 0x5C));
             var_r26 += 8;
-            var_ctr_3 -= 1;
-        } while (var_ctr_3 != 0);
+        }
         var_r29 = 0;
         do {
             var_r31 = 0;

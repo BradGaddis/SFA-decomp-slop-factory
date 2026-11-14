@@ -12,8 +12,8 @@ extern const f32 lbl_80386EF4;
 void fn_8001E508(u32 arg3, u32 arg4, u32 arg5) {
     M2C_UNK *var_r10;
     M2C_UNK *var_r6_2;
-    M2C_UNK *var_r7;
     s32 *var_r8;
+    M2C_UNK *var_r7;
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r0_3;
@@ -42,8 +42,8 @@ void fn_8001E508(u32 arg3, u32 arg4, u32 arg5) {
 
     u8 *sp8;
   var_r28 = temp_r3;
-     temp_r3 = fn_8001ED0C(1U, (u32) M2C_FIELD(lbl_802A2E40, u8 *, 0), (u32) M2C_FIELD(lbl_802A2E40, u8 *, 6), arg3, arg4, arg5);
-    if ((var_r28 < 0) != 0) {
+   temp_r3 = fn_8001ED0C(1U, (u32) M2C_FIELD(lbl_802A2E40, u8 *, 0), (u32) M2C_FIELD(lbl_802A2E40, u8 *, 6), arg3, arg4, arg5);
+    if ((0 > var_r28) != 0) {
         var_r28 = -1U;
     } else {
         temp_r29 = fn_8001ECC4(temp_r3, 0U);

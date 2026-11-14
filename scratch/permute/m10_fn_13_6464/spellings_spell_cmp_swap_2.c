@@ -39,8 +39,8 @@ void fn_13_6464(u8 * __restrict arg0) {
     u32 *var_r5;
     u32 temp_r3;
     u32 temp_ret;
-    u32 var_r23_2;
     u8 *var_r23_3;
+    u32 var_r23_2;
     u8 *var_r27;
     u8 *var_r27_2;
 

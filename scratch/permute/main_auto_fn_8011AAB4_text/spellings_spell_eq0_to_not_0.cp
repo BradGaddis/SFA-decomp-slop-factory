@@ -215,7 +215,7 @@ loop_41:
             temp_r0_3 = *var_r24;
             var_r3_2 = 1;
             if (temp_r0_3 > 0) {
-                var_r3_2 = temp_r0_3;
+                *((s32 *) &var_r3_2) = temp_r0_3;
             }
             if (sp8 < var_r3_2) {
                 var_r27_2 = temp_r31;

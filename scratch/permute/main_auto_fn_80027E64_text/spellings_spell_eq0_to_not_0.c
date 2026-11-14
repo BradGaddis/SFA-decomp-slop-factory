@@ -184,7 +184,7 @@ block_27:
     sp50 = temp_f1;
     sp54 = (f32) M2C_FIELD(temp_r26, s16 *, 6);
     sp6C = (s16) temp_r31;
-    sp6E = temp_r30;
+    *((s32 *) &sp6E) = temp_r30;
     fn_80025264((u32) &sp44, temp_f1);
     goto block_30;
 block_29:

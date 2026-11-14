@@ -57,11 +57,13 @@ extern "C" u32 fn_800F1234(u32 arg0) {
     s32 phi_r28;
     s32 phi_r27;
     u8 *phi_r26;
+    temp_f27 = lbl_8038994C;
+    temp_f28 = lbl_80389990;
 
     fn_800D6DF4();
     if ((s8) lbl_80386280 == 0) {
-        lbl_8038627C = 1U;
-        lbl_80386280 = 1;
+  lbl_80386280 = 1;
+         lbl_8038627C = 1U;
     }
     if ((u32) lbl_8038627C != 0U) {
         lbl_80386274 = &lbl_802D3BC0;
@@ -74,8 +76,8 @@ extern "C" u32 fn_800F1234(u32 arg0) {
         fn_80182218(0U, 1U, 4U, 0U, 0x7DU);
         fn_801862C0(0, 0, 0, 4, 0, 0, 5);
         fn_801849A4(4U, 0U, 0U, 1U, 0U, 0U, 2U, M2C_ERROR(/* Read from unset register $r10 */));
-  spC = 0;
-         sp8 = 1;
+        sp8 = 1;
+        spC = 0;
         fn_80185370(0U, 0xFU, 9U, 0xDU, 0xAU, 0U, 2U, 1U);
         sp8 = 1;
         spC = 0;
@@ -92,8 +94,6 @@ extern "C" u32 fn_800F1234(u32 arg0) {
     }
     M2C_FIELD(arg0, u32 *, 0x20) = fn_800F5414((u32) &lbl_80215610);
     M2C_FIELD(arg0, f32 *, 0x10) = (f32) lbl_80389940;
-    temp_f27 = lbl_8038994C;
-    temp_f28 = lbl_80389990;
     temp_f29 = lbl_80389948;
     temp_f30 = lbl_80389954;
     M2C_FIELD(arg0, f32 *, 0x18) = (f32) ((f32) fn_801F9500() / lbl_80389988);

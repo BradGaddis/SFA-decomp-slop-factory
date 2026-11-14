@@ -6,7 +6,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8036BF10;
 void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     M2C_UNK *var_r7;
     s16 temp_r0;
-    s16 temp_r0_2;
+    s32 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r0_4;
     s16 temp_r0_5;

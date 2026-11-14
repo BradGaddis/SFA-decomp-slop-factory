@@ -14,11 +14,12 @@ extern const f32 lbl_8038A43C;
 extern const f32 lbl_8038A440;
 extern const f32 lbl_8038A444;
 extern f32 lbl_8038A448;
-extern f32 lbl_8038A44C;
+extern const f32 lbl_8038A44C;
 extern const f32 lbl_8038A450;
 extern f32 lbl_8038A454;
 extern const f32 lbl_8038A45C;
 
+extern f32 fn_8015F068();
 void fn_80112690(u32 arg0) {
     M2C_UNK sp20;
     s32 sp1C;
@@ -127,7 +128,7 @@ block_6:
     if (2 <= temp_r0) {
         goto block_11;
     }
-    if (temp_r0 == 0) {
+    if (!temp_r0) {
         goto block_41;
     }
     if (temp_r0 >= 0) {
@@ -239,8 +240,8 @@ block_36:
     M2C_FIELD(arg0, u8 *, 0x80) = 0U;
     return;
 block_37:
-    var_f2_3 = lbl_8038A450;
-    temp_f0_3 = lbl_8038A45C * fn_8015F068(temp_r3_2);
+  temp_f0_3 = lbl_8038A45C * fn_8015F068(temp_r3_2);
+     var_f2_3 = lbl_8038A450;
     if (!(temp_f0_3 < var_f2_3)) {
         goto block_39;
     }

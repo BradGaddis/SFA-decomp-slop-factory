@@ -90,8 +90,8 @@ void fn_800E385C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     M2C_FIELD(arg0, f32 *, 0x3C) = (f32) (M2C_FIELD(arg0, f32 *, 0x3C) - lbl_80385B08);
     if (M2C_FIELD(arg0, f32 *, 0x3C) < lbl_803895A8) {
         M2C_FIELD(arg0, f32 *, 0x3C) = (f32) (M2C_FIELD(arg0, f32 *, 0x3C) + (lbl_803895AC + ((lbl_803895B0 * (f32) fn_801F9500()) / lbl_803895B4)));
-        arg_spB0 = M2C_FIELD(&lbl_802D270C, f32 *, 0);
-        arg_spB4 = M2C_FIELD(&lbl_802D270C, f32 *, 4);
+  arg_spB4 = M2C_FIELD(&lbl_802D270C, f32 *, 4);
+         arg_spB0 = M2C_FIELD(&lbl_802D270C, f32 *, 0);
         arg_spB8 = M2C_FIELD(&lbl_802D270C, f32 *, 8);
         arg_spBC = M2C_FIELD(&lbl_802D270C, f32 *, 0xC);
         arg_spC0 = M2C_FIELD(&lbl_802D270C, f32 *, 0x10);

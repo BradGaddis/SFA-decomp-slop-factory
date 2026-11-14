@@ -37,7 +37,7 @@ u32 fn_801FF030(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
             return M2C_BITWISE(u32, (lbl_8038B5B0 / fabs(farg0)));
         }
         if ((s32) arg0 == 1) {
-            return (^*(u32 *) &farg0);
+            return ( *(u32 *) &farg0);
         }
         return M2C_BITWISE(u32, (lbl_8038B5B8 / (f64) farg0));
     }

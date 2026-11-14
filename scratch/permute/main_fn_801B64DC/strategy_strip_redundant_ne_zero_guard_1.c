@@ -244,8 +244,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
     }
     if ((u32) var_r29_9 >> 0x1FU) {
         var_r4_2 = &lbl_8036A530;
-        var_ctr_2 = 0x20;
-        do {
+        for (var_ctr_2 = 0; var_ctr_2 < 0x20; var_ctr_2++) {
             if (var_r30_11 >= 0x18) {
                 var_r30_12 = var_r30_11 - 0x18;
                 if (var_r30_12 != 0) {
@@ -282,8 +281,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
             temp_r0_3 = M2C_FIELD(var_r4_2, u8 *, 1);
             var_r4_2 = var_r4_2 + 1 + 1;
             M2C_FIELD(arg0 + ((s8) temp_r0_3 + 0xCC0), M2C_UNK *, 0) = (s8) var_r5_4;
-            var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        }
     } else {
         fn_801DF584(arg0 + 0xCC0, 0x10101010, 0x10);
     }

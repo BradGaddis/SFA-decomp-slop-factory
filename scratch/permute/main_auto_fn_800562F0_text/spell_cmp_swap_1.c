@@ -261,7 +261,7 @@ loop_34:
     var_f3 = lbl_80387A24;
     M2C_FIELD(temp_r29, f32 *, 0x84) = (f32) -((lbl_80387A0C * fn_8003C7E8(M2C_FIELD(temp_r29, s32 *, 0xA4))) - M2C_FIELD(temp_r29, f32 *, 0x84));
     temp_f1 = M2C_FIELD(temp_r29, f32 *, 0x84);
-    if (var_f3 > temp_f1) {
+    if (temp_f1 < var_f3) {
 
     } else {
         *((s32 *) &var_f3) = temp_f1;

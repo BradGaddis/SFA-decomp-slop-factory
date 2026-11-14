@@ -24,8 +24,8 @@ void fn_11_37DD0(u8 * __restrict arg0) {
 
     u8 *var_r29;
     f32 temp_f25_2;
-    f32 temp_f26;
     f32 temp_f26_2;
+    f32 temp_f26;
     f32 temp_f29;
     f32 temp_f27_2;
     f32 temp_f28;
@@ -54,8 +54,8 @@ void fn_11_37DD0(u8 * __restrict arg0) {
     var_r30 = temp_r27;
     temp_f30 = lbl_11_rodata_14C0;
     M2C_FIELD(self, f32 *, 0x110) = (f32) lbl_11_rodata_14B0;
-    var_r29 = self;
-    var_r28 = self;
+  var_r28 = self;
+     var_r29 = self;
     temp_f28 = lbl_11_rodata_14F8;
     temp_f27 = lbl_11_rodata_1504;
     var_r27 = 0;

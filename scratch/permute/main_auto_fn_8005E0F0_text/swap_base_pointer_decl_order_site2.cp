@@ -28,9 +28,9 @@ extern "C" u32 fn_8005E0F0(u32 arg0, f32 farg0) {
     u16 *temp_r30;
     u16 temp_r3_2;
     u32 temp_r3;
-    void *temp_r8;
     u16 *phi_r30;
     u32 temp_r7;
+    void *temp_r8;
 
     u32 saved_reg_r30;
     phi_r30 = (unsigned short *) (saved_reg_r30);

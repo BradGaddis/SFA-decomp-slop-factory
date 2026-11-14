@@ -7,14 +7,14 @@ extern M2C_UNK lbl_8029E460;
 
 void fn_6_C4F8(void) {
     M2C_UNK *var_r4;
-    M2C_UNK *var_r4_2;
-    M2C_UNK *var_r5;
     M2C_UNK *var_r5_2;
+    M2C_UNK *var_r5;
+    M2C_UNK *var_r4_2;
     M2C_UNK *var_r7;
     M2C_UNK *var_r8;
     s32 var_ctr;
-    s32 var_ctr_2;
-    s32 var_ctr_3;
+    s32 __attribute__((aligned(16))) var_ctr_2;
+    s32 __attribute__((aligned(16))) var_ctr_3;
     s32 var_r28;
     u32 temp_r0;
     u32 temp_r0_2;
@@ -40,8 +40,8 @@ void fn_6_C4F8(void) {
     u8 *temp_r5_3;
     u8 *temp_r8;
     u8 *temp_r8_2;
-    void *var_r4_3;
     u8 *temp_r8_3;
+    void *var_r4_3;
 
     var_r8 = &lbl_6_data_5DC;
     M2C_FIELD(&lbl_802995E0, s8 *, 0x20) = (s8) (fn_8001B43C() != 0);
@@ -65,7 +65,7 @@ void fn_6_C4F8(void) {
         if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0xC4) != 0) {
             temp_r3_2 = M2C_FIELD(temp_r8, u8 *, 1);
             if (temp_r3_2 & 4) {
-                M2C_FIELD(temp_r8, u8 *, 1) = (u8) (temp_r3_2 | 8);
+                M2C_FIELD(temp_r8, u8 *, 1) = (u8) (8) | temp_r3_2;
             }
         }
         temp_r5_2 = temp_r5 + 1;

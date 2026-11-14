@@ -15,15 +15,15 @@ extern "C" const f32 lbl_80388754;
 
 extern "C" void fn_800979F8(u32 arg0, u32 arg1, u32 arg2) {
     u8 *var_r26;
-    s32 temp_r29;
-    s32 temp_r29_2;
     s32 temp_r30;
+    s32 temp_r29_2;
+    s32 temp_r29;
     s32 var_r27;
     s32 var_r28;
     u8 *temp_r3;
     u8 *var_r24;
-    void *temp_r4;
     s32 temp_r23;
+    void *temp_r4;
 
     var_r24 = &lbl_802CF7C0;
     var_r27 = 0;

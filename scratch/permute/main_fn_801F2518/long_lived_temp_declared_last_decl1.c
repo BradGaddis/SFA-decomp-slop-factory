@@ -7,6 +7,7 @@ u32 fn_801F2518(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r4_4;
     s32 temp_r7;
     s32 temp_r9_2;
+    u32 b0;
     s32 temp_r8;
     u32 *temp_r5;
     u32 *temp_r5_2;
@@ -14,8 +15,8 @@ u32 fn_801F2518(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u32 temp_r4;
     u32 temp_r4_2;
     u32 temp_r9;
-    u32 var_r0;
     u32 var_r7;
+    u32 var_r0;
 
     temp_r5 = (unsigned int *) (*((u8 *) (arg0) + ((M2C_FIELD(arg0, s32 *, 0xC) & 0xFFFFFFF8) - 4)));
     if (temp_r5 == NULL) {

@@ -10,9 +10,9 @@ __declspec(section ".data") extern M2C_UNK lbl_802CF780;
 
 extern "C" void fn_80096F04(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
     M2C_UNK *var_r4;
-    M2C_UNK *var_r5;
-    s32 temp_r0;
     s32 temp_r0_2;
+    s32 temp_r0;
+    M2C_UNK *var_r5;
     s32 temp_r3_2;
     s32 temp_r3_3;
     s32 temp_r4;
@@ -24,8 +24,8 @@ extern "C" void fn_80096F04(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     s8 var_r7;
     u8 temp_r10;
     u8 temp_r9;
-    s8 var_r6;
     void *temp_r3;
+    s8 var_r6;
 
     var_r6 = 0;
     var_r5 = &lbl_802CF780;

@@ -549,8 +549,8 @@ block_43:
                         var_f3 = M2C_FIELD(temp_r29, f32 *, 0x24);
                         temp_f0_6 = (f32) temp_r5 + (((*(f32 *)arg0) * (f32) M2C_FIELD(var_r7, u8 *, 0x84)) + (f32) M2C_FIELD(arg0, u8 *, 6));
                         var_f28 = var_f3 * (f32) ((s32) ((s32) temp_f0_6 % var_r8) / (s32) temp_r9);
-                        var_f27 = var_f28 + var_f3;
-                        var_f31_3 = temp_f6 * (f32) (((s32) temp_f0_6 % var_r8) % temp_r9);
+  var_f31_3 = temp_f6 * (f32) (((s32) temp_f0_6 % var_r8) % temp_r9);
+                         var_f27 = var_f28 + var_f3;
                         var_f29 = var_f31_3 + temp_f6;
                     } else {
                         var_f3 = lbl_80389528;
@@ -755,7 +755,7 @@ loop_71:
                             var_f10 = var_f31_3;
                             (&arg_sp344)[temp_r23] = arg_sp344;
                             (&arg_sp2F0)[temp_r23] = arg_sp2F0;
-                            if (arg_sp144 > arg_sp14C) {
+                            if (arg_sp14C < arg_sp144) {
                                 var_f6 = arg_sp144 - arg_sp14C;
                             } else {
                                 var_f6 = lbl_803894F0;

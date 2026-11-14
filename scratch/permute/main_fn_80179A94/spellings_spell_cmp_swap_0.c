@@ -119,7 +119,7 @@ u32 fn_80179A94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
         goto block_18;
     }
     var_r3 = M2C_FIELD(arg2, void **, 0);
-    var_r29 = arg0;
+    *((s32 *) &var_r29) = arg0;
     if (M2C_FIELD(var_r3, u16 *, 0) & 0x100) {
         goto block_59;
     }

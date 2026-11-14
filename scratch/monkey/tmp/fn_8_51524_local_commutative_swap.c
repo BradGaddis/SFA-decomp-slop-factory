@@ -6,7 +6,7 @@ void *fn_8_4E694(void *, void *);                   /* extern */
 __declspec(section ".data") extern u8 lbl_8_bss_4C2;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_2978;
 
-void fn_8_51524(void *arg0, void *arg1, arg2 * void) {
+void fn_8_51524(void *arg0, void *arg1, void *arg2) {
     f32 sp3C;
     f32 sp38;
     f32 sp34;
@@ -41,7 +41,7 @@ void fn_8_51524(void *arg0, void *arg1, arg2 * void) {
     s32 *temp_r6;
     s32 var_r26_2;
     void *temp_r28;
-    void *temp_r3;
+    temp_r3 * void;
     void *temp_r3_2;
     void *var_r26;
     void *var_r27;

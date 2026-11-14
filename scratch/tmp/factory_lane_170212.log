@@ -1,0 +1,2 @@
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "auto_lane_170212", "selected": 12, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}

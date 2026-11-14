@@ -14,9 +14,10 @@ u32 fn_801CFBEC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 var_r3;
     u32 var_r0;
     u8 temp_r0;
+    u32 b0;
+    u32 b0;
     void *temp_r20;
     void *temp_r30;
-    u32 b0;
 
     u8 *sp14;
     u8 *sp10;

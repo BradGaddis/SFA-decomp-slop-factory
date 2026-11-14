@@ -60,7 +60,7 @@ void fn_8006ABE0(s32 arg0, s32 arg1) {
             }
             return;
         case 5:
-            if (lbl_80385190[6] > lbl_80387EDC && lbl_80385190[2] < lbl_80387EE0 && lbl_80385DD0 != 0) {
+            if (lbl_80385190[2] > lbl_80387EDC && lbl_80385190[2] < lbl_80387EE0 && lbl_80385DD0 != 0) {
                 e = (Entry*)(*(u32*)lbl_80385DD0 + arg1 * 8);
                 fn_80014854(&m, *(void**)lbl_80385DD0);
                 if ((e->f06 & lbl_80385E2C) == 0) {

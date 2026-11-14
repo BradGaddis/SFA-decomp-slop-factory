@@ -159,7 +159,7 @@ u32 fn_800F194C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     temp_r27 = (s32) M2C_FIELD(arg0, f32 *, 0x14);
     temp_f30 = lbl_803899B0;
 loop_26:
-    if (temp_r27 > var_r25) {
+    if (var_r25 < temp_r27) {
         var_r24 = 0U;
         sp54 = M2C_FIELD(var_r26, f32 *, 0);
         sp58 = M2C_FIELD(var_r26, f32 *, 4);
@@ -271,7 +271,7 @@ loop_26:
                 temp_r3_12 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
                 sp10 = sp5C;
                 unksp37 = 0;
-                M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_12 + 4);
+                M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (4 + temp_r3_12);
                 sp18 = (temp_f20 * ((f32) M2C_FIELD(var_r26, s16 *, 0xC) - sp54)) + sp54;
                 *temp_r3_12 = sp18;
                 temp_r3_13 = M2C_FIELD(lbl_80386AF0, s8 **, 8);

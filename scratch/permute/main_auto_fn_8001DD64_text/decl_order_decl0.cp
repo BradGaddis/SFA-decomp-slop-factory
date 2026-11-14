@@ -39,9 +39,9 @@ void fn_8001DD64(void) {
     u8 v24;
     s16 v25;
     u8 v12;
-    u8 v28;
     u8 v29;
     s16 v26;
+    u8 v28;
 
     t0 = M2C_FIELD(&lbl_802A2D20, u8 *, 0x85);
     M2C_FIELD(&lbl_802A2DFC, s16 *, 0x2C) = M2C_FIELD(&lbl_802A2D20, s16 *, 0x78);

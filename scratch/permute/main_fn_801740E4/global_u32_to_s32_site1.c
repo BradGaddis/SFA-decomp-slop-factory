@@ -12,7 +12,7 @@ extern M2C_UNK lbl_80385930;
 extern s32 lbl_803869A0;
 extern s32 lbl_803869A4;
 extern s16 lbl_803869A8;
-extern s32 lbl_803869AC;
+extern volatile s32 lbl_803869AC;
 extern u16 lbl_803869B0;
 extern s32 lbl_803869B4;
 extern M2C_UNK lbl_803869BC;

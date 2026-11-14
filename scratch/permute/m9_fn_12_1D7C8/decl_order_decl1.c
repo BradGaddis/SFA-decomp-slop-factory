@@ -17,12 +17,12 @@ extern M2C_UNK lbl_802B2900;
 
 u32 fn_12_1D7C8(s32 arg0, void *arg1, void *arg2, u8 *arg3, f32 farg0, f32 farg1, f32 farg2) {
     f32 sp34;
-    f32 sp30;
     f32 sp2C;
+    f32 sp30;
     u8 *phi_r31;
     f32 temp_f1;
     f32 temp_f27;
-    f32 temp_f28;
+    u8 *phi_r30;
     f32 temp_f29;
     f32 temp_f31;
     s32 temp_r22;
@@ -38,15 +38,15 @@ u32 fn_12_1D7C8(s32 arg0, void *arg1, void *arg2, u8 *arg3, f32 farg0, f32 farg1
     u8 *phi_r26;
     s32 temp_r3_3;
     M2C_UNK sp8;
-    u8 *phi_r30;
+    f32 temp_f28;
     u8 *phi_r29;
     s32 phi_r22;
     s32 phi_r23;
     s32 phi_r25;
     u8 *phi_r28;
     u8 *phi_r26_3;
-    u8 *phi_r27_2;
     void *phi_r26_2;
+    u8 *phi_r27_2;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;

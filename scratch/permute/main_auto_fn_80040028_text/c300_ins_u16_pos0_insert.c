@@ -89,7 +89,7 @@ u32 fn_80040028(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     }
     return var_r3;
 block_6:
-    if (temp_r0 >= 5) {
+    if ((temp_r0 >= 5) != 0) {
         goto block_38;
     }
     goto block_10;

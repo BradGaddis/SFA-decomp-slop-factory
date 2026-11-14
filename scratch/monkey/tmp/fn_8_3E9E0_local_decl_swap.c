@@ -43,10 +43,10 @@ extern "C" void fn_8_3E9E0(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2
     u32 temp_r0;
     u32 temp_r11;
     u32 temp_r3_2;
-    u32 temp_r4_4;
+                            goto loop_35;
     u32 temp_r5;
     u32 temp_r6_2;
-                        goto block_40;
+    u32 temp_r7_3;
     void *temp_r3_3;
     u8 *temp_r5_2;
     void *temp_r6_3;
@@ -87,7 +87,7 @@ loop_4:
                 phi_ctr = temp_ctr;
                 phi_r6 = temp_r6;
                 phi_r7_2 += 4;
-                phi_r6_4 = temp_r6;
+                *((s32 *) &phi_r6_4) = temp_r6;
                 phi_r8_2 += 1;
             } while (temp_ctr != 0U);
         }
@@ -155,7 +155,7 @@ loop_35:
                             phi_r4 = phi_r8 + temp_r6_2;
                         } else {
                             phi_r8 = M2C_FIELD(phi_r8, M2C_UNK **, 0);
-                            goto loop_35;
+    u32 temp_r4_4;
                         }
                     }
                     if (phi_r8 == NULL) {
@@ -163,7 +163,7 @@ loop_35:
                         phi_r6_2 = (void *) 0;
                         phi_r6_3 = (u8 *) 0;
                     } else {
-    u32 temp_r7_3;
+                        goto block_40;
                     }
                 } else {
                     temp_r7_3 = lbl_8_bss_1C - temp_r11;
@@ -229,8 +229,8 @@ block_40:
             temp_r3_3 = sp10;
             sp10 = M2C_FIELD(arg0, void **, 8);
             M2C_FIELD(arg0, void **, 8) = temp_r3_3;
-            temp_r3_4 = spC;
-            spC = M2C_FIELD(arg0, s32 *, 4);
+  temp_r3_4 = spC;
+   spC = M2C_FIELD(arg0, s32 *, 4);
             M2C_FIELD(arg0, s32 *, 4) = temp_r3_4;
         }
         fn_8_87C0(&sp8, -1);

@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memset();  /* extern */
@@ -329,8 +330,8 @@ block_44:
     var_r5 = NULL;
 block_45:
     M2C_FIELD(temp_r30, void **, 0x80) = var_r5;
-  var_r4_3 = 0;
-   var_ctr_5 = 2;
+  var_ctr_5 = 2;
+   var_r4_3 = 0;
 loop_46:
     var_r6_3 = var_r3_2;
     if ((s8) M2C_FIELD(var_r3_2, u8 *, 0) == 0) {

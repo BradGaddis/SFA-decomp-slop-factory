@@ -29,8 +29,8 @@ void *fn_8_4DA48(void *, void *, s32, s32, void *);
 void fn_8_47DA8(u8 *arg0, u8 *self, u32 arg2)
 {
     u32 spC;
-    s32 sp8;
     u32 sp10[2];
+    s32 sp8;
     u8 *c;
     Cont *k;
     Node *n;
@@ -38,8 +38,8 @@ void fn_8_47DA8(u8 *arg0, u8 *self, u32 arg2)
     s32 d1;
     s32 d2;
     u32 t;
-    u8 *base;
     u32 lim;
+    u8 *base;
 
     base = lbl_8_data_A40;
     spC = *(u32 *) (self + 0x14);
@@ -59,8 +59,8 @@ void fn_8_47DA8(u8 *arg0, u8 *self, u32 arg2)
     }
     fn_8_47F5C(k, self);
     if (arg2 >= k->f24) {
-        lim = arg2 + 1;
-        sp8 = 0;
+  lim = arg2 + 1;
+   sp8 = 0;
         if (lim > k->f24) {
             fn_8_3B7DC(k->f20, k->f28 + k->f24, lim - k->f24, &sp8);
         } else if (lim < k->f24) {

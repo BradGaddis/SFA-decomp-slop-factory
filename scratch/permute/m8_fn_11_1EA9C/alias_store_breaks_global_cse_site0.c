@@ -16,15 +16,20 @@ __declspec(section ".data") extern f32 lbl_11_rodata_1050;
 __declspec(section ".data") extern f32 lbl_11_rodata_1054;
 extern M2C_UNK lbl_802A2B50;
 extern f32 lbl_80385AF8;
-extern s32 lbl_80385AFC;
+extern volatile s32 lbl_80385AFC;
 extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
 
+extern f32 fn_80020510();
+extern f32 fn_8015ECE4();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 s32 fn_11_1EA9C(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
+    u16 s0;
     f32 __m2c_bw1;
     f32 __m2c_bw2;
     f32 __m2c_bw3;
-    u8 sp_frame[68] __attribute__((aligned(16)));
+    u8 sp_frame[80] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
@@ -322,7 +327,7 @@ block_68:
     }
     M2C_FIELD(temp_r30, f32 *, 0x15C) = (f32) lbl_11_rodata_1038;
 block_70:
-    temp_f30_3 = lbl_80385AF8;
+    *((s32 *) &temp_f30_3) = lbl_80385AF8;
     arg_sp24 = lbl_11_rodata_1038;
     arg_sp20 = lbl_11_rodata_1038;
     arg_sp28 = (fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 0xE, &lbl_11_rodata_1038) / temp_f30_3) / temp_f30_3;

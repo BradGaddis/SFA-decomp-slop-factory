@@ -40,12 +40,12 @@ u32 fn_800EEDCC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 var_r3_2;
     u32 var_r4;
     u32 b0;
-    u32 b0;
     u64 temp_ret;
     u64 var_r3;
     u8 temp_r0_2;
-    u8 temp_r3;
     u8 temp_r3_2;
+    u8 temp_r3;
+    u32 b0;
     u8 *temp_r3_3;
     void *__restrict var_r3_3;
     void *__restrict var_r3_4;

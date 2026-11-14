@@ -1,0 +1,5 @@
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "auto_lane_232953", "selected": 12, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
+cand_store: fn_11_E0EC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp24;) - re-author from the split assembly instead
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-3bbd5sr3', '/mp-h1e0lfgs', '/mp-ei7cjfs7', '/mp-im2aqej2', '/mp-hiie8c3p'}
+  warnings.warn(

@@ -122,7 +122,7 @@ block_33:
                     }
                 }
             }
-            if (0xA <= var_r3) {
+            if ((0xA <= var_r3) != 0) {
                 if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) != 1) {
                     if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0x94) == 0) {
                         M2C_FIELD(&lbl_8029E460, u8 *, 0x94) = 1U;

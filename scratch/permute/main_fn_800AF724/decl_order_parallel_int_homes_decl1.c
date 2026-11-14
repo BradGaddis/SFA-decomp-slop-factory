@@ -26,8 +26,8 @@ u32 fn_800AF724(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r0;
     s32 var_r24_2;
     s32 var_r26;
-    s32 var_r3;
     u16 temp_r23_2;
+    s32 var_r3;
     u32 *var_r24_3;
     u32 *var_r25;
     u32 temp_r0;
@@ -52,6 +52,8 @@ u32 fn_800AF724(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     void *temp_r3_6;
     void *var_r24;
     void *temp_r3_7;
+            temp_r24 = lbl_8038607C;
+        temp_r31_2 = lbl_80386070;
 
     if ((s8) lbl_80386090 == 0) {
         lbl_8038608C = 0xA;
@@ -158,7 +160,6 @@ loop_27:
             }
             M2C_FIELD(lbl_8038607C, f32 *, 0x30) = var_f3;
         } else {
-            temp_r24 = lbl_8038607C;
             temp_r23_2 = M2C_FIELD(M2C_FIELD(temp_r24, void **, 0x14), u16 *, 4);
             temp_f31 = M2C_FIELD(lbl_80386070, f32 *, 0x9C);
             if (temp_f31 >= (f32) temp_r23_2) {
@@ -176,7 +177,6 @@ loop_27:
         break;
     case 17:
         temp_r26_2 = M2C_FIELD(temp_r30, void **, 4);
-        temp_r31_2 = lbl_80386070;
         lbl_80386084 = temp_r26_2;
         var_r24_3 = M2C_FIELD(temp_r26_2, u32 **, 0x14);
         var_r25 = var_r24_3 + 0x1C;

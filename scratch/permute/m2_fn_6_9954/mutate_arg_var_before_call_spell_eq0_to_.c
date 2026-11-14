@@ -33,8 +33,8 @@ s32 fn_6_9954(void *arg0, u32 arg6, u32 arg7) {
     u8 temp_r4_3;
     u8 temp_r4_2;
 
-    temp_r29 = M2C_FIELD(arg0, u8 *, 0x13D);
-    temp_r30 = (s8) M2C_FIELD(arg0, u8 *, 0x142) * 8;
+  temp_r29 = M2C_FIELD(arg0, u8 *, 0x13D);
+   temp_r30 = (s8) M2C_FIELD(arg0, u8 *, 0x142) * 8;
     temp_r6 = M2C_FIELD(arg0, u8 *, 0x141) / 12;
     temp_r28 = M2C_FIELD(arg0, u8 *, 0x141) / 12;
     temp_r27 = M2C_FIELD(arg0, u8 *, 0x141) % 12;
@@ -47,7 +47,7 @@ s32 fn_6_9954(void *arg0, u32 arg6, u32 arg7) {
     var_r4 = (u32) lbl_6_bss_260;
     M2C_FIELD(var_r4, s32 *, 0xB0) = 0;
 block_2:
-    if (temp_r3 == 0) {
+    if (!temp_r3) {
         goto block_16;
     }
     temp_r3_2 = M2C_FIELD(arg0, u8 *, 0x141);
@@ -206,7 +206,7 @@ block_50:
     var_r4_3 = (u32) lbl_6_bss_260;
     M2C_FIELD(var_r4_3, s32 *, 0xB0) = 0;
 block_52:
-    if (!temp_r3_7) {
+    if (temp_r3_7 == 0) {
         goto block_64;
     }
   temp_r0_3 = temp_r4_2 + 0xC;

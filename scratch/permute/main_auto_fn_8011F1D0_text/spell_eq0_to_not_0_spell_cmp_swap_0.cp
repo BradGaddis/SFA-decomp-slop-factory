@@ -69,6 +69,7 @@ extern "C" u32 fn_8011F1D0(u32 arg0, u32 arg1, u32 arg2) {
     M2C_FIELD(var_r3, u16 *, 6) = (u16) (M2C_FIELD(var_r3, u16 *, 6) | 1);
     M2C_FIELD(var_r3, u8 *, 0xC4) = 3U;
     temp_r23 = M2C_FIELD(var_r3, u8 *, 0xC4);
+    /* add `extern f32 fn_8015FFD4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r24 = fn_8015FFD4((s8) temp_r23 * 0xC0);
     count = (s8) temp_r23;
     if (var_r24 != 0) {
@@ -142,6 +143,7 @@ block_12:
     spA = (s16) M2C_FIELD(var_r23, s32 *, 0x94);
     spC = (s16) M2C_FIELD(var_r23, s32 *, 0x98);
     fn_80014E84(var_r23 + 0x40, (u32) &sp8, (u32) M2C_FIELD(var_r23, u8 *, 0xAC), var_r23 + 0x80);
+    (void) spC;
     var_r3 = fn_80067D2C(M2C_FIELD(var_r24_2, u32 *, 4), var_r23, 0U, var_r23 + 0x40, 0x21FFU);
     M2C_FIELD(var_r23, u32 *, 0x34) = var_r3;
     var_r25_2 += 1;

@@ -5,9 +5,9 @@ extern s32 fn_801B48A8();                               /* extern */
 extern void *memcpy(...);
 u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 sp3C;
-    s32 sp20;
-    s32 sp1C;
     s32 sp18;
+    s32 sp1C;
+    s32 sp20;
     s32 sp10;
     u32 spC;
     s32 sp8;
@@ -23,8 +23,8 @@ u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 var_r25;
     u32 var_r26;
     void *temp_r31;
-    void *temp_r6_2;
     void *temp_r6;
+    void *temp_r6_2;
 
     u8 *sp40;
     u8 *sp14;
@@ -43,7 +43,7 @@ block_2:
     var_r26 &= 0xCC;
 block_3:
     var_r30 = fn_801CCAF8((void *) arg0, M2C_FIELD(arg0, s32 *, 0x1FC0), &spC);
-    if (!var_r30) {
+    if (var_r30 == 0) {
         goto block_5;
     }
     return 0U;
@@ -135,7 +135,7 @@ block_26:
 block_29:
     var_r0 = 0;
 block_30:
-    if (var_r0 == 0) {
+    if (!var_r0) {
         goto block_32;
     }
     fn_801D6564((void *) arg0);
@@ -231,7 +231,7 @@ block_56:
     }
     goto block_69;
 block_61:
-    if (1 <= temp_r25_2) {
+    if (temp_r25_2 >= 1) {
         goto block_69;
     }
     var_r25 = 0;

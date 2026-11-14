@@ -4,11 +4,11 @@ __declspec(section ".data") extern M2C_UNK lbl_8025A4A8;
 __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 extern void *lbl_80386138;
 extern f32 lbl_80389140;
-extern const f32 lbl_80389144;
-extern const f32 lbl_80389148;
+extern f32 lbl_80389144;
+extern f32 lbl_80389148;
 extern f32 lbl_8038914C;
 extern f32 lbl_80389150;
-extern const f32 lbl_80389154;
+extern f32 lbl_80389154;
 
 void fn_800C2EC8(u32 arg0, u32 arg1) {
     u8 sp_frame[36] __attribute__((aligned(16)));
@@ -47,8 +47,8 @@ void fn_800C2EC8(u32 arg0, u32 arg1) {
     u8 *var_r3;
 
     fn_801775E4();
-    arg_sp20 = lbl_80389144;
-    arg_sp18 = lbl_80389140;
+  arg_sp18 = lbl_80389140;
+     arg_sp20 = lbl_80389144;
     arg_sp24 = lbl_80389144;
     arg_sp10 = lbl_80389144;
     temp_r4 = M2C_FIELD(lbl_80386138, s32 *, 0x58) * 0x14;

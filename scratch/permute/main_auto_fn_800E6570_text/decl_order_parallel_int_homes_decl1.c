@@ -20,6 +20,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp58;
     f32 sp54;
     f32 sp48;
+    u32 b0;
     u32 sp44;
     u32 *sp40;
     s32 sp3C;
@@ -55,8 +56,8 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     u8 var_r4;
     u8 var_r5;
     u8 var_r5_2;
-    void *temp_r4_2;
     void *temp_r4;
+    void *temp_r4_2;
 
     u8 *sp50;
     sp40 = NULL;

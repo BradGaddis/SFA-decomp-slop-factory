@@ -1,6 +1,38 @@
 #include "types.h"
 
 
+
+
+
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -18,7 +50,7 @@ extern "C" u8 lbl_8_bss_4C1[];
 extern "C" u8 lbl_8_data_2978[];
 
 extern "C" void fn_8_51CA0(S_fn_8_51CA0_0 *arg0) {
-    s32 sp10;
+    s32 spC;
     void *temp_r31;
     s32 sp8;
     s32 temp_r4;
@@ -26,7 +58,7 @@ extern "C" void fn_8_51CA0(S_fn_8_51CA0_0 *arg0) {
     u8 *temp_r21;
     u8 *temp_r30;
     u8 *temp_r7;
-    s32 spC;
+    s32 sp10;
     void *temp_r6;
 
     temp_r7 = (*arg0).f_020;

@@ -1,104 +1,90 @@
 #include "types.h"
 
+void DCFlushRangeNoSync(u32, u32);
 
-void fn_20_36B4(u8 *arg0, u32 arg1, M2C_UNK arg_sp0) {
-    u16 s0;
-    s32 temp_r27;
-    s32 temp_r27_2;
-    s32 var_ctr;
-    s32 var_r28;
-    s32 var_r29;
-    s32 var_r5;
-    u8 var_r24;
-    s32 var_r7;
-    u8 var_r22;
-    u32 temp_r5;
-    u32 var_r0;
-    u32 var_r25;
-    u32 var_r26;
-    u32 var_r3;
-    u32 var_r4;
-    u8 temp_r10;
-    u8 temp_r20;
-    u8 var_r17;
-    s32 var_r6;
-    void *temp_r19;
-    u8 *var_r30;
-    u8 *var_r21;
+/*
+ * Expand the packed per-entry bitstreams of the MBG model into the two
+ * texel images the draw code uploads.
+ *
+ * arg0 is the model: +0x8 width, +0xC packed data base, +0xA00/+0xAA0/+0xAB0
+ * are addressed relative to each 0x20-byte entry at +0xAB8 (0xEC entries),
+ * and the images live at +0x31A0 (0x4800 bytes) and +0x79A0 (0x1400 bytes).
+ * arg1 selects the short limit (9) or the full one (0x7FFF).
+ *
+ * Each entry carries a bit offset at +0xABB, a second one at +0xABC and the
+ * flags byte at +0xAB8; each of the 0x22 steps either consumes a packed
+ * descriptor in place (non-negative) or follows it as a pointer to the
+ * compressed stream (GameCube RAM is 0x8xxxxxxx, so a pointer reads as a
+ * negative s32).  acc folds two 2-bit indices into one byte, which is only
+ * written on odd steps.
+ */
+void fn_20_36B4(u8 *arg0, u32 arg1) {
+    u32 limit;
+    u32 w;
+    u32 xv;
+    u32 acc;
+    u32 i;
+    u32 n;
+    u32 s;
+    u32 q;
+    u8 *e;
 
+    limit = 0x7FFF;
+    if (arg1 != 0) {
+        limit = 9;
+    }
+    w = *(u32 *) (arg0 + 8);
+    xv = (w > 0x100000) ? 0x80 : (w >> 13);
 
-    var_r3 = 0x7FFFU;
-    if (arg1 == 0U) {
-        goto block_2;
+    e = arg0 + 0x100;  /* entry i, 0x20 bytes apart, starting at 0xAB8 */
+    q = 0x40;
+    s = 0x20;
+    for (i = 8; i < 0xEC; i++, e += 0x20, q += 8, s += 4) {
+        u32 c3 = e[0xABB];  /* bit offset */
+        u32 c4 = e[0xABC];  /* second bit offset */
+        u8 *tbl = e + 0xAB0;
+        u32 bo = c3;
+        u32 pos = c3 >> 3;  /* byte offset */
+        u32 m = xv & -(s32) ((c4 >> 2) & 1);
+        u32 oa = 0;
+        u32 ob = 0;
+        u32 oc = 0;
+        u8 *A = arg0 + (q & 0x18) + (i >> 2) * 0x120;  /* image at +0x31A0 */
+        u8 *B = arg0 + (s & 0x1C) + (i >> 3) * 0xA0;   /* image at +0x79A0 */
+
+        for (n = 0; n < 0x22; n++, bo += 8, pos++, oa += 2, ob += 8, oc += 4) {
+            s32 d;
+            u32 v;
+            u32 b;
+            u32 t;
+            u32 o;
+
+            if (n == limit) {
+                tbl -= 8;
+            }
+            d = *(s32 *) (e + 0xAA0 + ((bo >> 6) & 4));
+            if (d >= 0) {
+                acc <<= 4;
+                v = (d >> 8) & 0xFF;
+                acc = (acc & 0xFFFFFFFC) | (d & 3);
+            } else {
+                v = *(u8 *) (d + ((c4 << 2) & 0x3E0) + (pos & 0x1F));
+                acc <<= 4;
+                acc = (acc & 0xFFFFFFFC)
+                    | (((s32) (*(u8 *) (d + 0x3C0 + ((c4 >> 2) & 0x38) + ((bo >> 5) & 7)))
+                         >> ((pos & 2) | ((c4 >> 2) & 4))) & 3);
+            }
+            t = n & 1;
+            b = tbl[((e[0xAB8] >> 2) & 4) | ((v >> 6) & 3)];
+            o = (oa & 6) + (ob & 0x1E0);
+            A[0x31A0 + o] = (u8) ((((b & 1) << 6) | (v & 0x3F)) - t);
+            A[0x31A1 + o] = (u8) ((b >> 1) ^ m);
+            if (t != 0) {
+                B[0x79A0 + (((n >> 1) & 3) + (oc & 0xE0))] = (u8) acc;
+            }
+        }
     }
-    var_r3 = 9U;
-block_2:
-    temp_r5 = M2C_FIELD(arg0, u32 *, 8);
-    var_r0 = 0x80;
-    if (temp_r5 > 0x100000U) {
-        goto block_4;
-    }
-    var_r0 = temp_r5 >> 0xDU;
-block_4:
-    var_r30 = arg0 + 0x100;
-    var_r26 = 8;
-    var_r29 = 0x40;
-    var_r28 = 0x20;
-loop_5:
-    temp_r10 = M2C_FIELD(var_r30, u8 *, 0xABC);
-    var_r24 = M2C_FIELD(var_r30, u8 *, 0xABB);
-    var_r5 = 0;
-    var_r7 = 0;
-    var_r6 = 0;
-    var_r21 = var_r30 + 0xAB0;
-    var_r4 = var_r24 >> 3U;
-    var_r25 = 0;
-    var_ctr = 0x22;
-loop_6:
-    if (var_r25 != var_r3) {
-        goto block_8;
-    }
-    var_r21 -= 8;
-block_8:
-    temp_r27 = *(var_r30 + (((var_r24 >> 6U) & 4) + 0xAA0));
-    if (temp_r27 < 0) {
-        goto block_10;
-    }
-    var_r17 = (u8) ((u32) temp_r27 >> 8U);
-    var_r22 = ((var_r22 * 0x10) & ~3) | (temp_r27 & 3);
-    goto block_11;
-block_10:
-    var_r17 = M2C_FIELD(((4 * temp_r10) & 0x3E0) + (temp_r27 + (var_r4 & ~0xFFFFFFE0)), M2C_UNK *, 0);
-    var_r22 = ((var_r22 * 0x10) & ~3) | (((s32) M2C_FIELD(((temp_r10 >> 2U) & 0x38) + (temp_r27 + ((var_r24 >> 5U) & 7) + 0x3C0), M2C_UNK *, 0) >> ((var_r4 & 2) | ((temp_r10 >> 2U) & 4))) & 3);
-block_11:
-    temp_r27_2 = var_r25 & 1;
-    temp_r20 = *(var_r21 + (((var_r17 >> 6U) & 3 & ~4) | (((u8) M2C_FIELD(var_r30, u8 *, 0xAB8) >> 2U) & 4)));
-    temp_r19 = arg0 + ((var_r29 & 0x18) + ((var_r26 >> 2U) * 0x120)) + ((var_r5 & 6) + (var_r6 & 0x1E0));
-    M2C_FIELD(temp_r19, s8 *, 0x31A0) = (s8) (((var_r17 & 0x3F & ~0x40) | ((temp_r20 << 6) & 0x40)) - temp_r27_2);
-    M2C_FIELD(temp_r19, s8 *, 0x31A1) = (s8) ((temp_r20 >> 1U) ^ (var_r0 & -((temp_r10 >> 2U) & 1)));
-    if (temp_r27_2 == 0) {
-        goto block_13;
-    }
-    *(arg0 + ((var_r28 & 0x1C) + ((var_r26 >> 3U) * 0xA0)) + (((var_r25 >> 1U) & 3) + (var_r7 & 0xE0) + 0x79A0)) = var_r22;
-block_13:
-    var_r4 += 1;
-    var_r24 += 8;
-    var_r5 += 2;
-    var_r6 += 8;
-    var_r7 += 4;
-    var_r25 += 1;
-    var_ctr -= 1;
-    if (var_ctr != 0) {
-        goto loop_6;
-    }
-    var_r26 += 1;
-    var_r29 += 8;
-    var_r28 += 4;
-    var_r30 += 0x20;
-    if (var_r26 < 0xECU) {
-        goto loop_5;
-    }
-    DCFlushRangeNoSync(arg0 + 0x31A0, 0x4800);
-    DCFlushRangeNoSync(arg0 + 0x79A0, 0x1400);
-    return;
+
+    DCFlushRangeNoSync((u32) (arg0 + 0x31A0), 0x4800);
+    DCFlushRangeNoSync((u32) (arg0 + 0x79A0), 0x1400);
 }

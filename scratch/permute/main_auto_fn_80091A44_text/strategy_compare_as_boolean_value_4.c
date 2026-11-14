@@ -36,8 +36,8 @@ u32 fn_80091A44(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     s8 var_r7;
     u32 var_r24;
     void *temp_r25;
-    void *var_r30;
     void *temp_r29;
+    void *var_r30;
 
     u32 saved_reg_r30;
     var_r30 = (void *) (saved_reg_r30);
@@ -72,7 +72,7 @@ block_8:
     var_r3 = lbl_80385F20;
     goto loop_12;
 block_9:
-    if (0x80 > var_r3) {
+    if (var_r3 < 0x80) {
         goto block_11;
     }
     var_r3 = 0;
@@ -156,8 +156,7 @@ block_27:
     var_r24 = 0;
 block_29:
     M2C_FIELD(var_r30, s32 *, 8) = -1;
-    ((s32)0);
-    if (farg1 != lbl_803885E8) {
+    if (!(farg1 <= lbl_803885E8)) {
         goto block_35;
     }
     temp_r0_2 = temp_r31 & ~-((fn_8018A740(0x43300000) == 0) & 1);
@@ -183,7 +182,7 @@ block_35:
     goto block_38;
 block_37:
 block_38:
-    fn_8018AFDC((s32) (u16) (M2C_FIELD(temp_r29, s16 *, 0) + arg3), (s32) (u16) (M2C_FIELD(temp_r29, s16 *, 2) + var_r24), (s32) temp_r0_3, 0, (s32) ((lbl_80388600 * farg1) / lbl_80388604), (s32) var_r30, ((s32)0));
+    fn_8018AFDC((s32) (u16) (M2C_FIELD(temp_r29, s16 *, 0) + arg3), (s32) (u16) (M2C_FIELD(temp_r29, s16 *, 2) + var_r24), (s32) temp_r0_3, 0, (s32) ((lbl_80388600 * farg1) / lbl_80388604), (s32) var_r30);
 block_39:
     M2C_FIELD(var_r30, s32 *, 0x68) = (s32) lbl_80385F34;
     lbl_80385F34 = (lbl_80385F34 + 1) & 0x7FFF;

@@ -132,7 +132,7 @@ block_17:
         goto block_28;
     }
     var_r3_2 = temp_r27;
-    var_r4_2 = arg3;
+    *((s32 *) &var_r4_2) = arg3;
     var_ctr_3 = 0x20;
 loop_20:
     M2C_FIELD(var_r4_2, s32 *, 0) = (s32) (M2C_FIELD(var_r3_2, s32 *, 0) & 0x7FFFFF80);

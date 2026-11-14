@@ -13,9 +13,9 @@ u32 fn_801AA304(u32 arg0, u32 arg1, u32 arg2) {
     u8 *temp_r4_2;
     u8 *temp_r4_3;
     u8 *temp_r4_4;
-    u8 *temp_r4_5;
-    void *var_r27;
     u8 *temp_r4_6;
+    void *var_r27;
+    u8 *temp_r4_5;
 
     fn_801A8D30();
     var_r4 = &lbl_8035E6B4;

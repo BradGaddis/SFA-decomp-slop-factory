@@ -1,7 +1,7 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802D7B98;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern s32 lbl_80385B14;
 extern const f32 lbl_80389BE4;
 extern const f32 lbl_80389C00;
@@ -85,5 +85,5 @@ void fn_800FAF2C(f32 *arg0, f32 *arg1, f32 *arg2, f32 *arg3) {
     *arg3 = *((u8 *)&lbl_802D7B98 + 0x280 + temp_r0);
     *arg0 = (*arg0 * *arg2) + *((u8 *)&lbl_802D7B98 + 0x290 + temp_r0);
     *arg1 = (*arg1 * *arg3) + *((u8 *)&lbl_802D7B98 + 0x2A0 + temp_r0);
-    arg3[0] *= *((u8 *)&lbl_802D7B98 + 0x260 + temp_r0);
+    *arg3 *= *((u8 *)&lbl_802D7B98 + 0x260 + temp_r0);
 }

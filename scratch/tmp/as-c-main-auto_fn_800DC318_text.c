@@ -37,7 +37,6 @@ u32 fn_800DC318(u32 arg0, u32 arg1, u32 arg2) {
     void *temp_r3_3;
     void *temp_r5;
     u32 b0;
-    u32 b0;
 
     u32 sp1C;
     u32 sp18;
@@ -68,7 +67,8 @@ u32 fn_800DC318(u32 arg0, u32 arg1, u32 arg2) {
                 sp3C = M2C_FIELD(temp_r3_2, f32 *, 4) * temp_f3;
             } else {
                 temp_r3_3 = (void *) (arg1 + temp_r0);
-                var_r4 = &sp2C;
+                var_r4 = ;
+                var_r4 = var_r4 & sp2C;
                 sp34 = M2C_FIELD(temp_r3_3, f32 *, 8) * temp_f4;
                 sp2C = M2C_FIELD(temp_r3_3, f32 *, 0) * temp_f4;
                 sp30 = M2C_FIELD(temp_r3_3, f32 *, 4) * temp_f4;

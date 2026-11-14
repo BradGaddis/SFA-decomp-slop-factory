@@ -7,12 +7,12 @@ void fn_801FF870(u32 arg0, f32 farg0) {
     f64 sp10;
     u8 *unkspC;
     u8 *unksp14;
-    s32 var_r4;
+    f64 sp8;                                        /* compiler-managed */
     s32 temp_r4;
     s32 temp_r4_2;
     s32 temp_r5;
     s32 var_r0;
-    f64 sp8;                                        /* compiler-managed */
+    s32 var_r4;
     u32 temp_r5_2;
 
     sp10 = (f64) farg0;
@@ -25,7 +25,7 @@ void fn_801FF870(u32 arg0, f32 farg0) {
     if (temp_r4 >= 0x7FF00000) {
         goto block_12;
     }
-    if (temp_r4 == 0) {
+    if (!temp_r4) {
         goto block_8;
     }
     goto block_12;
@@ -33,7 +33,7 @@ block_4:
     if (temp_r5 & 0xFFFFF) {
         goto block_6;
     }
-    if (unksp14 == 0) {
+    if (!unksp14) {
         goto block_7;
     }
 block_6:

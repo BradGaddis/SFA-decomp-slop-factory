@@ -15,13 +15,13 @@ extern volatile f32 lbl_80385B08;
 void fn_13_2B50(u8 * __restrict arg0) {
     u8 *self = arg0;
     M2C_UNK sp8;
-    f32 temp_f1;
-    s32 temp_r3;
     s32 temp_r29;
+    s32 temp_r3;
+    f32 temp_f1;
     u32 *temp_r3_2;
     void *temp_r4;
-    s32 phi_r30;
     u32 *phi_r3;
+    s32 phi_r30;
 
     M2C_FIELD(self, f32 *, 0x164) = (f32) (M2C_FIELD(self, f32 *, 0x164) - lbl_80385B08);
     if ((s32) M2C_FIELD(self, s32 *, 0x34) != 0) {
@@ -50,7 +50,7 @@ void fn_13_2B50(u8 * __restrict arg0) {
         return;
     }
     temp_r4 = self + 0x100;
-    fn_800208FC((u32) self, (u32) temp_r4, (u32) temp_r4, (u32) &sp8, temp_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+    fn_800208FC((u32) self, (u32) temp_r4, (u32) temp_r4, (u32) &sp8, temp_f1);
     M2C_FIELD(self, f32 *, 0x16C) = (f32) (M2C_FIELD(self, f32 *, 0x16C) - lbl_80385B08);
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
     phi_r30 = 0;

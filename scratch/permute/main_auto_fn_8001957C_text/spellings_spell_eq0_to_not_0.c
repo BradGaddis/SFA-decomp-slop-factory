@@ -52,8 +52,8 @@ s32 fn_8001957C(void) {
     }
     var_f1 = fn_8018D25C();
     var_r4 = &lbl_8029BC68;
-  var_ctr = 3;
-     var_r5 = 0;
+  var_r5 = 0;
+   var_ctr = 3;
     do {
         M2C_FIELD(var_r4, s32 *, 0) = 0;
         var_r5 += 0x18;
@@ -61,7 +61,7 @@ s32 fn_8001957C(void) {
         M2C_FIELD(var_r4, s32 *, 8) = 0;
         M2C_FIELD(var_r4, s32 *, 0xC) = 0;
         M2C_FIELD(var_r4, s32 *, 0x10) = 0;
-        M2C_FIELD(var_r4, s32 *, 0x14) = 0;
+        if (M2C_FIELD(var_r4, s32 *, 0x10)) M2C_FIELD(var_r4, s32 *, 0x14) = 0;
         M2C_FIELD(var_r4, s32 *, 0x18) = 0;
         M2C_FIELD(var_r4, s32 *, 0x1C) = 0;
         M2C_FIELD(var_r4, s32 *, 0x20) = 0;

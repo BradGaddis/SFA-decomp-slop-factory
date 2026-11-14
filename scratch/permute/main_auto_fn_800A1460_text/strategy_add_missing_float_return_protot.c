@@ -36,13 +36,13 @@ u32 fn_800A1460(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     if (farg6 != lbl_80388B34) {
         goto block_2;
     }
+    /* add `extern f32 fn_801EFB1C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     arg_sp14 = fn_801EFB1C(farg6, ((s32)0));
 block_2:
     ((s32)0);
     if (farg7 != lbl_80388B34) {
         goto block_4;
     }
-    /* add `extern f32 fn_801EFB1C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     arg_sp10 = fn_801EFB1C(farg7, ((s32)0));
 block_4:
     arg_sp28 = farg0;

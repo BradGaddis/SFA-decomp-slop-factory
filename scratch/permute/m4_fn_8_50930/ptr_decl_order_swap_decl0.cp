@@ -41,7 +41,7 @@ extern "C" PMF lbl_8021C890[];
 extern "C" s8 lbl_8_bss_4C0[];
 extern "C" s32 fn_801EF7D0(s32);
 
-extern "C" void fn_8_50930(u8 *arg0, Self *self) {
+extern "C" void fn_8_50930(u8 const *arg0, Self *self) {
     u32 *ent;
     s16 n;
     s32 i;

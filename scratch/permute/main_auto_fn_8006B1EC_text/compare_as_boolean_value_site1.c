@@ -146,8 +146,8 @@ loop_25:
             fn_8007017C(lbl_80385DCC, arg1, (u32) &arg_spB0, lbl_80387DE8);
             return;
         case 13:                                    /* switch 2 */
-  arg_sp48 = (M2C_FIELD(((u8 *)&lbl_8022A2D0 + 0x26C), f32 *, 8) * (f32) 0) + (M2C_FIELD(&lbl_802BD0B0, f32 *, 0) + M2C_FIELD(((u8 *)&lbl_8022A2D0 + 0x24C), f32 *, 8));
-             arg_sp14 = M2C_FIELD(&lbl_802BD0D8, s16 *, 0) + (M2C_FIELD(((u8 *)&lbl_8022A2D0 + 0x28C), s16 *, 4) * 0);
+  arg_sp14 = M2C_FIELD(&lbl_802BD0D8, s16 *, 0) + (M2C_FIELD(((u8 *)&lbl_8022A2D0 + 0x28C), s16 *, 4) * 0);
+   arg_sp48 = (M2C_FIELD(((u8 *)&lbl_8022A2D0 + 0x26C), f32 *, 8) * (f32) 0) + (M2C_FIELD(&lbl_802BD0B0, f32 *, 0) + M2C_FIELD(((u8 *)&lbl_8022A2D0 + 0x24C), f32 *, 8));
             fn_80014E84((u32) &arg_spB0, (u32) &arg_sp10, 0U, (u32) &arg_sp40);
             fn_8007017C(lbl_80385DCC, arg1, (u32) &arg_spB0, lbl_80387DE8);
             return;

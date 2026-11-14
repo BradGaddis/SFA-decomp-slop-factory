@@ -18,11 +18,12 @@ extern void *memset(void *, int, u32);
 
 void fn_801AD220(void)
 {
+    u16 s0;
     SfaArBlk *blk = &lbl_803655F8;
     u32 *p;
     u32 iVar1;
-    u32 uVar2;
     u32 iVar3;
+    u32 uVar2;
     register u32 n;
 
     if ((*blk).count == 0) {
@@ -34,7 +35,7 @@ void fn_801AD220(void)
         memset(&blk->tbl, 0, 0x180);
         iVar1 = blk->base;
         uVar2 = blk->num;
-        if (0 < uVar2) {
+        if ((0 < uVar2) != 0) {
             p = (u32 *)&blk->tbl;
             iVar3 = 0;
             n = uVar2 >> 3;
@@ -51,7 +52,7 @@ void fn_801AD220(void)
                 p[10] = (iVar1 + iVar3) >> 1;
                 iVar3 += 0x2000;
                 p[11] = 0x1000;
-                p[13] = (iVar1 + iVar3) >> 1;
+                p[17] = (iVar1 + iVar3) >> 1;
                 iVar3 += 0x2000;
                 p[14] = 0x1000;
                 p[16] = (iVar1 + iVar3) >> 1;

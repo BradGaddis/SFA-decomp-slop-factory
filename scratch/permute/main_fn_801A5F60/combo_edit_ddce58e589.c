@@ -83,8 +83,8 @@ block_11:
     if ((s32) arg1 <= 8) {
         goto block_16;
     }
-    var_r4 = temp_r5;
-    var_ctr = (u32) (temp_r3_2 + 7) >> 3U;
+  var_ctr = (u32) (temp_r3_2 + 7) >> 3U;
+   var_r4 = temp_r5;
     if ((temp_r3_2 <= 0) != 0) {
         goto block_16;
     }

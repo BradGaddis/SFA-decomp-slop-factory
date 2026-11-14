@@ -12,10 +12,10 @@ extern M2C_UNK lbl_802A2D0C;
 void fn_6_A540(s32 arg0, s32 arg3, f32 farg0) {
     M2C_UNK sp8;
     u32 temp_r30;
-    u32 temp_r30_5;
+    u32 temp_r30_2;
     u32 temp_r30_3;
     u32 temp_r30_4;
-    u32 temp_r30_2;
+    u32 temp_r30_5;
     u32 temp_r30_6;
     u32 temp_r30_7;
     u32 temp_ret;
@@ -206,7 +206,7 @@ block_47:
     fn_801F7320((u32) &sp8, (u32) M2C_FIELD(&lbl_6_bss_0, M2C_UNK **, 0x420), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     fn_800A8E6C(0x1C, 0x13B);
     if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) == 1) {
-        goto block_50;
+    goto block_85;
     }
     goto block_51;
 block_50:
@@ -327,7 +327,7 @@ block_82:
     goto block_85;
 block_83:
     var_r28 = 0x10020057;
-    goto block_85;
+        goto block_50;
 block_84:
     var_r28 = 0x10020056;
 block_85:

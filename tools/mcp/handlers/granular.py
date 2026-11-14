@@ -357,8 +357,15 @@ def block_diff(unit: str, source: str | None = None, text: str | None = None,
                object: str | None = None, compiler: str | None = None,
                flags: list[str] | None = None, post: str = "", suffix: str | None = None,
                feedback: str = "brief", history: bool = False, record: bool = False,
-               limit: int = 40) -> dict:
-    """Align basic blocks and classify identical / moved / register-masked / different."""
+               limit: int = 40, src: str | None = None) -> dict:
+    """Align basic blocks and classify identical / moved / register-masked / different.
+
+    `src` is accepted as an alias of `source` (defect #1083): the dispatcher drops unknown
+    keyword names, so a caller who spelled it `src` measured the tool's fallback body - a
+    cached source from a previous lane - and had no way to notice that the tuple described
+    a different file than the one it passed.
+    """
+    source = source or src
     obj, retail, tup, diag = _objects(unit, source, text, object, compiler, flags, post, suffix)
     if obj is None:
         return {"tool": "block_diff", "unit": _resolve(unit)[2], "error": diag["error"],
@@ -424,8 +431,13 @@ def block_diff(unit: str, source: str | None = None, text: str | None = None,
 def cfg_diff(unit: str, source: str | None = None, text: str | None = None,
              object: str | None = None, compiler: str | None = None,
              flags: list[str] | None = None, post: str = "", suffix: str | None = None,
-             feedback: str = "brief", history: bool = False, record: bool = False) -> dict:
-    """Control-flow edge diff: successors, conditional fallthrough, back edges (loops)."""
+             feedback: str = "brief", history: bool = False, record: bool = False,
+             src: str | None = None) -> dict:
+    """Control-flow edge diff: successors, conditional fallthrough, back edges (loops).
+
+    `src` is an alias of `source` here for the same reason as block_diff (defect #1083).
+    """
+    source = source or src
     obj, retail, tup, diag = _objects(unit, source, text, object, compiler, flags, post, suffix)
     if obj is None:
         return {"tool": "cfg_diff", "unit": _resolve(unit)[2], "error": diag["error"],

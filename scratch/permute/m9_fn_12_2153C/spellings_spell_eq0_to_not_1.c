@@ -637,7 +637,7 @@ block_65:
                 fn_80013160(&M2C_FIELD(frame, f32 *, 0xBC), &M2C_FIELD(frame, f32 *, 0xBC), arg0 + 0x144);
                 temp_sq0 = M2C_FIELD(frame, f32 *, 0xBC) * M2C_FIELD(frame, f32 *, 0xBC);
                 temp_sq1 = M2C_FIELD(frame, f32 *, 0xC0) * M2C_FIELD(frame, f32 *, 0xC0);
-                if ((temp_sq0 + temp_sq1) < lbl_12_rodata_E84) {
+                if ((temp_sq1 + temp_sq0) < lbl_12_rodata_E84) {
                     fn_8001F670(M2C_FIELD(arg0, u32 *, 0x10), 0xA3U);
                     M2C_FIELD(arg0, s16 *, 0x1AC) = 0x1400;
                 }

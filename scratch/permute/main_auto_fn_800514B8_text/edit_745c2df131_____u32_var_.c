@@ -20,7 +20,7 @@ u32 fn_800514B8(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 __m2c_bw2;
     f32 __m2c_bw3;
     f32 __m2c_bw4;
-    u8 sp_frame[64] __attribute__((aligned(16)));
+    u8 sp_frame[72] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp18 (*(f32 *)(sp_frame - 0x8))
@@ -208,8 +208,8 @@ block_41:
 block_45:
     fn_800481A4((void *) var_r3, 0);
 block_46:
-    temp_f1_3 = fn_8004A61C(var_r3);
-    temp_r0_2 = M2C_FIELD(var_r3, s32 *, 0x34);
+  temp_f1_3 = fn_8004A61C(var_r3);
+   temp_r0_2 = M2C_FIELD(var_r3, s32 *, 0x34);
     if (temp_r0_2 == 2) {
         goto block_55;
     }
@@ -246,7 +246,7 @@ block_57:
     }
     fn_80107104(temp_r3_4);
     var_r4 = 0;
-    if ((s16) M2C_FIELD(var_r3, s16 *, 0x384) != 0) {
+    if (M2C_FIELD(var_r3, s16 *, 0x384) != 0) {
         goto block_61;
     }
     if (!(M2C_FIELD(var_r3, f32 *, 0x380) > lbl_80387934)) {

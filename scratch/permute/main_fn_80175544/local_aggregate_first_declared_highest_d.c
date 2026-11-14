@@ -7,9 +7,9 @@ extern void *__restrict lbl_80386A1C;
 
 u32 fn_80175544(u32 arg0, u32 arg1) {
     u8 *var_r5;
-    s32 temp_r0_4;
-    u32 temp_r0_2;
     u32 var_ctr;
+    u32 temp_r0_2;
+    s32 temp_r0_4;
     u32 var_ctr_2;
     u32 var_r3;
     u32 var_r4;

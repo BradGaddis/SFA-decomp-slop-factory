@@ -49,7 +49,7 @@ block_6:
     var_r29 += 0x18;
     var_r25 += 1;
 loop_7:
-    if ((var_r25 < temp_r30) != 0) {
+    if (var_r25 < temp_r30) {
         goto block_6;
     }
     var_r28 += 0x40;

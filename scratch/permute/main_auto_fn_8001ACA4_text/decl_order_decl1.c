@@ -16,7 +16,7 @@ u32 fn_8001ACA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 temp_r0_2;
     s32 temp_r4;
     s32 temp_r5;
-    u32 var_r3_2;
+    u32 var_r4;
     s32 var_ctr_2;
     s32 var_ctr_5;
     s32 var_r3;
@@ -30,7 +30,7 @@ u32 fn_8001ACA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 var_ctr_4;
     u32 var_r27;
     s32 temp_r6;
-    u32 var_r4;
+    u32 var_r3_2;
     void *temp_r3_3;
     u8 *var_r5_2;
     u8 *var_r4_2;
@@ -96,7 +96,7 @@ u32 fn_8001ACA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
             }
         }
         var_r3_2 = 4 - var_r3;
-        var_r5_2 = (u8 *)&lbl_8029E440 + (var_r3 * 4);
+        var_r5_2 = (u8 *)&lbl_8029E440 + (4 * var_r3);
         if (var_r3 < 4) {
             temp_r0_3 = var_r3_2 >> 3U;
             *((s32 *) &var_ctr_3) = temp_r0_3;
@@ -119,7 +119,7 @@ u32 fn_8001ACA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
                 }
             } else {
 block_17:
-                var_ctr_4 = var_r3_2;
+                *((s32 *) &var_ctr_4) = var_r3_2;
                 do {
                     M2C_FIELD(var_r5_2, s32 *, 0xC) = 0;
                     var_r5_2 += 4;

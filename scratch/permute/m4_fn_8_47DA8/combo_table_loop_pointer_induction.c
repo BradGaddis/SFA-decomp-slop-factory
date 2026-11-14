@@ -28,6 +28,7 @@ void *fn_8_4DA48(void *, void *, s32, s32, void *);
 
 void fn_8_47DA8(u8 *arg0, u8 *self, u32 arg2)
 {
+    u16 s0;
     u32 spC;
     s32 sp8;
     u32 sp10[2];

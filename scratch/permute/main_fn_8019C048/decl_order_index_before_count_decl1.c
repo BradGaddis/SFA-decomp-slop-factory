@@ -13,16 +13,16 @@ void fn_8019C048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 temp_r5;
     s32 temp_r6;
     s32 temp_r6_2;
-    s32 temp_r8;
     s32 temp_r9;
+    s32 temp_r8;
     void *temp_r31_2;
     void *temp_r31_3;
     void *temp_r31_4;
     s32 phi_r12;
     s32 phi_r5;
     s32 phi_r5_2;
-    s32 phi_r5_3;
     s32 phi_r31;
+    s32 phi_r5_3;
 
     temp_r29 = M2C_FIELD(arg0, s32 *, 0x58);
     temp_r10 = M2C_FIELD(arg0, s32 *, 0x70);

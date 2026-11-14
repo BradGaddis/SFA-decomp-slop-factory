@@ -5,6 +5,7 @@ extern const f32 lbl_80388F78;
 
 u32 fn_800B0514(u32 arg0, u32 arg1, u32 arg2) {
     f32 sp24;
+    u32 b0;
     void *sp8;
     s32 temp_r0_6;
     s32 temp_r0_8;
@@ -93,7 +94,6 @@ u32 fn_800B0514(u32 arg0, u32 arg1, u32 arg2) {
     u8 *var_r27_2;
     u8 *var_r3;
     u8 *var_r4;
-    u32 b0;
 
 
     if ((void *) lbl_80386070 != NULL) {

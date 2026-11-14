@@ -26,9 +26,9 @@ void fn_11_42A34(void *arg0, void *arg1, void *arg2, u16 arg3, f32 farg0) {
     fn_8002010C(temp_r3, 2U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
     M2C_FIELD(temp_r3, s32 *, 0x2C) = 0;
     M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_11_42CB0);
-    M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *) (&fn_11_42CAC);
+    if (M2C_FIELD(temp_r3, M2C_UNK **, 0x20)) M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *) (&fn_11_42CAC);
     M2C_FIELD(temp_r3, s16 *, 0xE) = 0x140;
-    M2C_FIELD(temp_r3, s16 *, 0xC8) = 0xC100;
+    if (M2C_FIELD(temp_r3, s16 *, 0xE)) M2C_FIELD(temp_r3, s16 *, 0xC8) = 0xC100;
     M2C_FIELD(temp_r3, M2C_UNK **, 0xC4) = (int *) (&fn_11_42C64);
     M2C_FIELD(temp_r3, f32 *, 0x80) = (f32) M2C_FIELD(arg1, f32 *, 0);
     M2C_FIELD(temp_r3, f32 *, 0x84) = (f32) M2C_FIELD(arg1, f32 *, 4);

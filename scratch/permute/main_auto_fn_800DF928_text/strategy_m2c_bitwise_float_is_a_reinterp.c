@@ -56,7 +56,7 @@ u32 fn_800DF928(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
             M2C_FIELD(arg0, f32 *, 0) = temp_r3;
             M2C_FIELD(arg0, f32 *, 4) = (f32) M2C_FIELD(lbl_803861E0, f32 *, 0x8C);
             M2C_FIELD(arg0, f32 *, 8) = (f32) M2C_FIELD(lbl_803861E0, f32 *, 0x90);
-            return (^*(u32 *) &temp_r3);
+            return ( *(u32 *) &temp_r3);
         }
         M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
         if (farg0 == temp_f3) {

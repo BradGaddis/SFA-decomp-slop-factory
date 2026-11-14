@@ -11,7 +11,7 @@ extern "C" const f32 lbl_80386CC8;
 
 extern "C" u32 fn_80012534(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
     f32 temp_f1;
-    f32 temp_f3;
+    f32 __attribute__((aligned(16))) temp_f3;
     f64 var_f0;
     s16 temp_r0;
     s16 temp_r10;

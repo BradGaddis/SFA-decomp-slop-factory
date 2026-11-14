@@ -8,7 +8,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_1130;
 __declspec(section ".data") extern const f32 lbl_11_rodata_1138;
 __declspec(section ".data") extern const f32 lbl_11_rodata_1188;
 
-void fn_11_24CD0(u8 * __restrict arg0, void __restrict * const arg1, u8 * __restrict arg2) {
+void fn_11_24CD0(u8 * __restrict arg0, void const * __restrict arg1, u8 * __restrict arg2) {
     u8 *self = arg0;
     s16 temp_r0_2;
     u16 temp_r3;
@@ -44,7 +44,7 @@ void fn_11_24CD0(u8 * __restrict arg0, void __restrict * const arg1, u8 * __rest
     if ((temp_r0_2 > 0) && ((s32) temp_r3_2 > 0)) {
         M2C_FIELD(self, s16 *, 0xDE) = (s16) (temp_r0_2 - temp_r3_2);
         M2C_FIELD(self, f32 *, 0xE8) = (f32) lbl_11_rodata_1138;
-        fn_800EB088((u32) (arg2 + 8), (u32) M2C_FIELD(arg1, u8 *, 0x2A), 5U, 0U);
+        fn_800EB088((u32) (8 + arg2), (u32) M2C_FIELD(arg1, u8 *, 0x2A), 5U, 0U);
         if ((s16) M2C_FIELD(self, s16 *, 0xDE) <= 0) {
             M2C_FIELD(self, s16 *, 0xDE) = 0;
             M2C_FIELD(self, u16 *, 6) = (u16) (M2C_FIELD(self, u16 *, 6) & 0xFFFFFFFD);

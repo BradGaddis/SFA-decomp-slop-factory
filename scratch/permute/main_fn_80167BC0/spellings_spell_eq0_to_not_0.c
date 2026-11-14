@@ -321,7 +321,7 @@ loop_52:
                 }
             }
             var_ctr_3 = var_r10;
-            if (var_r10 > 0) {
+            if (!(var_r10 <= 0)) {
                 do {
                     M2C_ERROR(/* unknown instruction: mtspr GQR0, $r0 */);
                     var_r7_2 -= 1;

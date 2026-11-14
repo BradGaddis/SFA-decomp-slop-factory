@@ -1,4 +1,12 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -11,10 +19,10 @@ __declspec(section ".data") extern M2C_UNK lbl_802FA2B0;
 extern "C" f32 lbl_803897A0;
 
 extern "C" void fn_800EA074(f32 farg0, f32 farg1, f32 farg2) {
-    f32 sp1C;
-    f32 sp18;
-    f32 sp14;
-    f32 sp10;
+    f32 __attribute__((aligned(16))) sp1C;
+    f32 __attribute__((aligned(16))) sp18;
+    f32 __attribute__((aligned(16))) sp14;
+    f32 __attribute__((aligned(16))) sp10;
     f32 spC;
     f32 sp8;
     f32 temp_f4;

@@ -17,7 +17,7 @@ s32 fn_4_16C(void) {
     s32 sp24;
     s32 sp20;
     s32 sp1C;
-    u8 *temp_r7_3;
+    s32 sp18;
     s32 sp14;
     s32 sp10;
     u8 spC;
@@ -48,7 +48,7 @@ s32 fn_4_16C(void) {
     u8 *temp_r6_6;
     u8 *temp_r7;
     u8 *temp_r7_2;
-    s32 sp18;
+    u8 *temp_r7_3;
     u8 *temp_r8_2;
     u8 *phi_r26;
     u32 phi_r20;
@@ -65,7 +65,7 @@ s32 fn_4_16C(void) {
     s32 phi_r7;
     M2C_UNK *phi_r4;
     M2C_UNK *phi_r5;
-    M2C_UNK *phi_r6;
+                        goto block_8;
     s32 phi_ctr_2;
     s32 *phi_r4_2;
     s32 phi_ctr_3;
@@ -103,7 +103,7 @@ s32 fn_4_16C(void) {
                 } else if (M2C_FIELD(phi_r25, s16 *, 0x1C) > 0) {
 block_7:
                     if (fn_8001DBB8(phi_r20) != 0) {
-                        goto block_8;
+    M2C_UNK *phi_r6;
                     }
                 }
             } else {

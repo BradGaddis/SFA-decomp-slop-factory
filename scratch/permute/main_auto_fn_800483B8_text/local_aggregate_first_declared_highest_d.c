@@ -13,9 +13,9 @@ extern const f32 lbl_8038777C;
     extern M2C_UNK fn_800490CC;
 u32 fn_800483B8(u32 arg0, u32 arg1) {
     s32 *temp_r3;
-    s32 *temp_r3_2;
-    s32 temp_ctr;
     s32 temp_ctr_2;
+    s32 temp_ctr;
+    s32 *temp_r3_2;
     s32 temp_ctr_3;
     s32 temp_ctr_4;
     u32 temp_r3_3;
@@ -40,8 +40,8 @@ u32 fn_800483B8(u32 arg0, u32 arg1) {
     s32 phi_ctr_3;
     u8 *phi_r3_4;
     u8 *phi_r8_2;
-    s32 phi_ctr_4;
     s32 phi_r9_2;
+    s32 phi_ctr_4;
 
     M2C_FIELD(arg0, s8 *, 0x154) = (s8) arg1;
     if ((s32) arg1 == 2) {

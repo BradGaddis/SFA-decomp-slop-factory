@@ -21,6 +21,7 @@ extern "C" u8 *lbl_80386040;
 
 extern "C" u32 fn_800ABECC(u32 arg0) {
     u32 sp8;
+    u32 b0;
     M2C_UNK *var_r5;
     s32 temp_r0;
     s32 temp_r27;
@@ -35,7 +36,6 @@ extern "C" u32 fn_800ABECC(u32 arg0) {
     u32 var_r28;
     u32 var_r31_2;
     u32 var_r7;
-    u32 b0;
 
     M2C_FIELD(arg0, s32 *, 0x248) = (s32) *((u8 *)&lbl_802D1D60 + ((s8) M2C_FIELD(arg0, u8 *, 0x8A) * 8));
     fn_8001B188(M2C_FIELD(arg0, s32 *, 0x248), (s32) &lbl_802D1FE0, 0x80);

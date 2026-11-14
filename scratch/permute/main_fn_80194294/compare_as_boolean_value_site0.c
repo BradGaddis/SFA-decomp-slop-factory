@@ -14,8 +14,8 @@ void fn_80194294(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     if ((u32) M2C_FIELD(arg0, u32 *, 0x18) != 0U) {
         var_r4 = 0;
         var_r5 = 0;
-        temp_r0 = M2C_FIELD(lbl_80386B48, s32 *, 4);
-        var_ctr = temp_r0;
+  var_ctr = temp_r0;
+         temp_r0 = M2C_FIELD(lbl_80386B48, s32 *, 4);
         if ((temp_r0 > 0) != 0) {
 loop_2:
             temp_r6 = M2C_FIELD(lbl_80386B48, s32 *, 0);

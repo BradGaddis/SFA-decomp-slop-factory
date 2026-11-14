@@ -127,7 +127,7 @@ extern "C" u32 fn_80129CDC(u32 arg0) {
                         return var_r3;
                     }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                    return var_r3;
+                return var_r3;
                 }
                 /* Duplicate return node #148. Try simplifying control flow for better match */
                 return var_r3;
@@ -213,7 +213,7 @@ extern "C" u32 fn_80129CDC(u32 arg0) {
                     return var_r3;
                 }
                 /* Duplicate return node #148. Try simplifying control flow for better match */
-                return var_r3;
+                    return var_r3;
             }
             if ((s32) temp_r0_6 != 0x1A) {
                 if ((s32) temp_r0_6 < 0x1A) {

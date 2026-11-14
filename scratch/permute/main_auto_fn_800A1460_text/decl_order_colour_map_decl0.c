@@ -44,8 +44,8 @@ block_2:
     }
     arg_sp10 = fn_801EFB1C(farg7, ((s32)0));
 block_4:
-    arg_sp28 = farg0;
-    arg_sp20 = (f32) arg1;
+  arg_sp20 = (f32) arg1;
+     arg_sp28 = farg0;
     arg_sp24 = (f32) arg2;
     arg_sp30 = farg4;
     arg_sp34 = farg5;

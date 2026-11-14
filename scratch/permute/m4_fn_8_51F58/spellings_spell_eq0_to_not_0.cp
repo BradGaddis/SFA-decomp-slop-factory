@@ -1,6 +1,26 @@
 #include "types.h"
 
 
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -76,7 +96,7 @@ extern "C" void fn_8_51F58(Self *self, s32 a1, s32 a2) {
                 lbl_8_bss_4C0 = 1;
             }
             pmf = &((PMF *) dst)[*(u32 *) self->f_0B8];
-            if (fn_801EF7D0((void *)(pmf)) != 0) {
+            if (fn_801EF7D0((void *)((void *)((void *)((void *)((void *)((void *)(pmf))))))) != 0) {
                 (((Base *) self)->**pmf)();
             }
         }

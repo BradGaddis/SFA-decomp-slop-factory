@@ -37,9 +37,9 @@ void fn_18_3E58(s32 arg0) {
     u32 temp_ret_3;
     u32 temp_ret_4;
     u32 temp_ret_5;
+    u32 var_r30;
     u32 temp_ret_6;
     void *temp_r4;
-    u32 var_r30;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x170);
     temp_r3 = temp_ret;
@@ -279,7 +279,7 @@ loop_48:
     }
     temp_r4 = (u8 *)&lbl_18_data_14 + (temp_r0 * 0x14);
     temp_r0_2 = M2C_FIELD(temp_r4, s32 *, 0);
-    if (temp_r0_2 < 0) {
+    if ((temp_r0_2 < 0) != 0) {
         goto block_53;
     }
     M2C_FIELD(var_r30, s32 *, 0xA8) = temp_r0_2;

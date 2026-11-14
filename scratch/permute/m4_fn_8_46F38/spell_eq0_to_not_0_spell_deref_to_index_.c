@@ -7,7 +7,7 @@ typedef struct Entry {
     s32 c;
 } Entry;
 
-extern volatile Entry lbl_8_bss_250[11];
+extern volatile Entry lbl_8_bss_250[15];
 extern volatile u8 lbl_8_bss_24D;
 extern u8 lbl_8_rodata_C30[];
 extern u8 lbl_8_rodata_C34[];

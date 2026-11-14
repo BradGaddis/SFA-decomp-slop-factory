@@ -21,7 +21,7 @@ extern const f32 lbl_8038AC84;
 
 void fn_801672D8(u32 arg0, u32 arg1, u32 arg2) {
     f32 sp5C;
-    M2C_UNK sp30;
+    M2C_UNK __attribute__((aligned(16))) sp30;
     s32 sp24;
     s32 sp20;
     s32 sp1C;

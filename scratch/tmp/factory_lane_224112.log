@@ -1,0 +1,93 @@
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "auto_lane_224112", "selected": 12, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
+cand_store: fn_11_E0EC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp24;) - re-author from the split assembly instead
+{"done": 10, "of": 12, "installable": 4, "new_installable": 4, "failed": 0, "elapsed_s": 45.4}
+Process ForkServerProcess-6:
+Process ForkServerProcess-3:
+Process ForkServerProcess-1:
+Process ForkServerProcess-2:
+Process ForkServerProcess-5:
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
+    call_item = call_queue.get(block=True)
+  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 100, in get
+    with self._rlock:
+         ^^^^^^^^^^^
+  File "/usr/lib64/python3.15/multiprocessing/synchronize.py", line 97, in __enter__
+    return self._semlock.__enter__()
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+KeyboardInterrupt
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
+    call_item = call_queue.get(block=True)
+  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 100, in get
+    with self._rlock:
+         ^^^^^^^^^^^
+  File "/usr/lib64/python3.15/multiprocessing/synchronize.py", line 97, in __enter__
+    return self._semlock.__enter__()
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+KeyboardInterrupt
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
+    call_item = call_queue.get(block=True)
+  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 100, in get
+    with self._rlock:
+         ^^^^^^^^^^^
+  File "/usr/lib64/python3.15/multiprocessing/synchronize.py", line 97, in __enter__
+    return self._semlock.__enter__()
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+KeyboardInterrupt
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
+    call_item = call_queue.get(block=True)
+  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 101, in get
+    res = self._recv_bytes()
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 226, in recv_bytes
+    buf = self._recv_bytes(maxlength)
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 451, in _recv_bytes
+    buf = self._recv(4)
+  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 416, in _recv
+    chunk = read(handle, to_read)
+KeyboardInterrupt
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
+    call_item = call_queue.get(block=True)
+  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 100, in get
+    with self._rlock:
+         ^^^^^^^^^^^
+  File "/usr/lib64/python3.15/multiprocessing/synchronize.py", line 97, in __enter__
+    return self._semlock.__enter__()
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+KeyboardInterrupt
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-7jauluq0', '/mp-iojzxpbt', '/mp-74hjowwr', '/mp-inmt8jvd', '/mp-xxy37f1i'}
+  warnings.warn(

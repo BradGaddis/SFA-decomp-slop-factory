@@ -47,8 +47,8 @@ block_2:
     fn_8017B684(arg0 + 0x10000000, &arg_sp14, &arg_sp10, NULL);
 block_3:
     *((s32 *) &arg_sp20) = farg0;
-    arg_sp24 = farg1;
-    *((s32 *) &arg_sp28) = farg2;
+  arg_sp28 = farg2;
+     *((s32 *) &arg_sp24) = farg1;
     arg_sp30 = farg5;
     arg_sp34 = farg6;
     if (!(farg3 < lbl_80388F78)) {

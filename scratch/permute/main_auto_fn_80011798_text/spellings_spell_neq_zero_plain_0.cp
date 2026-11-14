@@ -49,8 +49,8 @@ extern "C" void fn_80011798(void) {
         var_r29 += 1;
         var_r30 += 0x1B4;
     } while (var_r29 < 0x14);
-    var_r6 = (u8 *)(&lbl_8021D06C);
-    var_ctr = 8;
+  var_ctr = 8;
+     var_r6 = (u8 *)(&lbl_8021D06C);
     do {
         if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0xC4) != 0) {
             temp_r3 = M2C_FIELD(var_r6, u8 *, 0);

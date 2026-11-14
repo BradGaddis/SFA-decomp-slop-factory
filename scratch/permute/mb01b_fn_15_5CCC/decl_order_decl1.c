@@ -13,8 +13,8 @@ void fn_15_5CCC(u8 *arg0, u32 arg1, void *arg2, void *arg3) {
     f32 sp20;
     f32 sp1C;
     f32 sp18;
-    M2C_UNK sp10;
     u32 spC;
+    M2C_UNK sp10;
     u32 *sp8;
     f32 temp_f0;
     f32 temp_f0_2;
@@ -27,8 +27,8 @@ void fn_15_5CCC(u8 *arg0, u32 arg1, void *arg2, void *arg3) {
     f32 temp_f8;
     f32 temp_f9;
     u32 *temp_r3;
-    u8 phi_r7;
     f32 phi_f3;
+    u8 phi_r7;
 
     temp_r3 = M2C_FIELD(arg0, u32 **, 0xC);
     phi_r7 = 0U;

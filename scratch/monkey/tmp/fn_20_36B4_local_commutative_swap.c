@@ -1,7 +1,7 @@
 #include "types.h"
 
 
-void fn_20_36B4(arg0 * u8, u32 arg1, M2C_UNK arg_sp0) {
+void fn_20_36B4(u8 *arg0, u32 arg1, M2C_UNK arg_sp0) {
     u16 s0;
     s32 temp_r27;
     s32 temp_r27_2;
@@ -21,10 +21,10 @@ void fn_20_36B4(arg0 * u8, u32 arg1, M2C_UNK arg_sp0) {
     u8 temp_r10;
     u8 temp_r20;
     u8 var_r17;
-    s32 var_r6;
-    void *temp_r19;
     u8 *var_r30;
     u8 *var_r21;
+    void *temp_r19;
+    s32 var_r6;
 
 
     var_r3 = 0x7FFFU;

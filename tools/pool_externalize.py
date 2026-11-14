@@ -161,10 +161,21 @@ def main(argv: list[str]) -> int:
             print(f"{TOOL}: would retarget {private} in {section} -> {extern}")
         return 0
 
-    # apply via data_extern: --section NAME=EXTERN retargets the single local pool symbol
+    # Apply via data_extern.  DEFECT #1095: `--section NAME=EXTERN` only works when the
+    # section holds a single local pool symbol; a section with two (`.sdata2` = @225 + @227)
+    # made the dry run promise a retarget and the real run refuse with "name the one to
+    # retarget with --sym".  The fix is to name every symbol the plan covers, and to use the
+    # section spelling only when the section has exactly one - data_extern accepts a section
+    # whose locals are ALL named via --sym, and rejects a partial naming.
+    by_section: dict[str, list[tuple[str, str]]] = {}
+    for section, private, extern in plan:
+        by_section.setdefault(section, []).append((private, extern))
     argv = [str(cand_path)]
-    for section, _private, extern in plan:
-        argv += ["--section", f"{section}={extern}"]
+    for section, pairs in by_section.items():
+        if len(pairs) == 1:
+            argv += ["--section", f"{section}={pairs[0][1]}"]
+        for private, extern in pairs:
+            argv += ["--sym", f"{private}={extern}"]
     rc = data_extern.main(argv)
     if rc != 0:
         return rc

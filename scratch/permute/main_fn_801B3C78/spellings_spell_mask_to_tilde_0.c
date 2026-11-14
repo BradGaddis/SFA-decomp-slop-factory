@@ -192,8 +192,8 @@ block_35:
     if (var_r31 == 0) {
         goto block_39;
     }
-  var_r0 = (u32) (var_r30 | (var_r29 >> (5 - var_r31))) >> 0x1BU;
-   var_r30 = var_r29 << var_r31;
+  var_r30 = var_r29 << var_r31;
+   var_r0 = (u32) (var_r30 | (var_r29 >> (5 - var_r31))) >> 0x1BU;
     goto block_40;
 block_39:
     var_r0 = var_r30 >> 0x1BU;

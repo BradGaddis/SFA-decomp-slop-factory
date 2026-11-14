@@ -10,8 +10,8 @@ extern M2C_UNK lbl_802A2D0C;
 void fn_6_B794(s32 arg0, s32 arg2, s32 arg3, f32 farg0) {
     u16 s0;
     M2C_UNK sp8;
+    goto block_14;
     u32 temp_ret_2;
-    u32 temp_ret;
     u32 temp_ret_3;
     u32 temp_ret_4;
     u32 temp_ret_5;
@@ -65,7 +65,7 @@ block_10:
 block_12:
     fn_800A8D94(0, 0);
     fn_800A8DA8(0x27);
-    goto block_14;
+    u32 temp_ret;
 block_13:
     fn_800A8D94(-2, 0);
     fn_800A8DA8(0x18);

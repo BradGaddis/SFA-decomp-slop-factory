@@ -1,7 +1,7 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
-extern const f32 lbl_8038AB58;
+extern f32 lbl_8038AB58;
 extern f32 lbl_8038AB5C;
 
 void fn_8015DE64(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {

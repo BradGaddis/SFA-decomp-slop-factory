@@ -14,8 +14,8 @@ extern const f32 lbl_8038A5D8;
 u32 fn_8011622C(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     u16 s0;
     u32 temp_ret;
-    f32 temp_f4;
-    f32 temp_f5;
+    f32 __attribute__((aligned(16))) temp_f4;
+    f32 __attribute__((aligned(16))) temp_f5;
     u32 temp_r3;
     f32 temp_f3;
 

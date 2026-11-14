@@ -23,20 +23,20 @@ u32 fn_8002A890(u32 arg0, u32 arg1) {
     s32 sp24;
     u32 temp_r30;
     s32 sp1C;
-    s32 sp18;
+    s32 sp20;
     s32 sp14;
     s32 sp10;
     s32 spC;
-    s32 sp8;
+    u8 temp_r0;
     f32 temp_f1;
     s32 temp_r5;
     s32 temp_r6;
-    s32 sp20;
+    s32 sp18;
     u32 temp_r3;
     u32 temp_ret;
     u32 var_r29;
     void *__restrict temp_r6_2;
-    u8 temp_r0;
+    s32 sp8;
 
     var_r29 = arg1;
     if ((s8) lbl_80385CE2 == 0) {

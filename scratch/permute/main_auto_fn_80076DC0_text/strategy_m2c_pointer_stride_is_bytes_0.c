@@ -13,7 +13,7 @@ u32 fn_80076DC0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f7;
-    s32 var_ctr;
+    u32 var_ctr;
     u32 var_r3;
     u32 b0;
 

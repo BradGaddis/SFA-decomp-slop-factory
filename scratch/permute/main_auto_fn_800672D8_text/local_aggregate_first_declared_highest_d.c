@@ -26,10 +26,10 @@ u32 fn_800672D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f8_2;
     f32 temp_f9;
     f32 var_f2;
-    void *temp_r7_2;
-    void *temp_r7;
     void *temp_r3;
     void *temp_r4;
+    void *temp_r7_2;
+    void *temp_r7;
 
     u8 *spC;
     u8 *sp8;
@@ -118,8 +118,8 @@ block_22:
     ((s32)0);
     ((s32)0);
     ((s32)0);
-  temp_r4 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x4C) + (M2C_FIELD(temp_r3, s16 *, 0xA) * 0xC));
-     temp_r3 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x50) + (arg3 * 0x10) + (arg5 * 2));
+    temp_r3 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x50) + (arg3 * 0x10) + (arg5 * 2));
+    temp_r4 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x4C) + (M2C_FIELD(temp_r3, s16 *, 0xA) * 0xC));
     if ((s16) M2C_FIELD(temp_r3, s16 *, 2) <= 0) {
         goto block_24;
     }

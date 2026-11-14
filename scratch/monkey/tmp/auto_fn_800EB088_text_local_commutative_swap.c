@@ -19,13 +19,13 @@ void fn_800EB088(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u32 *var_r3;
     u32 var_r30;
     u32 var_r31;
-    u8 temp_r0;
+    temp_r3_2 * void;
     u8 var_r24;
     u8 var_r5;
     u8 var_r5_2;
     u8 var_r6;
     u8 var_r6_2;
-    temp_r3_2 * void;
+    u8 temp_r0;
 
     var_r31 = arg1;
     var_r30 = arg2;

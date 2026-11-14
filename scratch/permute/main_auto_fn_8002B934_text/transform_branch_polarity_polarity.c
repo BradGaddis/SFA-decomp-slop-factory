@@ -64,8 +64,8 @@ u32 fn_8002B934(u32 arg0) {
         sp38 = M2C_FIELD(&lbl_80223470, f32 *, 4);
         sp3C = M2C_FIELD(&lbl_80223470, f32 *, 8);
         fn_8015EAE8(arg0 + 0x110, &sp34);
-        sp34 = M2C_FIELD(&lbl_80223480, f32 *, 0);
         sp38 = M2C_FIELD(&lbl_80223480, f32 *, 4);
+        sp34 = M2C_FIELD(&lbl_80223480, f32 *, 0);
         sp3C = M2C_FIELD(&lbl_80223480, f32 *, 8);
         fn_8015EAE8(arg0 + 0x100, &sp34);
         M2C_FIELD(arg0, f32 *, 0x80) = (f32) M2C_FIELD(arg0, f32 *, 0x70);
@@ -89,14 +89,14 @@ u32 fn_8002B934(u32 arg0) {
         fn_8003CFD0((u32) &lbl_802B2900, arg0);
         } else {
         M2C_FIELD(arg0, f32 *, 0xF4) = (f32) -((lbl_8038724C * lbl_80385B08) - M2C_FIELD(arg0, f32 *, 0xF4));
-        fn_8015E8DC(&sp28, arg0 + 0xF0, M2C_ERROR(/* Read from unset register $r5 */));
+        fn_8015E8DC(&sp28, arg0 + 0xF0);
         M2C_FIELD(arg0, f32 *, 0x80) = (f32) (M2C_FIELD(arg0, f32 *, 0x80) + sp28);
         M2C_FIELD(arg0, f32 *, 0x84) = (f32) (M2C_FIELD(arg0, f32 *, 0x84) + sp2C);
         M2C_FIELD(arg0, f32 *, 0x88) = (f32) (M2C_FIELD(arg0, f32 *, 0x88) + sp30);
         fn_8015D1C4();
-        temp_ret = fn_8015D2A4((u32) M2C_FIELD(arg0, s32 *, 0x120), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
-        temp_ret_2 = fn_8015D484((u32) M2C_FIELD(arg0, s32 *, 0x124), (u32) (u64) temp_ret, M2C_ERROR(/* Read from unset register $r5 */), M2C_BITWISE(f32, temp_ret), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
-        fn_8015D660((u32) M2C_FIELD(arg0, s32 *, 0x128), (u32) (u64) temp_ret_2, M2C_ERROR(/* Read from unset register $r5 */), M2C_BITWISE(f32, temp_ret_2), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+        temp_ret = fn_8015D2A4((u32) M2C_FIELD(arg0, s32 *, 0x120));
+        temp_ret_2 = fn_8015D484((u32) M2C_FIELD(arg0, s32 *, 0x124), (u32) (u64) temp_ret, (temp_ret));
+        fn_8015D660((u32) M2C_FIELD(arg0, s32 *, 0x128), (u32) (u64) temp_ret_2, M2C_ERROR(/* Read from unset register $r5 */), (temp_ret_2), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
         temp_r3 = (void *)(arg0 + 0x110);
         fn_8015EAE8(temp_r3, temp_r3);
         temp_r3_2 = (void *)(arg0 + 0x100);

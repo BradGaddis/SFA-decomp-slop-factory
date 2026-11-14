@@ -63,7 +63,7 @@ loop_11:
             var_r3 = 0x1FF - var_r10;
             if (0x1FF > var_r10) {
                 temp_r0 = var_r3 >> 3U;
-                var_ctr = temp_r0;
+                *((s32 *) &var_ctr) = temp_r0;
                 if (temp_r0 != 0) {
                     do {
                         M2C_FIELD(var_r9, s16 *, 0) = M2C_FIELD(var_r9, s16 *, 2);

@@ -1,6 +1,6 @@
 #include "types.h"
 extern void fn_8001295C(s32, s32, s32);
-extern s32 fn_80015AB8(s32);
+extern "C" s32 fn_80015AB8(s32);
 extern s32 fn_80015AFC(s32);
 extern u32 fn_8003D1D4(u32, u32, u32, u32);
 extern u32 fn_80067D2C(u32, u32, u32, u32, u32);
@@ -104,7 +104,7 @@ void fn_12_1C710(void *arg0, void *arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg
                 M2C_FIELD(temp_r3, f32 *, 0x118) = farg0;
                 M2C_FIELD(temp_r3, f32 *, 0x11C) = var_f29;
                 M2C_FIELD(temp_r3, f32 *, 0x120) = (f32) lbl_12_rodata_B78;
-                if (temp_r29 > 0) {
+                if (!(temp_r29 <= 0)) {
                     M2C_FIELD(temp_r3, s16 *, 0x128) = fn_80067D2C((u32) temp_r29, temp_r3, temp_r3 + 0xE4, 0U, 0x107DU);
                 }
                 M2C_FIELD(temp_r3, f32 *, 0xCC) = (f32) lbl_12_rodata_B60;
@@ -113,7 +113,7 @@ void fn_12_1C710(void *arg0, void *arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg
                 M2C_FIELD(temp_r3, s16 *, 0xDE) = 0;
                 M2C_FIELD(temp_r3, s16 *, 0xE0) = 0;
                 M2C_FIELD(temp_r3, s16 *, 0xE2) = 0;
-                if (temp_r29 > 0) {
+                if (!(temp_r29 <= 0)) {
                     M2C_FIELD(temp_r3, s16 *, 0xDE) = (s16) ((s32) (lbl_80385AFC * (fn_80015AFC(2) - 0x80)) >> 7);
                     M2C_FIELD(temp_r3, s16 *, 0xE0) = (s16) ((s32) (lbl_80385AFC * (fn_80015AFC(2) - 0x80)) >> 7);
                     M2C_FIELD(temp_r3, s16 *, 0xE2) = (s16) ((s32) (lbl_80385AFC * (fn_80015AFC(2) - 0x80)) >> 7);

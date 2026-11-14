@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 fn_800C25B8();                           /* extern */
@@ -63,7 +65,7 @@ u32 fn_800BB370(u32 arg0, u32 arg1, f32 farg0) {
     s8 var_r0_6;
     s8 var_r0_7;
     s8 var_r0_8;
-    s8 var_r0_9;
+    u8 var_r0_9;
     u16 temp_r0;
     u16 temp_r0_11;
     u16 temp_r0_3;

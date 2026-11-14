@@ -11,9 +11,9 @@ extern const u8 lbl_80389190;
 
 void fn_800C44BC(u32 arg0) {
     u8 *phi_r19_2;
-    s32 temp_ctr;
-    s32 temp_r8;
     s32 phi_r23;
+    s32 temp_r8;
+    s32 temp_ctr;
     s32 phi_r0;
     s32 temp_r8_2;
     s32 temp_r19_4;
@@ -35,8 +35,8 @@ void fn_800C44BC(u32 arg0) {
     s32 temp_r8_3;
     u8 *temp_r18_2;
     s32 temp_r19_2;
-    s32 temp_r20;
     u8 *phi_r19;
+    s32 temp_r20;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x34);
     switch (temp_r0) {                              /* switch 1; irregular */
@@ -54,8 +54,8 @@ void fn_800C44BC(u32 arg0) {
         return;
     default:                                        /* switch 1 */
     case 1:                                         /* switch 1 */
-        phi_r23 = 0;
-        phi_r24 = &lbl_8029A8B0;
+  phi_r24 = &lbl_8029A8B0;
+         phi_r23 = 0;
         phi_ctr = 4;
         do {
   temp_r8 = temp_r22 & 0x40004;
@@ -174,7 +174,7 @@ void fn_800C44BC(u32 arg0) {
                         memcpy(temp_r18_2, phi_r19_2, 7);
                         return;
                     }
-                    if (temp_r3_2 > 0) {
+                    if ((temp_r3_2 > 0) != 0) {
                         memcpy(phi_r19_2, temp_r18_2, 7);
                     }
                 }

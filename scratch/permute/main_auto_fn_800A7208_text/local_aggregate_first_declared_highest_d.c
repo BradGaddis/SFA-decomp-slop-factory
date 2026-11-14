@@ -30,14 +30,14 @@ s32 fn_800A7208(void) {
     s32 temp_r0_2;
     void *temp_r4;
     s16 var_r4_2;
-    u8 *var_r10;
     void *temp_r8;
+    u8 *var_r10;
 
     if ((u32) lbl_80386030 != 0) {
         return 1;
     }
-    temp_r4 = (u8 *)&lbl_802D1660 + 0x340;
-    temp_r30 = (u8 *)&lbl_802D1660 + 0x2C0 + 0x2C;
+  temp_r4 = (u8 *)&lbl_802D1660 + 0x340;
+   temp_r30 = (u8 *)&lbl_802D1660 + 0x2C0 + 0x2C;
     M2C_FIELD(temp_r4, f32 *, 0x28) = (f32) lbl_80388E3C;
     M2C_FIELD(temp_r4, f32 *, 0x14) = (f32) lbl_80388E3C;
     M2C_FIELD(&lbl_802D1660, f32 *, 0x340) = (f32) lbl_80388E3C;

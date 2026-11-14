@@ -63,9 +63,9 @@ M2C_UNK *fn_8_9660(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4, u8 arg5, f
     u32 temp_r5;
     u32 temp_r5_2;
     u32 temp_r7;
-    void *temp_r4_5;
-    u32 temp_r7_2;
     void **temp_r3_2;
+    u32 temp_r7_2;
+    void *temp_r4_5;
 
     var_f1 = farg0;
     temp_r3 = 0x113U >> lbl_8_bss_30;

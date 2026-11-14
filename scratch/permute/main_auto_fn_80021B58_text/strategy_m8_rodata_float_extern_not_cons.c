@@ -11,7 +11,7 @@ extern u32 lbl_80385CD0;
 extern const u32 lbl_80386FB4;
 extern const u32 lbl_80386FB8;
 extern const f32 lbl_80386FC0;
-extern const f32 lbl_80386FC8;
+extern f32 lbl_80386FC8;
 extern const f32 lbl_80386FCC;
 extern const f32 lbl_80386FD0;
 extern const f32 lbl_80386FD4;
@@ -22,7 +22,7 @@ extern const f32 lbl_80386FE4;
 extern const f32 lbl_80386FE8;
 extern const f32 lbl_80386FEC;
 extern const f32 lbl_80386FF0;
-extern f32 lbl_80386FF4;
+extern const f32 lbl_80386FF4;
 
 extern void fn_800D335C(void *out, const void *tag, u32 a, u32 line, u32 b, u32 c, u32 d, u32 e, f32 f);
 extern void fn_800D2EF8(void *out, u32 v);
@@ -60,8 +60,8 @@ void fn_80021B58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u8 *arg4, u32 arg5) {
     u32 sp24[2];
     u32 sp1C[2];
     u32 sp14[2];
-    u32 sp10;
     u32 sp8;
+    u32 sp10;
     u32 spC;
     u32 t;
     u32 r24;

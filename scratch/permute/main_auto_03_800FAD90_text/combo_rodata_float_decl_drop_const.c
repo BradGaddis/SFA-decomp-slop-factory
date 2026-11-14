@@ -8,12 +8,12 @@ extern f32 lbl_80389C00;
 extern f32 lbl_80389C18;
 
 void fn_800FAD90(f32 *arg0) {
-    arg0[0] += lbl_80389C18 * lbl_80385B08;
+    *arg0 += lbl_80389C18 * lbl_80385B08;
     ((s32)0);
     if (*arg0 == lbl_80389C18) {
         *arg0 = lbl_80389BE4;
     }
-    if (arg0[0] > lbl_80389C00) {
+    if (*arg0 > lbl_80389C00) {
 
     }
 }

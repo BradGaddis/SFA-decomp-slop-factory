@@ -100,7 +100,7 @@ u32 fn_800B0514(u32 arg0, u32 arg1, u32 arg2) {
     }
     return 0U;
 block_2:
-    var_r28 = arg1;
+    *((s32 *) &var_r28) = arg1;
     var_r29 = 0;
     M2C_FIELD(arg0, u8 **, 0x20) = (u8 *) (M2C_FIELD(arg0, u8 **, 0x20) + arg0);
     if ((u32) M2C_FIELD(arg0, u32 *, 0x18) == 0U) {
@@ -566,7 +566,7 @@ block_132:
     fn_80160B24(M2C_FIELD(temp_r24_3, u32 *, 0));
 block_133:
     var_r26_3 += 1;
-    var_r25_3 += 0x30;
+    var_r25_3 = (u8 *) var_r25_3 + 0x30;
 loop_134:
     if (var_r26_3 < (u32) M2C_FIELD(arg0, u32 *, 0x10)) {
         goto block_117;

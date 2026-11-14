@@ -9,10 +9,10 @@ extern const f32 lbl_8038A034;
 void fn_801096AC(void * __restrict arg0) {
     void *self = arg0;
     s32 sp14;
-    void *sp10;
-    s32 var_r17;
-    void *temp_r15;
     f32 temp_f31;
+    s32 __attribute__((aligned(16))) var_r17;
+    void *temp_r15;
+    void *sp10;
     f32 var_f1;
     s32 temp_r0;
     s32 var_r14;
@@ -23,8 +23,8 @@ void fn_801096AC(void * __restrict arg0) {
     u8 temp_r3;
     f32 *var_r22;
     f32 *var_r21;
-    u8 *var_r24;
     u8 *var_r23;
+    u8 *var_r24;
 
     sp10 = self;
     if (((u8) M2C_FIELD(&lbl_802A2E54, u8 *, 5) != 7) && ((s32) lbl_80385B14 == (s32) M2C_FIELD(self, s32 *, 0x38))) {

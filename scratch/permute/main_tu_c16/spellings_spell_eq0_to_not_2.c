@@ -968,6 +968,7 @@ loop_237:
                             return;
                         }
                         switch ((s8) M2C_FIELD(&lbl_802995E0, u8 *, 0x1D)) { /* switch 8; irregular */
+                        case 0:
                         default:                    /* switch 8 */
                             fn_8001B2C4();
                             M2C_FIELD(temp_r31, s32 *, 0x40) = 0x1E;

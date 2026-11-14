@@ -182,7 +182,7 @@ block_23:
     arg_sp1C = temp_f1_4 + lbl_11_rodata_F60;
     __m2c_bw4 = (fn_80066520((u32) &arg_sp18, (u32) &arg_sp94, 0U, 0x20U, temp_f1_5));
     temp_f31 = (*( f32 *)(void *)&__m2c_bw4);
-    arg_sp10 = (s16) M2C_FIELD(arg0, s32 *, 0x90);
+    arg_sp10 = M2C_FIELD(arg0, s32 *, 0x90);
     arg_sp10 = (s16) M2C_FIELD(arg0, s32 *, 0x94);
     arg_sp14 = (s16) M2C_FIELD(arg0, s32 *, 0x98);
     temp_r4 = (u32) (u64) fn_8008DFAC((s32) M2C_FIELD(arg0, s16 *, 0x120), (s32) &arg_spA8, (s32) &arg_sp9C, (s32) &arg_sp10, 0);

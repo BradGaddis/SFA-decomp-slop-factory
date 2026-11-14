@@ -31,8 +31,8 @@ u32 fn_80043784(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 temp_r6;
     s32 var_r3;
     u32 temp_r3;
-    u8 *temp_r31;
     u32 b0;
+    u8 *temp_r31;
 
     u8 *sp10;
     u8 *spC;

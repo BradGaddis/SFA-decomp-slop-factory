@@ -64,7 +64,7 @@ void fn_800D92A4(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
     u8 var_r0;
 
     *((s32 *) &var_f1) = farg0;
-    *((s32 *) &var_f30) = lbl_803894F0;
+    var_f30 = lbl_803894F0;
     temp_f0 = M2C_FIELD(lbl_803861E0, f32 *, 0x68);
     if (!(((u32) 0 >> 0x1EU) & 1)) {
 
@@ -96,7 +96,7 @@ void fn_800D92A4(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
         arg_sp54 = arg_sp18;
         arg_sp58 = arg_sp1C;
         if (temp_r5) {
-            var_f5 = *((u8 *) arg0+ temp_r5);
+            var_f5 = *((u8 *) temp_r5 + arg0);
         } else {
             var_f5 = M2C_FIELD(lbl_803861D8, f32 *, 0xE8);
         }

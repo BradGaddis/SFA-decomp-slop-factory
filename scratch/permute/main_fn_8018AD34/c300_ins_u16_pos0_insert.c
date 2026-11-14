@@ -31,7 +31,6 @@ u32 fn_8018AD34(u32 arg0, u32 arg1) {
     if ((u32) *((u8 *)&lbl_80301848 + temp_r31) == 0U) {
         return 0x80000000U;
     }
-    /* add `extern f32 fn_8018CCF4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3 = fn_8018CCF4(M2C_FIELD(arg1, u32 *, 8));
     if (temp_r29 != temp_r3) {
         return 0x80000014U;

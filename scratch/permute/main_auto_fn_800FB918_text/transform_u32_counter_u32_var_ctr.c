@@ -6,7 +6,7 @@ extern u32 fn_800FC6E0();
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern u32 lbl_803862E8;
-extern f32 lbl_80389C54;
+extern const f32 lbl_80389C54;
 extern const f32 lbl_80389C58;
 extern const f32 lbl_80389C5C;
 extern const f32 lbl_80389C60;
@@ -18,8 +18,8 @@ extern const f32 lbl_80389C70;
 u32 fn_800FB918(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     u32 var_r9;
     u32 temp_r31;
-    u32 var_r3;
     u32 var_ctr;
+    u32 var_r3;
 
     var_r3 = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x400U);
     temp_r31 = var_r3;

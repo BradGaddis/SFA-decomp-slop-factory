@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern "C" f32 lbl_802BD0B0[];
@@ -18,9 +17,10 @@ extern "C" void fn_8006D40C(void) {
     f32 *add = (f32 *) (b + 0x194);
     s16 *step = (s16 *) (b + 0x1A8);
     f32 *mul = (f32 *) (b + 0x1B4);
-    f32 t;
     s32 i;
     s16 v;
+    f32 t;
+    u32 b0;
 
     t = lbl_80387E08 * fn_80089F7C() * (lbl_80387E48 * lbl_80385B00);
     v = (s16) (lbl_80387E08 * ((f32) lbl_80385AFC * lbl_80387F30) + (f32) lbl_802BD0D8[1]);

@@ -3,7 +3,7 @@
 
 extern M2C_UNK fn_801818A4();                              /* extern */
 extern const f32 lbl_8038AC80;
-extern const f32 lbl_8038AC8C;
+extern f32 lbl_8038AC8C;
 
 u32 fn_801677F8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     M2C_UNK sp10;
@@ -161,11 +161,11 @@ block_20:
     }
     goto block_26;
 block_24:
-    fn_8016EE74((u32) (&sp10 + (sp8[0] * 0x30)), var_r28, (u32) var_r27, (u32) var_r31, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    fn_8016EE74((u32) (&sp10 + (sp8[0] * 0x30)), var_r28, (u32) var_r27, (u32) var_r31);
     goto block_35;
 block_25:
     temp_r9 = sp8[0] * 0x30;
-    fn_8016EF80((u32) (&sp10 + temp_r9), (u32) (&sp10 + ((u32) spA * 0x30)), (u32) var_r29, var_r28, (u32) var_r27, (u32) var_r31, temp_r9, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    fn_8016EF80((u32) (&sp10 + temp_r9), (u32) (&sp10 + ((u32) spA * 0x30)), (u32) var_r29, var_r28, (u32) var_r27, (u32) var_r31, temp_r9);
     var_r29 += (s16) temp_r30 * 2;
     goto block_35;
 block_26:
@@ -211,7 +211,7 @@ block_32:
     var_r22 = 0;
     goto loop_34;
 block_33:
-    fn_8016F1AC((u32) (&sp10 + (*var_r23 * 0x30)), (u32) (u16) var_r31, var_r28, (u32) var_r27, (u32) var_r29, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    fn_8016F1AC((u32) (&sp10 + (*var_r23 * 0x30)), (u32) (u16) var_r31, var_r28, (u32) var_r27, (u32) var_r29);
     var_r29 += var_r31;
     var_r23 += 2;
     var_r22 += 1;

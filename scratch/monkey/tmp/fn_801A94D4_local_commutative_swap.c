@@ -7,15 +7,15 @@ __declspec(section ".data") extern M2C_UNK lbl_8035E22C;
 
 u32 fn_801A94D4(u32 arg0, u32 arg1) {
     M2C_UNK *var_r4;
-    s32 var_ctr;
+    void *var_r28;
     s32 var_r3;
     u8 *temp_r4;
-    temp_r4_2 * u8;
+    u8 *temp_r4_2;
     u8 *temp_r4_3;
     u8 *temp_r4_4;
-    u8 *temp_r4_5;
+    temp_r4_5 * u8;
     u8 *temp_r4_6;
-    void *var_r28;
+    s32 var_ctr;
 
     fn_801A8D30();
     var_r4 = &lbl_8035E22C;

@@ -41,9 +41,14 @@ s32 fn_11_B3CC(void *arg0, void *arg1, s32 arg2) {
     if ((u8) M2C_FIELD(&lbl_802A2D20, u8 *, 0xA8) != 0) {
         return 0;
     }
-  temp_ret_2 = fn_801F6038(M2C_FIELD(temp_r27, s32 *, 0x20), (s32) (u32) (u64) temp_ret);
-     temp_r27 = (void *)(M2C_FIELD(arg0, s32 *, 0x160) + (M2C_FIELD(arg0, s32 *, 0x100) * 0x30));
-    var_r4 = (u32) (u64) temp_ret_2;
+    temp_r27 = (void *)(M2C_FIELD(arg0, s32 *, 0x160) + (M2C_FIELD(arg0, s32 *, 0x100) * 0x30));
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+  var_r4 = (u32) (u64) temp_ret_2;
+     temp_ret_2 = fn_801F6038(M2C_FIELD(temp_r27, s32 *, 0x20), (s32) (u32) (u64) temp_ret);
     if ((s32) M2C_FIELD(temp_r30, s32 *, 0x128) == temp_ret_2) {
         M2C_FIELD(arg0, f32 *, 0xE8) = (f32) lbl_11_rodata_918;
         var_r4 = (u32) (u64) fn_800EB088(arg2 + 8, (u32) M2C_FIELD(arg1, u8 *, 0x2A), 5U, 0U);
@@ -76,7 +81,7 @@ s32 fn_11_B3CC(void *arg0, void *arg1, s32 arg2) {
     }
     if (M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
         fn_80126D9C(fn_11_34C24(M2C_FIELD(arg1, s32 *, 0)));
-        if ((s16) M2C_FIELD(arg0, s16 *, 0xF4) == 0x70) {
+        if (M2C_FIELD(arg0, s16 *, 0xF4) == 0x70) {
             temp_r3_4 = M2C_FIELD(temp_r30, void **, 0x100);
             if (temp_r3_4 == NULL) {
                 var_r5_2 = 0;

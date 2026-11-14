@@ -30,9 +30,9 @@ extern "C" void fn_8002478C(u32 arg0, u32 arg1) {
 #define arg_sp150 (*(s16 *)(sp_frame + 0x130))
 
     s16 *var_r31;
+    s16 temp_r28;
     s16 *var_r4;
     s16 *var_r5;
-    s16 temp_r28;
     s16 var_r6;
     s32 (*temp_r12)(u32, u32);
     s32 temp_r3;
@@ -64,8 +64,8 @@ extern "C" void fn_8002478C(u32 arg0, u32 arg1) {
     arg_sp140 = 1;
   arg_sp144 = 3;
      arg_sp144 = 2;
-  arg_sp148 = 4;
-   arg_sp148 = 5;
+  arg_sp148 = 5;
+   arg_sp148 = 4;
     arg_sp14C = 6;
     arg_sp14C = 7;
     arg_sp150 = 0;

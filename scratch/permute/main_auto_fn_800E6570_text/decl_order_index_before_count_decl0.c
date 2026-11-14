@@ -21,6 +21,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp54;
     f32 sp48;
     u32 sp44;
+    u32 b0;
     u32 *sp40;
     s32 sp3C;
     s32 sp38;

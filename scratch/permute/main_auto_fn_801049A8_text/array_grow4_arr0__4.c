@@ -28,13 +28,13 @@ void fn_801049A8(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
 #define arg_sp44 (*(f32 *)(sp_frame + 0x24))
 #define arg_sp48 (*(f32 *)(sp_frame + 0x28))
 
-    f32 temp_f1;
-    f32 temp_f1_2;
-    f32 temp_f2;
-    f32 temp_f3;
+    f32 __attribute__((aligned(16))) temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f2;
+    f32 __attribute__((aligned(16))) temp_f3;
     f32 var_f3;
-    s32 temp_r0;
-    s32 temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0;
+    s32 __attribute__((aligned(16))) temp_r0_2;
     u32 temp_r30;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x34);

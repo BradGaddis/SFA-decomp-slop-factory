@@ -1,43 +1,51 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_8021987C;
-__declspec(section ".data") extern M2C_UNK lbl_803632C0;
-extern void fn_801AB4BC(void *, s32, ...);
-
 typedef struct {
-    void (*fn)(s32);
-    s32 arg;
-} Ent;
+    u8 pad0[4];
+    s32 f4;
+    s32 f8;
+    u8 padC[0x30];
+    s32 (*f3C)(s32 *);
+    u8 pad40[0x88];
+    void (*fC8)(s32);
+    s32 fCC;
+    void (*fD0)(s32);
+    s32 fD4;
+} Ctx;
 
-u32 fn_801AA8C0(u32 *arg0) {
-    u8 *b = (u8 *) &lbl_803632C0;
-    u32 t;
-    u32 r;
+extern Ctx lbl_803632C0;
+extern u8 lbl_8021987C[];
+extern void fn_801AB4BC(u8 *, s32, s32);
+
+s32 fn_801AA8C0(s32 *arg) {
+    s32 old;
+    s32 ret;
     u32 b0;
 
-    if (M2C_FIELD(b, u32 (**)(), 0x3C) != NULL) {
-        r = M2C_FIELD(b, u32 (**)(), 0x3C)();
+    ret = 0;
+    if (lbl_803632C0.f3C) {
+        ret = lbl_803632C0.f3C(arg);
     } else {
-        if (M2C_FIELD(b, void (**)(s32), 0xD0) != NULL) {
-            ((Ent *) (b + 0xD0))->fn(((Ent *) (b + 0xD0))->arg);
-            if (M2C_FIELD(b, s32 *, 4) == 0) {
-                M2C_FIELD(b, s32 *, 8) = 1;
+        if (lbl_803632C0.fD0) {
+            lbl_803632C0.fD0(lbl_803632C0.fD4);
+            if (lbl_803632C0.f4 == 0) {
+                lbl_803632C0.f8 = 1;
             }
-            M2C_FIELD(b, s32 *, 4) = (s32) (M2C_FIELD(b, s32 *, 4) + 1);
+            lbl_803632C0.f4 += 1;
         }
-        t = M2C_FIELD(arg0, u32 *, 0);
-        M2C_FIELD(arg0, u32 *, 0) = 1;
-        r = (u32) ((1 - t) | (t - 1)) >> 0x1FU;
-        if (M2C_FIELD(b, void (**)(s32), 0xC8) != NULL) {
-            M2C_FIELD(b, s32 *, 4) = (s32) (M2C_FIELD(b, s32 *, 4) - 1);
-            if (M2C_FIELD(b, s32 *, 4) == 0) {
-                if (M2C_FIELD(b, s32 *, 8) != 1) {
-                    fn_801AB4BC(&lbl_8021987C, M2C_FIELD(b, s32 *, 8), 1);
+        old = *arg;
+        *arg = 1;
+        ret = (u32)(old - 1) != 0;
+        if (lbl_803632C0.fC8) {
+            lbl_803632C0.f4 -= 1;
+            if (lbl_803632C0.f4 == 0) {
+                if (lbl_803632C0.f8 != 1) {
+                    fn_801AB4BC(lbl_8021987C, lbl_803632C0.f8, 1);
                 }
-                M2C_FIELD(b, s32 *, 8) = 0;
+                lbl_803632C0.f8 = 0;
             }
-            ((Ent *) (b + 0xC8))->fn(((Ent *) (b + 0xC8))->arg);
+            lbl_803632C0.fC8(lbl_803632C0.fCC);
         }
     }
-    return r;
+    return ret;
 }

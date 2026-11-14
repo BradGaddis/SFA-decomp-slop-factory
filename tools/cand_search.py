@@ -2301,8 +2301,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              compiled: list[str] | None = None, rounds: int = 2, flag_budget: int = 5,
              compiler_budget: int = 4,
              priors: dict | None = None, tu_ready: dict | None = None,
-             allow_claimed: bool = False, own_lane: str = "") -> dict:
+             allow_claimed: bool = False, own_lane: str = "",
+             stages: list[str] | None = None,
+             skip_stages: list[str] | None = None) -> dict:
     """Search one unit.  Returns the candidate row the caller should persist.
+
+    `stages` / `skip_stages` name the ladder blocks a caller wants (`acquire`, `lift`,
+    `cpp`, `recipe`, `flags`, `shape`, `post`, `anneal`).  A companion loop that has
+    already proved a block cannot pay for this unit skips it instead of paying for it
+    again; the default (both None) runs every block exactly as before, so the factory is
+    unaffected unless it asks.  `acquire` is never skippable: without a body the later
+    blocks have nothing to work on.
 
     `rounds` is how many times the shape ladder may re-run on its own winner;
     `priors` is the caller's precomputed evidence (measured fixer yield and the
@@ -2313,6 +2322,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     """
     started = time.time()
     deadline = started + max(30.0, float(budget_s))
+    _only = {str(x).strip().lower() for x in (stages or []) if str(x).strip()}
+    _skip = {str(x).strip().lower() for x in (skip_stages or []) if str(x).strip()}
+
+    def _stage_on(name: str) -> bool:
+        """Should this ladder block run?  `stages` is an allow-list, `skip` wins."""
+        if name in _skip:
+            return False
+        return (not _only) or (name in _only)
+
     resolved = resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     unit = f"{module}:{name}"
@@ -2514,7 +2532,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     lift_modes = ["gotos", "passes1", "void", "no-andor", "no-frame"]
     if has_body:
         lift_modes = ["gotos", "no-frame"] if (best.get("seq_exact") or 0) < 40 else []
-    if deep and time.time() < deadline and (
+    if deep and time.time() < deadline and _stage_on("lift") and (
             best is None or (not _is_exact(best) and lift_modes)):
         holder = guard.check()
         if holder:
@@ -2581,7 +2599,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     `needs_cpp` is deliberately NOT "any r3-relative field access": that matched
     #     most functions and spent the C++ matrix on 447 units when only 66 have a
     #     recovered vtable (2,853 cells, 6 installable).
-    if deep and best and not _is_exact(best) and time.time() < deadline:
+    if deep and best and not _is_exact(best) and time.time() < deadline \
+            and _stage_on("cpp"):
         holder = guard.check()
         if holder:
             return _claimed_result(module, name, unit, holder, unit_status,
@@ -2638,7 +2657,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
     recipe_candidates: list[str] = []
-    if best and not _is_exact(best) and _structurally_near(best):
+    if best and not _is_exact(best) and _structurally_near(best) and _stage_on("recipe"):
         row = resolved.get("row") or {}
         peers = peer_compilers(unit, module, int(row.get("text_size") or 0))
         ladder = compiler_ladder(best.get("effective_compiler") or best.get("compiler"),
@@ -2680,7 +2699,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     addressing mode (default SDA21 where retail is absolute) cannot be reached by any
     #     body edit; only the flag set moves it. Try the measured-best non-default sets on
     #     the winning compiler before spending anything on shape.
-    if deep and best and not _is_exact(best) and _structurally_near(best):
+    if deep and best and not _is_exact(best) and _structurally_near(best) \
+            and _stage_on("flags"):
         default_flags = " ".join(_flags(best.get("effective_flags") or best.get("flags")))
         for flagline in flag_ladder(default_flags, limit=flag_budget, unit=unit):
             if time.time() >= deadline or _is_exact(best):
@@ -2718,7 +2738,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #          (129,338 of 159,485) ran on a body whose seq was below 60 - only 14%
     #          ever saw a size-equal body.  A source edit cannot reach a body that far
     #          from retail, so the sweep is now gated on the body being near enough.
-    if deep and best and not _is_exact(best):
+    if deep and best and not _is_exact(best) and _stage_on("shape"):
         round_no = 0
         while round_no < max(1, int(rounds)) and time.time() < deadline \
                 and not _is_exact(best):
@@ -2897,7 +2917,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                cluster, tu_ready, mid=True)
     post = ""
     post_bodies: list[dict] = []
-    if best and not _is_exact(best):
+    if best and not _is_exact(best) and _stage_on("post"):
         post_bodies.append(best)
         if POST_EXTRA_BODIES > 0 and time.time() < deadline:
             post_bodies += _post_alternates(best, acquired_rows, POST_EXTRA_BODIES)
@@ -2960,6 +2980,14 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             chain = post_chain(unit, body["src"], fixes=fixers or None,
                                compiler=body.get("compiler"),
                                flags=_flags(body.get("flags")))
+            # A canonical chain that IMPROVES the tuple but does not reach the install
+            # verdict was thrown away: the fallback only kept it when `after_ok`.  Measured
+            # 2026-11-14: the canonical chain takes m8:fn_11_1EA9C from seq 86.91 to 89.88
+            # in ~11 s, and the factory's own search of the same unit returned 86.91
+            # because this branch discarded it.  A better body is worth keeping even when
+            # the unit is not closed: it is what the next chain, the next wave and the
+            # lander all start from.
+            improved_by_all = None
             if not chain.get("after_ok") and fixers:
                 _all = post_chain(unit, body["src"], fixes=None,
                                   compiler=body.get("compiler"),
@@ -2967,19 +2995,27 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 if _all.get("after_ok"):
                     chain = _all
                     fixers = ["all"]
+                elif _all.get("command"):
+                    _cand = _timed_measure(body["src"], body.get("compiler"),
+                                           body.get("flags"), _all.get("command") or "")
+                    _cand["post"] = _all.get("command") or ""
+                    if _better(_cand, best):
+                        chain = _all
+                        fixers = ["all"]
+                        improved_by_all = _cand
             if True:
                 # An alternate's strategy is tagged `altN+...` so the ledger can answer
                 # "did chaining a second body ever pay?" with one LIKE, instead of the
                 # question being unanswerable because both rows look identical.
                 tag = ("+".join(fixers) if not rank
                        else f"alt{rank}+" + "+".join(fixers))
-                if chain.get("after_ok"):
+                if chain.get("after_ok") or improved_by_all:
                     body_post = chain.get("command") or ""
                     # Re-measure the PACKAGED object: the chain's verdict is the
                     # install proof, but the tuple (and the body we hand over) must
                     # describe the object that will be installed, not the raw body.
-                    packaged = _timed_measure(body["src"], body.get("compiler"),
-                                              body.get("flags"), body_post)
+                    packaged = improved_by_all or _timed_measure(
+                        body["src"], body.get("compiler"), body.get("flags"), body_post)
                     # The packaged row is what an install would produce, so only ITS verdict
                     # may be called installable. This used to force installable=True whenever
                     # the chain reported after_ok, even when the re-measure disagreed: a false
@@ -2991,9 +3027,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                    "improved": bool(_better(packaged, best)),
                                    "installable": packaged_exact,
                                    "verdict": ("install verdict after chain" if packaged_exact
-                                               else "; ".join(
+                                               else ("improved tuple after chain (not installable)" if improved_by_all else "; ".join(
                                                    (packaged.get("not_installable") or
-                                                    ["packaged object is not exact"])[:2])),
+                                                    ["packaged object is not exact"])[:2]))),
                                    "cost_s": round(time.time() - post_t0, 2),
                                    "src_sha1": _sha(
                                        Path(packaged["src"]).read_text(errors="replace"))})
@@ -3037,7 +3073,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # so this only runs when SFA_ANNEAL=1 and there is budget left.  It applies one
     # lever at a time, accepts on objective improvement, and records a stage row.
     if (os.environ.get("SFA_ANNEAL", "0") == "1" and best and not _is_exact(best)
-            and time.time() < deadline):
+            and time.time() < deadline and _stage_on("anneal")):
         try:
             import random as _rnd  # noqa: PLC0415
             wl = wall_levers(unit).get("strategies") or []

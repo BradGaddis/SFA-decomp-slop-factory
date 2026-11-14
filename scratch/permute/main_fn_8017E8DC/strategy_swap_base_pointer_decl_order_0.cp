@@ -3,6 +3,22 @@
 
 
 
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -43,7 +59,7 @@ extern "C" u32 fn_8017E8DC(u8 *arg0, u32 arg1) {
     Node *l;
 
   p = t;
-     t = (u8 *)fn_8017C340((void *)((void *)((void *)((u8 *)*(u32 *)(arg0 + 0xC) + 0x70))),arg1);
+     t = (u8 *)fn_8017C340((void *)((void *)((void *)((void *)((void *)((void *)((void *)((u8 *)*(u32 *)(arg0 + 0xC) + 0x70))))))),arg1);
     if (t == NULL) {
         p = arg0 + 0x4C;
     }

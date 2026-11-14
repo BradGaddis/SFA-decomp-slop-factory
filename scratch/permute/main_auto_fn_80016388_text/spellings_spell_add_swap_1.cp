@@ -22,8 +22,8 @@ extern "C" u32 fn_80016388(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     s32 temp_r8_2;
     void *temp_r28;
     void *temp_r31;
-    u32 phi_r5;
     s32 temp_r8;
+    u32 phi_r5;
 
     phi_r5 = 0U;
     if (((s16) lbl_80385BC2) && ((s16) *((u8 *)&lbl_80299748 + 0xEF0 + (arg0 * 2)) != 0)) {

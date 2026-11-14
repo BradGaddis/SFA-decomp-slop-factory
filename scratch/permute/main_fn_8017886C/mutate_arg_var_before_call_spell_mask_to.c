@@ -110,7 +110,7 @@ u32 fn_8017886C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     temp_r8 = M2C_FIELD(temp_r11, u16 *, 0);
     if ((temp_r8 & 2) && (M2C_FIELD((M2C_FIELD(arg1, s32 *, 8) + (arg3 * 0x10)), u8 *, 7) & 2)) {
         var_r7 = NULL;
-    } else if ((temp_r8 & 4) && (var_r10)) {
+    } else if ((temp_r8 & 4) && (var_r10 != 0)) {
         temp_r9 = (void *) (M2C_FIELD(arg1, s32 *, 8) + (arg3 * 0x10));
         if (M2C_FIELD(temp_r9, u8 *, 7) & 4) {
             var_r10 = 0;

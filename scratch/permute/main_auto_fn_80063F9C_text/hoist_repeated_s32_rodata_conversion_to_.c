@@ -45,13 +45,13 @@ u32 fn_80063F9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     if (arg3 != 0) {
         M2C_FIELD(arg3, s16 *, 0) = (s16) lbl_80385D84;
         M2C_FIELD(arg3, s16 *, 4) = (s16) lbl_80385D88;
-        if (((s32) lbl_80385D84 < 0) || (a = (s32) lbl_80385D84;   /* once, before the first call that uses it */ >= 0x200) || (temp_r4 = lbl_80385D84 * 0x24, (((u32) *((u8 *)&lbl_802B3A70 + temp_r4) == 0U) != 0))) {
+        if (((s32) lbl_80385D84 < 0) || ((s32) lbl_80385D84 >= 0x200) || (temp_r4 = lbl_80385D84 * 0x24, (((u32) *((u8 *)&lbl_802B3A70 + temp_r4) == 0U) != 0))) {
             var_r0 = -1;
         } else {
             var_r0 = M2C_FIELD(((u8 *)&lbl_802B3A70 + temp_r4), s16 *, 0x20);
         }
         M2C_FIELD(arg3, s16 *, 2) = var_r0;
-        if (((s32) lbl_80385D84 < 0) || ((s32) lbl_80385D84 >= 0x200)) {
+        if (((s32) lbl_80385D84 < 0) || (a = (s32) lbl_80385D84;   /* once, before the first call that uses it */ >= 0x200)) {
             var_r0_2 = lbl_80385D98;
         } else {
             temp_r0 = M2C_FIELD(((u8 *)&lbl_802B3A70 + (lbl_80385D84 * 0x24)), s16 *, 0x18);

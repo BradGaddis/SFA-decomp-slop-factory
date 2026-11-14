@@ -8,7 +8,7 @@ extern "C" M2C_UNK abort();
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
-extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+extern "C" M2C_UNK fn_801F75F0(M2C_UNK);
 
 M2C_UNK fn_8_4DD3C(M2C_UNK *, s32);                 /* extern */
 extern "C" M2C_UNK __files;
@@ -40,8 +40,8 @@ extern "C" M2C_UNK *fn_8_4DA48(void *arg0, s32 arg1, u8 arg2, u8 arg3, s32 arg4,
     s32 var_r6;
     u32 temp_r0;
     u32 temp_r10;
-    u32 temp_r6_3;
     u32 temp_r5;
+    u32 temp_r6_3;
 
     if ((u32) M2C_FIELD(arg0, u32 *, 0) <= -2U) {
         goto block_2;
@@ -77,7 +77,7 @@ block_6:
         goto block_11;
     }
 block_10:
-    fn_801F75F0((u32) &lbl_8_rodata_2A0, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    fn_801F75F0((u32) &lbl_8_rodata_2A0);
     var_r31 = (M2C_UNK *) 0;
     goto block_38;
 block_11:
@@ -139,12 +139,12 @@ block_28:
     if (var_r7 != NULL) {
         goto block_32;
     }
-    fn_801F75F0((u32) &lbl_8_rodata_2D0, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    fn_801F75F0((u32) &lbl_8_rodata_2D0);
     var_r31 = (M2C_UNK *) 0;
     goto block_38;
 block_30:
-  lbl_8_bss_1C = temp_r6_3;
-     temp_r6_3 = lbl_8_bss_1C - temp_r10;
+    temp_r6_3 = lbl_8_bss_1C - temp_r10;
+    lbl_8_bss_1C = temp_r6_3;
     lbl_8_bss_18 += temp_r10;
     if (temp_r6_3 >= (u32) lbl_8_bss_20) {
         goto block_32;

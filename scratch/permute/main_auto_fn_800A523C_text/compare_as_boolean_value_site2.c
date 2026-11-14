@@ -214,8 +214,8 @@ void fn_800A523C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     fn_8015EB54((u32) &arg_sp90, (u32) &arg_sp90, (*( f32 *)(void *)&__m2c_bw1), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     temp_r30 = fn_8015F1BC(arg_sp94 - arg_spA4, arg_sp90 - arg_spA0, arg_sp94);
     temp_r3 = temp_r30 + 0x4000;
-  arg_sp48 = arg_sp98;
-     arg_sp58 = arg_spA8;
+  arg_sp58 = arg_spA8;
+   arg_sp48 = arg_sp98;
     arg_sp50 = arg_spA0;
     arg_sp54 = arg_spA4;
     arg_sp5C = arg_spAC;

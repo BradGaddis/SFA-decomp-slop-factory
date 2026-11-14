@@ -10,7 +10,7 @@ typedef double f64;
 typedef unsigned long long u64;
 typedef signed long long s64;
 extern u8 lbl_6_bss_260[];
-extern u8 lbl_6_rodata_2F0[];
+extern u8 *lbl_6_rodata_2F0;
 extern u8 lbl_6_rodata_30C[];
 extern u8 lbl_6_rodata_334[];
 extern u8 lbl_6_rodata_510[];
@@ -39,6 +39,7 @@ extern u32 fn_80177604();
 extern u32 fn_80180218();
 void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f32 fa0, f32 fa1, f32 fa2, f32 fa3, f32 fa4, f32 fa5)
 {
+    u16 s0;
   u8 loc;
   u32 t1;
   u32 t2;
@@ -77,7 +78,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   u32 t35;
   u32 t36;
   u8 t37;
-  t38 * u8;
+  u8 * t38;
   u32 t39;
   u32 t40;
   u32 t41;
@@ -123,7 +124,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   u8 t81;
   u32 t82;
   u32 t83;
-  s8 t84;
+  u8 t84;
   u32 t85;
   u32 t86;
   u8 t87;
@@ -149,7 +150,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   u8 t107;
   u32 t108;
   u32 t109;
-  s8 t110;
+  u8 t110;
   s32 t111;
   u32 t112;
   u32 t113;
@@ -238,6 +239,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   u32 c195;
   u32 t197;
   u32 t198;
+    u32 b0;
   t1 = a0;
   t2 = 1;
   t3 = *((u8 **)(((u8 *)(a0) + 0x1d4)));
@@ -498,12 +500,13 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   L_3B18: ;
   t153 = *(u8 *)(((u8 *)(lbl_802A2D0C) + 0x6));
   t154 = *((u8 **)(lbl_6_bss_260));
-  t155 = t145;
+  *((s32 *) &t155) = t145;
   t156 = (1 - t153);
   t157 = (t153 - 1);
   t158 = ((u32)(t156) | (u32)(t157));
   t159 = *(u32 *)(((u8 *)(t154) + 0x4c));
   t160 = ((u32)(t158) >> 31);
+  /* add `extern f32 fn_800A8E98(s32);` at file scope if retail shows a bare `bl` with no conversion */
   c161 = fn_800A8E98((u32)(t159), (u32)(t155), (u32)(t160), (u8 *)(t154));
   t161 = 3;
   fn_800A8774((u32)(c161), (u32)(t161));
@@ -514,7 +517,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   t164 = 0x1002;
   t165 = *(f32 *)(((u8 *)(t145) + 0xb4));
   t166 = *(u8 *)(((u8 *)(lbl_802995E0) + 0x11));
-  t167 = (t164 + 43);
+  t167 = (43 + t164);
   t168 = 88;
   t169 = (s8)(t166);
   t170 = (t169 * 57);
@@ -546,7 +549,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   L_3BE4: ;
   t185 = *(u8 *)(((u8 *)(lbl_802A2D0C) + 0x6));
   t186 = *((u8 **)(lbl_6_bss_260));
-  *((s32 *) &t187) = t177;
+  t187 = t177;
   t188 = (1 - t185);
   t189 = (t185 - 1);
   t190 = ((u32)(t188) | (u32)(t189));

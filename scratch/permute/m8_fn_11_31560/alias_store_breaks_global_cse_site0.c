@@ -84,8 +84,8 @@ void fn_11_31560(void) {
         if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0) == 0U) {
             *((s32 *) &phi_r5_3) = lbl_80386450;
         } else {
-            temp_r5 = lbl_80386450 + 0x18;
-            phi_r5_3 = temp_r5;
+  phi_r5_3 = temp_r5;
+             temp_r5 = lbl_80386450 + 0x18;
             if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0x18) == 0U) {
 
             } else {

@@ -27,9 +27,9 @@ loop_4:
         if (0 < temp_r9) {
             do {
                 temp_r31 = temp_r11 - 4;
-                M2C_FIELD(var_r12, s32 *, 0) = (s32) (M2C_FIELD(var_r12, s32 *, 0) & (((*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 1)) << 8) & ~0xFF000000) | (*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 0)) << 0x18) | 0xFF0000 | 0xFF));
+                M2C_FIELD(var_r12, s32 *, 0) = (s32) (M2C_FIELD(var_r12, s32 *, 0) & ((*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 0)) << 0x18) | ((*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 1)) << 8) & ~0xFF000000) | 0xFF0000 | 0xFF));
                 temp_r31_2 = 4 + var_r6 + temp_r31;
-                M2C_FIELD(var_r12, s32 *, 4) = (s32) (M2C_FIELD(var_r12, s32 *, 4) & (((*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 3)) << 8) & ~0xFF000000) | (*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 2)) << 0x18) | 0xFF0000 | 0xFF));
+                M2C_FIELD(var_r12, s32 *, 4) = (s32) (M2C_FIELD(var_r12, s32 *, 4) & ((*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 2)) << 0x18) | ((*((u8 *) (arg2) + M2C_FIELD(var_r6, u8 *, 3)) << 8) & ~0xFF000000) | 0xFF0000 | 0xFF));
                 temp_r7 = temp_r31_2 + 4 + temp_r31;
                 M2C_FIELD(var_r12, s32 *, 8) = (s32) (M2C_FIELD(var_r12, s32 *, 8) & (((*((u8 *) (arg2) + M2C_FIELD(temp_r31_2, u8 *, 1)) << 8) & ~0xFF000000) | (*((u8 *) (arg2) + M2C_FIELD(temp_r31_2, u8 *, 0)) << 0x18) | 0xFF0000 | 0xFF));
                 M2C_FIELD(var_r12, s32 *, 0xC) = (s32) (M2C_FIELD(var_r12, s32 *, 0xC) & (((*((u8 *) (arg2) + M2C_FIELD(temp_r31_2, u8 *, 3)) << 8) & ~0xFF000000) | (*((u8 *) (arg2) + M2C_FIELD(temp_r31_2, u8 *, 2)) << 0x18) | 0xFF0000 | 0xFF));

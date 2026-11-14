@@ -154,7 +154,7 @@ block_9:
                 temp_r6_4 = phi_r6_3 + 1;
                 *((s32 *) &phi_r6) = temp_r6_4;
                 *((s32 *) &phi_r9) = temp_r9_3;
-                phi_r12 = temp_r12_3;
+                *((s32 *) &phi_r12) = temp_r12_3;
                 phi_r9_2 = temp_r9_3;
                 phi_r12_2 = temp_r12_3;
                 phi_r6_2 = temp_r6_4;

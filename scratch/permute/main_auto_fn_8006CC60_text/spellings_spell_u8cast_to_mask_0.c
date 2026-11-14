@@ -7,7 +7,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern void *lbl_80385190;
 extern volatile u32 lbl_80385DCC;
 extern s32 *lbl_80385DD0;
-extern u32 lbl_80385DE4;
+extern volatile u32 lbl_80385DE4;
 extern u32 (*lbl_80385E40)(u32, u32, u32, f32, f32);
 extern s16 lbl_80385E6C;
 extern s16 lbl_80385E6E;

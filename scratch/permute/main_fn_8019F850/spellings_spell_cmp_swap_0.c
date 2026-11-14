@@ -13,8 +13,8 @@ u32 fn_8019F850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 temp_r0;
     s32 temp_r28;
     s32 temp_r5;
-    s32 var_r30;
     u32 temp_r31;
+    s32 var_r30;
     u32 temp_r3;
 
     u8 *sp18;

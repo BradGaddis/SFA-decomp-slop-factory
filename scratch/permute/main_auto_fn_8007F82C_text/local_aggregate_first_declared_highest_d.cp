@@ -67,8 +67,8 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     u32 temp_r3;
     u32 var_r27;
     f32 sp14;
-    f32 temp_f0;
     u32 var_r29;
+    f32 temp_f0;
 
     u8 *sp20;
     u8 *sp24;

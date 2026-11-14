@@ -51,7 +51,7 @@ extern "C" u32 fn_800FED24(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f3
         } else {
             var_f0 = lbl_80389D5C;
             if ((var_f4 < var_f0) && (M2C_ERROR(/* unknown instruction: cror eq, gt, eq */), ((var_f1 == var_f0) != 0))) {
-                if (var_f4 > var_f0) {
+                if (var_f0 < var_f4) {
 
                 } else {
                     var_f0 = var_f4;

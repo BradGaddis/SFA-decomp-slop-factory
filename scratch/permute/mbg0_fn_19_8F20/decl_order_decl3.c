@@ -7,14 +7,13 @@ __declspec(section ".data") extern M2C_UNK lbl_19_data_B388;
 __declspec(section ".data") extern M2C_UNK lbl_19_rodata_E8;
 
 void fn_19_8F20(u16 arg0, M2C_UNK arg_sp0) {
-    u16 s0;
     f32 temp_f1;
     f32 temp_f2;
     s32 temp_r0;
     s32 temp_r27;
-    s32 temp_r30;
     s32 var_ctr;
     s32 var_r3;
+    s32 temp_r30;
 
     if (arg0 != 0) {
         goto block_17;
@@ -50,7 +49,7 @@ block_9:
     temp_r30 = (s32) temp_f2;
     M2C_FIELD(&lbl_19_bss_18, f32 *, 0x84CC) = (f32) (temp_f2 - (f32) temp_r30);
     fn_19_8D00(temp_r30, (u8 *)&lbl_19_bss_18 + 0x84AC, temp_f2);
-    if (!temp_r30) {
+    if (temp_r30 == 0) {
         goto block_16;
     }
     var_r3 = 0;
@@ -73,7 +72,7 @@ block_15:
     var_r3 += 2;
     M2C_FIELD(&lbl_19_data_B388, s32 *, 0x4AC) = (s32) (M2C_FIELD(&lbl_19_data_B388, s32 *, 0x4AC) + 1);
     var_ctr -= 1;
-    if (var_ctr) {
+    if (var_ctr != 0) {
         goto loop_12;
     }
 block_16:

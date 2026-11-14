@@ -15,7 +15,7 @@ typedef struct S {
 
 extern const f32 lbl_18_rodata_148;
 extern const f32 lbl_18_rodata_14C;
-extern f32 lbl_18_rodata_150;
+extern const f32 lbl_18_rodata_150;
 extern f32 lbl_18_rodata_70;
 extern const f32 lbl_18_rodata_74;
 extern u8 lbl_80385AF4[];

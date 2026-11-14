@@ -287,7 +287,7 @@ loop_52:
                         temp_f14 = M2C_FIELD(var_r18, f32 *, 8) - var_f2;
                         temp_f16 = M2C_FIELD(var_r18, f32 *, 4) - var_f1;
                         temp_f5_2 = M2C_FIELD(var_r18, f32 *, 0) - var_f0;
-                        sp78 = temp_f14;
+                        *((s32 *) &sp78) = temp_f14;
                         sp70 = temp_f5_2;
                         var_f5 = (f32) temp_f14 / temp_f15;
                         sp74 = temp_f16;

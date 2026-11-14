@@ -88,8 +88,8 @@ block_13:
                         sp28 = sp38;
                         *((s32 *) &sp2C) = sp3C;
                         fn_800D2D78(&sp28, arg0 + 0x70);
-                        sp20 = sp38;
-                        sp24 = sp3C;
+                        *((s32 *) &sp20) = sp38;
+                        *((s32 *) &sp24) = sp3C;
                         fn_800D2718(&sp20, sp38);
                         fn_800D335C((u32) &sp18, (u32) &sp38, arg0, 0x12CU, 0U, 0U, 0U, 1U, lbl_80387A0C);
                         sp10 = sp38;

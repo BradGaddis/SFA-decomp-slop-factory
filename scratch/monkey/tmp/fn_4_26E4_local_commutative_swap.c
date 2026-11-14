@@ -25,8 +25,8 @@ void fn_4_26E4(void *arg0) {
     u32 var_r3;
     u32 var_r4;
     u8 temp_r5;
-    temp_r30 * u8;
-    u8 *temp_r6;
+    u8 *temp_r30;
+    temp_r6 * u8;
 
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x142) >= 6U) {
         goto block_57;
@@ -93,6 +93,7 @@ block_21:
     var_r3 = fn_8004A790(M2C_FIELD(&lbl_802A2B60, u32 *, 0x188), (u32) &arg_sp30, (u32) (s16) arg_sp24, 0U);
     goto block_34;
 block_22:
+    /* add `extern f32 fn_80050F24(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_80050F24(M2C_FIELD(&lbl_802A2B60, u32 *, 0x188));
     goto block_34;
 block_23:

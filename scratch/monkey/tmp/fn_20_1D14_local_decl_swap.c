@@ -6,7 +6,7 @@ typedef struct {
     Quad q;
     u8 _pad1[0x1364 - 0x1200];
     u8 f1364;
-                    return result;
+    u8 _pad2[0x1389 - 0x1365];
     u8 f1389;
     u8 f138A;
     u8 _pad3[0x138D - 0x138B];
@@ -39,13 +39,13 @@ s32 fn_20_1D14(s32 arg0, Obj *self) {
                 self->f138E = 5;
                 self->f1389 = 0xf;
                 if (self->f13FC != 8) {
-    u8 _pad2[0x1389 - 0x1365];
+                    return result;
                 }
                 self->f138D = 1;
                 self->f138A = 0x10;
-                return result;
+    return result;
             }
         }
     }
-    return result;
+                return result;
 }

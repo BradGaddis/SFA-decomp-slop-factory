@@ -5,17 +5,17 @@ M2C_UNK fn_800D1834(s32 *, s32 *, M2C_UNK, s32);    /* extern */
 M2C_UNK fn_800E871C(s32 *, s32, s32);               /* extern */
 M2C_UNK fn_8015D214(s32, f32, f32);                 /* extern */
 M2C_UNK fn_8015EAE8(s32, s32);                      /* extern */
-__declspec(section ".data") extern volatile s32 lbl_80215AD8;
+__declspec(section ".data") extern s32 lbl_80215AD8;
 __declspec(section ".data") extern M2C_UNK lbl_80215AF4;
 __declspec(section ".data") extern M2C_UNK lbl_80223470;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 extern const f32 lbl_8038A5D4;
 extern f32 lbl_8038A5D8;
 extern const f32 lbl_8038A5E8;
 extern const f32 lbl_8038A608;
 extern const f32 lbl_8038A628;
-extern f32 lbl_8038A62C;
+extern const f32 lbl_8038A62C;
 extern const f32 lbl_8038A630;
 extern const f32 lbl_8038A634;
 extern f32 lbl_8038A638;

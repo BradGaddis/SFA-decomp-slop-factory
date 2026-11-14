@@ -168,12 +168,12 @@ block_8:
                 __m2c_bw6 = (fn_8015ECE4(temp_f1_4, ((s32)0), ((s32)0), ((s32)0)));
                 var_f1_2 = (*( f32 *)(void *)&__m2c_bw6);
             }
-            if ((var_f1_2 > lbl_8038A774) != 0) {
+            if ((lbl_8038A774 < var_f1_2) != 0) {
                 temp_r3 = (unsigned char *) (arg0 + temp_r30);
                 M2C_FIELD(temp_r3, f32 *, 0xDC) = (f32) (M2C_FIELD(temp_r3, f32 *, 0xDC) + lbl_80385B08);
             }
         }
-        if (M2C_FIELD((arg0 + temp_r30), f32 *, 0xDC) > lbl_8038A720) {
+        if (M2C_FIELD((temp_r30 + arg0), f32 *, 0xDC) > lbl_8038A720) {
             M2C_FIELD(temp_r31, u8 *, 0xE0) = 5U;
             return;
         }

@@ -62,10 +62,14 @@ LEASE_SECONDS = 180
 
 # Anything that would reach a tree build or an install.  A single-body compile
 # through mwcc is allowed; these are not.
+# NO FACTORY LANDS.  A wave produces bodies and a hand-off row; landing is the
+# orchestrator's call, through land_handoff.py.  These are the exact paths that reach the
+# tree, the manifest or the image, and the guard refuses them before they are spawned - so a
+# prompt-injected or over-eager worker cannot install a unit by writing one line of code.
 FORBIDDEN = (
     "ninja", "configure.py", "install_units", "integrate.py", "image_proof",
-    "build_tree", "land_manifest", "tools/verify.py", "candidate_factory.py",
-    "factory_loop.py", "make ",
+    "build_tree", "land_manifest", "land_handoff", "installable_sweep", "tu_batch",
+    "tools/verify.py", "candidate_factory.py", "factory_loop.py", "make ",
 )
 
 _REAL_POPEN = subprocess.Popen

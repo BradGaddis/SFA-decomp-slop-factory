@@ -15,7 +15,7 @@ s32 fn_800A7208(void) {
     s16 var_r4_3;
     s16 var_r4_4;
     s32 temp_r0;
-    void *temp_r30;
+    u32 temp_r3;
     s32 temp_r0_3;
     s32 temp_r0_4;
     s32 temp_r9;
@@ -24,7 +24,7 @@ s32 fn_800A7208(void) {
     s32 var_ctr;
     s32 var_r9;
     u16 temp_r5;
-    u32 temp_r3;
+    void *temp_r30;
     u8 *temp_r10;
     u8 *temp_r10_2;
     s32 temp_r0_2;

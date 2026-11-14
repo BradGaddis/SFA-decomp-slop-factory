@@ -25,9 +25,9 @@ s32 fn_8_D61C(u8 *arg0) {
     void *spC;
     M2C_UNK sp8;
     M2C_UNK **temp_r4_2;
-    void *temp_r3;
-    M2C_UNK *temp_r3_3;
+    M2C_UNK *temp_r0;
     M2C_UNK *temp_r4;
+    M2C_UNK *temp_r3_3;
     M2C_UNK *temp_r4_3;
     f32 temp_ret;
     f32 temp_ret_2;
@@ -38,7 +38,7 @@ s32 fn_8_D61C(u8 *arg0) {
     u32 temp_r30;
     u32 temp_r7;
     void **temp_r3_2;
-    M2C_UNK *temp_r0;
+    void *temp_r3;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);

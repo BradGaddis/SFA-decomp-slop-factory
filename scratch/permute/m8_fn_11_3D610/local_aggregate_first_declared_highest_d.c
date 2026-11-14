@@ -27,12 +27,12 @@ u8 *fn_11_342D8(u8);
 
 s32 fn_11_3D610(Arg *arg0) {
     u8 *q;
-    u8 *b;
-    s16 *t;
     s32 n;
+    s16 *t;
+    u8 *b;
     s32 k;
-    u8 r6;
     u8 r5;
+    u8 r6;
 
     if (lbl_80386450 == NULL) {
         return 0;

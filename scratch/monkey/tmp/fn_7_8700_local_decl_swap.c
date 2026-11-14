@@ -17,7 +17,7 @@ void fn_7_8700(void *arg0) {
     s32 temp_r5_2;
     s32 temp_r5_3;
     s32 temp_r5_5;
-    void *temp_r5_4;
+    s32 temp_r5_6;
     s32 temp_r7;
     s32 temp_r7_2;
     s32 var_r25;
@@ -32,7 +32,7 @@ void fn_7_8700(void *arg0) {
     u32 temp_r3;
     void *temp_r3_2;
     void *temp_r4_5;
-    s32 temp_r5_6;
+    void *temp_r5_4;
     void *temp_r6_2;
 
     var_r27 = 0;
@@ -121,7 +121,7 @@ block_28:
     temp_r5_3 = M2C_FIELD(&lbl_802995E0, s32 *, 0x28) + var_r8;
     M2C_FIELD(&lbl_802995E0, s32 *, 0x28) = temp_r5_3;
     if (temp_r5_3 <= 0x1869F) {
-        goto block_30;
+    goto block_63;
     }
     M2C_FIELD(&lbl_802995E0, s32 *, 0x28) = 0x1869F;
 block_30:
@@ -218,7 +218,7 @@ block_60:
     temp_r3 = fn_8015F430();
     temp_r4_4 = temp_r3 >> 0x1FU;
     M2C_FIELD(arg0, s8 *, 0xA6) = (s8) ((((temp_r3 & 1) ^ temp_r4_4) - temp_r4_4) + 1);
-    goto block_63;
+        goto block_30;
 block_61:
     M2C_FIELD(arg0, s8 *, 0xA6) = 3;
     goto block_63;

@@ -22,8 +22,8 @@ extern u8 *lbl_80386450;
 
 void fn_11_39544(void *arg0) {
     s32 sp20;
-    s32 sp18;
     s32 sp10;
+    s32 sp18;
     s32 sp8;
     f32 temp_f0;
     f32 temp_f1;
@@ -111,7 +111,7 @@ block_5:
     M2C_FIELD(temp_r3, u8 *, 9) = 0U;
     temp_r5 = M2C_FIELD(temp_r3, u8 *, 0xB);
     temp_r7 = M2C_FIELD(temp_r3, s16 *, 2);
-    var_r29[8] += (s8) M2C_FIELD(temp_r3, u8 *, 0xB);
+    var_r29[4] += (s8) M2C_FIELD(temp_r3, u8 *, 0xB);
     *var_r28 += temp_r7;
     *var_r26 += (s8) temp_r5;
     *var_r27 += (s8) temp_r5 - temp_r7;

@@ -1169,7 +1169,7 @@ block_after239:
                                 temp_r6_2 = M2C_FIELD(temp_r30, f32 **, 0x394);
                                 arg_sp18 = temp_r6_2;
                                 arg_sp1C = M2C_FIELD(temp_r30, s32 *, 0x398);
-                                fn_800D32DC(&arg_sp18, 1, &lbl_11_rodata_D1C, M2C_BITWISE(f32, temp_r6_2), lbl_11_rodata_D20, lbl_11_rodata_D1C);
+                                fn_800D32DC(&arg_sp18, 1, lbl_11_rodata_D1C, lbl_11_rodata_D20);
                                 temp_r4 = M2C_FIELD(temp_r30, f32 **, 0x394);
                                 arg_sp10 = temp_r4;
                                 arg_sp14 = M2C_FIELD(temp_r30, s32 *, 0x398);

@@ -16,7 +16,7 @@ extern const f32 lbl_8038A608;
 extern const f32 lbl_8038A664;
 extern f32 lbl_8038A674;
 extern const f32 lbl_8038A678;
-extern f32 lbl_8038A67C;
+extern const f32 lbl_8038A67C;
 extern const f32 lbl_8038A680;
 extern const f32 lbl_8038A684;
 extern const f32 lbl_8038A688;
@@ -29,7 +29,7 @@ u32 fn_801196B0(u32 arg0) {
     f32 __m2c_bw2;
     f32 __m2c_bw3;
     f32 __m2c_bw4;
-    u8 sp_frame[160] __attribute__((aligned(16)));
+    u8 sp_frame[176] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp18 (*(M2C_UNK *)(sp_frame - 0x8))

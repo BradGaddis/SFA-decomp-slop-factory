@@ -5,7 +5,7 @@ extern const f32 lbl_80387544;
 extern f64 lbl_80387578;
 extern const f64 lbl_80387580;
 
-u32 fn_80040D80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, void *arg1, void *arg2) {
+u32 fn_80040D80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, void const *arg1, void *arg2) {
     f32 sp8;
     f32 temp_f30;
     f32 temp_f31;
@@ -36,7 +36,7 @@ u32 fn_80040D80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         sp8 = var_f2;
         temp_r3_2 = (*( s32 *)(void *)&(sp8)) & 0x7F800000;
         if (temp_r3_2 != 0x7F800000) {
-            if (0x7F800000 > temp_r3_2) {
+            if (temp_r3_2 < 0x7F800000) {
                 if (temp_r3_2 != 0) {
                     goto block_14;
                 }

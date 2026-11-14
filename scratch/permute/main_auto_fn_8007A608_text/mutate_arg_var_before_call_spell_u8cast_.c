@@ -7,7 +7,7 @@ extern f32 lbl_80388204;
 extern f32 lbl_80388208;
 
 u32 fn_8007A608(u32 arg0, u32 arg1, u32 arg2) {
-    M2C_UNK sp1C;
+    M2C_UNK __attribute__((aligned(16))) sp1C;
     f32 sp18;
     f32 sp14;
     f32 sp10;
@@ -24,13 +24,13 @@ u32 fn_8007A608(u32 arg0, u32 arg1, u32 arg2) {
     f32 var_f1;
     f32 var_f31;
     f32 var_f31_2;
-    s32 var_r29;
     u32 b0;
+    s32 var_r29;
 
     var_r3 = &lbl_802A2B60;
     if ((M2C_FIELD & 0xFF)(&lbl_802A2B60, u8 *, 0x13D) == 0) {
         temp_r3 = M2C_FIELD(arg0, M2C_UNK **, 0x104);
-        if (!temp_r3) {
+        if (temp_r3 == NULL) {
             return (u32) temp_r3;
         }
         *((s32 *) &temp_f30) = lbl_803881EC;

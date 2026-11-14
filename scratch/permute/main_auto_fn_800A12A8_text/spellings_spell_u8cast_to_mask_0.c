@@ -41,14 +41,16 @@ u32 fn_800A12A8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     arg_sp48 = arg6;
     arg_sp4C = arg7;
     arg_sp50 = (f32) (arg3 & 0xFF) / lbl_80388B58;
-    arg_sp54 = (f32) (u8) arg4 / lbl_80388B58;
+    arg_sp54 = (f32) (arg4 & 0xFF) / lbl_80388B58;
     arg_sp58 = (f32) (u8) arg5 / lbl_80388B58;
     arg_sp5C = farg0;
     arg_sp60 = 0x01000714;
     if ((u32) lbl_80386008 == 0U) {
         goto block_2;
     }
-    arg_sp60 = 0x01000714 | 0x20000;
+    arg_sp60 = 0x01000714;
+    arg_sp60 = arg_sp60;
+    arg_sp60 = arg_sp60 | 0x20000;
 block_2:
     arg_sp64 = arg0;
     return fn_8016F89C((u32) &arg_sp20);

@@ -35,8 +35,8 @@ void fn_8006900C(u32 arg0, u32 arg1) {
 
     f32 temp_f1;
     f32 temp_f2;
-    s16 temp_r0;
-    s16 temp_r0_2;
+    s32 temp_r0;
+    s32 temp_r0_2;
     s32 temp_r0_3;
     u8 *temp_r30;
     u8 *temp_r30_2;
@@ -128,8 +128,8 @@ block_22:
     arg_sp18 = (M2C_FIELD(lbl_80385190, f32 *, 0) * lbl_80387E14) + M2C_FIELD(&lbl_8022A2D0, f32 *, 0x2AC);
     temp_f2 = M2C_FIELD(lbl_80385190, f32 *, 4);
     arg_sp1C = (temp_f2 * lbl_80387E14) + M2C_FIELD(temp_r4, f32 *, 4);
-    temp_f1 = M2C_FIELD(lbl_80385190, f32 *, 8);
-    arg_sp20 = (temp_f1 * lbl_80387E14) + M2C_FIELD(temp_r4, f32 *, 8);
+  arg_sp20 = (temp_f1 * lbl_80387E14) + M2C_FIELD(temp_r4, f32 *, 8);
+     temp_f1 = M2C_FIELD(lbl_80385190, f32 *, 8);
     fn_8008D454(&arg_sp10, temp_r4, lbl_80385190, temp_f1, temp_f2, lbl_80387E14);
     fn_8001295C((s32) &arg_spB0, (s32) &arg_sp10, 0);
     fn_80095C00((u32) &arg_sp18, (u32) ((u8 *)&lbl_8022A2D0 + 0x2F0), (u32) &arg_spC8, (u32) ((u8 *)&lbl_8022A2D0 + 0x300), lbl_80387E60, lbl_80387E64, lbl_80387E68, lbl_80387E14, ((s32)0), ((s32)0), ((s32)0), ((s32)0));

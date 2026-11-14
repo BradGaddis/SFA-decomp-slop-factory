@@ -29,9 +29,10 @@ extern const f32 lbl_80388880;
 u32 fn_80099F6C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     s32 temp_r29;
     u32 temp_ret;
-    u32 temp_r3;
     s32 temp_r30;
+    u32 temp_r3;
 
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1, 0x400U);
     *((s32 *) &temp_r3) = temp_ret;

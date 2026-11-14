@@ -29,7 +29,7 @@ u32 fn_80026E94(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     void *temp_r3_2;
 
     if ((arg4 < 0) || ((s32) arg4 >= 0xA8)) {
-        return (^*(u32 *) &lbl_803870B8);
+        return ( *(u32 *) &lbl_803870B8);
     }
     temp_r29 = arg4 * 0x28;
     temp_f31 = (f32) M2C_FIELD(((u8 *)&lbl_802A3050 + temp_r29), s16 *, 0x20) / lbl_803870E8;

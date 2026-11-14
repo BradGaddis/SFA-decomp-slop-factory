@@ -8,17 +8,18 @@ extern f32 lbl_80385B08;
 extern s32 lbl_80386378;
 extern const f32 lbl_8038A418;
 extern const f32 lbl_8038A41C;
-extern f32 lbl_8038A434;
+extern const f32 lbl_8038A434;
 extern const f32 lbl_8038A438;
 extern const f32 lbl_8038A43C;
 extern const f32 lbl_8038A440;
 extern const f32 lbl_8038A444;
 extern f32 lbl_8038A448;
-extern f32 lbl_8038A44C;
+extern const f32 lbl_8038A44C;
 extern const f32 lbl_8038A450;
 extern f32 lbl_8038A454;
 extern const f32 lbl_8038A45C;
 
+extern f32 fn_8015F068();
 void fn_80112690(u32 arg0) {
     M2C_UNK sp20;
     s32 sp1C;
@@ -38,8 +39,8 @@ void fn_80112690(u32 arg0) {
     s32 temp_r0;
     s32 temp_r30;
     s32 temp_r3;
-    s32 temp_r3_3;
     s32 temp_r3_2;
+    s32 temp_r3_3;
     s32 temp_r5;
     s32 var_r0;
 
@@ -127,7 +128,7 @@ block_6:
     if (2 <= temp_r0) {
         goto block_11;
     }
-    if (temp_r0 == 0) {
+    if (!temp_r0) {
         goto block_41;
     }
     if (temp_r0 >= 0) {
@@ -221,7 +222,7 @@ block_32:
         goto block_37;
     }
     temp_r5 = M2C_FIELD(arg0, s32 *, 0x78);
-    *((s32 *) &sp8) = temp_r5;
+    sp8 = temp_r5;
     spC = M2C_FIELD(arg0, s32 *, 0x7C);
     fn_800D32DC(&sp8, 0, temp_r5, ((s32)0));
     M2C_FIELD(arg0, s32 *, 0x78) = 0;

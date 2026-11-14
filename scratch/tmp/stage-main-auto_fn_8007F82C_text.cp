@@ -2,6 +2,7 @@
 
 
 
+extern f32 fn_8015F068();
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -70,7 +71,7 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     u32 var_r29;
     f32 temp_f0;
 
-    sp20 * u8;
+    u8 *sp20;
     u8 *sp24;
     var_f1 = farg0;
     var_r25 = 0;
@@ -145,7 +146,7 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
         temp_f0 = M2C_FIELD(var_r29, f32 *, 0x11C);
         *((s32 *) &sp28) = temp_f0;
         temp_f0_2 = M2C_FIELD(var_r29, f32 *, 0x120);
-        *((s32 *) &sp2C) = temp_f0_2;
+        sp2C = temp_f0_2;
         temp_f0_3 = M2C_FIELD(var_r29, f32 *, 0x124);
         sp30 = temp_f0_3;
         temp_r3 = fn_800134B4(M2C_BITWISE(f32, fn_800134B4( (f32)(((s32)0)) , ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0))), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));

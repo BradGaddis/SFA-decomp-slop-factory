@@ -106,8 +106,8 @@ undefined4 fn_801B3AB0(uint *param_1,int *param_2,int *param_3,int *param_4)
           uVar2 = uVar4;
           uVar4 = uVar5;
         }
-  iVar9 = (param_2[3] + -1) - uVar10;
-         iVar11 = iVar11 << (uVar8 & 0x3f);
+  iVar11 = iVar11 << (uVar8 & 0x3f);
+   iVar9 = (param_2[3] + -1) - uVar10;
         if (iVar11 < 1) {
           iVar11 = iVar11 + iVar9;
         }

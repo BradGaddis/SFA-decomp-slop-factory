@@ -8,6 +8,7 @@ extern f32 lbl_8038AFB8;
 
 u32 fn_8018A4E4(u32 arg0) {
     f32 temp_f31;
+    u32 b0;
     s32 *var_r29;
     s32 *var_r30;
     s32 temp_r0;
@@ -19,7 +20,6 @@ u32 fn_8018A4E4(u32 arg0) {
     s32 var_r28;
     u32 temp_r3;
     u32 temp_r3_2;
-    u32 b0;
 
     lbl_80386B04 = arg0;
     var_r29 = (int *) ((u8 *)&lbl_802FD048 + 0x4C00);

@@ -18,7 +18,7 @@ __declspec(section ".data") extern f32 lbl_17_rodata_1A8;
 __declspec(section ".data") extern f32 lbl_17_rodata_1AC;
 __declspec(section ".data") extern M2C_UNK lbl_17_rodata_AC;
 __declspec(section ".data") extern M2C_UNK lbl_17_rodata_B8;
-__declspec(section ".data") extern f32 lbl_17_rodata_C0;
+__declspec(section ".data") extern const f32 lbl_17_rodata_C0;
 __declspec(section ".data") extern const f32 lbl_17_rodata_C8;
 __declspec(section ".data") extern f32 lbl_17_rodata_D8;
 __declspec(section ".data") extern f32 lbl_17_rodata_E0;
@@ -89,8 +89,8 @@ void fn_17_4BB8(u8 * __restrict arg0) {
     s32 phi_r30_2;
     f32 phi_f3_2;
 
-    sp68 = M2C_FIELD(&lbl_17_rodata_AC, f32 *, 0);
-    sp6C = M2C_FIELD(&lbl_17_rodata_AC, f32 *, 4);
+  sp6C = M2C_FIELD(&lbl_17_rodata_AC, f32 *, 4);
+     sp68 = M2C_FIELD(&lbl_17_rodata_AC, f32 *, 0);
     sp70 = M2C_FIELD(&lbl_17_rodata_AC, f32 *, 8);
     sp48 = M2C_FIELD(&lbl_17_rodata_B8, s32 *, 0);
     sp4C = M2C_FIELD(&lbl_17_rodata_B8, u16 *, 4);

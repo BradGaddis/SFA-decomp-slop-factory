@@ -78,8 +78,8 @@ loop_25:
                 sp38 = temp_f28 * (f32) (u8) (temp_r0_2 >> 0x10U);
   sp18 = temp_f28 * (f32) (u8) temp_r0_3;
                  temp_r0_3 = M2C_FIELD(var_r27, u32 *, 0x10);
-                sp1C = temp_f28 * (f32) (u8) (temp_r0_3 >> 8U);
-                sp20 = temp_f28 * (f32) (u8) (temp_r0_3 >> 0x10U);
+  sp20 = temp_f28 * (f32) (u8) (temp_r0_3 >> 0x10U);
+                 sp1C = temp_f28 * (f32) (u8) (temp_r0_3 >> 8U);
                 sp8 = temp_f30 * (f32) M2C_FIELD(var_r27, u8 *, 0x48);
                 spC = temp_f30 * (f32) M2C_FIELD(var_r27, u8 *, 0x49);
                 sp10 = temp_f30 * (f32) M2C_FIELD(var_r27, u8 *, 0x4A);

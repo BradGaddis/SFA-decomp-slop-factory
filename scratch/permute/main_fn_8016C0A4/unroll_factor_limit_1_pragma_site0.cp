@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -153,8 +155,8 @@ block_11:
     PSMTXScale((s32) &arg_sp7C, ((s32)0), ((s32)0), ((s32)0));
     PSMTXTrans( (M2C_UNK)(&arg_spAC) , ((s32)0), ((s32)0), ((s32)0));
     fn_8013AD04(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    temp_r3_2 = (unsigned char *) (M2C_FIELD(arg0, void **, 0x88));
-    var_r5 = M2C_FIELD(temp_r3_2, u32 **, 0x14);
+  var_r5 = M2C_FIELD(temp_r3_2, u32 **, 0x14);
+     temp_r3_2 = (unsigned char *) (M2C_FIELD(arg0, void **, 0x88));
     if (var_r5 != NULL) {
         goto block_13;
     }

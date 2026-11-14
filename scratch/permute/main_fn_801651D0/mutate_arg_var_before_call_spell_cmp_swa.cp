@@ -109,8 +109,8 @@ loop_29:
                         var_r28 += 4;
                         temp_r3_2 = fn_8017F58C(temp_r22, var_r25, M2C_FIELD(var_r19_2, u32 *, 8), 0x90U, 0U, 0U, 0U);
                         M2C_FIELD(arg1 + (temp_r22 * 4), M2C_UNK *, 0) = temp_r3_2;
-                        if (temp_r3_2 < 0xE) {
-                            if (0xC > temp_r3_2) {
+                        if (0xE > temp_r3_2) {
+                            if (temp_r3_2 < 0xC) {
                                 goto block_26;
                             }
                             var_r25 += 2;
@@ -173,7 +173,7 @@ block_26:
         temp_r9 = var_r30 * 0x10;
         temp_r10 = var_r30 * 8;
         *(&spEC + temp_r9) = 0xA;
-        *(&spF0 + temp_r9) = 0;
+        *(&temp_r9 + spF0) = 0;
         var_r30 += 1;
         *(&spF4 + temp_r9) = M2C_FIELD(arg0, u8 *, 0x6E) & 0xF;
         *(&sp14 + temp_r10) = 0xA;

@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern void fn_15_4950();
+extern void fn_15_4950(...);
 extern void fn_15_4958();
 extern void fn_15_4984();
 extern void fn_15_49CC();
@@ -20,6 +20,7 @@ extern void fn_8001F4C0();
 extern u32 fn_80067D2C();
 
 void fn_15_46D4(s32 arg0, s8 arg1) {
+    u16 __attribute__((aligned(16))) s0;
     u8 *base;
     u8 *obj;
     u8 *obj2;
@@ -31,7 +32,7 @@ void fn_15_46D4(s32 arg0, s8 arg1) {
   base = &lbl_15_data_0;
    tbl = (u32 *)(base + 0x114);
     obj = (u8 *)fn_8003D1D4((s32)&lbl_802B2900, arg0, -1, 0x110);
-    if (!obj) {
+    if (obj == NULL) {
         goto end;
     }
     o = obj;
@@ -53,7 +54,7 @@ void fn_15_46D4(s32 arg0, s8 arg1) {
     *(s32 *)(*(u32 *)(*(u32 *)(obj + 0x10) + 0x10) + 0x13C) += *(s16 *)(o + 0xDE);
     *(s32 *)(*(u32 *)(*(u32 *)(obj + 0x10) + 0x10) + 0x140) += *(s16 *)(o + 0xE0);
     *(f32 *)(o + 0x100) = *lbl_15_rodata_EC;
-    *(u8 *)(o + 0x104) = (u8)arg1;
+    *(u8 *)(o + 0x104) = (arg1 & 0xFF);
     *(u8 *)(o + 0x105) = 0;
     *(u8 *)(o + 0x106) = 0;
     *(u8 *)(o + 0x107) = 0;

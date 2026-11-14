@@ -215,8 +215,8 @@ block_43:
         goto block_52;
     }
     M2C_FIELD(var_r27, f32 *, 0xCC) = (f32) ((temp_f2 + M2C_FIELD(var_r27, f32 *, 0xC8)) - (f32) temp_r25_2);
-    temp_r0 = M2C_FIELD(var_r27, void **, 0x4C);
-    temp_r24_2 = OSDisableInterrupts();
+  temp_r24_2 = OSDisableInterrupts();
+     temp_r0 = M2C_FIELD(var_r27, void **, 0x4C);
     if (temp_r0 == NULL) {
         goto block_49;
     }

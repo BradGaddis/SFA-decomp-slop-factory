@@ -14,15 +14,15 @@ void fn_80160B24(u32 arg0) {
     u32 temp_r3;
     u32 temp_r3_4;
     u32 temp_r3_6;
-    u32 temp_r3_9;
     u8 temp_r0;
+    u32 temp_r3_9;
     u8 *temp_r3_2;
     void *temp_r3_3;
     void *temp_r3_5;
     void *temp_r3_7;
     void *temp_r3_8;
-    u8 *var_r28_2;
     u8 *var_r28;
+    u8 *var_r28_2;
 
     temp_r3 = fn_80169320((s32) arg0);
     if (temp_r3 == 0) {
@@ -39,8 +39,8 @@ void fn_80160B24(u32 arg0) {
 block_4:
     temp_r3_2 = M2C_FIELD(temp_r3, void **, 0xC);
     var_r26 = 0;
-    temp_r25 = M2C_FIELD(temp_r3_2, u16 *, 0xA);
-    var_r28 = temp_r3_2 + 0x20;
+  temp_r25 = M2C_FIELD(temp_r3_2, u16 *, 0xA);
+   var_r28 = temp_r3_2 + 0x20;
     goto loop_17;
 block_5:
     temp_r3_3 = M2C_FIELD(var_r28, void **, 0x24);

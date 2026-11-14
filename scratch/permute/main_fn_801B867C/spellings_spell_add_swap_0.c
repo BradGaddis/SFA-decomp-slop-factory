@@ -78,7 +78,7 @@ u32 fn_801B867C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
         temp_r8 = temp_r5 + temp_r0_2;
         temp_r8_2 = temp_r8 + temp_r0_2;
         temp_r8_3 = temp_r8_2 + temp_r0_2;
-        temp_r8_4 = temp_r8_3 + temp_r0_2;
+        temp_r8_4 = temp_r0_2 + temp_r8_3;
         temp_r8_5 = temp_r8_4 + temp_r0_2;
         M2C_FIELD(temp_r3, f64 *, 0) = (f64) M2C_FIELD(temp_r5, f64 *, 0);
         M2C_FIELD(temp_r3, u8 ***, 8) = (unsigned char **)(u32) ((f64) M2C_FIELD(temp_r5 + temp_r0_2, M2C_UNK *, 0));
@@ -209,8 +209,8 @@ u32 fn_801B867C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
         M2C_FIELD(temp_r4_8, f64 *, 0x10) = (s32) (((*(temp_r5_11 + temp_r0_5) << 0x18) & ~0xFFFFFF) | (temp_r7_14 >> 8U));
         M2C_FIELD(temp_r4_8, s32 *, 0x14) = (s32) ((((u32) M2C_FIELD(temp_r5_12, u32 *, 8) >> 8U) & ~0xFF000000) | (temp_r7_14 << 0x18));
         M2C_PREFETCH(temp_r5_13 + temp_r0_5);
-  temp_r5_14 = temp_r5_13 + temp_r0_5;
-   temp_r7_15 = M2C_FIELD(temp_r5_14, u32 *, 4);
+  temp_r7_15 = M2C_FIELD(temp_r5_14, u32 *, 4);
+   temp_r5_14 = temp_r5_13 + temp_r0_5;
         M2C_FIELD(temp_r4_8, f64 *, 0x18) = (s32) (((*(temp_r5_12 + temp_r0_5) << 0x18) & ~0xFFFFFF) | (temp_r10_2 >> 8U));
         M2C_FIELD(temp_r4_8, s32 *, 0x1C) = (s32) ((((u32) M2C_FIELD(temp_r5_13, u32 *, 8) >> 8U) & ~0xFF000000) | (temp_r10_2 << 0x18));
         M2C_PREFETCH(temp_r5_14 + temp_r3_5);

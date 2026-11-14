@@ -15,8 +15,8 @@ u32 fn_8018A4E4(u32 arg0) {
     s32 temp_r25_2;
     s32 temp_r5;
     s32 temp_r5_2;
-    s32 var_r28;
     s32 var_r27;
+    s32 var_r28;
     u32 temp_r3;
     u32 temp_r3_2;
 
@@ -38,7 +38,7 @@ block_2:
     temp_r5 = M2C_FIELD(var_r30, s32 *, 8);
     temp_r25 = OSDisableInterrupts();
     temp_r3 = *((u8 *)&lbl_802FD048 + 0x4800 + (temp_r5 * 4));
-    if (!temp_r3) {
+    if (temp_r3 == 0) {
         goto block_7;
     }
     if ((s8) *((u8 *)&lbl_802FD048 + ((temp_r5 * 0x48) + 0x44)) != 0) {
@@ -72,7 +72,7 @@ loop_13:
     }
     var_r28 += 1;
     var_r29 += 0x1E8;
-    if (var_r28 < 0x20) {
+    if (0x20 > var_r28) {
         goto loop_1;
     }
     fn_8018CE8C(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));

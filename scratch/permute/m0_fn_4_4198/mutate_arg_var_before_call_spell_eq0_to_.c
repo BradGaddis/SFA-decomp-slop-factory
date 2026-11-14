@@ -67,7 +67,7 @@ loop_12:
         }
     }
     var_r28 += 1;
-    if (3 > var_r28) {
+    if (var_r28 < 3) {
         goto loop_12;
     }
 }

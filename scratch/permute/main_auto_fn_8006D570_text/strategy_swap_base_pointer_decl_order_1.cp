@@ -31,8 +31,8 @@ extern "C" void fn_8006D570(void) {
     f32 temp_f28;
     f32 temp_f2;
     f32 temp_f30;
-    f32 temp_f31;
     s32 temp_r27;
+    f32 temp_f31;
     void *temp_r30;
     void *temp_r31;
     u8 *phi_r30;

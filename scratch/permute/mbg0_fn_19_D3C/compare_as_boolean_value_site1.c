@@ -58,7 +58,7 @@ loop_14:
             temp_r4 = temp_r29 - 8;
             if ((temp_r29 > 8U) != 0) {
                 var_ctr = (u32) (temp_r4 + 7) >> 3U;
-                if (temp_r4 > 0U) {
+                if ((temp_r4 > 0U) != 0) {
                     do {
                         temp_r11 = temp_r28 + var_r3;
                         M2C_FIELD(var_r30_2, u8 *, 0) = *((u8 *) temp_r28 + (*(arg1 + (((temp_r11 >> 0xBU) & 0x1FFFFC) + 0x1280)) + var_r3));

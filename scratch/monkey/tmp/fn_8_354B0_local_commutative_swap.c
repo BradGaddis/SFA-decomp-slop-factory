@@ -5,7 +5,7 @@ __declspec(section ".data") extern u8 lbl_8_bss_4B4;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_24DC;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_A40;
 
-void fn_8_354B0(s32 arg0, void *arg3) {
+void fn_8_354B0(s32 arg0, arg3 * void) {
     s32 sp88;
     s32 sp84;
     s32 sp80;
@@ -37,7 +37,7 @@ void fn_8_354B0(s32 arg0, void *arg3) {
     s32 sp18;
     s32 sp14;
     s32 sp10;
-    spC * u8;
+    u8 *spC;
     s32 sp8;
 
     *((s32 *) &sp8) = arg0;

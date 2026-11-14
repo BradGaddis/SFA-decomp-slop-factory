@@ -1,3 +1,7 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_80047C18();                  /* extern */
@@ -9,7 +13,7 @@ extern f32 lbl_80387808;
 extern volatile f32 lbl_8038780C;
 extern f32 lbl_8038781C;
 extern f32 lbl_8038782C;
-extern f32 lbl_80387834;
+extern volatile f32 lbl_80387834;
 extern f32 lbl_80387844;
 extern f32 lbl_80387848;
 extern f32 lbl_8038784C;
@@ -65,7 +69,7 @@ void fn_8004DB24(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 var_f30;
     s32 temp_r3_2;
     s32 temp_r3_3;
-    s8 var_r29;
+    u8 var_r29;
     u16 temp_r3_4;
     u32 temp_r3;
     u32 temp_ret;
@@ -192,7 +196,7 @@ block_28:
 block_30:
     fn_800328A8(arg0, 0U, (u32) ((u8 *)&lbl_80227990 + 0x48 + (M2C_FIELD(arg0, u8 *, 0x155) * 0x18)));
 block_31:
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x268) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x268) > 0) {
         goto block_33;
     }
     fn_80047C18(arg0, 8);

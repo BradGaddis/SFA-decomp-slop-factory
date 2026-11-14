@@ -22,8 +22,8 @@ void fn_801AD220(void)
     SfaArBlk *blk = &lbl_803655F8;
     u32 *p;
     u32 iVar1;
-    u32 iVar3;
     u32 uVar2;
+    u32 iVar3;
     register u32 n;
 
     if ((*blk).count == 0) {

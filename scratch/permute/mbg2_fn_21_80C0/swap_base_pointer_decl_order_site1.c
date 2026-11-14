@@ -105,7 +105,7 @@ block_21:
     return;
 block_24:
   temp_r5_3 = (u8 *)&lbl_21_bss_18 + 0xBC;
-   temp_r0 = (M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xA) & ~0x700) | ((M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xB) << 8) & 0x700);
+   temp_r0 = ((M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xB) << 8) & 0x700) | (M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xA) & ~0x700);
     M2C_FIELD(temp_r5_3, u16 *, 0xC) = temp_r0;
     M2C_FIELD(((u8 *)&lbl_21_bss_18 + 0xBC), s32 *, 8) = fn_21_8040(temp_r0, (s32) &lbl_21_data_73F0, temp_r5_3);
     return;

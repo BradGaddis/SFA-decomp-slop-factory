@@ -23,8 +23,8 @@ void fn_11_37DD0(u8 *arg0) {
 
     u8 *var_r29;
     f32 temp_f25_2;
-    f32 temp_f26;
     f32 temp_f26_2;
+    f32 temp_f26;
     f32 temp_f29;
     f32 temp_f27_2;
     f32 temp_f28;
@@ -53,8 +53,8 @@ void fn_11_37DD0(u8 *arg0) {
     var_r30 = temp_r27;
     temp_f30 = lbl_11_rodata_14C0;
     M2C_FIELD(arg0, f32 *, 0x110) = (f32) lbl_11_rodata_14B0;
-    var_r29 = arg0;
-    var_r28 = arg0;
+  var_r28 = arg0;
+     var_r29 = arg0;
     temp_f28 = lbl_11_rodata_14F8;
     temp_f27 = lbl_11_rodata_1504;
     var_r27 = 0;
@@ -70,8 +70,8 @@ block_2:
     M2C_FIELD(var_r29, f32 *, 0x264) = (f32) (arg_sp10 * temp_f2);
     M2C_FIELD(var_r29, f32 *, 0x268) = (f32) (arg_sp14 * temp_f2);
     M2C_FIELD(var_r29, f32 *, 0x26C) = (f32) (arg_sp18 * temp_f2);
-    M2C_FIELD(var_r29, f32 *, 0x2F4) = (f32) (M2C_FIELD * temp_f25(var_r29, f32 *, 0x264));
-    M2C_FIELD(var_r29, f32 *, 0x2F8) = (f32) (temp_f25 * M2C_FIELD(var_r29, f32 *, 0x268));
+    M2C_FIELD(var_r29, f32 *, 0x2F4) = (f32) (temp_f25 * M2C_FIELD(var_r29, f32 *, 0x264));
+    M2C_FIELD(var_r29, f32 *, 0x2F8) = (f32) (M2C_FIELD * temp_f25(var_r29, f32 *, 0x268));
     M2C_FIELD(var_r29, f32 *, 0x2FC) = (f32) (temp_f25 * M2C_FIELD(var_r29, f32 *, 0x26C));
     M2C_FIELD(var_r28, s16 *, 0x384) = (s16) (0x400 - (fn_80015AB8(0) & 0x7FF));
     var_r27 += 1;

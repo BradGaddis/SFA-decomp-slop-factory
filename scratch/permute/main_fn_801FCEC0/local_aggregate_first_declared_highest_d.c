@@ -3,13 +3,13 @@
 __declspec(section ".data") extern M2C_UNK lbl_8021CBD0;
 
 u32 fn_801FCEC0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1) {
-    u8 *unksp14;
     u8 *unkspC;
+    f64 sp8;
     u8 sp_frame[926] __attribute__((aligned(16)));
 
 
     f64 sp10;
-    f64 sp8;                                        /* compiler-managed */
+    u8 *unksp14;                                        /* compiler-managed */
     s32 temp_r10;
     s32 temp_r10_2;
     s32 temp_r6;
@@ -182,7 +182,7 @@ block_41:
     var_r5 = 0;
 block_42:
     temp_r6_4 = var_r11 - var_r3_5;
-    var_ctr = temp_r6_4;
+    *((s32 *) &var_ctr) = temp_r6_4;
     if (temp_r6_4 == 0) {
         goto block_51;
     }

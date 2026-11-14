@@ -173,7 +173,7 @@ block_26:
         temp_r9 = var_r30 * 0x10;
         temp_r10 = var_r30 * 8;
         *(&spEC + temp_r9) = 0xA;
-        *(&spF0 + temp_r9) = 0;
+        *(&temp_r9 + spF0) = 0;
         var_r30 += 1;
         *(&spF4 + temp_r9) = M2C_FIELD(arg0, u8 *, 0x6E) & 0xF;
         *(&sp14 + temp_r10) = 0xA;

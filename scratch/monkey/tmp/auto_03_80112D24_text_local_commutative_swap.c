@@ -5,9 +5,9 @@ extern u8 *lbl_8038640C;
 extern const f32 lbl_8038A418;
 extern const f32 lbl_8038A41C;
 extern const f32 lbl_8038A424;
-extern const f32 lbl_8038A428;
+extern f32 lbl_8038A428;
 extern const f32 lbl_8038A42C;
-extern f32 lbl_8038A460;
+extern const f32 lbl_8038A460;
 extern const f32 lbl_8038A464;
 extern const f32 lbl_8038A468;
 
@@ -23,7 +23,7 @@ u32 fn_80112D24(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     s32 temp_r5;
     void *temp_r3_2;
     u8 *temp_r4;
-    u8 *temp_r5_2;
+    temp_r5_2 * u8;
 
     if ((void *) lbl_8038640C == NULL) {
         goto block_34;
@@ -55,7 +55,7 @@ block_7:
     temp_r0 = arg1 * 0x10;
     temp_r5_2 = lbl_8038640C + 0x3C;
     temp_r4 = lbl_8038640C + 0x38;
-    var_f4 = *(temp_r3 + temp_r5_2) + lbl_8038A464;
+    var_f4 = *(temp_r5_2 + temp_r3) + lbl_8038A464;
     var_f5 = *(temp_r5_2 + temp_r0) + lbl_8038A464;
     var_f1 = *(temp_r4 + temp_r3) + lbl_8038A460;
     var_f6 = lbl_8038A424;

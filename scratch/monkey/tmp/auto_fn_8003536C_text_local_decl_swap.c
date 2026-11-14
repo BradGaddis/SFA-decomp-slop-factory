@@ -16,7 +16,7 @@ u32 fn_8003536C(u32 arg0, u8 *arg1, u32 arg2, f32 farg0) {
     f32 sp38;
     u8 sp40[0x30];
     u32 sp70;
-        goto block_25;
+    u8 sp20[0x10];
     u32 temp_r3;
     u32 var_r0;
     u8 temp_r0;
@@ -45,7 +45,7 @@ u32 fn_8003536C(u32 arg0, u8 *arg1, u32 arg2, f32 farg0) {
                 if ((s32) temp_r0 != 5) {
                     if (((s32) temp_r0 >= 5) && ((s32) temp_r0 < 8)) {
                         if ((u32) M2C_FIELD(temp_r4_2, u32 *, 0xF0) != 0U) {
-                            goto block_14;
+        goto block_25;
                         }
                         goto block_25;
                     }
@@ -81,7 +81,7 @@ block_14:
                 goto block_25;
             }
         }
-    u8 sp20[0x10];
+                            goto block_14;
     }
 block_25:
     M2C_FIELD(arg1, void **, 0) = NULL;

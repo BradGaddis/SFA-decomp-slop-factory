@@ -23,11 +23,12 @@ extern s32 lbl_80386990;
 extern s32 lbl_80386994;
 extern void __restrict[0] lbl_803869E0;
 extern void *__restrict lbl_80386AF0;
-extern f32 lbl_8038AD88;
+extern volatile f32 lbl_8038AD88;
 extern f32 lbl_8038AD8C;
 extern f32 lbl_8038AD90;
 
 u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+    u16 s0;
     s32 sp44;
     s32 sp40;
     s32 sp3C;
@@ -67,6 +68,7 @@ u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     var_r29 = arg0;
     sp40 = fn_8017528C();
+     var_f31 = lbl_8038AD88;
     if (arg3 & 0x10000) {
         var_r3 = 0;
         sp14 = lbl_80386954;
@@ -99,8 +101,7 @@ u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     temp_f30 = lbl_8038AD8C / (f32) sp28;
     temp_f29 = lbl_8038AD8C / (f32) sp24;
     fn_8016F2BC(arg3);
-    var_f31 = lbl_8038AD88;
-    temp_r31 = fn_8017F550(0, (s32) arg2, sp20, sp1C);
+  temp_r31 = fn_8017F550(0, (s32) arg2, sp20, sp1C);
     fn_8017B684(arg2, 0U, 0U, (u32) &sp18);
     if ((s32) temp_r31 != 0xD) {
         fn_80172EF8(0U, arg3, 0U, sp18, 0U);

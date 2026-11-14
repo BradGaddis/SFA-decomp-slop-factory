@@ -32,8 +32,8 @@ u32 fn_800FD76C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     f32 sp18;
     f32 sp14;
     f32 sp10;
-    f32 spC;
     f32 sp8;
+    f32 spC;
     M2C_UNK *var_r27;
     M2C_UNK *var_r28;
     M2C_UNK *var_r30;
@@ -71,8 +71,8 @@ u32 fn_800FD76C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     s32 var_r0_2;
     s32 var_r25;
     s32 var_r25_2;
-    void *temp_r3;
     void *temp_r29;
+    void *temp_r3;
 
     var_r3 = &lbl_802D94D0;
     temp_r29 = (u8 *)&lbl_802D94D0 + (lbl_80385B14 * 0x38);

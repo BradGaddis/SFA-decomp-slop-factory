@@ -7,12 +7,13 @@ extern "C" E* fn_8_3BCC(E* first, E* last, void* unused, Cmp cmp);
 extern "C" int fn_801FA700(u32, u32);
 
 extern "C" int fn_8_36E0(s32* self, u32 idx, u32 key) {
-    Cmp cmp;
     Elem* e = (Elem*)((u8*)idx + self * 0xC);
+    Cmp cmp;
     cmp.idx = idx;
     cmp.base = (u32*)self;
     cmp.key = key;
-    E* t = fn_8_3BCC(e->begin, e->end, &lbl_8_data_A28, cmp);
+    E* /* add `extern f32 fn_8_3BCC(s32);` at file scope if retail shows a bare `bl` with no conversion */
+ t = fn_8_3BCC((*e).begin, e->end, &lbl_8_data_A28, cmp);
     if (t != e->end && fn_801FA700(*self + t->v, key) == 0) {
         return t - e->begin;
     }

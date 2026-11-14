@@ -910,6 +910,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--source")
     ap.add_argument("--compiler", default="GC/2.6")
     ap.add_argument("--flags", default="-O4,p")
+
     ap.add_argument("--module", default="", help="restrict --census to one module")
     ap.add_argument("--limit", type=int, default=20)
     a = ap.parse_args(argv)

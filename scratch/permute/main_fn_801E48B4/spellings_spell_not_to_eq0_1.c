@@ -47,8 +47,8 @@ void fn_801E48B4(int param_1,u32 param_2,u32 param_3)
 
 {
   char cVar1;
-  int iVar2;
   u32 uVar3;
+  int iVar2;
   u8 *puVar4;
   int iVar5;
   int local_28 [5];

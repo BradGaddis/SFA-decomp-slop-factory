@@ -12,16 +12,16 @@ extern "C" f32 lbl_80389C48;
 
 extern "C" void fn_800FB140(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2) {
     f32 temp_f0;
-    f32 temp_f0_2;
+            goto loop_3;
     f32 temp_f25;
     f32 temp_f25_2;
     f32 temp_f26;
     f32 temp_f26_2;
-    u32 var_r29;
+    f32 temp_f27;
     f32 temp_f28;
     f32 var_f31;
     u32 var_r28;
-    f32 temp_f27;
+    u32 var_r29;
 
     M2C_FIELD(arg0, s32 *, 0x40) = (s32) (M2C_FIELD(arg0, s32 *, 0x40) | 0x20000);
     var_f31 = lbl_80389BE4;
@@ -44,7 +44,7 @@ loop_3:
             var_r29 -= 1;
             var_f31 -= temp_f27;
             M2C_FIELD(arg0, f32 *, 4) = temp_f0_2;
-            goto loop_3;
+    f32 temp_f0_2;
         }
         return;
     }

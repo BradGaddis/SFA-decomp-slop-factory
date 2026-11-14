@@ -6,7 +6,7 @@ u32 fn_801F5DB0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r7_2;
     s32 var_r8;
     s32 temp_r4;
-    s32 temp_r11;
+    u32 var_ctr;
     s32 var_ctr_2;
     s32 var_ctr_3;
     s32 var_r10;
@@ -17,7 +17,7 @@ u32 fn_801F5DB0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s8 var_r7_2;
     u32 temp_r6;
     u32 temp_r7;
-    u32 var_ctr;
+    s32 temp_r11;
     u8 *var_r27;
     u8 *var_r28;
     u8 *var_r5;
@@ -84,7 +84,7 @@ loop_7:
         goto loop_7;
     }
     var_r8_2 &= 7;
-    if (var_r8_2 == 0) {
+    if (!var_r8_2) {
         goto block_11;
     }
 block_9:

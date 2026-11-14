@@ -1,10 +1,6 @@
 #include "types.h"
 
 
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_80016388(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
@@ -81,7 +77,7 @@ block_14:
     fn_80106134(var_r3);
     temp_r0 = M2C_FIELD(var_r3, u8 *, 0x28B);
     if ((s32) temp_r0 == 2) {
-        goto block_47;
+    goto block_48;
     }
     if ((s32) temp_r0 >= 2) {
         goto block_19;
@@ -150,8 +146,8 @@ block_34:
     if (!(temp_f2 > lbl_80389F70)) {
         goto block_40;
     }
-    temp_cr0_gt = (s32) var_r30 > 0x8000;
-    var_r30 = (u16) (s32) ((f32) var_r30 + temp_f2);
+  var_r30 = (u16) (s32) ((f32) var_r30 + temp_f2);
+   temp_cr0_gt = (s32) var_r30 > 0x8000;
     if (temp_cr0_gt == 0) {
         goto block_38;
     }
@@ -164,7 +160,7 @@ block_38:
         goto block_48;
     }
     var_r30 = var_r4;
-    goto block_48;
+        goto block_47;
 block_40:
     var_r30 = (u16) (s32) ((f32) var_r30 + temp_f2);
     if (var_r30 != 0) {

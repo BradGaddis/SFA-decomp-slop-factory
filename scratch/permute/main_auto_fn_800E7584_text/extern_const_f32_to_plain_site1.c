@@ -38,7 +38,7 @@ extern const f32 lbl_80389660;
 extern const f32 lbl_80389678;
 extern f32 lbl_80389694;
 extern const f32 lbl_803896F0;
-extern volatile s32 lbl_8038B6C0;
+extern s32 lbl_8038B6C0;
 extern u16 lbl_8038B6C4;
 
     extern M2C_UNK fn_800E5710;

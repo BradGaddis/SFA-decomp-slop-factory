@@ -20,8 +20,8 @@ extern "C" u32 fn_800ED048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     s32 sp18;
     s32 sp14;
     f32 sp10;
-    s32 spC;
     f32 sp8;
+    s32 spC;
     M2C_UNK *var_r9;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -42,8 +42,8 @@ extern "C" u32 fn_800ED048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     u8 temp_r0;
     u8 *temp_r5;
     void *__restrict temp_r5_2;
-    u32 b0;
     void *__restrict temp_r6;
+    u32 b0;
 
     var_r28 = &lbl_802D3010;
     temp_f30 = lbl_80389868;

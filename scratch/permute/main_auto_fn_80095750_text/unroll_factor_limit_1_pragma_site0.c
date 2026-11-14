@@ -2,8 +2,8 @@
 #include "types.h"
 
 u32 fn_8001747C(u32 *, u32, u32, ...);
-u32 fn_8015FFD4();
-u32 fn_80160030();
+void *fn_8015FFD4(u32);
+void fn_80160030(void *);
 extern u32 lbl_8020B780[];
 extern u32 lbl_8020B79C[];
 extern u8 lbl_802C4410[];
@@ -13,13 +13,13 @@ extern s32 lbl_80385F40;
 extern s32 lbl_80385F44;
 extern s32 lbl_80385F48;
 extern s32 lbl_80385F4C;
-extern u32 lbl_80385F50;
+extern void *lbl_80385F50;
 extern s32 lbl_80385F54;
-extern s32 lbl_80385F58;
-extern u32 lbl_80385F5C;
+extern u32 lbl_80385F58;
+extern void *lbl_80385F5C;
 extern s32 lbl_80385F60;
 extern s32 lbl_80385F64;
-extern s32 lbl_80385F68;
+extern u32 lbl_80385F68;
 extern s32 lbl_80385F6C;
 extern s32 lbl_80385F70;
 extern s32 lbl_80385F74;
@@ -29,11 +29,10 @@ void fn_80095750(u32 arg0, u32 arg1)
 {
     u32 *p;
     s32 n;
-    u32 temp;
-    u32 temp2;
+    void *buf;
 
-    p = lbl_802C9640;
     lbl_80385F44 = 0;
+    p = lbl_802C9640;
     lbl_802C4410[0x1488] = 0;
     lbl_802C4410[0x2914] = 0;
     lbl_802C4410[0x3DA0] = 0;
@@ -67,18 +66,20 @@ void fn_80095750(u32 arg0, u32 arg1)
     if (lbl_80385F50 != 0) {
         fn_80160030(lbl_80385F50);
     }
-    temp = fn_8015FFD4(lbl_80385F58);
-    lbl_80385F50 = temp;
-    fn_8001747C(lbl_8020B780, temp, temp + (lbl_80385F58 - 1));
+    buf = fn_8015FFD4(lbl_80385F58);
+    lbl_80385F50 = buf;
+    n = lbl_80385F58 - 1;
+    fn_8001747C(lbl_8020B780, (u32) buf, (u32) buf + n);
     lbl_80385F68 = arg1;
     lbl_80385F64 = 0;
     lbl_80385F60 = 0;
     lbl_80385F6C = 0;
     lbl_80385F70 = lbl_80385AE4;
     if (lbl_80385F5C != 0) {
-        fn_80160030();
+        fn_80160030(lbl_80385F5C);
     }
-    temp2 = fn_8015FFD4(lbl_80385F68);
-    lbl_80385F5C = temp2;
-    fn_8001747C(lbl_8020B79C, temp2, temp2 + (lbl_80385F68 - 1));
+    buf = fn_8015FFD4(lbl_80385F68);
+    lbl_80385F5C = buf;
+    n = lbl_80385F68 - 1;
+    fn_8001747C(lbl_8020B79C, (u32) buf, (u32) buf + n);
 }

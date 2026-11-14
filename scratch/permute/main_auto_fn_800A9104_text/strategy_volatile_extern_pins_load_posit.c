@@ -1,11 +1,11 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802D19E0;
-extern s32 lbl_80386038;
+extern volatile s32 lbl_80386038;
 extern const f32 lbl_80388E50;
 extern const f32 lbl_80388E70;
 extern const f32 lbl_80388E78;
-extern volatile f32 lbl_80388E7C;
+extern f32 lbl_80388E7C;
 
 u32 fn_800A9104(u32 arg0) {
     s16 var_r4;

@@ -29,11 +29,11 @@ u32 fn_800E9024(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     f32 temp_f5;
     f32 var_f1;
     u32 temp_r30;
-    u8 temp_r0;
     u8 temp_r6;
+    u8 temp_r0;
     void *temp_r3;
-    void *var_r5;
     void *var_r4;
+    void *var_r5;
 
     u8 *unkspF;
     u8 *sp20;

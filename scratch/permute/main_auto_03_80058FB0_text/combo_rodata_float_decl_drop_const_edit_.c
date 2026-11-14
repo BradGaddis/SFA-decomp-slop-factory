@@ -5,10 +5,10 @@ extern Elem51344 lbl_802A2B60[];
 extern f32 lbl_80387A98;
 
 u32 fn_80058FB0(u32 arg0, u32 arg1, u32 arg2) {
-    f32 temp_f1;
+    u32 var_ctr;
     f32 temp_f1_2;
     u32 temp_r0;
-    u32 var_ctr;
+    f32 temp_f1;
     u32 var_ctr_2;
     u32 var_r3;
     u32 var_r4;

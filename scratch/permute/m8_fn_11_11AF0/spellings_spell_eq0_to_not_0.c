@@ -1,5 +1,7 @@
 #include "types.h"
 
+extern f32 fn_80061EE4();
+extern f32 fn_8015ECE4();
 void *fn_11_33FCC(u8, s16, s32);                    /* extern */
 void *fn_11_340BC(u8, s16, M2C_UNK, s32);           /* extern */
 extern M2C_UNK fn_11_35DFC();                   /* extern */
@@ -16,7 +18,7 @@ extern void fn_11_3BF48();
 __declspec(section ".data") extern f32 lbl_11_rodata_BB0;
 __declspec(section ".data") extern f32 lbl_11_rodata_BB4;
 __declspec(section ".data") extern f32 lbl_11_rodata_BB8;
-__declspec(section ".data") extern f32 lbl_11_rodata_BC4;
+__declspec(section ".data") extern const f32 lbl_11_rodata_BC4;
 __declspec(section ".data") extern f32 lbl_11_rodata_BC8;
 __declspec(section ".data") extern f32 lbl_11_rodata_BCC;
 __declspec(section ".data") extern f32 lbl_11_rodata_BD0;
@@ -94,13 +96,13 @@ void fn_11_11AF0(u8 *arg0) {
     if (temp_r0 == 2) {
         goto block_28;
     }
-    if (temp_r0 >= 2) {
+    if ((temp_r0 >= 2) != 0) {
         goto block_5;
     }
     if (!temp_r0) {
         goto block_8;
     }
-    if (temp_r0 >= 0) {
+    if ((temp_r0 >= 0) != 0) {
         goto block_25;
     }
     goto block_55;

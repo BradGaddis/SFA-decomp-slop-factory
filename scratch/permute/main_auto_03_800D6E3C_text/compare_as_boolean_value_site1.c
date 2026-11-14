@@ -230,7 +230,7 @@ u32 fn_800D7080(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
             var_r4_4 = NULL;
             }
             *var_r4_4 = arg2;
-            if (arg2 == 0) {
+            if (!arg2) {
             temp_r0_6 = M2C_FIELD(M2C_FIELD(arg0, M2C_UNK *, 0), u8 *, 5);
             if (temp_r0_6 != 0) {
             var_r4_5 = (int *) (arg0 + temp_r0_6);

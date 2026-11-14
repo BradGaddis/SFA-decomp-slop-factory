@@ -9,8 +9,8 @@ extern f32 lbl_80385B08;
 
     extern M2C_UNK __m2c_bw1;
 void fn_11_41ADC(u8 * __restrict arg0, u32 arg1, void * __restrict arg2, void * __restrict arg3) {
-    u8 *self = arg0;
     f32 __m2c_bw1;
+    u8 *self = arg0;
     u8 sp_frame[20] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))

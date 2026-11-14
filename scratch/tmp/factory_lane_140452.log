@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/candidate_factory.py", line 1465, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/candidate_factory.py", line 1337, in main
+    con.execute(
+    ~~~~~~~~~~~^
+        "INSERT INTO candidate_wave(wave, started, units, params_json) VALUES (?,?,?,?) "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+                     # lane-scoped pass (which WANTS claimed units) from a default sweep.
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     "include_claimed": bool(getattr(a, "include_claimed", False))})))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked

@@ -40,11 +40,11 @@ u32 fn_80022E80(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     f32 var_f1;
     f64 temp_f1_2;
     s32 temp_r31;
-    u32 temp_r3;
     u32 temp_ret;
+    u32 temp_r3;
     void *temp_r3_2;
-    void *temp_r5;
     void *temp_r4;
+    void *temp_r5;
 
     u8 *sp78;
     if ((u8) arg2 >= 0x1EU) {

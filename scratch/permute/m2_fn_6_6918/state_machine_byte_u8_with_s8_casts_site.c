@@ -161,7 +161,7 @@ extern u8 lbl_8029E460[];
 extern u8 lbl_802A2D0C[];
 extern u8 lbl_802B2900[];
 extern u32 lbl_80385AE0;
-extern f32 lbl_80385AF8;
+extern const f32 lbl_80385AF8;
 extern f32 lbl_80385B00[];
 extern void fn_6_11B9C(s32, f32, f32);
 extern void fn_6_FA40(s32, s32, s32, s32, s32, f32, f32);
@@ -186,13 +186,14 @@ void fn_6_6918(Obj *self) {
     s8 flag;
     s8 m2c;
     s8 m1c;
+    s32 idx;
 
     dat = &lbl_6_data_0;
     sub = self->f_1D4;
     if (sub != NULL) {
         if (sub->f_00 != NULL) {
-            i = self->f_098;
-            n = sub->f_10[i].f_02;
+            idx = self->f_098;
+            n = sub->f_10[idx].f_02;
             if (self->f_090 >= n - 1) {
                 fn_8_4144((s32) sub->f_00, 0, n - 1, 0);
                 fn_8_4174((s32) self->f_1D4->f_00, 0, 0);
@@ -204,7 +205,7 @@ void fn_6_6918(Obj *self) {
             self->f_090 = fn_8_40D0((s32) self->f_1D4->f_00, 0);
         }
     }
-    if (self->f_088 == 1) {
+    if ((*self).f_088 == 1) {
         t = self->f_0B8 + lbl_80385B00[0] / lbl_6_rodata_59C;
         self->f_0B8 = t;
         if (t > lbl_6_rodata_510) {
@@ -852,7 +853,7 @@ void fn_6_6918(Obj *self) {
                 self->f_0FF = 2;
                 break;
             }
-            if ((s8) self->f_0FF == 0) {
+            if ((s8) !self->f_0FF) {
                 self->f_050 = 0x41;
                 break;
             }

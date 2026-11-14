@@ -5,6 +5,7 @@ extern s32 fn_11_34BCC();                               /* extern */
 extern M2C_UNK fn_11_3E684();        /* extern */
 
 s32 fn_11_34CD4(void *arg0, s32 arg1) {
+    u16 s0;
     s32 spC;
     s32 sp8;
     s16 *var_r3;

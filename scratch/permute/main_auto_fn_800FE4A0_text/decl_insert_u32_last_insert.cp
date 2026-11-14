@@ -26,12 +26,12 @@ extern "C" u32 fn_800FE4A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     u16 temp_r3_3;
     u32 var_r3;
     u8 temp_r0;
+    u32 b0;
     void *temp_r3_4;
     void *temp_r5;
     void *temp_r5_2;
     void *temp_r7;
     void *temp_r7_2;
-    u32 b0;
 
     var_r3 = arg0;
     if ((s32) var_r3 >= 0) {

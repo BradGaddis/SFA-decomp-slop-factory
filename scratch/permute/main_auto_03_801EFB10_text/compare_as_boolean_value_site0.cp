@@ -257,7 +257,7 @@ extern "C" u64 __div2u(u32 param_1,u32 param_2,u32 param_3,u32 param_4)
       uVar3 = uVar6;
       *((s32 *) &uVar4) = uVar5;
       if (0 <= (int)uVar8) {
-        uVar3 = uVar8;
+        *((s32 *) &uVar3) = uVar8;
         uVar4 = uVar5 - param_4;
       }
       bVar9 = 0 <= (int)uVar8 || param_3 <= uVar6 && (u32)(uVar5 < param_4) <= uVar6 - param_3;

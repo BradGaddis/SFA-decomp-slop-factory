@@ -22,6 +22,7 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 sp18;
     f32 sp10;
     f32 sp8;
+    u32 b0;
     M2C_UNK *var_r0;
     M2C_UNK *var_r29_2;
     f32 *var_r28;
@@ -55,7 +56,6 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 var_r30;
     void *temp_r31;
     u8 var_r25;
-    u32 b0;
 
     u32 saved_reg_f28;
     u32 saved_reg_f29;

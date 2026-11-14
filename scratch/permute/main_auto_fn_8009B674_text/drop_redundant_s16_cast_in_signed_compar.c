@@ -71,7 +71,7 @@ block_5:
     temp_f1_2 = M2C_FIELD(arg0, f32 *, 0x104);
     sp20 = temp_f1_2 - lbl_80388910;
     temp_f6 = (lbl_8038890C * M2C_BITWISE(f32, fn_8015EFD0(temp_r28, (u32) (u64) temp_ret_2, temp_f1_2))) + M2C_FIELD(arg0, f32 *, 0x108);
-    sp24 = temp_f6;
+    *((s32 *) &sp24) = temp_f6;
     sp10 = sp1C;
     sp14 = lbl_80388914 + sp20;
     sp18 = temp_f6;

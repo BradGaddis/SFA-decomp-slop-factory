@@ -3,7 +3,6 @@
 extern M2C_UNK fn_801DAD94();                      /* extern */
 __declspec(section ".data") extern s32 lbl_8037EECC;
 
-extern void *memcpy(...);
 u32 fn_801D7408(u32 arg0, u32 arg1) {
     s32 var_r28;
     u32 temp_r31;
@@ -97,12 +96,12 @@ block_8:
     M2C_FIELD(temp_r31, s32 *, 0x9D8) = 0;
     fn_801DF584(temp_r31 + 0x34D8, 0, 0x30);
     var_r28 = 0;
-    var_r27 = (unsigned char *) (temp_r31 + 0x34D8);
+    var_r27 = (unsigned char *)(temp_r31 + 0x34D8);
 loop_9:
     fn_801DBDB8(var_r27);
     var_r28 += 1;
     var_r27 += 0x20;
-    if ((var_r28 < 5) != 0) {
+    if (var_r28 < 5) {
         goto loop_9;
     }
     fn_801DBDB8(temp_r31 + 0x3578);

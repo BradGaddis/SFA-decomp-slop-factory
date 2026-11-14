@@ -13,8 +13,8 @@ u32 fn_801E5BFC(u32 arg0) {
     u32 var_r3;
     void **temp_r29;
     void *temp_r30;
-    temp_r4 * void;
-    void *temp_r5;
+    void *temp_r4;
+    temp_r5 * void;
 
     var_r3 = arg0;
     temp_r31 = var_r3;

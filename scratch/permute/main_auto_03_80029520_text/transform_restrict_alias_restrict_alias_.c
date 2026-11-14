@@ -4,7 +4,6 @@ extern const f32 lbl_8038711C;
 
 void fn_80029520(void * __restrict arg0, void * __restrict arg1) {
     void *self = arg0;
-    u16 s0;
     u32 *var_r6;
 
     var_r6 = M2C_FIELD(self, u32 **, 0);

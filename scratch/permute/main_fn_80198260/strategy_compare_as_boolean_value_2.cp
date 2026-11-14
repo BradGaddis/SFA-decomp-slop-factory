@@ -87,8 +87,8 @@ extern "C" void fn_80198260(u32 arg0, u32 arg1, u32 arg2) {
         goto block_12;
     }
     fn_8019DBD0();
-    var_r26 = arg0;
-    var_r29 = 0;
+  var_r29 = 0;
+     var_r26 = arg0;
     var_r28 = M2C_FIELD(arg0, s32 *, 0xA0) * 2;
     goto loop_5;
 block_2:
@@ -263,7 +263,7 @@ loop_38:
     }
     temp_r27_4 = (s32) (((u32) var_r28_2 >> 0x1FU) + var_r28_2) >> 1;
     temp_r24 = temp_r27_4 * 2;
-    if (0 >= temp_r24) {
+    if ((0 >= temp_r24) != 0) {
         goto block_44;
     }
     var_r23_2 = arg0;

@@ -8,10 +8,11 @@ __declspec(section ".data") extern M2C_UNK lbl_802D1C40;
 extern "C" void *__restrict lbl_80386AF0;
 
 extern "C" u32 fn_800A7478(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0, f32 farg1, f32 farg2) {
-    s32 temp_r3_2;
+    u16 s0;
+    s32 __attribute__((aligned(16))) temp_r3_2;
     s16 temp_r4_2;
-    s32 temp_r7;
     s32 temp_r9_3;
+    s32 temp_r7;
     s8 *temp_r25;
     s8 *temp_r27;
     s8 *temp_r27_2;
@@ -32,8 +33,8 @@ extern "C" u32 fn_800A7478(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     s8 *temp_r6_4;
     s8 *temp_r6_5;
     s8 *temp_r6_6;
-    s8 *temp_r9;
     s8 *temp_r9_2;
+    s8 *temp_r9;
 
     temp_r9 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r9 + 1);

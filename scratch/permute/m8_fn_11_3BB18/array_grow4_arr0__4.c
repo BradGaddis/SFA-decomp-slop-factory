@@ -44,8 +44,8 @@ void fn_11_3BB18(void *arg0, void *arg1) {
              *((s32 *) &arg_sp44) = temp_f2;
             arg_sp44 = lbl_11_rodata_1604 + temp_f2;
             if (fn_801264EC(&arg_sp40, (s32) &lbl_11_rodata_15D8) < 0) {
-                arg_sp28 = 0;
-                temp_r3_2 = M2C_FIELD(arg1, s16 *, 8);
+  temp_r3_2 = M2C_FIELD(arg1, s16 *, 8);
+                 arg_sp28 = 0;
                 arg_sp2C = -1;
                 if (temp_r3_2 == 0x23) {
                     arg_sp44 += lbl_11_rodata_1618;

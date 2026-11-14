@@ -20,9 +20,10 @@ extern M2C_UNK lbl_802A2D0C;
 
 void fn_7_4B4C(u8 *arg0) {
     M2C_UNK sp8;
+    u32 b0;
     M2C_UNK *var_r3;
     M2C_UNK *var_r4;
-    s32 temp_r0;
+    s32 __attribute__((aligned(16))) temp_r0;
     s32 temp_r0_2;
     s32 temp_r0_3;
     s32 temp_r22;
@@ -33,7 +34,6 @@ void fn_7_4B4C(u8 *arg0) {
     s32 var_r28;
     u32 temp_ret;
     u32 temp_ret_2;
-    u32 b0;
 
     f32 __m2c_bw1;
     M2C_FIELD((M2C_FIELD(M2C_FIELD(arg0, void **, 0x2CC), s32 *, 0x10) + (M2C_FIELD(arg0, s32 *, 0xAC) * 0x10)), s8 *, 8) = 1;

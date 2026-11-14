@@ -34,8 +34,8 @@ u32 fn_801D8854(u32 arg0, u32 arg1, u32 arg2, f64 *out) {
     s32 n;
     s32 m;
     s32 idx;
-    s32 idx2;
     s32 t;
+    s32 idx2;
 
     ((s32 *) out)[1] = -1;
     ((s32 *) out)[0] = -1;

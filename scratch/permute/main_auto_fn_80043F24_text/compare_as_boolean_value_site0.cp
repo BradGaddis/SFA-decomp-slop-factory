@@ -44,7 +44,7 @@ extern "C" u32 fn_80043F24(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     f32 sp14;
     f32 sp10;
     s32 spC;
-    s32 sp8;
+    f32 temp_f8;
     f32 temp_f0;
     f32 temp_f0_2;
     f32 temp_f0_3;
@@ -88,7 +88,7 @@ extern "C" u32 fn_80043F24(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     f32 temp_f4;
     f32 temp_f5;
     f32 temp_f5_2;
-    f32 temp_f8;
+    s32 sp8;
     f32 temp_ret;
     f32 temp_ret_10;
     f32 temp_ret_11;

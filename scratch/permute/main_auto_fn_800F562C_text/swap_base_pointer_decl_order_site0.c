@@ -14,8 +14,8 @@ extern s32 lbl_803862C4;
 extern s32 lbl_803862CC;
 
 u32 fn_800F562C(u32 arg0) {
-    s32 spC;
     s32 sp8;
+    s32 spC;
     s32 *temp_r29;
     s32 *var_r29;
     s32 temp_r30;
@@ -31,8 +31,8 @@ u32 fn_800F562C(u32 arg0) {
     u32 var_r31;
     u32 var_r31_2;
     u32 var_r31_3;
-    u32 var_r31_4;
     u32 var_r3;
+    u32 var_r31_4;
 
     memcpy(&lbl_803862C4, arg0, 4);
   var_r29 = &lbl_802D4820;

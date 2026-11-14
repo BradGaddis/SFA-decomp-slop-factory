@@ -42,8 +42,8 @@ block_4:
         }
         temp_r0_3 = M2C_FIELD(arg1, s32 *, 0) + 0xF;
         temp_r0_4 = M2C_FIELD(arg1, s32 *, 4) + 0xF;
-  temp_r4 = ((s32) (temp_r5 + 0x1F) / 32) << 5;
-         temp_r5 = (temp_r0_3 / 16) * 0x10;
+        temp_r5 = (temp_r0_3 / 16) * 0x10;
+        temp_r4 = ((s32) (temp_r5 + 0x1F) / 32) << 5;
         M2C_FIELD(arg2, s16 *, 0xE) = temp_r4;
         temp_r5_2 = ((s32) (((s32) (((temp_r0_3 / 2147483648) & 1) + temp_r5) >> 1) + 0x1F) / 32) << 5;
         M2C_FIELD(arg2, s16 *, 0xC) = temp_r5_2;

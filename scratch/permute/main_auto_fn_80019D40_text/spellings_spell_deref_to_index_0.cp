@@ -22,11 +22,11 @@ extern "C" u32 lbl_80385C64;
 extern "C" u32 lbl_80385C68;
 
 extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    s32 temp_r5;
-    s32 temp_r6;
-    s32 temp_r7;
+    s32 __attribute__((aligned(16))) temp_r5;
+    s32 __attribute__((aligned(16))) temp_r6;
+    s32 __attribute__((aligned(16))) temp_r7;
     s32 var_r30;
-    u32 temp_r3;
+    u32 __attribute__((aligned(16))) temp_r3;
     u32 temp_r4;
     u32 temp_ret;
     u32 var_r4;
@@ -67,7 +67,7 @@ extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
                 M2C_FIELD(temp_r31, s16 *, 0x3A) = 0;
             } else {
                 M2C_FIELD(temp_r31, s32 *, 0x2C) = temp_r5;
-                M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
+                if (M2C_FIELD(temp_r31, s32 *, 0x2C)) M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
                 M2C_FIELD(temp_r31, s32 *, 0x24) = 0;
                 if (temp_r7 <= 0x01800000) {
                     M2C_FIELD(temp_r31, s32 *, 0x20) = temp_r7;
@@ -80,7 +80,7 @@ extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
         } else {
             var_r4 = lbl_80385C5C + 1;
             M2C_FIELD(temp_r31, s16 *, 0x38) = -1;
-            lbl_80385C5C = var_r4;
+            *((s32 *) &lbl_80385C5C) = var_r4;
             lbl_80385C48 -= 1;
         }
     } else {

@@ -47,8 +47,8 @@ extern "C" const f32 lbl_803898EC;
 extern "C" u32 fn_800EDDC4(u32 arg0) {
     s32 sp14;
     s32 sp10;
-    f32 temp_f25;
     f32 temp_f30;
+    f32 temp_f25;
     M2C_UNK *var_r31;
     f32 temp_f24;
     s32 spC;
@@ -61,8 +61,8 @@ extern "C" u32 fn_800EDDC4(u32 arg0) {
     f32 temp_ret;
     f64 var_f0;
     s32 temp_r27;
-    s32 var_r28;
     s32 temp_r3;
+    s32 var_r28;
 
     fn_800D6DF4();
     if ((s8) lbl_80386254 != 0) {

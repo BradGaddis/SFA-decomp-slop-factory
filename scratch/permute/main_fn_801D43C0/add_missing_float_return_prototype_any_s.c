@@ -5,9 +5,9 @@ extern s32 fn_801B48A8();                               /* extern */
 extern void *memcpy(...);
 u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 sp3C;
-    s32 sp20;
-    s32 sp1C;
     s32 sp18;
+    s32 sp1C;
+    s32 sp20;
     s32 sp10;
     u32 spC;
     s32 sp8;
@@ -23,8 +23,8 @@ u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 var_r25;
     u32 var_r26;
     void *temp_r31;
-    void *temp_r6_2;
     void *temp_r6;
+    void *temp_r6_2;
 
     u8 *sp40;
     u8 *sp14;
@@ -163,6 +163,7 @@ block_38:
     sp18 = sp3C;
     sp1C = (int) (sp40);
 block_39:
+    /* add `extern f32 fn_801D3580(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3 = fn_801D3580(arg0, (u32) &sp18, spC, var_r26, (u32) &sp8);
     var_r30 = temp_r3;
     if (var_r30 == 0) {
@@ -280,7 +281,6 @@ block_75:
     M2C_FIELD(arg4, M2C_UNK *, 0) = 1;
     goto block_81;
 block_77:
-    /* add `extern f32 fn_801D1E14(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r30 = fn_801D1E14(arg0, spC);
     goto block_81;
 block_78:

@@ -1,18 +1,11 @@
 #include "types.h"
 
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8017C434(void *);
-extern "C" M2C_UNK fn_8017D11C(M2C_UNK);
-extern "C" M2C_UNK fn_8017F250(M2C_UNK);
-
 __declspec(section ".data") extern M2C_UNK lbl_80295B6C;
 __declspec(section ".data") extern M2C_UNK lbl_80295C34;
 
 extern "C" u32 fn_8017D924(u32 arg0, u32 arg1) {
     s32 sp6C;
-    u32 temp_r3;
+    s32 sp68;
     s32 sp64;
     s16 sp60;
     s32 sp5C;
@@ -30,10 +23,10 @@ extern "C" u32 fn_8017D924(u32 arg0, u32 arg1) {
     s16 sp16;
     s16 sp14;
     s32 spC;
-    sp8 * M2C_UNK;
+    M2C_UNK *sp8;
     u32 temp_r30;
     u32 temp_r30_2;
-    s32 sp68;
+    u32 temp_r3;
     u32 temp_r3_2;
     u32 temp_r3_3;
     u32 temp_r3_5;
@@ -42,7 +35,7 @@ extern "C" u32 fn_8017D924(u32 arg0, u32 arg1) {
     void *phi_r30_2;
 
     if (arg1 >= -0x10U) {
-        temp_r3 = fn_8017C434( (void *)(M2C_UNK)(M2C_FIELD(arg0, u32 *, 0x10) + 0x90) );
+        temp_r3 = fn_8017C434(M2C_FIELD(arg0, u32 *, 0x10) + 0x90);
         phi_r30 = temp_r3;
         phi_r30_2 = (void *) temp_r3;
     } else {
@@ -50,7 +43,7 @@ extern "C" u32 fn_8017D924(u32 arg0, u32 arg1) {
         phi_r30 = temp_r3_2;
         phi_r30_2 = (void *) temp_r3_2;
     }
-    if (!phi_r30) {
+    if (phi_r30 == 0) {
         phi_r30_2 = (void *) (arg0 + 0x14);
     }
     if (M2C_FIELD(M2C_FIELD(phi_r30_2, void **, 0), u32 (**)(void *), 0x24)(phi_r30_2) == 0U) {

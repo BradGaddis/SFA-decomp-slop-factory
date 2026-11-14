@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -12,15 +14,15 @@ extern "C" f32 lbl_803897A0;
 extern "C" void fn_800EA074(f32 farg0, f32 farg1, f32 farg2) {
     f32 sp1C;
     f32 sp18;
-    f32 temp_f6;
+    f32 sp14;
     f32 sp10;
     f32 spC;
     f32 sp8;
     f32 temp_f4;
     f32 temp_f5;
     f32 temp_f7;
-    f32 sp14;
     u32 b0;
+    f32 temp_f6;
 
     temp_f4 = M2C_FIELD(M2C_ERROR(/* Read from unset register $r3 */), f32 *, 0x3F0);
     temp_f6 = M2C_FIELD(M2C_ERROR(/* Read from unset register $r3 */), f32 *, 0x3EC);

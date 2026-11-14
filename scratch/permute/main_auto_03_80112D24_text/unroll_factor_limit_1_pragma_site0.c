@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern void *lbl_80386408;
@@ -6,9 +7,9 @@ extern u8 *lbl_8038640C;
 extern const f32 lbl_8038A418;
 extern const f32 lbl_8038A41C;
 extern const f32 lbl_8038A424;
-extern const f32 lbl_8038A428;
+extern f32 lbl_8038A428;
 extern const f32 lbl_8038A42C;
-extern f32 lbl_8038A460;
+extern const f32 lbl_8038A460;
 extern const f32 lbl_8038A464;
 extern const f32 lbl_8038A468;
 
@@ -16,7 +17,7 @@ u32 fn_80112D24(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     f32 var_f1;
     f32 var_f2;
     f32 var_f4;
-    f32 var_f5;
+    f32 __attribute__((aligned(16))) var_f5;
     f32 var_f6;
     f32 var_f7;
     s32 temp_r0;

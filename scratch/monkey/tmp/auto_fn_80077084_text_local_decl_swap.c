@@ -10,13 +10,13 @@ extern f64 lbl_80388160;
 
 u32 fn_80077084(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     M2C_UNK sp8;
-    f64 var_f7;
-    M2C_UNK *var_r4;
+    u8 *var_r3;
+    u8 *var_r4;
     f32 temp_f0;
     f32 temp_f0_2;
     f32 temp_f1;
     f32 temp_f7;
-    M2C_UNK *var_r3;
+    f64 var_f7;
     s32 var_ctr;
 
     temp_f0 = __fres(farg0);
@@ -66,8 +66,8 @@ u32 fn_80077084(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
     M2C_FIELD(&lbl_802BD430, s16 *, 0x474) = (s16) M2C_FIELD(&lbl_8022BA58, s16 *, 0x34);
     M2C_FIELD(&lbl_802BD430, f32 *, 0x478) = (f32) M2C_FIELD(&lbl_8022BA58, f32 *, 0x38);
     fn_8017B684(0x100010EE, (u8 *)&lbl_802BD430 + 0x438, (u8 *)&lbl_802BD430 + 0x43C, &sp8);
-    var_r3 = &lbl_802BD430;
-    var_r4 = &lbl_802BD430;
+    var_r3 = (u8 *)(&lbl_802BD430);
+    var_r4 = (u8 *)(&lbl_802BD430);
     for (var_ctr = 0; var_ctr < 4; var_ctr++) {
         M2C_FIELD(var_r3, f32 *, 0x18) = (f32) lbl_80388108;
         M2C_FIELD(var_r4, f32 *, 0x118) = (f32) lbl_80388108;

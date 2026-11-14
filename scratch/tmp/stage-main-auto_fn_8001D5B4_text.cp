@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -129,7 +130,7 @@ block_28:
     }
     M2C_FIELD(temp_r7_4, u8 *, 0x155) = (u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x153);
     temp_r3 = M2C_FIELD(&lbl_802A2B60, u8 *, 0x153);
-    M2C_FIELD(&lbl_802A2B60, u8 *, 0x153) = (u8) (temp_r3 + 1);
+    M2C_FIELD(&lbl_802A2B60, u8 *, 0x153) = (u8) (1 + temp_r3);
     return (u32) temp_r3;
 block_30:
     M2C_FIELD(temp_r7_4, u8 *, 0x155) = 0U;

@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern u32 fn_8011497C();                                  /* extern */
@@ -9,7 +11,7 @@ __declspec(section ".data") extern f32 lbl_12_rodata_B24;
 __declspec(section ".data") extern const f32 lbl_12_rodata_B28;
 __declspec(section ".data") extern f32 lbl_12_rodata_B2C;
 __declspec(section ".data") extern f32 lbl_12_rodata_B30;
-__declspec(section ".data") extern f32 lbl_12_rodata_B34;
+__declspec(section ".data") extern const f32 lbl_12_rodata_B34;
 __declspec(section ".data") extern f32 lbl_12_rodata_B38;
 __declspec(section ".data") extern f32 lbl_12_rodata_B3C;
 __declspec(section ".data") extern f32 lbl_12_rodata_B40;

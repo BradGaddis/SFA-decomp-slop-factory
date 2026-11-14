@@ -14,7 +14,7 @@ __declspec(section ".data") extern M2C_UNK lbl_12_bss_2E4;
 __declspec(section ".data") extern M2C_UNK lbl_12_data_D68;
 __declspec(section ".data") extern M2C_UNK lbl_12_rodata_C98;
 __declspec(section ".data") extern M2C_UNK lbl_12_rodata_CA4;
-__declspec(section ".data") extern f32 lbl_12_rodata_D58;
+__declspec(section ".data") extern const f32 lbl_12_rodata_D58;
 __declspec(section ".data") extern M2C_UNK lbl_12_rodata_F3C;
 extern M2C_UNK lbl_802B2900;
 
@@ -34,18 +34,17 @@ u32 fn_12_2AA94(s32 arg0) {
     s16 sp8;
     s16 temp_r27_2;
     s32 temp_r27;
-    u32 temp_r3;
     u32 temp_ret;
+    u32 temp_r3;
     void *temp_r28;
     void *temp_r29;
     void *temp_r7;
-    s16 phi_r29;
+    s16 phi_r28_2;
     u8 *phi_r28;
     s32 phi_r27;
-    s16 phi_r28_2;
-    s16 phi_r27_2;
+    s16 phi_r29;
     u8 *phi_r29_2;
-    u32 b0;
+    s16 phi_r27_2;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;
@@ -140,7 +139,7 @@ loop_6:
             sp10 = M2C_FIELD(&lbl_12_rodata_CA4, s32 *, 0);
             sp14 = M2C_FIELD(&lbl_12_rodata_CA4, s32 *, 4);
             sp18 = M2C_FIELD(&lbl_12_rodata_CA4, s32 *, 8);
-            spC = phi_r28_2;
+            *((s32 *) &spC) = phi_r28_2;
             fn_800139B8((s32) &sp34, (s32) &sp8, 0, 0);
             fn_80013454(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
             M2C_FIELD(phi_r29_2, u32 *, 0x1B4) = fn_12_29DC8(temp_r3, &sp28, &sp8, phi_r29_2 + 0x1B4);
@@ -153,11 +152,11 @@ loop_6:
             phi_r28_2 += 0x4000;
             phi_r29_2 += 4;
             phi_r27_2 = temp_r27_2;
-            if ((temp_r27_2 >= 4) != 0) {
+            if (temp_r27_2 >= 4) {
                 sp8 = 0;
                 spA = 0;
-                sp28 = lbl_12_rodata_D58;
-                sp2C = lbl_12_rodata_D58;
+                *((s32 *) &sp28) = lbl_12_rodata_D58;
+                *((s32 *) &sp2C) = lbl_12_rodata_D58;
                 sp30 = lbl_12_rodata_D58;
                 spC = 0;
                 M2C_FIELD(temp_r3, u32 *, 0x1C4) = fn_12_2A1EC(temp_r3, &sp28, &sp8, temp_r3 + 0x1C4);

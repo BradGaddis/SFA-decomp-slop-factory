@@ -19,8 +19,8 @@ u32 fn_801D1914(u32 arg0, u32 arg1, u32 arg2) {
     s32 var_r31_3;
     u32 var_r27;
     u32 var_r31;
-    s32 temp_r3;
     u32 var_r3;
+    s32 temp_r3;
 
     if (fn_801CD020(arg0, M2C_FIELD(arg0, u32 *, 0x1FC0), (u32) &sp10) != 0) {
         return 0U;

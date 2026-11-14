@@ -31,8 +31,8 @@ u32 fn_800F562C(u32 arg0) {
     u32 var_r31;
     u32 var_r31_2;
     u32 var_r31_3;
-    u32 var_r31_4;
     u32 var_r3;
+    u32 var_r31_4;
 
     memcpy(&lbl_803862C4, arg0, 4);
     var_r28 = 0;
@@ -73,7 +73,7 @@ loop_5:
     var_r29_3 = 0;
     goto loop_8;
 block_7:
-    temp_r30 = lbl_803862B4;
+    *((s32 *) &temp_r30) = lbl_803862B4;
     memcpy(&sp8, var_r31_3, 4);
     var_r28_3 += 1;
     var_r31_3 += (var_r31_3 + 4) - var_r31_3;

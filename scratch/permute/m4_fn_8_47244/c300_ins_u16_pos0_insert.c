@@ -42,7 +42,7 @@ block_1:
     temp_r4 = (M2C_FIELD(var_r31, u8 *, 0) & ~0xFF00) | ((M2C_FIELD(var_r31, u8 *, 1) << 8) & 0xFF00);
     temp_r7 = M2C_FIELD(var_r31, u8 *, 3);
     var_r31 += 4;
-    spC = (((temp_r4 & ~0xFF0000) | ((temp_r5 << 0x10) & 0xFF0000)) & ~0xFF000000) | (temp_r7 << 0x18);
+    spC = ((((temp_r5 << 0x10) & 0xFF0000) | (temp_r4 & ~0xFF0000)) & ~0xFF000000) | (temp_r7 << 0x18);
     fn_8_3B7DC(arg0 + 0x20, M2C_FIELD(arg0, s32 *, 0x28) + (M2C_FIELD(arg0, s32 *, 0x24) * 4), 1, &spC, temp_r7);
     var_r28 += 1;
 loop_2:

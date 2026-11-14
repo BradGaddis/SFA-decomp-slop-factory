@@ -10,16 +10,16 @@ extern u8 lbl_21_data_7390[];
 extern u8 lbl_21_rodata_E8[];
 
 void fn_21_8F40(u16 arg0) {
-    f32 t;
+    u16 s0;
     u8 *bss = lbl_21_bss_18;
     u8 *dat = lbl_21_data_7390;
     u8 *rod = lbl_21_rodata_E8;
     u8 *bhi = bss + 0x10000;
     s32 intr;
     s32 n;
-    u32 i;
-    u16 s0;
+    f32 t;
     s32 idx;
+    u32 i;
 
     if (arg0 == 0) {
         if (*(s8 *)(bhi - 0x7B30) == 0) {

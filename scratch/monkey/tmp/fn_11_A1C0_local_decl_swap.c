@@ -1,14 +1,18 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_11_3A150();                    /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_8C8;
-__declspec(section ".data") extern f32 lbl_11_rodata_8F4;
+__declspec(section ".data") extern const f32 lbl_11_rodata_8C8;
+__declspec(section ".data") extern const f32 lbl_11_rodata_8F4;
 __declspec(section ".data") extern f32 lbl_11_rodata_904;
 __declspec(section ".data") extern f32 lbl_11_rodata_908;
 __declspec(section ".data") extern f32 lbl_11_rodata_90C;
 
 void fn_11_A1C0(u8 *arg0) {
-    u8 sp_frame[20] __attribute__((aligned(16)));
+    f32 __m2c_bw1;
+    u8 sp_frame[48] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(f32 *)(sp_frame - 0xC))
@@ -19,9 +23,9 @@ void fn_11_A1C0(u8 *arg0) {
 #define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x10))
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))
 
-    f32 temp_f1;
     s32 temp_r29;
-        goto block_7;
+    f32 temp_f1;
+    u32 temp_ret;
     u8 *temp_r31;
     u8 *temp_r3;
     u8 *temp_r3_2;
@@ -34,8 +38,8 @@ void fn_11_A1C0(u8 *arg0) {
     arg_sp18 = lbl_11_rodata_8C8;
     arg_sp14 = temp_f1;
     fn_8015D1C4();
-    temp_ret = fn_8015D484(arg_sp20, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
-    fn_8015D2A4(arg_sp1C, (u32) (u64) temp_ret, M2C_ERROR(/* Read from unset register $r5 */), M2C_BITS_F32(temp_ret), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+    temp_ret = fn_8015D484(arg_sp20);
+    fn_8015D2A4(arg_sp1C, (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret)));
     fn_8015EAE8(&arg_sp10, &arg_sp10);
     fn_8015E874(arg0 + 0x80, temp_r31 + 0x60, &arg_sp10);
     if ((arg0 + 0x90) == NULL) {
@@ -50,11 +54,12 @@ block_2:
     temp_r3_2 = arg0 + 0x120;
     fn_8015E874(temp_r3_2, temp_r3_2, arg0 + 0x130);
     if ((u16) M2C_FIELD(temp_r31, u16 *, 8) != 4) {
-    u32 temp_ret;
+        goto block_7;
     }
     fn_801269FC(NULL, &arg_sp30);
     fn_8015E8A8(&arg_sp40, &arg_sp30, arg0 + 0x80);
-    if (!(M2C_BITS_F32(fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */))) < lbl_11_rodata_8F4)) {
+    __m2c_bw1 = (fn_8015ECE4());
+    if (!((*( f32 *)(void *)&__m2c_bw1) < lbl_11_rodata_8F4)) {
         goto block_6;
     }
     if ((s32) M2C_FIELD(temp_r31, s32 *, 0xC4) != 0) {

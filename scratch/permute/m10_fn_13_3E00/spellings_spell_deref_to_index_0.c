@@ -193,7 +193,7 @@ void fn_13_3E00(u32 arg0, void * __restrict arg_sp0, s32 arg_sp10, s32 arg_sp14,
                             }
                             if (var_r4 != 0) {
                                 arg_sp50 = arg_sp38;
-                                arg_sp54 = arg_sp3C;
+                                *((s32 *) &arg_sp54) = arg_sp3C;
                                 fn_800D32DC(&arg_sp50, 1, (s32) &lbl_13_rodata_360, (s32) arg_sp38);
                                 arg_sp58 = arg_sp38;
                                 arg_sp5C = arg_sp3C;

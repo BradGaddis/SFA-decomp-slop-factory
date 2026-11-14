@@ -65,8 +65,8 @@ extern "C" void fn_800456D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f
     } else {
         var_r0 = 3;
     }
-  temp_r4 = var_r4 * 8;
-     temp_r5_2 = var_r0 * 8;
+  temp_r5_2 = var_r0 * 8;
+   temp_r4 = var_r4 * 8;
     temp_r3 = (u8 *)&lbl_80227410 + ((temp_r5 << 6) & 0x3FC0);
     temp_r6 = temp_r3 + 4;
     temp_f30 = lbl_803876D0 * (*(temp_r3 + temp_r5_2) - *(temp_r3 + temp_r4));

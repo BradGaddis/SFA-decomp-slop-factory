@@ -8,7 +8,7 @@ __declspec(section ".data") extern f32 lbl_802172A0;
 __declspec(section ".data") extern f32 lbl_802172A4;
 __declspec(section ".data") extern f64 lbl_802172A8;
 __declspec(section ".data") extern const f32 lbl_802172B0;
-__declspec(section ".data") extern f32 lbl_802172B4;
+__declspec(section ".data") extern const f32 lbl_802172B4;
 extern f32 lbl_80385AA8;
 
 u32 fn_8019E244(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
@@ -27,15 +27,15 @@ u32 fn_8019E244(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f64 temp_f8;
     f64 temp_f8_2;
     s16 temp_r3;
-    s32 temp_r3_2;
     s32 var_r0;
+    s32 temp_r3_2;
 
   temp_f10 = __frsqrte(lbl_80217288);
      temp_f7 = __frsqrte(lbl_80217288);
     temp_f8 = lbl_80217290 * temp_f7 * -((lbl_80217288 * (temp_f7 * temp_f7)) - lbl_80217298);
     temp_f6 = lbl_80217290 * temp_f10 * -((lbl_80217288 * (temp_f10 * temp_f10)) - lbl_80217298);
-    temp_f8_2 = lbl_80217290 * temp_f8 * -((lbl_80217288 * (temp_f8 * temp_f8)) - lbl_80217298);
-    temp_f6_2 = lbl_80217290 * temp_f6 * -((lbl_80217288 * (temp_f6 * temp_f6)) - lbl_80217298);
+  temp_f6_2 = temp_f6 * lbl_80217290 * -((lbl_80217288 * (temp_f6 * temp_f6)) - lbl_80217298);
+     temp_f8_2 = lbl_80217290 * temp_f8 * -((lbl_80217288 * (temp_f8 * temp_f8)) - lbl_80217298);
     temp_f5 = (f32) (lbl_80217288 * (lbl_80217290 * temp_f8_2 * -((lbl_80217288 * (temp_f8_2 * temp_f8_2)) - lbl_80217298))) - (f32) M2C_BITWISE(f64, fn_801FF5C8((lbl_80217280 * (f32) arg0) / (f32) arg1));
     temp_f6_3 = (f32) (lbl_80217288 * (temp_f6_2 * lbl_80217290 * -((lbl_80217288 * (temp_f6_2 * temp_f6_2)) - lbl_80217298))) - lbl_802172A0;
     var_f4 = (temp_f5 + temp_f6_3) * (temp_f5 - temp_f6_3);

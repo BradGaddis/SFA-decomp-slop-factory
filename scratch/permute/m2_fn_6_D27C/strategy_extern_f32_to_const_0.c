@@ -68,8 +68,8 @@ void fn_6_D27C(s32 arg0, void *arg1) {
     }
     temp_r12();
 block_4:
-    arg_sp50 = lbl_6_rodata_514;
-    arg_sp54 = lbl_6_rodata_514;
+  arg_sp54 = lbl_6_rodata_514;
+     arg_sp50 = lbl_6_rodata_514;
     arg_sp58 = lbl_6_rodata_514;
     arg_sp60 = lbl_6_rodata_514;
     arg_sp64 = lbl_6_rodata_514;

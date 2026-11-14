@@ -55,7 +55,7 @@ u32 fn_801EDA98(u32 arg0, u32 arg1) {
         temp_r4_6 = temp_r4_5 + 0x20;
         M2C_DCACHE_INVALIDATE(temp_r4_6 + var_r3);
         temp_r4_7 = temp_r4_6 + 0x20;
-        M2C_DCACHE_INVALIDATE(temp_r4_7 + var_r3);
+        M2C_DCACHE_INVALIDATE(var_r3 + temp_r4_7);
         var_r4 = temp_r4_7 + 0x20;
         var_ctr -= 1;
         } while (var_ctr != 0);
@@ -77,7 +77,7 @@ u32 fn_801EDA98(u32 arg0, u32 arg1) {
         } while (fn_80144028() != 0U);
         temp_r31 = fn_80144394();
         fn_80144374();
-        fn_80144064(1U, var_r3, arg1 & 0xFFFFFFE0, temp_r29);
+        fn_80144064(1U, var_r3, arg1 & ~31, temp_r29);
         do {
         var_r3 = fn_80144394();
         } while ((u16) !var_r3);

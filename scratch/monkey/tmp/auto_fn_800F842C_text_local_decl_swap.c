@@ -49,7 +49,7 @@ extern "C" u32 fn_800F842C(u32 arg0) {
     goto block_6;
 block_4:
     if ((s8) temp_r0 >= 3) {
-        goto block_6;
+        goto block_20;
     }
     goto block_7;
 block_6:
@@ -57,16 +57,16 @@ block_6:
     goto block_9;
 block_7:
     fn_800F8840((s32) arg0);
-    goto block_9;
+    goto block_21;
 block_8:
     fn_800F8C48(arg0, M2C_ERROR(/* Read from unset register $f1 */));
 block_9:
     temp_r0_2 = M2C_FIELD(arg0, u8 *, 0x1A1);
     if ((s8) temp_r0_2 == 2) {
-        goto block_20;
+        goto block_6;
     }
     if ((s8) temp_r0_2 >= 2) {
-    goto block_21;
+    goto block_9;
     }
     if ((s8) temp_r0_2 == 0) {
         goto block_16;

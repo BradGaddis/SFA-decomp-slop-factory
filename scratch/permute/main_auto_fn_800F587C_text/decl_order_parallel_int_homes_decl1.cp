@@ -49,8 +49,8 @@ extern "C" const f32 lbl_80389B64;
 extern "C" u32 fn_800F587C(u32 arg0, f32 farg0, f32 farg1) {
     s32 sp14;
     s32 sp10;
-    s32 spC;
     s32 sp8;
+    s32 spC;
     u8 *var_r27_2;
     f32 temp_f0;
     f32 temp_f1;
@@ -75,8 +75,8 @@ extern "C" u32 fn_800F587C(u32 arg0, f32 farg0, f32 farg1) {
     u8 temp_r0_4;
     u8 var_r0;
     u8 var_r3_2;
-    void *temp_r27;
     u8 var_r4;
+    void *temp_r27;
 
     var_r0 = 0;
     M2C_FIELD(arg0, u16 *, 0xA) = (u16) (M2C_FIELD(arg0, u16 *, 0xA) & 0xFF73);

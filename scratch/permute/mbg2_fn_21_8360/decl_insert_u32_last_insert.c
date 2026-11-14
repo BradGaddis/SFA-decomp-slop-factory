@@ -14,13 +14,13 @@ s16 fn_21_8360(M2C_UNK arg_sp0) {
     u32 temp_r3_5;
     u8 temp_r3_6;
     u8 temp_r6;
+    u32 b0;
     void *temp_r28;
     void *temp_r30;
     void *temp_r4;
     void *temp_r5;
     u32 b0;
     void *temp_r4_2;
-    u32 b0;
 
     if ((s8) M2C_FIELD(&lbl_21_bss_18, u8 *, 0x39A) == 0) {
         M2C_FIELD(&lbl_21_bss_18, s16 *, 0x398) = 0;

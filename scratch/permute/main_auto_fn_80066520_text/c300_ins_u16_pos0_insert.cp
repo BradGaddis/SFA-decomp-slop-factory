@@ -1,5 +1,14 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
@@ -41,10 +50,10 @@ extern "C" f32 fn_80066520(u32 arg0, u8 *arg1, u32 arg2, u32 arg3) {
     s32 var_r0;
     s32 var_r0_2;
     void *temp_r4_2;
+    base = (u8 *)&lbl_802B2CD0;
 
     fn_80016560(3U, 1U, -0x800);
     var_f31 = lbl_80387DDC;
-    base = (u8 *)&lbl_802B2CD0;
     var_r26 = (short *)(base + 0x55A0);
     var_r30 = -1;
     var_r29 = -1;

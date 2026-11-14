@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern void fn_12_12B94(...);
@@ -13,7 +14,7 @@ __declspec(section ".data") extern f32 lbl_12_rodata_878;
 __declspec(section ".data") extern f32 lbl_12_rodata_87C;
 __declspec(section ".data") extern f32 lbl_12_rodata_880;
 __declspec(section ".data") extern const f32 lbl_12_rodata_884;
-__declspec(section ".data") extern const f32 lbl_12_rodata_888;
+__declspec(section ".data") extern f32 lbl_12_rodata_888;
 __declspec(section ".data") extern f32 lbl_12_rodata_88C;
 extern M2C_UNK lbl_80223CE8;
 extern M2C_UNK lbl_802B2900;
@@ -125,6 +126,8 @@ void fn_12_12708(s32 arg0, void *arg1) {
             arg_sp1C = var_f0_2;
             arg_sp20 = temp_f31;
             fn_800131C4(&arg_sp18, &arg_sp18, &arg_sp24);
+            /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
+            /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x150);
             temp_r3_2 = temp_ret_2;
             if (temp_r3_2 != 0) {

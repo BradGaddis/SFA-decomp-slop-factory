@@ -1,19 +1,19 @@
 #include "types.h"
 
 __declspec(section ".data") extern u8 lbl_17_bss_264[];
-__declspec(section ".data") extern f32 lbl_17_rodata_138;
-__declspec(section ".data") extern const f32 lbl_17_rodata_13C;
+__declspec(section ".data") extern const f32 lbl_17_rodata_138;
+__declspec(section ".data") extern f32 lbl_17_rodata_13C;
 __declspec(section ".data") extern const f32 lbl_17_rodata_C0;
 __declspec(section ".data") extern const f32 lbl_17_rodata_CC;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 
 void fn_17_2F94(void *arg0) {
     s32 temp_r7;
     u8 temp_r0;
     u8 temp_r5;
     u8 temp_r5_2;
-    u8 temp_r6;
     u8 temp_r6_2;
+    u8 temp_r6;
 
     temp_r0 = M2C_FIELD(arg0, u8 *, 0x20E);
     switch (temp_r0) {                              /* switch 1 */

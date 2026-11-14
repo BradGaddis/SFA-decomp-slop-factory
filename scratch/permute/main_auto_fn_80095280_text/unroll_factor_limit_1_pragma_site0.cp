@@ -84,8 +84,8 @@ loop_5:
                     M2C_FIELD(var_r10, s32 *, 0) = M2C_FIELD(temp_r9_2, s32 *, 0);
                     M2C_FIELD(var_r10, s32 *, 4) = (s32) M2C_FIELD(temp_r9_2, s32 *, 4);
                     M2C_FIELD(var_r10, s32 *, 8) = (s32) M2C_FIELD(temp_r9_2, s32 *, 8);
-  temp_r5 = (var_r8 + 3) * 0x10;
-                     temp_r9_3 = (u8 *)&lbl_802CD178 + ((var_r8 + 2) * 0x10);
+  temp_r9_3 = (u8 *)&lbl_802CD178 + ((var_r8 + 2) * 0x10);
+   temp_r5 = (var_r8 + 3) * 0x10;
                     temp_r6 = var_r8 + 4;
                     M2C_FIELD(var_r10, s32 *, 0xC) = (s32) M2C_FIELD(temp_r9_2, s32 *, 0xC);
                     var_r8 += 4;

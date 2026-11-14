@@ -17,11 +17,11 @@ s32 fn_7_7D94(s32 arg0) {
     void *spC;
     M2C_UNK sp8;
     s32 temp_r26_2;
-    s32 temp_r27;
+    u32 temp_r26;
     s32 temp_r27_2;
     s32 temp_r31;
     s32 temp_r31_2;
-    u32 temp_r26;
+    s32 temp_r27;
     u32 temp_r29;
     u32 temp_r29_2;
     u32 temp_r3;
@@ -35,19 +35,20 @@ s32 fn_7_7D94(s32 arg0) {
     u32 phi_r26;
     u32 phi_r27_3;
     u32 phi_r27_2;
+            temp_r28 = lbl_7_bss_10;
+                temp_r30 = lbl_7_bss_10;
 
     if (arg0 != 1) {
         if (arg0 < 1) {
             if (arg0 < 0) {
 
             } else {
-                temp_r30 = lbl_7_bss_10;
                 temp_r31 = M2C_FIELD(temp_r30, s32 *, 0x48);
                 fn_8009F818(temp_r31, 0);
                 temp_r3 = fn_8009F84C();
                 M2C_FIELD(temp_r30, u32 *, 0x2D8) = fn_8015FFD4(temp_r3 * 4);
-                phi_r27 = 0U;
-                phi_r26 = 0U;
+  phi_r26 = 0U;
+                 phi_r27 = 0U;
 loop_6:
                 if (phi_r27 < temp_r3) {
                     *(M2C_FIELD(temp_r30, u8 ***, 0x2D8) + phi_r26) = (unsigned char *) ((s8) M2C_FIELD(temp_r30, u8 *, 0x22E) + 0x10010000);
@@ -93,7 +94,6 @@ loop_13:
         fn_8_7CDC(M2C_FIELD(lbl_7_bss_10, u32 *, 0x40), 0x5000, lbl_7_bss_10, &lbl_7_bss_10);
         fn_8009F818(M2C_FIELD(lbl_7_bss_10, s32 *, 0x48), 2);
         M2C_FIELD(lbl_7_bss_10, s32 *, 0x2D4) = (s32) ((s32)0);
-        /* add `extern f32 fn_8_68C8(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r27 = fn_8_68C8(M2C_FIELD(lbl_7_bss_10, s32 *, 0x2D4), lbl_7_bss_10);
         fn_8_4D70(&fn_7_84D0);
         fn_8_4E04(temp_r27);
@@ -121,7 +121,7 @@ loop_13:
             temp_r27_2 = (s32) M2C_FIELD(spC, u16 *, 2) >> 1;
             fn_8009F818(M2C_FIELD(lbl_7_bss_10, s32 *, 0x2FC), 0);
             temp_r26_2 = temp_r27_2 << 7;
-            temp_r28 = lbl_7_bss_10;
+            /* add `extern f32 fn_8015FFD4(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_r3_2 = fn_8015FFD4(temp_r26_2);
             M2C_FIELD(temp_r28, u32 *, 0x204) = temp_r3_2;
             if (temp_r3_2 != 0) {

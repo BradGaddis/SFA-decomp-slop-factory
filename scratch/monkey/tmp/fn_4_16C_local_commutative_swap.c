@@ -47,7 +47,7 @@ s32 fn_4_16C(void) {
     void *temp_r6_5;
     u8 *temp_r6_6;
     u8 *temp_r7;
-    temp_r7_2 * u8;
+    u8 *temp_r7_2;
     u8 *temp_r7_3;
     u8 *temp_r8_2;
     u8 *phi_r26;
@@ -189,7 +189,7 @@ block_8:
             temp_r8_2 = (unsigned char *) (phi_r8 + 1);
             temp_r6_6 = (unsigned char *) (phi_r6_2 + 4);
             if (M2C_FIELD(&lbl_802A2B60, u8 *, 0x152) & (1 << temp_r3)) {
-                temp_r10_2 = (s32) ((lbl_4_rodata_78 * M2C_FIELD(temp_r6_6, f32 *, 0x18)) + lbl_4_rodata_74) + M2C_FIELD(temp_r7_3, u16 *, 0x28);
+                temp_r10_2 = (s32) ((M2C_FIELD * lbl_4_rodata_78(temp_r6_6, f32 *, 0x18)) + lbl_4_rodata_74) + M2C_FIELD(temp_r7_3, u16 *, 0x28);
                 phi_r10_2 = temp_r10_2;
                 if ((s8) M2C_FIELD(phi_r21, u8 *, 1) != 0) {
                     phi_r10_2 = temp_r10_2 + 0x3E8;

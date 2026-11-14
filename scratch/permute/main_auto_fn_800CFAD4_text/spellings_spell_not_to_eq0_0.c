@@ -286,7 +286,7 @@ void fn_800CFAD4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     }
     *((s32 *) &spFC) = lbl_8038938C;
     temp_r29 = M2C_FIELD(temp_r5, s16 *, 4);
-    sp100 = lbl_8038938C;
+    *((s32 *) &sp100) = lbl_8038938C;
     sp104 = lbl_8038938C;
     spF0 = lbl_8038938C;
     spF4 = lbl_8038938C;

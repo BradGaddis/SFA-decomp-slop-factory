@@ -5,11 +5,11 @@ __declspec(section ".data") extern s16 lbl_802B8270;
 extern s16 lbl_80385D80;
 extern s32 lbl_80385D84;
 extern s32 lbl_80385D88;
-extern s32 lbl_80385D8C;
+extern volatile s32 lbl_80385D8C;
 extern const f32 lbl_80387DA0;
 extern const f32 lbl_80387DA4;
 extern const f32 lbl_80387DB0;
-extern volatile f32 lbl_80387DB4;
+extern f32 lbl_80387DB4;
 
 void fn_800610CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     f32 sp10;
@@ -34,7 +34,7 @@ void fn_800610CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
     temp_f5 = M2C_FIELD(arg1, f32 *, 0) - M2C_FIELD(arg0, f32 *, 0);
     temp_f3 = M2C_FIELD(arg1, f32 *, 8) - M2C_FIELD(arg0, f32 *, 8);
     temp_f1 = (temp_f3 * temp_f3) + ((temp_f5 * temp_f5) + (temp_f4 * temp_f4));
-    if (temp_f1 > lbl_80387DB0) {
+    if (lbl_80387DB0 < temp_f1) {
         temp_f0 = (f32) __frsqrte(temp_f1);
         var_f30 = __fres(temp_f0);
         sp8 = temp_f5 * temp_f0;

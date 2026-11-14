@@ -17,14 +17,14 @@ void fn_20_36B4(u8 *arg0, u32 arg1, M2C_UNK arg_sp0) {
     u32 var_r25;
     u32 var_r26;
     u32 var_r3;
-        goto loop_6;
+    u32 var_r4;
     u8 temp_r10;
     u8 temp_r20;
-    u8 var_r17;
-    s32 var_r6;
-    void *temp_r19;
+        goto block_8;
     u8 *var_r30;
     u8 *var_r21;
+    void *temp_r19;
+    s32 var_r6;
 
 
     var_r3 = 0x7FFFU;
@@ -56,7 +56,7 @@ loop_5:
     var_ctr = 0x22;
 loop_6:
     if (var_r25 != var_r3) {
-        goto block_8;
+    u8 var_r17;
     }
     var_r21 -= 8;
 block_8:
@@ -69,7 +69,7 @@ block_8:
     goto block_11;
 block_10:
     var_r17 = M2C_FIELD(((4 * temp_r10) & 0x3E0) + (temp_r27 + (var_r4 & ~0xFFFFFFE0)), M2C_UNK *, 0);
-    var_r22 = ((var_r22 * 0x10) & ~3) | (((s32) M2C_FIELD(((temp_r10 >> 2U) & 0x38) + (temp_r27 + ((var_r24 >> 5U) & 7) + 0x3C0), M2C_UNK *, 0) >> ((var_r4 & 2) | ((temp_r10 >> 2U) & 4))) & 3);
+    var_r22 = ((var_r22 * 0x10) & ~3) | (((s32) M2C_FIELD(((temp_r10 >> 2U) & 0x38) + (temp_r27 + ((var_r24 >> 5U) & 7) + 0x3C0), M2C_UNK *, 0) >> ((2 & var_r4) | ((temp_r10 >> 2U) & 4))) & 3);
 block_11:
     temp_r27_2 = var_r25 & 1;
     temp_r20 = *(var_r21 + (((var_r17 >> 6U) & 3 & ~4) | (((u8) M2C_FIELD(var_r30, u8 *, 0xAB8) >> 2U) & 4)));
@@ -89,7 +89,7 @@ block_13:
     var_r25 += 1;
     var_ctr -= 1;
     if (var_ctr != 0) {
-    u32 var_r4;
+        goto loop_6;
     }
     var_r26 += 1;
     var_r29 += 8;

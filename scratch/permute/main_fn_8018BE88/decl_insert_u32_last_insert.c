@@ -16,13 +16,13 @@ u32 fn_8018BE88(u32 arg0, u32 arg1, u32 arg2) {
     s32 var_ctr;
     s32 var_r10;
     s32 var_r6;
+    u32 b0;
     u8 *temp_r30;
     u8 *temp_r31;
     void *temp_r3_2;
     void *temp_r6;
     u8 *var_r8;
     u8 *var_r9;
-    u32 b0;
 
     var_r6 = 0;
     temp_r0 = arg2 * 0x1E8;

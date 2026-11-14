@@ -70,8 +70,8 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
     f32 temp_f3_2;
     f32 temp_f3_3;
     f32 temp_f4;
-    f32 temp_f7;
     f64 var_f0;
+    f32 temp_f7;
     s16 *var_r22;
     s32 var_r24;
     s32 var_r24_3;
@@ -90,8 +90,8 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
     void *temp_r5;
     u8 *temp_r7;
     u8 *var_r25;
-    u8 *var_r27_2;
     u8 *var_r25_2;
+    u8 *var_r27_2;
 
     __typeof__(fn_80013454(temp_f1_2, temp_f2, ((s32)0), ((s32)0), ((s32)0), ((s32)0))) __m2c_bw1;
     __typeof__(fn_80066520((u32) &sp24, 0U, M2C_FIELD(temp_r3, u32 *, 0x100), 0x20U, temp_f1_3)) __m2c_bw2;

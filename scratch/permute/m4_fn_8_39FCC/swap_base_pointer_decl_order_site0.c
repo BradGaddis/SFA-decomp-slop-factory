@@ -52,8 +52,8 @@ loop_40:
     if ((u32) phi_r30 != temp_r31) {
         temp_r29 = M2C_FIELD(phi_r30, void **, 8);
         temp_ret = fn_8_508D0(temp_r29, M2C_FIELD(arg1, s32 *, 0));
-        temp_r3 = temp_ret;
-        phi_f1 = (*( f32 *)(void *)&(temp_ret));
+  phi_f1 = (*( f32 *)(void *)&(temp_ret));
+         temp_r3 = temp_ret;
         if (temp_r3 != 0) {
             M2C_FIELD(M2C_FIELD(temp_r29, void **, 8), M2C_UNK (**)(void *, M2C_UNK), 8)(temp_r29, -1);
             temp_r3_2 = M2C_FIELD(arg1, void ***, 4);

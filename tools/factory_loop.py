@@ -394,13 +394,20 @@ def _unlock() -> None:
 
 
 def _claimed_units(limit: int = 8) -> list[str]:
-    """Units live lanes currently hold. Their bodies are the ones a lane will open next."""
+    """Units live lanes currently hold. Their bodies are the ones a lane will open next.
+
+    `smart_loop` is excluded on purpose: it is a companion process that claims the units
+    IT is about to search, so including its leases would make this pass spend the
+    factory's budget on the same units at the same time.  A real lane claims a unit
+    because a human will read the body next; that is the population this pass serves.
+    """
     try:
         con = _con()
         try:
             now = time.time()
             rows = con.execute(
                 "SELECT unit FROM lane_claim WHERE expires_at > ? "
+                "AND COALESCE(lane,'') <> 'smart_loop' "
                 "GROUP BY unit ORDER BY MIN(ts) LIMIT ?", (now, limit)).fetchall()
             return [r[0] for r in rows]
         finally:
@@ -603,7 +610,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--include-claimed", action="store_true",
                     help="allow the factory onto units a lane holds (default: never)")
     ap.add_argument("--order", default="size-asc",
-                    choices=["size-asc", "size-desc", "value", "sample"])
+                    choices=["size-asc", "size-desc", "value", "sample", "model", "p"],
+                    help="forwarded to the factory; `p` ranks by P(install)")
     ap.add_argument("--interval", type=float, default=60.0)
     # The factory NEVER lands.  It searches and writes installable_handoff; landing is the
     # orchestrator's call (tools/land_handoff.py), never the factory's.

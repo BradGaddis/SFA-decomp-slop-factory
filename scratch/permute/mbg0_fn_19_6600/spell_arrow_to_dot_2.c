@@ -66,11 +66,11 @@ void fn_19_6600(u16 arg0, u8 arg1) {
     s32 sel;
 
     s = NULL;
-    if (ch <= 3) {
+    if ((ch <= 3) != 0) {
         s = sub + 0xC0;
         p = &bss->ch[0];
         sel = 0;
-    } else if (ch <= 7) {
+    } else if ((ch <= 7) != 0) {
         s = sub + 0xC4;
         p = &bss->ch[1];
         sel = 1;
@@ -98,7 +98,7 @@ void fn_19_6600(u16 arg0, u8 arg1) {
         old = p->f28;
         p->f28 = (u8)(((s[0] >> 4) & 1) ^ 1);
         p->f14 = (s[0] >> 5) & 1;
-        p->f1D = (u8)((f32 *)((u8 *)dat + 0x3C0))[s[0] & 0xF];
+        if (p->f14) p->f1D = (u8)((f32 *)((u8 *)dat + 0x3C0))[s[0] & 0xF];
         if (p->f28 == 0 && p->f00 == 1) {
             p->f1C = (u8)((f32 *)((u8 *)dat + 0x3C0))[s[0] & 0xF];
             return;

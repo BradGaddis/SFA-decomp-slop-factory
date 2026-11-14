@@ -3,6 +3,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -36,17 +40,17 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
 extern "C" void fn_8_25E7C(u8 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     s32 *temp_r4;
-    u8 *temp_r3;
-    s32 *temp_r5;
+    s32 *temp_r4_4;
+    s32 var_r6;
     s32 temp_r0;
     s32 temp_r30;
-    s32 var_r6;
+    s32 *temp_r5;
     u32 temp_r7;
     void **temp_r3_3;
     void **temp_r4_2;
     void *temp_r29;
     void *temp_r31;
-    s32 *temp_r4_4;
+    u8 *temp_r3;
     u8 *temp_r3_2;
     void *temp_r4_3;
 

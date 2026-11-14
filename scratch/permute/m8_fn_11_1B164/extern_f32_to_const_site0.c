@@ -1,3 +1,6 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern const f32 lbl_11_rodata_E90;
@@ -71,7 +74,7 @@ loop_1:
         goto loop_1;
     }
     fn_80093B80((u32) (self + 0x37C), (u32) (self + 0x2A4), (u32) (self + 0x27C), lbl_11_rodata_F44, temp_f2, lbl_80385B08, farg3, farg4, farg5);
-    fn_80094654(lbl_11_rodata_EA4, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */));
+    fn_80094654(lbl_11_rodata_EA4);
     *((s32 *) &arg_sp74) = lbl_11_rodata_E98;
     arg_sp70 = lbl_11_rodata_E98;
     arg_sp78 = M2C_FIELD(self, f32 *, 0x128);
@@ -94,7 +97,7 @@ loop_1:
     arg_sp30 = arg_sp28;
     arg_sp34 = arg_sp2C;
     fn_800D23DC(&arg_sp30);
-    fn_8009145C(0x3AU, (u32) (self + 0x80), 0U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_11_rodata_EA4, lbl_11_rodata_E98);
+    fn_8009145C(0x3AU, (u32) (self + 0x80), 0U, 0U, lbl_11_rodata_EA4, lbl_11_rodata_E98);
 block_4:
     if (!(M2C_FIELD(self, f32 *, 0x11C) < lbl_11_rodata_EB4)) {
         goto block_7;
@@ -108,7 +111,7 @@ block_4:
     arg_sp3C = lbl_11_rodata_E98;
     arg_sp38 = lbl_11_rodata_E98;
     arg_sp40 = (lbl_11_rodata_E90 * ((f32) temp_r0 / lbl_11_rodata_F48)) + lbl_11_rodata_F1C;
-    arg_sp10 = fn_80015AB8(0);
+    arg_sp10 = fn_80015AB8();
     arg_sp10 = fn_80015AB8(0);
     arg_sp14 = 0;
     fn_8001295C((s32) &arg_sp80, (s32) &arg_sp10, 4);
@@ -128,7 +131,7 @@ block_7:
     if (M2C_FIELD(self, f32 *, 0x124) != lbl_11_rodata_ED8) {
         goto block_10;
     }
-    fn_8009145C(0x39U, (u32) (self + 0x80), 0U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_11_rodata_EA4, lbl_11_rodata_E98);
+    fn_8009145C(0x39U, (u32) (self + 0x80), 0U, 0U, lbl_11_rodata_EA4, lbl_11_rodata_E98);
     M2C_FIELD(self, f32 *, 0x124) = (f32) lbl_11_rodata_E98;
 block_10:
     M2C_FIELD(self, f32 *, 0x11C) = (f32) (M2C_FIELD(self, f32 *, 0x11C) + lbl_80385B08);

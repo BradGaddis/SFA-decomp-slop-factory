@@ -219,6 +219,7 @@ u32 fn_801FE13C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     temp_r28 = *((u8 *)&lbl_8021CD98 + (arg4 * 4));
     temp_r30 = arg3 - 1;
     var_r29 = (arg2 - 3) / 24;
+    temp_f28 = lbl_8038B548;
     if ((var_r29 < 0) != 0) {
         var_r29 = 0;
     }
@@ -288,7 +289,6 @@ loop_15:
     }
     temp_r18 = 0x18 - var_r26;
     temp_f26 = lbl_8038B540;
-    temp_f28 = lbl_8038B548;
     var_r31 = temp_r28;
     temp_f29 = lbl_8038B558;
     temp_f30 = lbl_8038B550;
@@ -335,7 +335,7 @@ block_21:
     }
     temp_ret = fn_801FF870(var_r26, (f32) var_f1);
     temp_f1_4 = M2C_BITWISE(f64, temp_ret);
-    temp_f25 = -((temp_f30 * M2C_BITWISE(f64, fn_801FF69C(temp_ret, (u32) (u64) temp_ret, ((s32)0), ((s32)0), ((s32)0), (f32) (temp_f29 * temp_f1_4)))) - temp_f1_4);
+    temp_f25 = -((temp_f30 * M2C_BITWISE(f64, fn_801FF69C(temp_ret, (u32) (u64) temp_ret, (f32) (temp_f29 * temp_f1_4)))) - temp_f1_4);
     var_r25 = 0;
     var_r27 = (s32) temp_f25;
     var_f25 = temp_f25 - (f64) var_r27;
@@ -347,11 +347,8 @@ block_21:
         var_r25 = (s32) M2C_FIELD(&(&sp8[0])[var_r31], s32 *, -4) >> (0x17 - var_r26);
     } else if ((s32) var_r26 == 0) {
         var_r25 = (s32) M2C_FIELD(&(&sp8[0])[var_r31], s32 *, -4) >> 0x17;
-    } else {
-        ((s32)0);
-        if ((f32) var_f25 == (f32) lbl_8038B560) {
-            var_r25 = 2;
-        }
+    } else if ((f32) var_f25 >= (f32) lbl_8038B560) {
+        var_r25 = 2;
     }
     if (var_r25 > 0) {
         var_r6_3 = (int *) (&sp8[0]);
@@ -488,8 +485,7 @@ loop_70:
         }
     } else {
         temp_f1_7 = M2C_BITWISE(f32, fn_801FF870((u32) -(s32) var_r26, (f32) var_f25));
-        ((s32)0);
-        if (temp_f1_7 == (f32) lbl_8038B548) {
+        if (temp_f1_7 >= (f32) lbl_8038B548) {
             temp_r5_2 = var_r31 * 4;
             var_r31 += 1;
             var_r26 += 0x18;
@@ -596,7 +592,7 @@ block_96:
                 } while (var_ctr_15 != 0);
             }
         }
-        if ((var_r25 == 0)) {
+        if (var_r25 == 0) {
 
         } else {
             var_f1_3 = -var_f1_3;

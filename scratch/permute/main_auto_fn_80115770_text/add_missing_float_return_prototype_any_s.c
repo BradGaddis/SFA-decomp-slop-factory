@@ -38,7 +38,7 @@ block_6:
     fn_8015D1C4();
     fn_8015D840();
     /* add `extern f32 fn_8015D484(s32);` at file scope if retail shows a bare `bl` with no conversion */
-    temp_ret = fn_8015D484((u32) (s32) ((f32) temp_r30 * farg0));
+    temp_ret = fn_8015D484((u32) (s32) ((f32) farg0 * temp_r30));
     fn_8015D2A4((u32) temp_r30_2, (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret)));
     fn_8015EAE8((void *) arg0, (void *) arg1);
     return;

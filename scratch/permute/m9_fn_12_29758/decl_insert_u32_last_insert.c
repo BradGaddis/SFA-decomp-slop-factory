@@ -20,6 +20,7 @@ u32 fn_12_29758(s32 arg0, void *arg1, void *arg2, void *arg3, void *arg4) {
     u32 sp14;
     u8 phi_r4;
     u32 sp1C;
+    u32 b0;
     u32 *sp10;
     u32 spC;
     u32 *sp8;
@@ -32,7 +33,6 @@ u32 fn_12_29758(s32 arg0, void *arg1, void *arg2, void *arg3, void *arg4) {
     u32 *sp18;
     u8 phi_r4_2;
     u32 *phi_r5;
-    u32 b0;
 
     u32 saved_reg_r30;
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);

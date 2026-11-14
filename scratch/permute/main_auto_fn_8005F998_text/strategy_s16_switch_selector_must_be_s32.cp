@@ -61,12 +61,12 @@ extern "C" u32 fn_8005F998(f32 farg0) {
     f32 temp_f8;
     f32 temp_f9;
     s16 temp_r4;
-    s16 temp_r4_2;
+    s32 temp_r4_2;
     s16 temp_r5;
     s16 temp_r5_2;
     s16 temp_r6;
     s16 temp_r6_2;
-    s32 temp_r9;
+    s16 temp_r9;
     s32 temp_ctr;
     f32 *phi_r6;
     f32 phi_f28;
@@ -122,10 +122,10 @@ extern "C" u32 fn_8005F998(f32 farg0) {
         sp8 = (temp_f2 - M2C_FIELD(&lbl_802B8690, f32 *, 0)) * temp_f13;
     } else if (M2C_FIELD(&lbl_802B869C, f32 *, 0) < lbl_80387DB8) {
         temp_f12 = __fres(M2C_FIELD(&lbl_802B869C, f32 *, 0));
-        sp8 = lbl_80387DB4;
+        *((s32 *) &sp8) = lbl_80387DB4;
         spC = (temp_f5 - M2C_FIELD(&lbl_802B8690, f32 *, 0)) * temp_f12;
     } else {
-        *((s32 *) &spC) = lbl_80387DB4;
+        spC = lbl_80387DB4;
         sp8 = lbl_80387DB4;
     }
     if (M2C_FIELD(&lbl_802B869C, f32 *, 4) > lbl_80387DB0) {

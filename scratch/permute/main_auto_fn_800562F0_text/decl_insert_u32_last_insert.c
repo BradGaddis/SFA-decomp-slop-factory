@@ -50,10 +50,10 @@ u32 fn_800562F0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u32 temp_r4;
     u8 temp_r0_3;
     u8 temp_r0_4;
+    u32 b0;
     u8 *temp_r27;
     u8 *temp_r29;
     u8 *var_r27;
-    u32 b0;
 
     u8 *sp24;
     u8 *sp20;

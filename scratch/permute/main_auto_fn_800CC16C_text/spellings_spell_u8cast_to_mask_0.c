@@ -9,14 +9,14 @@ extern u32 lbl_80386180;
 extern s32 lbl_803862B4;
 
 void fn_800CC16C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
-    M2C_UNK sp20;
+    M2C_UNK __attribute__((aligned(16))) sp20;
     s16 phi_r4_2;
     u32 temp_r3;
     u32 sp14;
     u32 *sp10;
     u32 spC;
     u32 *sp8;
-    s16 temp_r4;
+    u32 *phi_r28;
     s32 *temp_r27;
     s32 *temp_r3_2;
     u16 temp_r29;
@@ -24,7 +24,7 @@ void fn_800CC16C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     u32 temp_ret;
     u32 phi_r4;
     u32 sp1C;
-    u32 *phi_r28;
+    s32 temp_r4;
     u32 phi_r0;
     s32 phi_r0_2;
     u8 phi_r3;

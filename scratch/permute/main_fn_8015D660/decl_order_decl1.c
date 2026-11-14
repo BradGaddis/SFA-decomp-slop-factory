@@ -8,8 +8,8 @@ void fn_8015D660(u32 arg0) {
     s32 q;
     u16 i;
     f32 s;
-    f32 c;
     f32 ns;
+    f32 c;
     f32 *m;
     f32 m0;
     f32 m1;

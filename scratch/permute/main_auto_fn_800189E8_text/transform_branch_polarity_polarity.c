@@ -46,8 +46,8 @@ u32 fn_800189E8(u32 arg0) {
         if (blk.kind == 3) {
         rec = (u8 *) lbl_80385C08 + lbl_80385C10;
         if (fn_8018D050(rec, &lbl_80385C20, &idx) != 0) {
-        ret = -1;
         lbl_80385C28 = 0x80;
+        ret = -1;
         } else {
         lbl_80385C24 = M2C_FIELD(rec, s32 *, 0xC);
         fn_8001747C(lbl_80209974, (s32) idx, *slot, M2C_FIELD(rec, s32 *, 0xC),
@@ -55,7 +55,7 @@ u32 fn_800189E8(u32 arg0) {
         tab = (s16 *) (g + 0x260);
         tab2 = (s16 *) (g + 0x2FC);
         tab3 = (u8 **) (g + 0x398);
-        tab[lbl_80385C14] = (s16) *slot;
+        tab[lbl_80385C14*3] = (s16) *slot;
         tab2[idx] = (s16) *slot;
         tab3[slot[0]] = rec;
         lbl_80385C10 = lbl_80385C10 + blk.len;

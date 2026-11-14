@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -152,7 +153,7 @@ loop_13:
     temp_r30_2 = M2C_FIELD(var_r4_2, u32 *, 0xC);
     temp_r12_2 = M2C_FIELD(var_r4_2, u32 *, 0x10);
     temp_r21_2 = (temp_r22_2 << 8) | ((temp_r23 >> 0x18U));
-    temp_r20 = ((temp_r23 >> 0x10U) & ~0xFFFF0000) | (temp_r22_2 << 0x10);
+    temp_r20 = (temp_r22_2 << 0x10) | ((temp_r23 >> 0x10U));
     temp_r24_2 = temp_r21_2 ^ temp_r20;
     temp_r10_2 = ((temp_r29_2 >> 0x18U) & ~0xFFFFFF00) | (temp_r23 << 8);
     temp_r31_2 = ((temp_r29_2 >> 0x10U) & ~0xFFFF0000) | (temp_r23 << 0x10);

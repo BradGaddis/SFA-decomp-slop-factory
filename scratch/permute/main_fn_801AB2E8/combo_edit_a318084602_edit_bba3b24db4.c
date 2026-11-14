@@ -13,6 +13,7 @@ typedef void (*code2_t)(u32, u8 *);
 #define F(p, o) (*(u32 *)((u8 *)(p) + (o)))
 
 s32 fn_801AB2E8(s32 arg0, u32 arg1, u32 arg2) {
+    u16 s0;
     u32 fn;
     u8 *g = &lbl_803632C0;
     s16 n;

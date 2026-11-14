@@ -23,7 +23,6 @@ u32 fn_8011E66C(u8 const *p) {
     u8 *b;
     u8 *c;
     u8 *d;
-    u8 *base;
     f32 *fp;
     volatile u8 sp8;
     u8 x;
@@ -33,17 +32,16 @@ u32 fn_8011E66C(u8 const *p) {
     u32 ret;
 
     q = *(u8 **)(p + 0xC0);
-    base = p;
     g = &lbl_8025F760;
     hf = (u32 *)(g + 0x2FC);
     n = fn_8006F160(*(u32 *)((u8 *)hf + 0x14), g) + 1;
     f31 = lbl_8038A6D8;
     e = q + ((s32)(s8) * (u8 *)(p + 0xC4) - n) * 0xC0;
-    fp = (f32 *)&lbl_8025F760;
-    d = base;
+    fp = (f32 *)g;
+    d = p;
     for (i = 0; i < n; i++) {
         x = *(u8 *)(e + 0xB1);
-        sp8 = (x >> 3 & 1) | (x >> 1 & 2);
+        sp8 = ((x & 0x20) >> 4) | ((x >> 4) & 1);
         r = fn_80070990(*(u32 *)(e + 0xA8), e + 0x40, fp[(s8)sp8]);
         if (r > f31) {
             fn_8015D214(e + 0x40);
@@ -54,13 +52,13 @@ u32 fn_8011E66C(u8 const *p) {
         e += 0xC0;
         d += 4;
     }
-    b = base;
+    b = p;
     c = g + 0x344;
     for (j = 0; j < 2; j++) {
         fn_8015D1C4();
         fn_8015D840(((f32 *)c)[0], ((f32 *)c)[1], ((f32 *)c)[2]);
         id = 0x11B0;
-        if (*(u8 *)(b + 0xE0) == 5) {
+        if (*(s8 *)(b + 0xE0) == 5) {
             id = 0x11B1;
         }
         ret = fn_801621B0(id, lbl_8038A6DC);

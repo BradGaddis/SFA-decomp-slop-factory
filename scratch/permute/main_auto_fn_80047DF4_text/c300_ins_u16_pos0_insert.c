@@ -20,6 +20,7 @@ void fn_80047DF4(u32 arg0) {
     u32 unksp13;
     u32 unksp17;
     u32 sp44;
+    u32 b0;
     u32 *sp40;
     u32 sp3C;
     u32 *sp38;

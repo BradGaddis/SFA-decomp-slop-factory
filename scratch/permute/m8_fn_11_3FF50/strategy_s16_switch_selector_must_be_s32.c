@@ -40,7 +40,7 @@ extern u8 lbl_80386450[];
 void fn_11_3FF50(S_fn_11_3FF50_0 *arg0) {
     s16 temp_r0;
     s16 temp_r0_2;
-    s16 temp_r3;
+    s32 temp_r3;
     s32 temp_r5;
     u32 temp_r28_2;
     s32 var_r30;

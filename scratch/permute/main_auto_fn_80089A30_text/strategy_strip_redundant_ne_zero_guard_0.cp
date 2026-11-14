@@ -29,7 +29,7 @@ extern "C" u32 fn_80089A30(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 phi_f1;
 
     temp_f0 = M2C_FIELD(M2C_ERROR(/* Read from unset register $r3 */), f32 *, 0x194);
-    if (temp_f0 > lbl_80388448) {
+    if (lbl_80388448 < temp_f0) {
         if (temp_f0 > lbl_80385B00) {
             temp_f9 = M2C_FIELD(M2C_ERROR(/* Read from unset register $r3 */), f32 *, 0x190);
             temp_f10 = M2C_FIELD(M2C_ERROR(/* Read from unset register $r3 */), f32 *, 0x48);

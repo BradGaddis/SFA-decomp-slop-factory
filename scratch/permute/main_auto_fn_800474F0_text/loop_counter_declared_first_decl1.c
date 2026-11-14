@@ -33,9 +33,9 @@ u32 fn_800474F0(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s16 var_r0;
     s32 temp_r6;
     f32 var_f1_2;
+    u8 temp_r8;
     s32 temp_r7;
     void *temp_r4;
-    u8 temp_r8;
 
     temp_r8 = M2C_FIELD(arg0, u8 *, 0xE6);
     if (temp_r8 < 4U) {

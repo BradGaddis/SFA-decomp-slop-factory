@@ -5,14 +5,15 @@ extern s32 DVDCheckDisk(void);
 extern s32 DVDGetCommandBlockStatus(void *);
 extern void fn_80134818(s32);
 
-void fn_80130638(void *addr, s32 length, s32 offset) {
+s32 fn_80130638(void *a, s32 b, s32 c) {
     u16 s0;
-    u8 block[0x30];
-
-    fn_8013E710(block, addr, length, offset, 0, 0);
-    while (DVDGetCommandBlockStatus(block) != 0) {
+    u8 buf[0x34];
+    (void)a;
+    fn_8013E710(buf, a, b, c, 0, 0);
+    while (DVDGetCommandBlockStatus(buf) != 0) {
         if (DVDCheckDisk() == 0) {
             fn_80134818(0);
         }
     }
+    return 0;
 }

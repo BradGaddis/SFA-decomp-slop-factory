@@ -7,9 +7,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8_data_A40;
 
 void fn_8_31F78(s32 arg0, void *arg3) {
     s32 sp8C;
-    s32 sp88;
     s32 sp84;
     s32 sp80;
+    s32 sp88;
     s32 sp7C;
     s32 sp78;
     s32 sp74;
@@ -36,10 +36,10 @@ void fn_8_31F78(s32 arg0, void *arg3) {
     s32 sp20;
     s32 sp1C;
     s32 sp18;
-    s32 sp14;
     s32 sp10;
-    s32 sp8;
+    s32 sp14;
     u8 *spC;
+    s32 sp8;
 
     *((s32 *) &sp8) = arg0;
     spC = &lbl_8_bss_24C;

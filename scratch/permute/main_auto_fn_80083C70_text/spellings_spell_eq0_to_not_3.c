@@ -46,8 +46,8 @@ u32 fn_80083C70(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     void *__restrict temp_r3_8;
     void *__restrict temp_r3_9;
 
-    var_r25 = arg1;
-    var_r27 = 0;
+  var_r27 = 0;
+     var_r25 = arg1;
     temp_r3 = M2C_FIELD(arg0, void **, 0x104);
     if (temp_r3 != NULL) {
         var_r25 -= fn_8003A290(temp_r3 + 0x98, arg1);

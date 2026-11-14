@@ -55,9 +55,9 @@ void fn_800E57EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s16 temp_r30;
     f32 temp_f1_2;
     s32 temp_r29;
+    f32 temp_f29;
     s32 var_r29;
     void *var_r28;
-    f32 temp_f29;
 
     M2C_FIELD(arg0, f32 *, 0x3C) = (f32) (M2C_FIELD(arg0, f32 *, 0x3C) - lbl_80385B08);
     if (M2C_FIELD(arg0, f32 *, 0x3C) < lbl_803895A8) {

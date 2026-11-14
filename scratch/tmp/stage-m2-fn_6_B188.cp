@@ -2,6 +2,7 @@
 
 
 
+extern f32 fn_800A0DB8();
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_800A0DB8(M2C_UNK);
@@ -213,7 +214,7 @@ block_29:
     temp_r4 = ((CObj *)(self))->f11C;
     var_r4_2 = temp_r4 ^ 0x80000000;
     var_r28_2 = 0;
-    ((CObj *)(self))->f118 = (s32) (((f32) M2C_ERROR * temp_r4(/* Read from unset register $f1 */)) + (f32) ((CObj *)(self))->f114);
+    ((CObj *)(self))->f118 = (s32) (((f32) temp_r4 * M2C_ERROR(/* Read from unset register $f1 */)) + (f32) ((CObj *)(self))->f114);
     var_r27 = ((CObj *)(self))->f118;
     goto loop_37;
 block_30:

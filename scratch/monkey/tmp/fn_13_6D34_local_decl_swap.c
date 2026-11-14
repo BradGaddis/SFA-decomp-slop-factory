@@ -44,7 +44,7 @@ u32 fn_13_6D34(s32 arg0, s32 arg1) {
     u32 temp_r3_3;
     u32 temp_ret;
     u32 temp_ret_2;
-    goto block_6;
+    u8 *temp_r4;
     u8 *temp_r4_2;
 
     temp_r4 = (unsigned char *) (&lbl_13_rodata_408 - 4);
@@ -56,7 +56,7 @@ u32 fn_13_6D34(s32 arg0, s32 arg1) {
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;
     if (!temp_r3) {
-        goto block_10;
+    return temp_r3;
     }
     fn_8002010C(temp_r3, 2U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
     M2C_FIELD(temp_r3, M2C_UNK **, 0x24) = (int *) (&fn_13_6C70);
@@ -83,7 +83,7 @@ block_3:
         goto block_5;
     }
     M2C_FIELD(temp_r3, s16 *, 0xDC) = fn_80067D2C((u32) temp_r3_2, temp_r3, 0U, temp_r3 + 0x40, 0x1801U);
-    u8 *temp_r4;
+    goto block_6;
 block_5:
     M2C_FIELD(temp_r3, u16 *, 0xC8) = (u16) (M2C_FIELD(temp_r3, u16 *, 0xC8) | 0x4000);
 block_6:
@@ -118,5 +118,5 @@ block_9:
     arg_sp2C = M2C_FIELD(temp_r3_3, s32 *, 0xCC);
     fn_800D2EF8(&arg_sp28, temp_r3_3 + 0x40);
 block_10:
-    return temp_r3;
+        goto block_10;
 }

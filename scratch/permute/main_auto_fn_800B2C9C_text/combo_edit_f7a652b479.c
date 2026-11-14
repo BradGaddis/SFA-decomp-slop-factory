@@ -29,9 +29,9 @@ extern const f32 lbl_8038906C;
 extern const f32 lbl_80389070;
 extern f32 lbl_80389074;
 extern const f32 lbl_80389078;
-extern f32 lbl_8038907C;
-extern f32 lbl_80389080;
-extern f32 lbl_80389084;
+extern const f32 lbl_8038907C;
+extern const f32 lbl_80389080;
+extern const f32 lbl_80389084;
 extern const f32 lbl_80389088;
 
     extern M2C_UNK jumptable_80259F08;

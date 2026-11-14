@@ -13,7 +13,7 @@ extern f32 lbl_8038AFE4;
 
 void fn_8018B9E8(void) {
     M2C_UNK *var_r28;
-    M2C_UNK *var_r30;
+    u8 temp_r0;
     M2C_UNK *var_r3;
     f32 temp_f2;
     f32 temp_f2_2;
@@ -23,7 +23,7 @@ void fn_8018B9E8(void) {
     s32 var_r27;
     s32 var_r26;
     s32 var_r29;
-    u8 temp_r0;
+    M2C_UNK *var_r30;
     void **var_r31;
     void *temp_r3;
     void *temp_r3_2;
@@ -90,7 +90,7 @@ block_26:
                 M2C_FIELD(var_r30, u8 *, 0) = 4U;
                 M2C_FIELD(var_r30, f32 *, 0x1C) = (f32) M2C_FIELD(var_r30, f32 *, 0x14);
             }
-            if (((void *) *var_r31 != NULL) && ((u8) M2C_FIELD(var_r30, u8 *, 0) == 5)) {
+            if (((void *) var_r31[0] != NULL) && ((u8) M2C_FIELD(var_r30, u8 *, 0) == 5)) {
                 var_r27 = 0;
                 var_r28 = &lbl_80301C48;
                 do {

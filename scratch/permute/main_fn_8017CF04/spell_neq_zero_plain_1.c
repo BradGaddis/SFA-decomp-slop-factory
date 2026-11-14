@@ -30,7 +30,7 @@ u32 fn_8017CF04(u32 arg0) {
         goto block_10;
     }
     var_r3 = (u32) &lbl_802FC100;
-    temp_r31 = (unsigned char *) ((u32) (u8 *)&lbl_802FC100 + (temp_r30 * 8));
+    temp_r31 = (unsigned char *)((u32) (u8 *)&lbl_802FC100 + (temp_r30 * 8));
     temp_r0 = M2C_FIELD(temp_r31, u32 *, 4);
     if (temp_r0 == 0U) {
         goto block_10;
@@ -43,7 +43,7 @@ u32 fn_8017CF04(u32 arg0) {
     M2C_FIELD(temp_r31, u32 *, 4) = 0U;
     var_r3 = temp_r30_2;
     lbl_80386ABC -= temp_r4;
-    var_r31 = (int *) (temp_r31 + 8);
+    var_r31 = (int *)(temp_r31 + 8);
     if (temp_r30_2 == 0) {
         goto block_10;
     }

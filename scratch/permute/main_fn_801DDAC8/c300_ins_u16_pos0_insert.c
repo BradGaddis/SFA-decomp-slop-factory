@@ -12,6 +12,7 @@ u32 fn_801DDAC8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u16 temp_r0_2;
     u16 temp_r3_2;
     u32 var_r0_3;
+    u32 b0;
     void *var_r3;
     u8 *var_r8;
 
@@ -75,7 +76,7 @@ loop_16:
         return 0U;
     }
     temp_r3_2 = M2C_FIELD(var_r3, u16 *, 0x1A);
-    temp_r0_2 = ((u8) ((s32) temp_r3_2 >> 8) & ~0xFF00) | ((temp_r3_2 << 8) & 0xFF00);
+    temp_r0_2 = ((temp_r3_2 << 8) & 0xFF00) | ((u8) ((s32) temp_r3_2 >> 8) & ~0xFF00);
     var_r0_4 = (s16) temp_r0_2;
     if ((u32) (s16) temp_r0_2 == -1U) {
         var_r0_4 = 0;

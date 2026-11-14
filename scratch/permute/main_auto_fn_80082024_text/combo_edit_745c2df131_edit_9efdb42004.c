@@ -7,8 +7,8 @@ extern const f32 lbl_803882D4;
 u32 fn_80082024(u32 arg0) {
     s32 temp_r30;
     u32 temp_r31;
-    u8 temp_r28;
     void *temp_r3;
+    u8 temp_r28;
 
     var_r3 = arg0;
     temp_r31 = var_r3;

@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
@@ -150,8 +151,8 @@ block_16:
     M2C_FIELD(arg0, s32 *, 0x194) = 0;
     M2C_FIELD(arg0, s32 *, 0x34) = (s32) (M2C_FIELD(arg0, s32 *, 0x34) + 1);
 block_18:
-    temp_f31 = fn_8015EFD0(M2C_FIELD(arg0, s32 *, 0x194));
-    temp_ret = fn_8015F068(M2C_FIELD(arg0, s32 *, 0x194));
+  temp_f31 = fn_8015EFD0(M2C_FIELD(arg0, s32 *, 0x194));
+   temp_ret = fn_8015F068(M2C_FIELD(arg0, s32 *, 0x194));
     temp_f1 = temp_ret;
     temp_r3 = (*( u32 *)(void *)&(temp_ret));
     M2C_FIELD(arg0, f32 *, 0x60) = (f32) lbl_80389FD4;
@@ -203,8 +204,8 @@ block_29:
     }
     return fn_8003CFD0((u32) &lbl_802B2900, arg0);
 block_31:
-    var_f2_2 = lbl_80389FDC;
-    temp_f0_2 = lbl_80389FE0 * fn_8015F068(temp_r3_3);
+  temp_f0_2 = lbl_80389FE0 * fn_8015F068(temp_r3_3);
+     var_f2_2 = lbl_80389FDC;
     if (!(temp_f0_2 < var_f2_2)) {
         goto block_33;
     }

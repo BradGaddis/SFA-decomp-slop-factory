@@ -56,8 +56,8 @@ void fn_12_12B94(u8 *self) {
     Pair res;
     Hdr hdr2;
     Pair p;
-    Hdr hdr1;
     Vec dir;
+    Hdr hdr1;
     Dst sp __attribute__((aligned(16)));
     f32 r;
     f32 dy;

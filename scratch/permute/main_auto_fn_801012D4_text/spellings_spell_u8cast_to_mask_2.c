@@ -51,8 +51,8 @@ u32 fn_801012D4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     u32 temp_ret;
     u8 *temp_r23;
 
-  temp_r23 = (u8 *)&lbl_802D94D0 + (temp_r24 * 0x38);
-     temp_r24 = lbl_80385B14;
+  temp_r24 = lbl_80385B14;
+   temp_r23 = (u8 *)&lbl_802D94D0 + (temp_r24 * 0x38);
     temp_r25 = temp_r24 * 0x48;
     var_r3 = (int *) ((u8 *)&lbl_802D80D0 + (M2C_FIELD(temp_r23, s16 *, 0x34) * 0x28));
     if ((s32) arg2 == (s32) M2C_FIELD(var_r3, s32 *, 0x18)) {

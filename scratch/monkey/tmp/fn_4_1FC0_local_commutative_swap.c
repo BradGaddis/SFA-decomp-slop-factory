@@ -322,7 +322,7 @@ block_79:
     if (var_r4_4 == 0x1F) {
         goto block_87;
     }
-    if ((var_r4_4 >= 0x1F) != 0) {
+    if (var_r4_4 >= 0x1F) {
         goto block_88;
     }
     if (var_r4_4 == 0x1D) {

@@ -11,7 +11,7 @@ extern "C" void fn_8003D47C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     u32 sp8;
     s32 temp_r0;
     s32 temp_r10;
-    s32 temp_r11;
+    u32 temp_r30;
     s32 temp_r12;
     s32 temp_r7;
     s32 temp_r8_2;
@@ -23,14 +23,14 @@ extern "C" void fn_8003D47C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     s8 var_r26;
     u32 *var_r27;
     u32 *var_r28;
-    u32 temp_r30;
+    s32 temp_r11;
     u32 temp_r31;
-    u32 temp_r8;
+    u32 var_r29;
     u32 var_ctr;
     u32 var_r25;
     s32 var_r23;
     u32 var_r3;
-    u32 var_r29;
+    u32 temp_r8;
     u32 var_r7;
     void *temp_r10_2;
     s32 var_r6;
@@ -40,8 +40,8 @@ extern "C" void fn_8003D47C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     void *temp_r24_2;
     void *temp_r9_2;
 
-    var_r27 = &sp8;
-    var_r25 = arg1;
+  var_r27 = &sp8;
+   var_r25 = arg1;
     var_r29 = arg0;
     var_r28 = var_r27;
     var_r26 = 0;

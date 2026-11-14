@@ -17,15 +17,15 @@ extern f32 lbl_8038878C;
 
 void fn_80098028(u8 *arg0) {
     u16 s0;
-    f32 sp[3];
     M2C_UNK sp14;
+    f32 sp[3];
     u8 *p;
     u8 *tbl;
     u8 *t;
     f32 f6;
     f32 t1;
-    s16 va;
     s16 vb;
+    s16 va;
 
     tbl = (u8 *)&lbl_80234558 + F(0xE0, s16) * 0x54;
     p = fn_8001DBB8(0);
@@ -44,8 +44,8 @@ void fn_80098028(u8 *arg0) {
             }
         }
     }
-    f6 = F(0xEC, f32);
-    t = tbl + F(0xE4, s16) * 0xC;
+  t = tbl + F(0xE4, s16) * 0xC;
+     f6 = F(0xEC, f32);
     sp[0] = *(f32 *)(t + 4) - f6;
     sp[1] = *(f32 *)(t + 8) - F(0xF0, f32);
     sp[2] = *(f32 *)(t + 0xC) - F(0xF4, f32);

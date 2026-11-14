@@ -22,20 +22,20 @@ extern "C" u32 fn_80072D9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s16 var_r28;
     s32 var_r0;
     s32 var_r31;
-    s32 var_r4;
     s32 var_r5;
+    s32 var_r4;
     void *temp_r30;
     u32 temp_r3;
 
-    temp_r30 = lbl_80385DD0;
-    sp8 = M2C_FIELD(&lbl_8020B090, s32 *, 0);
+  sp8 = M2C_FIELD(&lbl_8020B090, s32 *, 0);
+     temp_r30 = lbl_80385DD0;
   sp10 = M2C_FIELD(&lbl_8020B090, s32 *, 8);
      spC = M2C_FIELD(&lbl_8020B090, s32 *, 4);
     sp14 = M2C_FIELD(&lbl_8020B090, s32 *, 0xC);
-    if (temp_r30 != NULL) {
-        goto block_2;
+    if (!(temp_r30 != NULL)) {
+        return 0U;
     }
-    return 0U;
+        goto block_2;
 block_2:
     if ((s32) arg1 == 2) {
         goto block_9;

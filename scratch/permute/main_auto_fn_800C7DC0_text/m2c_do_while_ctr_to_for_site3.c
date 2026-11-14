@@ -152,8 +152,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     arg_sp44 = lbl_80389208;
     arg_sp48 = lbl_80389208;
     arg_sp50 = 0x01020714;
-    var_ctr = 0xA;
-    do {
+    for (var_ctr = 0; var_ctr < 0xA; var_ctr++) {
         M2C_FIELD(var_r5, f32 *, 0x10) = (f32) lbl_80389208;
         M2C_FIELD(var_r5, f32 *, 0xC) = (f32) lbl_80389208;
         M2C_FIELD(var_r5, f32 *, 8) = (f32) lbl_8038922C;
@@ -185,8 +184,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r5, f32 *, 0x12C) = (f32) lbl_80389208;
         M2C_FIELD(var_r5, f32 *, 0x128) = (f32) lbl_8038922C;
         var_r5 += 0x140;
-        var_ctr -= 1;
-    } while (var_ctr != 0);
+    }
     arg_sp3C = 0;
     arg_sp54 = 0x10003A26;
     arg_sp38 = 0;
@@ -324,8 +322,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     var_r5_5 = &arg_sp60;
     arg_sp38 = 0x4000;
     var_r4_2 = 0x200;
-    var_ctr_6 = 2;
-    do {
+    for (var_ctr_6 = 0; var_ctr_6 < 2; var_ctr_6++) {
         temp_r4_7 = var_r4_2 + 0x10;
         temp_r4_8 = temp_r4_7 + 0x10;
         temp_r4_9 = temp_r4_8 + 0x10;
@@ -343,8 +340,7 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         M2C_FIELD(var_r5_5, f32 *, 0x60) = (f32) temp_r4_9;
         M2C_FIELD(var_r5_5, f32 *, 0x64) = (f32) lbl_803892B4;
         var_r5_5 += 0x80;
-        var_ctr_6 -= 1;
-    } while (var_ctr_6 != 0);
+    }
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 8);
     fn_800A0EEC(0x28U, 0U, 8U, 0x30U, ((s32)0), ((s32)0), lbl_803892B8, lbl_803892BC, lbl_803892C0, lbl_80389208, ((s32)0));
     fn_800A0EEC(0x48U, 0U, 0x38U, 0x28U, ((s32)0), ((s32)0), lbl_803892B8, lbl_803892BC, lbl_803892C0, lbl_80389208, ((s32)0));
@@ -401,15 +397,13 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 0x35);
     var_r5_6 = &arg_sp60;
     var_r4_3 = 0x150;
-    var_ctr_8 = 0x1F;
-    do {
+    for (var_ctr_8 = 0; var_ctr_8 < 0x1F; var_ctr_8++) {
         temp_r0_3 = var_r4_3 + 4;
         var_r4_3 += 8;
         M2C_FIELD(var_r5_6, f32 *, 0) = (f32) temp_r0_3;
         M2C_FIELD(var_r5_6, f32 *, 4) = (f32) lbl_803892C8;
         var_r5_6 += 0x20;
-        var_ctr_8 -= 1;
-    } while (var_ctr_8 != 0);
+    }
     fn_80170124((s32) &arg_sp10, (s32) &arg_sp60, 0x1E);
     var_r5_7 = &arg_sp60;
     var_r4_4 = 0x150;

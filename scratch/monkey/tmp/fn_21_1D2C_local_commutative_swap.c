@@ -12,10 +12,10 @@ int fn_21_1D2C(u32 a, u8 *self) {
     Blk16 t;
     if (self[0x1364] >= 1) return 2409;
     {
-        u8 *e = (u8 *)self + lbl_21_data_6260[0x1364] * 20;
+        u8 *e = (u8 *)lbl_21_data_6260 + self[0x1364] * 20;
         t = *(Blk16 *)(e + 4);
         *(Blk16 *)(self + 0x11F0) = t;
-        if (*(s32 *)(e + 4) == 0) return 2409;
+        if (*(s32 *)(4 + e) == 0) return 2409;
         if (*(void **)e != 0) ((void (*)(void))*(void **)e)();
     }
     enter(self);

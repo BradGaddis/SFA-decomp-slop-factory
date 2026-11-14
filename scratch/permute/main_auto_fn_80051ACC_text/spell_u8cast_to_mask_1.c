@@ -1,5 +1,7 @@
 #include "types.h"
 
+extern f32 fn_8003C180();
+extern f32 fn_80054C98();
 M2C_UNK fn_800C29C4();                              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
@@ -14,7 +16,7 @@ extern const f32 lbl_8038795C;
 extern const f32 lbl_80387960;
 extern const f32 lbl_80387964;
 extern const f32 lbl_80387968;
-extern f32 lbl_8038796C;
+extern const f32 lbl_8038796C;
 
 u32 fn_80051ACC(u32 arg0) {
     M2C_UNK spA8;
@@ -33,9 +35,9 @@ u32 fn_80051ACC(u32 arg0) {
     s32 temp_r0;
     M2C_UNK sp20;
     s32 sp1C;
-    s32 sp18;
+    u32 temp_ret;
     s32 sp14;
-    s32 sp10;
+    u8 *sp58;
     s16 spC;
     s16 spA;
     s16 sp8;
@@ -51,11 +53,11 @@ u32 fn_80051ACC(u32 arg0) {
     s32 sp40;
     s32 temp_r29;
     u32 *var_r28;
-    u32 temp_ret;
+    s32 sp18;
     u8 temp_r28;
     void *temp_r6;
 
-    u8 *sp58;
+    s32 sp10;
     u8 *sp5C;
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x2AC);
     if (temp_r0 != 1) {

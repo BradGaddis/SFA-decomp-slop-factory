@@ -13,8 +13,8 @@ void fn_8_50B0C(void *arg0, void *arg1) {
     u32 temp_r3_2;
     void **temp_r3;
     void **temp_r3_3;
-    void *temp_r27;
     void *temp_r4;
+    void *temp_r27;
 
     temp_r3 = M2C_FIELD(arg0, void ***, 0x10);
     temp_r3_2 = fn_801EF850(M2C_FIELD(*temp_r3, u32 (**)(void **, s32, M2C_UNK *), 0x10)(temp_r3, M2C_FIELD(arg1, s32 *, 4), &lbl_8_data_2978), 8U, (u32) ((u8 *)&lbl_8_data_2978 + 0x19C), (u32) ((u8 *)&lbl_8_data_2978 + 0x174), 0U);

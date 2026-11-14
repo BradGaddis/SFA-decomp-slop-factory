@@ -18,8 +18,8 @@ u32 fn_8002C19C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, void *arg_sp0, M2C_UNK a
     u16 var_r3;
     u8 temp_r3;
     u8 temp_r4;
-    void *temp_r3_3;
     u32 b0;
+    void *temp_r3_3;
 
     u8 *sp;
     u32 saved_reg_r28;

@@ -144,7 +144,7 @@ block_23:
     var_f0_2 = -sp44;
     goto block_26;
 block_25:
-    *((s32 *) &var_f0_2) = sp44;
+    var_f0_2 = sp44;
 block_26:
     if (!(var_f0_2 < lbl_14_rodata_B4)) {
         goto block_30;

@@ -12,15 +12,15 @@ __declspec(section ".data") extern f32 lbl_21_rodata_178;
 void fn_21_9180(M2C_UNK arg_sp0) {
     s32 temp_r3;
     void *temp_r10;
-    void *temp_r11;
+    void *temp_r4;
     void *temp_r12;
     void *temp_r30;
-    void *temp_r4;
+    void *temp_r11;
     void *temp_r5;
-    void *temp_r9;
-    void *temp_r7;
     void *temp_r6;
+    void *temp_r7;
     void *temp_r8;
+    void *temp_r9;
 
     fn_21_8980(&lbl_21_bss_18, &lbl_21_data_7390);
     fn_21_6060((u8 *)&lbl_21_bss_18 + 0x24, 0x4C);

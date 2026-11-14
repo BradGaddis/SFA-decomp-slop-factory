@@ -19,6 +19,7 @@ extern M2C_UNK lbl_8022BE28;
 extern M2C_UNK lbl_802A2D0C;
 
 void fn_7_4B4C(u8 *arg0) {
+    u32 b0;
     M2C_UNK sp8;
     M2C_UNK *var_r3;
     M2C_UNK *var_r4;
@@ -31,8 +32,8 @@ void fn_7_4B4C(u8 *arg0) {
     s32 var_r25;
     s32 var_r26;
     s32 var_r28;
-    u32 temp_ret_2;
     u32 temp_ret;
+    u32 temp_ret_2;
 
     f32 __m2c_bw1;
     M2C_FIELD((M2C_FIELD(M2C_FIELD(arg0, void **, 0x2CC), s32 *, 0x10) + (M2C_FIELD(arg0, s32 *, 0xAC) * 0x10)), s8 *, 8) = 1;

@@ -19,9 +19,9 @@ void fn_800EC358(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp4C;
     f32 sp48;
     f32 sp44;
-    s32 sp40;
     f32 sp3C;
     f32 sp38;
+    s32 sp40;
     u8 *unksp57;
     u8 *unksp53;
     u8 *unksp37;
@@ -85,8 +85,8 @@ void fn_800EC358(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     u8 *var_r10;
     void *var_r4;
 
-  temp_r0 = M2C_FIELD(M2C_FIELD(temp_r3, void **, 0x6C), u8 *, 7);
-     temp_r3 = M2C_FIELD(arg0, void **, 4);
+  temp_r3 = M2C_FIELD(arg0, void **, 4);
+   temp_r0 = M2C_FIELD(M2C_FIELD(temp_r3, void **, 0x6C), u8 *, 7);
     if (temp_r0) {
         var_r4 = temp_r3 + 0x6C + temp_r0;
     } else {

@@ -13,7 +13,7 @@ typedef signed int int32_t;
 typedef unsigned int uint32_t;
 typedef signed long long int64_t;
 typedef unsigned long long uint64_t;
-typedef int bool;
+typedef unsigned char bool;
 typedef void (*code_t)();
 #define true 1
 #define false 0

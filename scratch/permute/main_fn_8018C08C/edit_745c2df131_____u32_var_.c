@@ -165,7 +165,7 @@ loop_1:
                                     var_r11 = (int *) (temp_r11_6 + 4 + 4);
                                     var_r18 += 1;
                                     var_ctr -= 1;
-                                    if (var_ctr == 0) {
+                                    if (!var_ctr) {
                                         var_r18 = 0x80000012;
                                     } else {
                                         goto loop_1;

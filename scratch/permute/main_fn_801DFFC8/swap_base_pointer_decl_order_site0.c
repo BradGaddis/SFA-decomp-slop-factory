@@ -95,7 +95,7 @@ block_11:
     if (temp_r27 == 0U) {
         goto block_17;
     }
-    if (temp_r28 <= 4) {
+    if (!(temp_r28 > 4)) {
         goto block_17;
     }
     fn_801AD398(temp_r27 + 4, temp_r28 - 4, &sp8, &spC);
@@ -107,11 +107,11 @@ block_18:
     if (sp8 == 0U) {
         goto block_23;
     }
-    if (spC <= 0) {
+    if (!(spC > 0)) {
         goto block_23;
     }
     temp_r3_3 = M2C_FIELD(arg0, s32 *, 0x184);
-    if (spC <= temp_r3_3) {
+    if (!(spC > temp_r3_3)) {
         goto block_22;
     }
     spC = temp_r3_3;

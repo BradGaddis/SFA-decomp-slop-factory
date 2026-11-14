@@ -1,8 +1,9 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern f32 lbl_12_rodata_AC8;
 __declspec(section ".data") extern const f32 lbl_12_rodata_ACC;
-__declspec(section ".data") extern f32 lbl_12_rodata_AD0;
+__declspec(section ".data") extern const f32 lbl_12_rodata_AD0;
 __declspec(section ".data") extern f32 lbl_12_rodata_ADC;
 extern M2C_UNK lbl_80223CE8;
 extern M2C_UNK lbl_802B2900;

@@ -230,8 +230,8 @@ block_40:
             temp_r3_3 = sp10;
             sp10 = M2C_FIELD(arg0, void **, 8);
             M2C_FIELD(arg0, void **, 8) = temp_r3_3;
-  spC = M2C_FIELD(arg0, s32 *, 4);
-             temp_r3_4 = spC;
+  temp_r3_4 = spC;
+   spC = M2C_FIELD(arg0, s32 *, 4);
             M2C_FIELD(arg0, s32 *, 4) = temp_r3_4;
         }
         fn_8_87C0(&sp8, -1);

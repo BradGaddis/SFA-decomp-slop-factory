@@ -62,8 +62,8 @@ block_2:
 block_3:
     var_f1 = lbl_80389140;
     temp_r5 = M2C_FIELD(((u8 *)&temp_r4 + lbl_8025A4A8), u16 *, 0xA);
-    arg_sp64 = (s32) temp_r5;
-    arg_sp60 = 0x43300000;
+  arg_sp60 = 0x43300000;
+     arg_sp64 = (s32) temp_r5;
     arg_sp28 = lbl_80389154;
     arg_sp2C = lbl_80389150;
     arg_sp50 = 0x01020014;
@@ -109,8 +109,8 @@ block_12:
     fn_800A8D94(-1, 0);
     temp_r30 = (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU;
     fn_8009F818(M2C_FIELD(arg0, s32 *, 0xAC), 1);
-    temp_ret_2 = (unsigned char *) (fn_800A9010(((s32)0), (s8) M2C_FIELD(arg0, u8 *, 0x69) - 1, (s32) temp_r30));
-    var_r3 = temp_ret_2;
+  var_r3 = temp_ret_2;
+     temp_ret_2 = (unsigned char *) (fn_800A9010(((s32)0), (s8) M2C_FIELD(arg0, u8 *, 0x69) - 1, (s32) temp_r30));
     var_r4 = (u32) (u64) temp_ret_2;
     if (!var_r3) {
         goto block_14;

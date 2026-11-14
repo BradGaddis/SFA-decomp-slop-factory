@@ -6,7 +6,7 @@ void fn_801B7E30(void *arg0) {
     s32 temp_r4;
     u8 temp_r28;
     u8 temp_r11;
-    u8 temp_r9;
+    u32 temp_r12_2;
     u8 temp_r0;
     u8 temp_r10;
     s32 var_ctr;
@@ -20,7 +20,7 @@ void fn_801B7E30(void *arg0) {
     u8 temp_r31_2;
     u8 temp_r7;
     u8 temp_r8;
-    u32 temp_r12_2;
+    u8 temp_r9;
     u8 *var_r3;
     u8 *var_r6;
     u8 *var_r5;

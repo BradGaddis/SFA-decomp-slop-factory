@@ -14,8 +14,8 @@ extern s32 lbl_803862C4;
 extern s32 lbl_803862CC;
 
 u32 fn_800F562C(u32 arg0) {
-    s32 spC;
     s32 sp8;
+    s32 spC;
     s32 *temp_r29;
     s32 *var_r29;
     s32 temp_r30;

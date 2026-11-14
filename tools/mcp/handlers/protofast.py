@@ -382,6 +382,12 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
                     and not (cpp.get("missing_exports") or []),
         "post_ok": out.get("post_ok"),
         "obj": str(obj), "retail_obj": str(retail),
+        # DEFECT #961/#960: two cells reported byte-identical metrics and a lane could not
+        # tell "my edit/flag changed nothing the compiler sees" from "the tool replayed a
+        # stale result".  The object hash settles it in one field: same metrics beside a
+        # different object_sha1 is a real measurement of a real difference; the same hash
+        # means the compiler produced the same code, whatever the source said.
+        **({"object_sha1": _obj_sha(obj)} if _obj_sha(obj) else {}),
     }
     _memo_record(unit, body, comp, fl, po or "", obj, retail)
     _cache_put(unit, key, {k2: row[k2] for k2 in row
@@ -1660,10 +1666,18 @@ def order_fixes(fixes: list[str]) -> tuple[list[str], bool]:
     symbol or drop a section so the canonical chain can run - so they lead, in the caller's
     order. Returns (ordered, moved).
     """
-    by_name: dict[str, str] = {}
+    # REPEATS ARE MEANINGFUL (defect #967).  Several fixers apply exactly ONE (delete,
+    # insert) pair or one slot move per pass, so a body that needs three passes asks for
+    # `insdel_word,insdel_word,insdel_word`.  This used to be a dict keyed by name, which
+    # silently collapsed the request to one pass and then reported post_ok on the weaker
+    # chain - the caller could not express the repair at all.
+    by_name: dict[str, list[str]] = {}
     for f in fixes:
-        by_name.setdefault(f.split()[0], f)
-    ordered = [by_name[name] for name in CANONICAL_ORDER if name in by_name]
+        by_name.setdefault(f.split()[0], []).append(f)
+    ordered: list[str] = []
+    for name in CANONICAL_ORDER:
+        for f in by_name.pop(name, []):
+            ordered.append(f)
     non_canonical = [f for f in fixes if f.split()[0] not in CANONICAL_ORDER]
     if non_canonical:
         ordered = non_canonical + ordered
@@ -1687,6 +1701,17 @@ def canonical_fixer_names(fixes: list[str]) -> list[str]:
         head, *rest = f.split()
         out.append(" ".join([alias.get(head, head), *rest]))
     return out
+
+
+def _obj_sha(path) -> str:
+    """Short hash of a compiled object, for "did anything actually change?" questions."""
+    try:
+        import hashlib as _hl  # noqa: PLC0415
+        from pathlib import Path as _P  # noqa: PLC0415
+        p = _P(str(path))
+        return _hl.sha1(p.read_bytes()).hexdigest()[:16] if p.is_file() else ""
+    except OSError:
+        return ""
 
 
 def _clip(text: str, limit: int = 600) -> str:
@@ -1764,7 +1789,19 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
             if not isinstance(item, str):
                 flat.append(str(item))
                 continue
-            flat.extend(x.strip() for x in item.replace("&&", ",").split(",") if x.strip())
+            # `+` is a separator too (the ledger's winning strategies are written
+            # `base_mat+insdel_word+...`), and `all` inside a compound means the canonical
+            # chain AT THAT POINT.  Without this, replaying a recorded winning chain died
+            # with "no known fixer in the request: ['alt1+all']" - so the one piece of
+            # evidence the project has about which chains work could not be reused.
+            for part in re.split(r"[,+]|&&", item):
+                part = part.strip()
+                if not part:
+                    continue
+                if part == "all":
+                    flat.extend(CANONICAL_ORDER)
+                else:
+                    flat.append(part)
         fixes = flat
     if fixes is None or fixes == ["all"]:
         fixes = list(CANONICAL_ORDER)

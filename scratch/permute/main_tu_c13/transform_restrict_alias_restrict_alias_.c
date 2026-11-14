@@ -60,7 +60,7 @@ typedef struct Id8 {
 } Id8;
 
 typedef struct Mat34 {
-    f32 m[16];
+    f32 m[12];
 } Mat34;
 
 /* Recovered layout of the actor this method belongs to.  Every member name
@@ -195,13 +195,13 @@ extern u8 lbl_802A65F8[];
 extern u8 lbl_802B2900[];
 
 extern f32 lbl_80385AF8;
-extern u32 lbl_80385AF4;
+extern s32 lbl_80385AF4;
 extern f32 lbl_80385B08;
 extern f64 lbl_803871D8;
 extern u32 lbl_803871E0;
 extern u16 lbl_803871E4;
 extern f32 lbl_803871EC;
-extern f32 lbl_803871F0;
+extern const f32 lbl_803871F0;
 extern f32 lbl_803871F4;
 extern f32 lbl_803871F8;
 extern f32 lbl_80387200;
@@ -396,8 +396,12 @@ void fn_8002D590(Unk8002D590* __restrict p) {
         self->f2dc -= lbl_80385B08;
     }
 
-    self->v218 = self->v80;
-    vec = self->v80;
+    self->v218.x = self->v80.x;
+    self->v218.y = self->v80.y;
+    self->v218.z = self->v80.z;
+    vec.x = self->v80.x;
+    vec.y = self->v80.y;
+    vec.z = self->v80.z;
 
     obj = (void*)self->u370;
     if (obj != 0 && *(u32*)obj == self->u374) {
@@ -899,9 +903,9 @@ after_state:
             (void)rndp;
             rnd[0] = lbl_80387220 - lbl_8038727C * (f32)fn_800203E4(0x64);
             if (fn_800203E4(0x64) != 0) {
-                *rnd += lbl_803871F0;
+                rnd[0] += lbl_803871F0;
             } else {
-                *rnd -= lbl_803871F0;
+                rnd[0] -= lbl_803871F0;
             }
             rnd[1] = lbl_80387220 + lbl_8038727C * (f32)fn_800203E4(0x64);
             rnd[2] = lbl_80387220 - lbl_8038727C * (f32)fn_800203E4(0x64);

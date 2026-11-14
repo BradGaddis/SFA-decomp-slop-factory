@@ -156,10 +156,10 @@ block_30:
 block_33:
     temp_r3_4 = fn_801D979C(temp_r30);
     if (temp_r3_4 == 4) {
-        goto block_44;
+        goto block_35;
     }
     if (temp_r3_4 != 6) {
-        goto block_35;
+        goto block_44;
     }
 block_35:
     M2C_FIELD(arg0, s32 *, 8) = 2;

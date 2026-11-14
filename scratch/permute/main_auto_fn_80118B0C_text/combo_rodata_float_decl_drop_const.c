@@ -27,7 +27,7 @@ u32 fn_80118B0C(u32 arg0, f32 farg0) {
     f32 __m2c_bw5;
     f32 __m2c_bw6;
     f32 __m2c_bw7;
-    u8 sp_frame[352] __attribute__((aligned(16)));
+    u8 sp_frame[348] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x30))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x20))
 #define arg_sp14 (*(s32 *)(sp_frame - 0x1C))

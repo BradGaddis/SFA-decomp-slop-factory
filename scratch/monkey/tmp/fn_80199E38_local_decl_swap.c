@@ -11,14 +11,15 @@ u32 fn_80199E38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 var_r18_2;
     u16 temp_r3_2;
     u16 temp_r5_2;
-    u16 temp_r5_3;
+    void *temp_r31;
     u16 temp_r5_4;
     u32 temp_r0;
     u32 temp_r3;
     u32 temp_r5;
     u8 temp_r3_3;
     u8 temp_r3_4;
-    void *temp_r31;
+    u16 temp_r5_3;
+    u32 b0;
 
     var_r18 = 0;
     goto loop_3;
@@ -40,7 +41,7 @@ block_6:
   temp_r0 = (var_r18 << 0x1E) - temp_r3;
      temp_r3 = (u32) var_r18 >> 0x1FU;
     if ((((temp_r0 << 2) | (temp_r0 >> 0x1EU)) + temp_r3) == 0) {
-        goto block_24;
+        goto block_8;
     }
     return -1U;
 block_8:
@@ -104,7 +105,7 @@ block_20:
     *arg_sp10 = 2;
 block_22:
     if ((s8) M2C_FIELD(arg4, M2C_UNK *, 0) != 0) {
-        goto block_8;
+        goto block_24;
     }
     return -1U;
 block_24:

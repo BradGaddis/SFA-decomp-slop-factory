@@ -48,7 +48,7 @@ void fn_8006DD2C(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1) {
   arg_sp10 = (s16) (lbl_80385E74 * temp_f1);
          arg_sp10 = 0;
         arg_sp14 = (s16) (lbl_80385E78 * fn_8015EFD0(temp_r31));
-        fn_800139B8((s32) &arg_spA0, (s32) &arg_sp10, 2, 0);
+        fn_800139B8((s32) &arg_spA0, (s32) &arg_sp10, 2);
         fn_80013228(&arg_spA0, (void *) arg2, &arg_spA0);
         arg_spC4 = M2C_FIELD(arg2, f32 *, 0x24);
         arg_spC8 = M2C_FIELD(arg2, f32 *, 0x28);

@@ -19,7 +19,7 @@ void fn_801E865C(f32 *m, f32 *out) {
         - (p7 * p0 * p5 + p8 * p1 * p3 + p6 * p2 * p4);
 
     out[0] = scale * ((p5 * p7 - p4 * p8) / det);
-    out[1] = scale * ((p2 * p7 - p1 * p8) / det);
+    out[5] = scale * ((p2 * p7 - p1 * p8) / det);
     out[2] = scale * ((p1 * p5 - p2 * p4) / det);
     out[3] = scale * ((p5 * p6 - p3 * p8) / det);
 

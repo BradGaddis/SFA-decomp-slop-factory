@@ -11,6 +11,7 @@ u32 fn_801DDAC8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u16 temp_r0_2;
     u16 temp_r3_2;
     u32 var_r0_3;
+    u32 b0;
     void *var_r3;
     u8 *var_r8;
 
@@ -26,7 +27,7 @@ u32 fn_801DDAC8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 block_4:
         var_r6 = 1;
     }
-    if (!var_r6) {
+    if (var_r6 == 0) {
         var_r0 = 0;
     } else {
         temp_r3 = M2C_FIELD(arg0, s32 *, 0xC);
@@ -34,7 +35,7 @@ block_4:
         if ((temp_r3 == 0x6B) || (temp_r3 >= 0x6E)) {
             var_r0_2 = 1;
         }
-        if (var_r0_2 == 0) {
+        if (!var_r0_2) {
             var_r0 = 0;
         } else {
             var_r0 = 1;
@@ -46,7 +47,7 @@ block_4:
         var_r3 = NULL;
         var_ctr = 0xD;
 loop_16:
-        if ((M2C_FIELD & 0xFF)(var_r8, u8 *, 0x198) == (u8) arg1) {
+        if ((u8) M2C_FIELD(var_r8, u8 *, 0x198) == (u8) arg1) {
             var_r3 = var_r8 + 0x180;
         } else if ((u8) M2C_FIELD(var_r8, u8 *, 0x1D8) == (u8) arg1) {
             var_r3 = var_r8 + 0x1C0;
@@ -74,7 +75,7 @@ loop_16:
         return 0U;
     }
     temp_r3_2 = M2C_FIELD(var_r3, u16 *, 0x1A);
-    temp_r0_2 = ((u8) ((s32) temp_r3_2 >> 8) & ~0xFF00) | ((temp_r3_2 << 8) & 0xFF00);
+    temp_r0_2 = ((temp_r3_2 << 8) & 0xFF00) | ((u8) ((s32) temp_r3_2 >> 8) & ~0xFF00);
     var_r0_4 = (s16) temp_r0_2;
     if ((u32) (s16) temp_r0_2 == -1U) {
         var_r0_4 = 0;

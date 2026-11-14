@@ -22,17 +22,17 @@ extern "C" void fn_800FA400(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f
 #define arg_sp34 (*(f32 *)(sp_frame + 0x14))
 #define arg_sp38 (*(f32 *)(sp_frame + 0x18))
 
-    f32 temp_f0;
+    f32 temp_f1;
     f32 var_f28;
     f32 temp_f1_2;
     f32 temp_f26;
     f32 temp_f2;
     f32 temp_f8_2;
-    f32 temp_f30;
-    f32 temp_f8;
     f32 temp_f31;
+    f32 temp_f8;
+    f32 temp_f30;
     f32 temp_f9;
-    f32 temp_f1;
+    f32 temp_f0;
 
     var_f28 = lbl_80389BE4;
     *((s32 *) &temp_f30) = lbl_80389C00;

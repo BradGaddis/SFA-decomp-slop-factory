@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern const f32 lbl_8038AB58;
+extern f32 lbl_8038AB58;
 extern volatile f32 lbl_8038AB5C;
 
 void fn_8015DE64(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
@@ -49,7 +49,7 @@ void fn_8015DE64(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
    temp_f3 = arg_sp58 * arg_sp60;
     temp_f0 = arg_sp58 * arg_sp64;
     temp_f4 = arg_sp54 * arg_sp60;
-    if (lbl_8038AB5C == -((arg_sp74 * temp_f2) - -((arg_sp78 * temp_f4) - -((arg_sp70 * temp_f0) - ((arg_sp74 * temp_f3) + ((arg_sp78 * temp_f5) + (arg_sp70 * temp_f1))))))) {
+    if (lbl_8038AB5C == -((arg_sp74 * temp_f2) - -((temp_f4 * arg_sp78) - -((arg_sp70 * temp_f0) - ((arg_sp74 * temp_f3) + ((arg_sp78 * temp_f5) + (arg_sp70 * temp_f1))))))) {
         goto block_2;
     }
     *((s32 *) &arg_sp1C) = lbl_8038AB5C;

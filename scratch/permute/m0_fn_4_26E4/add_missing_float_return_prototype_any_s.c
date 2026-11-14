@@ -94,6 +94,7 @@ block_21:
     goto block_34;
 block_22:
     /* add `extern f32 fn_80050F24(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_80050F24(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_80050F24(M2C_FIELD(&lbl_802A2B60, u32 *, 0x188));
     goto block_34;
 block_23:

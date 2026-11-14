@@ -100,8 +100,8 @@ loop_42:
             M2C_FIELD(temp_r26, u32 *, 0xC0) = (u32) ((temp_r5 + ((s32) M2C_FIELD(temp_r26, u32 *, 0x9C) / 4)) * 2);
             var_r23 = var_r3 - 1;
         } else {
-  var_r3 = M2C_FIELD(temp_r26, u32 *, 0xAC) * 2;
-   var_r24 = (M2C_FIELD(temp_r26, u32 *, 0xA8) * 2) + 2;
+  var_r24 = (M2C_FIELD(temp_r26, u32 *, 0xA8) * 2) + 2;
+   var_r3 = M2C_FIELD(temp_r26, u32 *, 0xAC) * 2;
             var_r23 = var_r3 - 1;
         }
     } else if ((s8) temp_r3 == 1) {

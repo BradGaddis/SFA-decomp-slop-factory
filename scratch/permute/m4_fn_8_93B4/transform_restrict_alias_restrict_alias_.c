@@ -1,87 +1,123 @@
 #include "types.h"
 
-M2C_UNK fn_8_4E9A8(void *, M2C_UNK);                /* extern */
-__declspec(section ".data") extern u32 lbl_8_bss_10;
-__declspec(section ".data") extern s32 lbl_8_bss_14;
-extern void *lbl_8_bss_18;
-__declspec(section ".data") extern s32 lbl_8_bss_1C;
-__declspec(section ".data") extern u8 lbl_8_bss_24[];
-extern void *lbl_8_bss_28;
+typedef struct Blk Blk;
+struct Blk {
+    Blk *prev;
+    Blk *next;
+    u32 idx;
+    s32 pool;
+};
+
+typedef struct NVt NVt;
+struct NVt {
+    u8 pad00[8];
+    void (*f08)(void *, s32);
+};
+
+typedef struct XVt XVt;
+struct XVt {
+    u8 pad00[0x1C];
+    void (*f1C)(void *, void *);
+};
+
+typedef struct Obj Obj;
+struct Obj {
+    u8 pad00[8];
+    NVt *vt08;   /* 0x08 */
+    u8 pad0C[0x04];
+    void *f10;   /* 0x10 */
+    u8 pad14[0xFC];
+    u32 f110;    /* 0x110 */
+};
+
+extern void fn_801F75F0(const char *fmt, ...);
+extern void fn_8_4E9A8(u8 *self, s32 i);
+extern u32 lbl_8_bss_10[];
+extern s32 lbl_8_bss_14;
+extern u32 lbl_8_bss_18[];
+extern u32 lbl_8_bss_1C[];
+extern u32 lbl_8_bss_24[];
+extern void *lbl_8_bss_28[];
 extern void *lbl_8_bss_2C;
-__declspec(section ".data") extern s32 lbl_8_bss_30;
-__declspec(section ".data") extern u32 lbl_8_bss_34;
-__declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
-__declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
-__declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
+extern u32 lbl_8_bss_30[];
+extern u32 lbl_8_bss_34;
+extern char lbl_8_rodata_304[];
+extern char lbl_8_rodata_330[];
+extern char lbl_8_rodata_364[];
 
-void fn_8_93B4(void * __restrict arg0, u8 * __restrict arg1) {
-    void *self = arg0;
-    f32 var_f1;
-    s32 var_r6;
-    u32 temp_r7;
-    void **temp_r30;
-    void **temp_r3;
-    void **temp_r4_2;
-    u8 *temp_r3_2;
-    void *temp_r4;
-    void *temp_r4_3;
+static inline void lwfree(void * __restrict ptr) {
+    void *self = ptr;
+    Blk *b;
+    u32 idx;
+    u32 size;
+    u32 end;
+    u32 limit;
+    if (self == NULL) {
+        return;
+    }
+    b = (Blk *)((u8 *)self - 16);
+    if (((u32)b & 0xf) != 0) {
+        fn_801F75F0(lbl_8_rodata_304, self);
+        return;
+    }
+    if (b->pool != 0) {
+        fn_801F75F0(lbl_8_rodata_330, b->pool, 0);
+        return;
+    }
+    end = lbl_8_bss_10[0] + lbl_8_bss_14;
+    if ((u32)self < lbl_8_bss_10[0] || (u32)self >= end) {
+        fn_801F75F0(lbl_8_rodata_364, lbl_8_bss_10[0], self, end);
+        return;
+    }
+    if (b->next != NULL) {
+        b->next->prev = b->prev;
+    }
+    if (b->prev != NULL) {
+        b->prev->next = b->next;
+    }
+    if ((Blk *)lbl_8_bss_2C == b) {
+        lbl_8_bss_2C = b->prev;
+    }
+    limit = lbl_8_bss_34;
+    idx = b->idx;
+    size = (1u << (b->idx + lbl_8_bss_30[0] + 1)) + 16;
+    if (idx >= limit) {
+        size = ((idx + 0xf) & ~0xfu) + 16;
+    }
+    if ((Blk *)lbl_8_bss_18[0] == (Blk *)((u8 *)b + size)) {
+        lbl_8_bss_18[0] = (u32)b;
+        lbl_8_bss_1C[0] += size;
+        return;
+    }
+    if (idx >= limit) {
+        if (lbl_8_bss_28[0] != NULL) {
+            ((Blk *)lbl_8_bss_28[0])->next = b;
+        }
+        b->next = NULL;
+        b->prev = (Blk *)lbl_8_bss_28[0];
+        lbl_8_bss_28[0] = b;
+    } else {
+        b->prev = ((Blk **)lbl_8_bss_24[0])[b->idx];
+        ((Blk **)lbl_8_bss_24[0])[b->idx] = b;
+    }
+}
 
-    fn_8_4E9A8(arg1, 1);
-    temp_r30 = M2C_FIELD(arg1, void ***, 0x10);
-    var_f1 = M2C_FIELD(M2C_FIELD(arg1, void **, 8), f32 (**)(void *, M2C_UNK), 8)(arg1, -1);
-    temp_r4 = M2C_FIELD(self, void **, 4);
-    if ((M2C_FIELD(M2C_FIELD(temp_r4, void **, 0xC), s32 *, 0x28) & 1) && ((u32) M2C_FIELD(arg1, u32 *, 0x110) != 0U)) {
-        temp_r3 = M2C_FIELD(temp_r4, void ***, 0xDC);
-        var_f1 = M2C_FIELD(*temp_r3, f32 (**)(void **, void *), 0x1C)(temp_r3, arg1);
+void fn_8_93B4(void *arg0, Obj *arg1)
+{
+    void *n;
+    u8 *p;
+    void *q;
+
+    fn_8_4E9A8((u8 *)arg1, 1);
+    n = arg1->f10;
+    arg1->vt08->f08(arg1, -1);
+    p = *(u8 **)((u8 *)arg0 + 4);
+    if ((*(u32 *)(*(u8 **)(p + 0xc) + 0x28) & 1) && arg1->f110 != 0) {
+        q = *(void **)(p + 0xdc);
+        (*(XVt *const *)q)->f1C(q, arg1);
     }
-    if (temp_r30 != NULL) {
-        var_f1 = M2C_FIELD(*temp_r30, f32 (**)(void **, M2C_UNK), 8)(temp_r30, 1);
+    if (n != NULL) {
+        (*(NVt *const *)n)->f08(n, 1);
     }
-    if (arg1 != NULL) {
-        temp_r3_2 = arg1 - 0x10;
-        if ((s32) temp_r3_2 & 0xF) {
-            fn_801F75F0((u32) &lbl_8_rodata_304, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-            return;
-        }
-        if ((s32) M2C_FIELD(temp_r3_2, s32 *, 0xC) != 0) {
-            fn_801F75F0((u32) &lbl_8_rodata_330, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-            return;
-        }
-        if (((unsigned int) arg1 < (u32) (unsigned int) lbl_8_bss_10) || ((unsigned int) arg1 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
-            fn_801F75F0((u32) &lbl_8_rodata_364, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-            return;
-        }
-        temp_r4_2 = M2C_FIELD(temp_r3_2, void ***, 4);
-        if (temp_r4_2 != NULL) {
-            *temp_r4_2 = M2C_FIELD(temp_r3_2, void **, 0);
-        }
-        temp_r4_3 = M2C_FIELD(temp_r3_2, void **, 0);
-        if (temp_r4_3 != NULL) {
-            M2C_FIELD(temp_r4_3, void ***, 4) = (void **) M2C_FIELD(temp_r3_2, void ***, 4);
-        }
-        if ((void *) lbl_8_bss_2C == temp_r3_2) {
-            lbl_8_bss_2C = M2C_FIELD(temp_r3_2, void **, 0);
-        }
-        temp_r7 = M2C_FIELD(temp_r3_2, u32 *, 8);
-        var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
-        if (temp_r7 >= (u32) lbl_8_bss_34) {
-            var_r6 = ((temp_r7 + 0xF) & 0xFFFFFFF0) + 0x10;
-        }
-        if ((void *) lbl_8_bss_18 == (void *) (temp_r3_2 + var_r6)) {
-            lbl_8_bss_18 = temp_r3_2;
-            lbl_8_bss_1C += var_r6;
-            return;
-        }
-        if (temp_r7 >= (u32) lbl_8_bss_34) {
-            if ((void *) lbl_8_bss_28 != NULL) {
-                M2C_FIELD(lbl_8_bss_28, void **, 4) = temp_r3_2;
-            }
-            M2C_FIELD(temp_r3_2, void ***, 4) = NULL;
-            M2C_FIELD(temp_r3_2, void **, 0) = (void *) lbl_8_bss_28;
-            lbl_8_bss_28 = temp_r3_2;
-            return;
-        }
-        M2C_FIELD(temp_r3_2, void **, 0) = (void *) M2C_FIELD(lbl_8_bss_24 + (temp_r7 * 4), M2C_UNK *, 0);
-        M2C_FIELD(lbl_8_bss_24 + (M2C_FIELD(temp_r3_2, u32 *, 8) * 4), M2C_UNK *, 0) = (int) (temp_r3_2);
-    }
+    lwfree(arg1);
 }

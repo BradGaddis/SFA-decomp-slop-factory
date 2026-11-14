@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern u8 *lbl_80386450;
@@ -198,8 +200,8 @@ block_39:
         if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0) == temp_r3_9) {
             phi_r4_6 = lbl_80386450;
         } else {
-  temp_r4_4 = lbl_80386450 + 0x18;
-   phi_r4_6 = temp_r4_4;
+  phi_r4_6 = temp_r4_4;
+   temp_r4_4 = lbl_80386450 + 0x18;
             if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0x18) == temp_r3_9) {
 
             } else {

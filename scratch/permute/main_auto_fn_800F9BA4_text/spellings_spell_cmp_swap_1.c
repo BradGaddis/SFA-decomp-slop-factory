@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 lbl_80385AF8;
@@ -12,6 +11,7 @@ extern const f32 lbl_80389C0C;
 extern const f32 lbl_80389C10;
 
 u32 fn_800F9BA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
+    f32 __m2c_bw1;
     u8 sp_frame[304] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
@@ -64,7 +64,6 @@ u32 fn_800F9BA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     u8 *temp_r3;
     u8 *temp_r3_3;
 
-    f32 __m2c_bw1;
     var_f16 = lbl_80389BE4;
     arg_sp48 = farg0;
     var_r29 = 0;
@@ -124,10 +123,9 @@ block_6:
     arg_sp24 = (temp_f3_2 * var_f19) + ((var_f22 * temp_f5_4) + ((temp_f4_4 * var_f28) + (var_f25 * temp_f0_2)));
     arg_sp28 = (temp_f3_2 * var_f18) + ((var_f21 * temp_f5_4) + ((temp_f4_4 * var_f27) + (var_f24 * temp_f0_2)));
     fn_8015E8A8(&arg_sp10, &arg_sp30, &arg_sp20);
-    __m2c_bw1 = (fn_8015ECE4(((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+    __m2c_bw1 = (fn_8015ECE4());
     var_f16 += (*( f32 *)(void *)&__m2c_bw1);
-    ((s32)0);
-    if (var_f16 != arg_sp48) {
+    if (!(var_f16 >= arg_sp48)) {
         goto block_10;
     }
     if (lbl_80389C0C != var_f15) {

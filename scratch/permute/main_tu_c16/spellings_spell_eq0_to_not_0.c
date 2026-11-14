@@ -248,7 +248,7 @@ void fn_8000ECC8(u32 arg0) {
     var_r3 = arg0;
     temp_r31 = var_r3;
     temp_r0 = M2C_FIELD(var_r3, u32 *, 0x34);
-    if (temp_r0 <= 0x24U) {
+    if (!(temp_r0 > 0x24U)) {
         var_r4 = &jumptable_8021D0DC;
         switch (temp_r0) {                          /* switch 1 */
         case 35:                                    /* switch 1 */
@@ -608,7 +608,7 @@ loop_106:
                                             var_r4_3 += 6;
                                             var_r3_5 += 0xB;
                                             var_ctr_4 -= 1;
-                                            if (var_ctr_4 == 0) {
+                                            if (!var_ctr_4) {
                                                 var_r3_5 = &lbl_8021CF38;
                                             } else {
                                                 goto loop_106;
@@ -968,6 +968,7 @@ loop_237:
                             return;
                         }
                         switch ((s8) M2C_FIELD(&lbl_802995E0, u8 *, 0x1D)) { /* switch 8; irregular */
+                        case 0:
                         default:                    /* switch 8 */
                             fn_8001B2C4();
                             M2C_FIELD(temp_r31, s32 *, 0x40) = 0x1E;

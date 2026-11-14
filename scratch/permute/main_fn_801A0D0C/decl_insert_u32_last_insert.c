@@ -11,6 +11,7 @@ u32 fn_801A0D0C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     Buf sp8;
     s16 temp_r0_3;
     s16 temp_r0_4;
+    u32 b0;
     u8 *var_r6;
     u8 *var_r6_2;
     s32 temp_r0;
@@ -26,9 +27,8 @@ u32 fn_801A0D0C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u32 var_ctr_3;
     u8 *var_r5;
     u8 *var_r5_2;
-    void *temp_r6_2;
     void *temp_r6;
-    u32 b0;
+    void *temp_r6_2;
 
     temp_r29 = arg1 * arg2;
     M2C_FIELD(M2C_FIELD(arg3, M2C_UNK *, 0), M2C_UNK (**)(u32, M2C_UNK, s32, Buf *), 0x18)(arg3, 0, temp_r29, &sp8);

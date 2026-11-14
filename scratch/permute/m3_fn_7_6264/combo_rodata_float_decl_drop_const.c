@@ -85,7 +85,7 @@ extern u8 jumptable_7_data_C94[];
     f32 var_f31_6;
     f32 var_f31_7;
     s32 temp_r0_3;
-    s16 temp_r0_9;
+    s32 temp_r0_9;
     s16 temp_r3_12;
     s32 temp_r0_2;
     s32 temp_r0_4;

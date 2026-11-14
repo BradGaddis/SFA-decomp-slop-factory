@@ -23,8 +23,8 @@ void fn_7_8700(void *arg0) {
     s32 var_r25;
     s32 var_r26;
     s32 var_r3;
-    s32 var_r8;
     s8 var_r27;
+    s32 var_r8;
     u8 *temp_r28;
     u32 temp_r4_4;
     u8 temp_r6;
@@ -32,8 +32,8 @@ void fn_7_8700(void *arg0) {
     u32 temp_r3;
     void *temp_r3_2;
     void *temp_r4_5;
-    void *temp_r6_2;
     void *temp_r5_4;
+    void *temp_r6_2;
 
     var_r27 = 0;
     if ((s8) M2C_FIELD(&lbl_802995E0, u8 *, 0x1E) == 0) {

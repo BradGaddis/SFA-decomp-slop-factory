@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern void fn_12_14558();
@@ -62,7 +63,7 @@ block_4:
     M2C_FIELD(temp_r3, s32 *, 0x17C) = arg6;
     M2C_FIELD(temp_r3, s8 *, 0x180) = temp_r28;
     var_r3 = ((fn_80015AB8(2) & 0x7FFF) % 5) - 3;
-    if (var_r3 < 0) {
+    if ((var_r3 < 0) != 0) {
         goto block_6;
     }
     var_r3 += 1;

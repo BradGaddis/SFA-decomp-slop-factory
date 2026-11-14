@@ -159,7 +159,7 @@ block_18:
 block_20:
     var_r0_3 = temp_r29 >> 0x1F;
 block_21:
-    var_r4 = var_r0_3 + var_r26 + 8;
+    var_r4 = var_r26 + var_r0_3 + 8;
     temp_r3_2 = var_r4 >> 0x1FU;
     temp_r0_4 = (var_r4 << 0x1D) - temp_r3_2;
     var_r26 = ((temp_r0_4 << 3) | (temp_r0_4 >> 0x1DU)) + temp_r3_2;

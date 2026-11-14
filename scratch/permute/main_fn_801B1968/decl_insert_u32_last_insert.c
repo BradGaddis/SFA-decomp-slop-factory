@@ -14,6 +14,7 @@ u32 fn_801B1968(u32 arg0, u32 arg1) {
     s32 var_r6_8;
     s32 var_r6_9;
     s32 var_r7_8;
+    u32 b0;
     u32 *var_r4;
     u32 temp_r7;
     u32 var_r10;

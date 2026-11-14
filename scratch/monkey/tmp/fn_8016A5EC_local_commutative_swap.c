@@ -31,7 +31,7 @@ void fn_8016A5EC(u8 *arg0) {
         GXColor c;
         t.r = (u8) (s32) (lbl_8038ACD8 * M2C_FIELD(p, f32 *, 0x40));
         t.g = (u8) (s32) (lbl_8038ACD8 * M2C_FIELD(p, f32 *, 0x44));
-        t.b = (u8) (s32) (M2C_FIELD * lbl_8038ACD8(p, f32 *, 0x48));
+        t.b = (u8) (s32) (lbl_8038ACD8 * M2C_FIELD(p, f32 *, 0x48));
         t.a = M2C_FIELD(arg0, u8 *, 0x64);
         c = t;
         fn_80184810(5, &c);
@@ -40,7 +40,7 @@ void fn_8016A5EC(u8 *arg0) {
     case 0: {
         GXColor c;
         GXColor t;
-        t.r = (u8) (s32) (lbl_8038ACD8 * M2C_FIELD(p, f32 *, 0x28));
+        t.r = (u8) (s32) (M2C_FIELD * lbl_8038ACD8(p, f32 *, 0x28));
         t.g = (u8) (s32) (lbl_8038ACD8 * M2C_FIELD(p, f32 *, 0x2C));
         t.b = (u8) (s32) (lbl_8038ACD8 * M2C_FIELD(p, f32 *, 0x30));
         t.a = M2C_FIELD(arg0, u8 *, 0x64);

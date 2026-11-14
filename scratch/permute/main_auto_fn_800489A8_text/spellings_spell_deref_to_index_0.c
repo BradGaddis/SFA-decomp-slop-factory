@@ -129,7 +129,7 @@ void fn_800489A8(u32 arg0) {
         if (temp_f1 > lbl_8038775C) {
             var_r29 = arg0;
             *((s32 *) &var_r27) = arg0;
-            var_r24 = arg0;
+            *((s32 *) &var_r24) = arg0;
             var_r26 = (u8 *)&lbl_80227558 + 0x2E0;
             var_r25 = (u8 *)&lbl_80227558 + 0x2F8;
             var_r21 = 0;

@@ -29,7 +29,7 @@ extern "C" u32 fn_8008B0F8(u32 arg0) {
     f32 temp_f31_3;
     f32 var_f1;
     s32 temp_r0;
-    s32 temp_r0_2;
+    s16 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r0_4;
     s32 temp_r29;
@@ -87,7 +87,7 @@ block_14:
     goto block_20;
 block_16:
     temp_f31 = (lbl_8038851C * fn_8015F068(temp_r29)) + lbl_80388518;
-    temp_f31_2 = (lbl_80388520 * fn_8015EFD0((4 * temp_r29) + 0x700)) + temp_f31;
+    temp_f31_2 = (lbl_80388520 * fn_8015EFD0((temp_r29 * 4) + 0x700)) + temp_f31;
     temp_f31_3 = -((lbl_80388514 * fn_8015F068((temp_r29 * 7) + 0x1600)) - temp_f31_2);
     var_f1 = (lbl_80388514 * fn_8015F068((temp_r29 * 0xD) + 0xA500)) + temp_f31_3;
     if (!(var_f1 > lbl_80388508)) {

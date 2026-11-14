@@ -46,7 +46,7 @@ u32 fn_13_4E14(s32 arg0, void *arg1, s32 arg2) {
     temp_r30 = (u8 *)&lbl_13_data_B8 + (arg2 * 0x28);
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     *((s32 *) &temp_r3) = temp_ret;
-    if (temp_r3 != 0) {
+    if (temp_r3) {
         fn_8002010C(temp_r3, 4U, M2C_BITWISE(f32, temp_ret), ((s32)0));
         M2C_FIELD(temp_r3, s32 *, 0xA8) = (s32) M2C_FIELD(temp_r30, s16 *, 0x10);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_13_3E00);
@@ -84,7 +84,7 @@ u32 fn_13_4E14(s32 arg0, void *arg1, s32 arg2) {
         temp_r3_4 = fn_800203E4(0x32);
         temp_r0_3 = temp_r3_4 + 0x64;
         var_r6 = -temp_r0_3;
-        if (temp_r3_4 & 1) {
+        if (1 & temp_r3_4) {
             var_r6 = temp_r0_3;
         }
         M2C_FIELD(temp_r3, s16 *, 0x13E) = (s16) ((s32) (var_r6 * 0x1E) / (s32) lbl_80385AF4);

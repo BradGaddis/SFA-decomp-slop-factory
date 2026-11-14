@@ -32,8 +32,8 @@ u32 fn_80106868(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     if (lbl_80389F70 != temp_f0) {
         goto block_2;
     }
-    var_f29 = lbl_80389F70;
-    arg_sp20 = M2C_FIELD(arg0, f32 *, 0);
+  var_f29 = lbl_80389F70;
+   arg_sp20 = M2C_FIELD(arg0, f32 *, 0);
     arg_sp24 = M2C_FIELD(arg0, f32 *, 4);
     arg_sp28 = M2C_FIELD(arg0, f32 *, 8);
     goto block_3;

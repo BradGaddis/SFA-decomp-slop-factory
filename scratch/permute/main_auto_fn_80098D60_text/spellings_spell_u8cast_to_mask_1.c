@@ -503,7 +503,7 @@ block_62:
     lbl_80385F94 = 0;
     goto block_72;
 block_64:
-    if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13C) != 0x1F) {
+    if ((M2C_FIELD & 0xFF)(&lbl_802A2B60, u8 *, 0x13C) != 0x1F) {
         goto block_72;
     }
     var_r29_3 = -1;

@@ -25,10 +25,10 @@ u32 fn_8018BE88(u32 arg0, u32 arg1, u32 arg2) {
 
     var_r6 = 0;
     temp_r0 = arg2 * 0x1E8;
-    var_r9 = (u8 *)&temp_r0 + lbl_80301C48;
+    var_r9 = (u8 *)&lbl_80301C48 + temp_r0;
     M2C_FIELD(arg1, M2C_UNK *, 0) = 0;
     temp_r5 = M2C_FIELD(var_r9, s32 *, 0);
-    if (0 < temp_r5) {
+    if (temp_r5 > 0) {
         goto block_2;
     }
     return 0x80000013U;
@@ -44,7 +44,7 @@ block_4:
     temp_r5_2 = M2C_FIELD(var_r8, s32 *, 0xF8);
     temp_r6 = var_r9 + (M2C_FIELD(arg1, M2C_UNK *, 0) * 4);
     temp_r4 = M2C_FIELD(temp_r6, s32 *, 0xF8);
-    if (temp_r5_2 >= temp_r4) {
+    if (temp_r4 <= temp_r5_2) {
         goto block_6;
     }
     M2C_FIELD(arg1, M2C_UNK *, 0) = var_r10;

@@ -128,8 +128,8 @@ loop_21:
                 }
             }
         }
-  arg_sp60 = M2C_FIELD(&lbl_802159F8, s32 *, 0);
-   arg_sp64 = M2C_FIELD(&lbl_802159F8, s32 *, 4);
+  arg_sp64 = M2C_FIELD(&lbl_802159F8, s32 *, 4);
+   arg_sp60 = M2C_FIELD(&lbl_802159F8, s32 *, 0);
         arg_sp68 = M2C_FIELD(&lbl_802159F8, s32 *, 8);
         phi_r4 = M2C_FIELD(&lbl_802159F8, s32 *, 0);
         if ((u8) M2C_FIELD(arg0, u8 *, 0x231) != 0) {

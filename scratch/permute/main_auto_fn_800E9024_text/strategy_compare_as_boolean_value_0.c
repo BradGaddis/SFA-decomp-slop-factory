@@ -77,7 +77,7 @@ u32 fn_800E9024(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     var_f1 = lbl_80389708;
     temp_f0 = M2C_FIELD(arg0, f32 *, 0x50);
     spC = lbl_803896FC;
-    if ((temp_f0 < var_f1) != 0) {
+    if ((var_f1 > temp_f0) != 0) {
 
     } else {
         var_f1 = lbl_8038973C;

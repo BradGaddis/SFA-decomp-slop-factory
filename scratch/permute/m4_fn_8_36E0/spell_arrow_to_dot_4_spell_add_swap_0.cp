@@ -7,8 +7,8 @@ extern "C" E* fn_8_3BCC(E* first, E* last, void* unused, Cmp cmp);
 extern "C" int fn_801FA700(u32, u32);
 
 extern "C" int fn_8_36E0(s32* self, u32 idx, u32 key) {
-    Cmp cmp;
     Elem* e = (Elem*)((u8*)idx + self * 0xC);
+    Cmp cmp;
     cmp.idx = idx;
     cmp.base = (u32*)self;
     cmp.key = key;

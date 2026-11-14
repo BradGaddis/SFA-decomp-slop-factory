@@ -18,13 +18,13 @@ void fn_4_26E4(void *arg0) {
 
     s32 temp_r4;
     s32 temp_r4_2;
-    s32 temp_r5_2;
+        goto block_50;
     s32 var_r28;
     u32 temp_r3;
     u32 var_r29;
     u32 var_r3;
     u32 var_r4;
-        goto block_50;
+    u8 temp_r5;
     u8 *temp_r30;
     u8 *temp_r6;
 
@@ -93,6 +93,7 @@ block_21:
     var_r3 = fn_8004A790(M2C_FIELD(&lbl_802A2B60, u32 *, 0x188), (u32) &arg_sp30, (u32) (s16) arg_sp24, 0U);
     goto block_34;
 block_22:
+    /* add `extern f32 fn_80050F24(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_80050F24(M2C_FIELD(&lbl_802A2B60, u32 *, 0x188));
     goto block_34;
 block_23:
@@ -176,7 +177,7 @@ block_45:
         goto block_54;
     }
     if (arg_sp10 >= 0) {
-    u8 temp_r5;
+    s32 temp_r5_2;
     }
     goto block_54;
 block_50:

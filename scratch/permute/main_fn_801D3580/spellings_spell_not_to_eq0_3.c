@@ -218,8 +218,8 @@ block_28:
     temp_r17_5 = M2C_FIELD(temp_r30, s32 *, 0x110);
     temp_r24 = M2C_FIELD(arg0, void **, 0x1FB8);
     var_r20 = -1U;
-    var_r22 = -1U;
-    var_r25 = -1;
+  var_r25 = -1;
+     var_r22 = -1U;
     var_r19 = -1;
     if (temp_r3_7 != 0) {
         fn_801D8854(arg0, (u32) M2C_FIELD(arg0, s32 *, 0x1FC0), temp_r3_7);
@@ -262,7 +262,7 @@ block_28:
                 } else {
                     M2C_FIELD(temp_r24, s32 *, 0x120) = 0;
                 }
-                var_r19 = sp38;
+                *((s32 *) &var_r19) = sp38;
                 var_r25 = (int) (sp3C);
             } else {
                 if (temp_r17_5 != 0) {

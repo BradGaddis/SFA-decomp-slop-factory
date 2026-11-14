@@ -9,9 +9,9 @@ extern const f32 lbl_80388338;
 u32 fn_800825CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s16 temp_r28_2;
     s16 temp_r28_3;
-    s32 temp_r4;
-    s32 temp_r30;
     u32 temp_r31;
+    s32 temp_r30;
+    s32 temp_r4;
     u32 var_r3;
     u8 temp_r0;
     u8 temp_r28;
@@ -53,7 +53,7 @@ u32 fn_800825CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
                     }
                 }
                 /* Duplicate return node #17. Try simplifying control flow for better match */
-            return var_r3;
+                return var_r3;
             }
             fn_80091A44((u32) (s8) M2C_FIELD(temp_r31, u8 *, 0x1FA), 0xCDU, 0U, (u32) *((u8 *)&lbl_8022C364 + ((s8) M2C_FIELD(temp_r31, u8 *, 0x1FB) * 2)), temp_r31, lbl_803882D0, lbl_803882D4, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
             var_r3 = M2C_FIELD(temp_r31, u32 *, 0x32C);
@@ -65,7 +65,7 @@ u32 fn_800825CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
                 }
             }
             /* Duplicate return node #17. Try simplifying control flow for better match */
-                return var_r3;
+            return var_r3;
         }
     }
     return var_r3;

@@ -13,11 +13,11 @@ u32 fn_80189BA8(u32 arg0) {
     M2C_UNK *phi_r29;
     u8 *temp_r7;
     u8 *temp_r7_2;
-    u8 *temp_r7_3;
+    u32 phi_r4;
     s32 *phi_r28;
     u8 *temp_r6_3;
     u8 phi_r27;
-    u32 phi_r4;
+    u8 *temp_r7_3;
     u8 *phi_r7;
     M2C_UNK *phi_r6;
     s32 temp_r27_2;

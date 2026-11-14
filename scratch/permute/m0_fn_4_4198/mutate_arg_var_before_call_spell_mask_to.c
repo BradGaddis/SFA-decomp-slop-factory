@@ -42,7 +42,7 @@ block_3:
     if (temp_r3_2 & ~0xFFFFFDFF) {
         var_r5 = -1;
     }
-    if (M2C_FIELD(arg0, u32 **, 0x3C) == NULL && !var_r5) {
+    if (M2C_FIELD(arg0, u32 **, 0x3C) == NULL && var_r5 == 0) {
         var_r5 = 1;
     }
     if (var_r5 == 0) {

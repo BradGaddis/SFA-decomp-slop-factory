@@ -25,9 +25,12 @@ extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
+extern f32 fn_80061F84();
+extern f32 fn_8015ECE4();
 void fn_11_22D0(u8 *arg0) {
     f32 __m2c_bw2;
     f32 __m2c_bw1;
+    u32 b0;
     u8 sp_frame[128] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x30))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x20))
@@ -76,7 +79,7 @@ void fn_11_22D0(u8 *arg0) {
     if (temp_r0 == 0) {
         goto block_6;
     }
-    if (temp_r0 >= 0) {
+    if (!(temp_r0 < 0)) {
         goto block_7;
     }
     goto block_33;

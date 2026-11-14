@@ -43,12 +43,14 @@ extern f32 lbl_80388ABC;
 void fn_8009FB2C(u32 arg0) {
     u8 sp9;
     u8 sp8;
+    u32 b0;
     u8 *g;
     u32 *p;
     s32 r;
     u32 t;
     s8 v29;
     u32 a;
+        p = (u32 *)&lbl_80388A90;
 
     if ((s32)arg0 == 0 || (s32)arg0 == 1) {
         return;
@@ -67,7 +69,6 @@ void fn_8009FB2C(u32 arg0) {
         p = (u32 *)&lbl_80388A88;
         break;
     case 5:
-        p = (u32 *)&lbl_80388A90;
         break;
     case 6:
         p = (u32 *)&lbl_80388A88;

@@ -22,8 +22,8 @@ s32 fn_17_328C(u8 *arg0) {
     temp_f2 = M2C_FIELD(arg0, f32 *, 0x138);
     temp_f3 = temp_f4 * temp_f4;
     if ((temp_f3 + (temp_f2 * temp_f2)) < lbl_17_rodata_140) {
-        var_r5 = &sp20;
-        var_r3 = 0;
+  var_r3 = 0;
+         var_r5 = &sp20;
         if ((u8) M2C_FIELD(arg0, u8 *, 0x168) == 0) {
             sp20 = 0;
             var_r3 = 1;
@@ -107,7 +107,7 @@ s32 fn_17_328C(u8 *arg0) {
             }
         }
     }
-    if (var_r31 >= 0) {
+    if ((var_r31 >= 0) != 0) {
         M2C_FIELD((arg0 + var_r31), s8 *, 0x168) = 3;
         M2C_FIELD(arg0, u8 *, 0x170) = (u8) (M2C_FIELD(arg0, u8 *, 0x170) + 1);
         M2C_FIELD(arg0, u8 *, 0x174) = (u8) (M2C_FIELD(arg0, u8 *, 0x174) + 1);

@@ -32,15 +32,15 @@ void fn_8001DD64(void) {
     s16 v17;
     s16 v18;
     u8 v19;
-    s16 v25;
     s16 v21;
+    u8 v20;
     s16 v22;
     u8 v23;
     u8 v24;
-    u8 v20;
-    s16 v26;
-    u8 v29;
+    s16 v25;
     u8 v12;
+    u8 v29;
+    s16 v26;
     u8 v28;
 
     t0 = M2C_FIELD(&lbl_802A2D20, u8 *, 0x85);

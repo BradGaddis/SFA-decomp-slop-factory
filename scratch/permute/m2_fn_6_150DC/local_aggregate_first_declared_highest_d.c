@@ -26,8 +26,8 @@ void fn_6_150DC(void const *__restrict arg0, s32 arg2, s32 arg3) {
     s32 temp_r27;
     s32 temp_r30;
     s32 var_r25;
-    u32 var_r4;
     f32 temp_f25;
+    u32 var_r4;
 
     fn_800A7134((s32) arg0, (s32) &lbl_6_rodata_A00, arg2, arg3);
     fn_800A7134((s32) &lbl_6_rodata_A00, (s32) (u32) fn_6_C1B8(0, 9, 0x280, &lbl_6_rodata_A18), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));

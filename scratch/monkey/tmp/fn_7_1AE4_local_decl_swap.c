@@ -77,7 +77,7 @@ typedef struct S_fn_7_1AE4_1 {
 } S_fn_7_1AE4_1;
 typedef struct S_fn_7_1AE4_2 {
     f32 f_000;
-    u8 pad_004[0xD];
+    u32 var_r5_6;
     u8 f_011;
     u8 pad_012[0x72];
     f32 f_084;
@@ -263,8 +263,8 @@ extern "C" void fn_7_1AE4(S_fn_7_1AE4_0 *arg0, S_fn_7_1AE4_1 *arg1, S_fn_7_1AE4_
     u32 temp_r3_9;
     u32 var_ctr;
     u32 var_r5_4;
-    u32 var_r5_6;
-                                    goto loop_228;
+    u8 pad_004[0xD];
+    u8 *temp_r0;
     u8 *temp_r0_2;
     u8 *temp_r19_3;
     s32 temp_r3_2;
@@ -838,7 +838,7 @@ loop_228:
                                 if ((var_r5_6 < 0x4CU) && !(temp_r5_2 & M2C_FIELD(var_r4_17, u8 *, 2))) {
                                     var_r4_17 += 3;
                                     var_r5_6 += 1;
-    u8 *temp_r0;
+                                    goto loop_228;
                                 }
                                 temp_cr0_lt_3 = var_r5_6 < 0x4CU;
                                 if (temp_cr0_lt_3 == 0) {

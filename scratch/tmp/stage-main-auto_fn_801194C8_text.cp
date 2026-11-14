@@ -1,27 +1,31 @@
 #include "types.h"
+extern u32 fn_80014E84();
+extern "C" u32 fn_8002010C();
+extern u32 fn_801196AC();
+extern u32 fn_801196B0();
+extern u32 fn_8011A06C();
 
-
-extern "C" {
 __declspec(section ".data") extern M2C_UNK lbl_802A2B50;
 __declspec(section ".data") extern M2C_UNK lbl_802A3050;
-extern const f32 lbl_8038A5CC;
-extern const f32 lbl_8038A5D4;
-extern const f32 lbl_8038A5D8;
+extern f32 lbl_8038A5CC;
+extern f32 lbl_8038A5D4;
+extern f32 lbl_8038A5D8;
 
 u32 fn_801194C8(u32 arg0) {
+extern void fn_8011A950(void);
     s16 spC;
     s16 spA;
     s16 sp8;
-    s32 * temp_r31;
+    s32 *temp_r31;
     s32 *temp_r3;
 
     temp_r31 = M2C_FIELD(arg0, s32 **, 0x10);
-    fn_8002010C(arg0, 2U, M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */));
+    fn_8002010C(arg0, 2U, 0, 0);
     M2C_FIELD(arg0, s16 *, 0xC8) = 0x8100;
-    M2C_FIELD(arg0, u32 (**)(u32, u32, u32), 0xC4) = fn_8011A950;
-    M2C_FIELD(arg0, u32 (**)(u32), 0x20) = fn_801196B0;
-    M2C_FIELD(arg0, void (**)(void *), 0x2C) = fn_8011A06C;
-    M2C_FIELD(arg0, void (**)(), 0x28) = fn_801196AC;
+    M2C_FIELD(arg0, u32 *, 0xC4) = (u32) fn_8011A950;
+    M2C_FIELD(arg0, u32 *, 0x20) = (u32) fn_801196B0;
+    M2C_FIELD(arg0, u32 *, 0x2C) = (u32) fn_8011A06C;
+    M2C_FIELD(arg0, u32 *, 0x28) = (u32) fn_801196AC;
     M2C_FIELD(arg0, u16 *, 6) = (u16) (M2C_FIELD(arg0, u16 *, 6) | 1);
     M2C_FIELD(arg0, s8 *, 0xEC) = 1;
     M2C_FIELD(arg0, s8 *, 0xED) = -1;
@@ -62,5 +66,4 @@ u32 fn_801194C8(u32 arg0) {
     temp_r3 = M2C_FIELD(arg0, s32 **, 0x10);
     M2C_FIELD(arg0, s32 *, 0x224) = (s32) *temp_r3;
     return (u32) temp_r3;
-}
 }

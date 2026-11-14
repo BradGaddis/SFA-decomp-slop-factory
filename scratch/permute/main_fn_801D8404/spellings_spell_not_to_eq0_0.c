@@ -8,7 +8,7 @@ void fn_801D8404(u32 arg0, u32 arg1) {
     s32 temp_r25;
     s32 temp_r3;
     s32 temp_r4;
-    s32 var_r0;
+    u64 temp_ret;
     s32 var_r28;
     s32 var_r3;
     u32 temp_r25_2;
@@ -16,7 +16,7 @@ void fn_801D8404(u32 arg0, u32 arg1) {
     u32 temp_r30;
     u32 var_r27;
     u64 temp_r31;
-    u64 temp_ret;
+    s32 var_r0;
     u64 temp_ret_2;
 
     temp_r25 = M2C_FIELD(arg0, s32 *, 0x48);
@@ -87,10 +87,10 @@ void fn_801D8404(u32 arg0, u32 arg1) {
                                     var_r27 = temp_r25_2;
                                     break;
                                 case 3:             /* switch 4 */
-                                    var_r27 = temp_r25_2 | temp_r26;
+                                    var_r27 = temp_r26 | temp_r25_2;
                                     break;
                                 case 0:             /* switch 4 */
-                                    var_r27 = temp_r25_2 & temp_r26;
+                                    var_r27 = temp_r26 & temp_r25_2;
                                     break;
                                 }
                             }

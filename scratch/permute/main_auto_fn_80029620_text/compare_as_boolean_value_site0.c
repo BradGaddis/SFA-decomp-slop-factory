@@ -14,8 +14,9 @@ void fn_80029620(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 temp_f2;
     f32 temp_f2_2;
     f32 var_f31;
-    u32 *var_r30;
+    u32 b0;
     void *__restrict temp_r3;
+    u32 *var_r30;
 
     var_r30 = M2C_FIELD(arg0, u32 **, 0);
     if ((var_r30 != NULL) && ((u32) *var_r30 == (u32) M2C_FIELD(arg0, u32 *, 4))) {
@@ -38,7 +39,7 @@ void fn_80029620(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
             if ((temp_f1_2 < lbl_8038711C) != 0) {
                 var_f31 *= lbl_8038712C + temp_f1_2;
             }
-            fn_8015E8DC(var_f31, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */));
+            fn_8015E8DC(var_f31);
         }
         M2C_FIELD(var_r30, f32 *, 0xC0) = (f32) (M2C_FIELD(var_r30, f32 *, 0xC0) + M2C_FIELD(arg3, f32 *, 0));
         temp_f2_2 = M2C_FIELD(var_r30, f32 *, 0xC4);

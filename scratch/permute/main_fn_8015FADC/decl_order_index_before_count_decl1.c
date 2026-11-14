@@ -32,8 +32,8 @@ u32 fn_8015FADC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     u32 var_r27;
     u32 var_r28;
     u32 var_r29;
-    u8 *var_r8;
     void *var_r0;
+    u8 *var_r8;
 
     var_r27 = arg0;
     var_r28 = arg2 * (arg4 >> 1U) * 0x10;

@@ -36,7 +36,7 @@ void fn_8006900C(u32 arg0, u32 arg1) {
     f32 temp_f1;
     f32 temp_f2;
     s32 temp_r0;
-    s16 temp_r0_2;
+    s32 temp_r0_2;
     s32 temp_r0_3;
     u8 *temp_r30;
     u8 *temp_r30_2;
@@ -156,7 +156,7 @@ block_28:
     if (temp_r0_2 == 1) {
         goto block_33;
     }
-    if (temp_r0_2 >= 1) {
+    if ((temp_r0_2 >= 1) != 0) {
         goto block_34;
     }
     if (temp_r0_2 >= 0) {

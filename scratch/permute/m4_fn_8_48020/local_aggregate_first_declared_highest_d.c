@@ -10,9 +10,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8_data_A40;
 void fn_8_48020(s32 arg0, void * __restrict arg1, void * __restrict arg2) {
     void *self = arg1;
     s32 sp20;
-    void *sp1C;
-    s32 sp18;
     void *sp14;
+    s32 sp18;
+    void *sp1C;
     u32 sp10;
     s32 spC;
     s32 sp8;
@@ -45,8 +45,8 @@ void fn_8_48020(s32 arg0, void * __restrict arg1, void * __restrict arg2) {
     M2C_UNK *phi_r4_4;
     M2C_UNK *phi_r28;
     M2C_UNK phi_r5_3;
-    void *phi_r3_7;
     M2C_UNK phi_r6_2;
+    void *phi_r3_7;
 
   sp10 = temp_r6;
    temp_r6 = M2C_FIELD(self, u32 *, 0x14);

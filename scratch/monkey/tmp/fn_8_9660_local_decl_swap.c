@@ -65,7 +65,7 @@ M2C_UNK *fn_8_9660(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4, u8 arg5, f
     u32 temp_r7;
     u32 temp_r7_2;
     void **temp_r3_2;
-    void *temp_r4_5;
+        goto block_47;
 
     var_f1 = farg0;
     temp_r3 = 0x113U >> lbl_8_bss_30;
@@ -121,7 +121,7 @@ block_14:
     temp_r6_2 = M2C_FIELD(var_r7, s32 *, 8);
     temp_r5 = (((temp_r6_2 + 0xF) & 0xFFFFFFF0) + 0x10) - temp_r0;
     if (temp_r5 != 0U) {
-        goto block_65;
+        goto block_22;
     }
     temp_r4 = M2C_FIELD(var_r7, M2C_UNK ***, 4);
     if (temp_r4 == NULL) {
@@ -214,7 +214,7 @@ block_41:
     temp_r6_3 = var_r3_2 * 4;
     var_r4_2 = (int *) (M2C_FIELD(lbl_8_bss_24 + temp_r6_3, M2C_UNK *, 0));
     if (var_r4_2 == NULL) {
-        goto block_47;
+    void *temp_r4_5;
     }
     if ((u32) var_r4_2 < (u32) (unsigned int) lbl_8_bss_10) {
         goto block_45;
@@ -239,7 +239,7 @@ block_47:
 block_49:
     temp_r0_3 = var_r6_2 + 0x10;
     if (temp_r0_3 <= (u32) lbl_8_bss_1C) {
-        goto block_22;
+        goto block_65;
     }
     var_r7_2 = lbl_8_bss_28;
     goto loop_62;

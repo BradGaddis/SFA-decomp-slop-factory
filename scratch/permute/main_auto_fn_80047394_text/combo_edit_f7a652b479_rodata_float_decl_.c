@@ -49,7 +49,7 @@ void fn_80047394(u32 arg0, f32 farg0) {
     fn_8015E874(&sp1C, arg0 + 0x80, &sp1C);
     fn_8015EB54((u32) &sp10, (u32) &sp1C, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
   temp_f2 = sp10 - sp28;
-     temp_f1_2 = lbl_80385B18 * (sp14 - sp2C);
+   temp_f1_2 = lbl_80385B18 * (sp14 - sp2C);
     temp_f1_3 = (temp_f2 * temp_f2) + (temp_f1_2 * temp_f1_2);
     if (temp_f1_3 > lbl_80387700) {
         M2C_FIELD(arg0, s8 *, 0x15B) = 0;

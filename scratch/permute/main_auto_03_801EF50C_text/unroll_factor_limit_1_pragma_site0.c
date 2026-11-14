@@ -71,8 +71,8 @@ block_12:
     }
     goto loop_41;
 block_16:
-  var_r3_2 = (unsigned char *) (var_r3 + 1);
-   var_r6_3 = (unsigned char *) (var_r6 + 1);
+  var_r6_3 = (unsigned char *) (var_r6 + 1);
+   var_r3_2 = (unsigned char *) (var_r3 + 1);
     if ((s8) M2C_FIELD(var_r3, M2C_UNK *, 0) == (s8) M2C_FIELD(var_r6, u8 ***, 0)) {
         goto loop_18;
     }

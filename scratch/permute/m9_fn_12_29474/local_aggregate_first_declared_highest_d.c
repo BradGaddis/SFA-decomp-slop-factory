@@ -21,9 +21,9 @@ extern void fn_80014E84(void *);
 extern void fn_12_1FA08(void);
 
 void *fn_12_29474(s32 arg0, f32 *arg1, s16 *arg2, s32 arg3) {
+    u8 *o;
     u8 *p;
     u8 *tbl;
-    u8 *o;
 
     tbl = lbl_802A2D20 + (arg3 << 4) + 0x24;
     o = fn_8001DBB8(0);

@@ -1,6 +1,7 @@
 #include "types.h"
 
 void fn_19_820(void arg0[0], s32 arg1, u32 arg2, M2C_UNK arg_sp0) {
+    u16 s0;
     s32 temp_r11;
     s32 temp_r25;
     s32 temp_r26;

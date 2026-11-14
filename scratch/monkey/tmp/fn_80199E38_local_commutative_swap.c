@@ -4,7 +4,7 @@
 extern void *lbl_80296F98;
 extern void *lbl_80296F9C;
 
-u32 fn_80199E38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, s32 * __restrict arg_sp8, s32 * __restrict arg_spC, __restrict * s16 arg_sp10) {
+u32 fn_80199E38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, s32 * __restrict arg_sp8, s32 * __restrict arg_spC, s16 * __restrict arg_sp10) {
     s32 *self = arg_sp8;
     s32 temp_r0_2;
     s32 var_r18;
@@ -19,6 +19,7 @@ u32 fn_80199E38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 temp_r3_3;
     u8 temp_r3_4;
     void *temp_r31;
+    u32 b0;
 
     var_r18 = 0;
     goto loop_3;
@@ -68,7 +69,7 @@ block_14:
     }
     return -1U;
 block_16:
-    temp_r5 = M2C_FIELD((var_r18_2 + arg0), u32 *, 4);
+    temp_r5 = M2C_FIELD((arg0 + var_r18_2), u32 *, 4);
     M2C_FIELD(arg2, M2C_UNK *, 0) = (s16) (var_r18_2 + 8);
     M2C_FIELD(arg3, M2C_UNK *, 0) = -1;
     temp_r0_2 = ((((((temp_r5 >> 8U) & 0xFF00 & ~0xFF) | (temp_r5 >> 0x18U)) & ~0xFF0000) | ((temp_r5 << 8) & 0xFF0000)) & ~0xFF000000) | (temp_r5 << 0x18);

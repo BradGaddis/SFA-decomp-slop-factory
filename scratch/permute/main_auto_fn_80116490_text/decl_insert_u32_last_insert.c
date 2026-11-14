@@ -38,7 +38,7 @@ u32 fn_80116490(u32 arg0) {
     u8 sp116;
     s16 sp114;
     s32 sp110;
-    s8 sp10C;
+    u8 sp10C;
     f32 spFC;
     f32 spF8;
     f32 spF4;
@@ -101,6 +101,7 @@ u32 fn_80116490(u32 arg0) {
     s32 temp_r0_2;
     s32 temp_r3_2;
     u8 temp_r30;
+    u32 b0;
     u32 *var_r4;
     u32 *var_r4_2;
     u32 *var_r5;
@@ -113,7 +114,6 @@ u32 fn_80116490(u32 arg0) {
     void *temp_r3;
     void *temp_r3_3;
     void *temp_ret;
-    u32 b0;
 
     u32 saved_reg_f31;
     u32 saved_reg_r31;
@@ -212,7 +212,7 @@ u32 fn_80116490(u32 arg0) {
                         var_f5 *= lbl_8038A5EC;
                     }
                     M2C_FIELD(arg0, u32 *, 0x94) = (u32) (M2C_FIELD(arg0, u32 *, 0x94) - (s32) (lbl_8038A5F4 * ((lbl_8038A5F8 * ((f32) M2C_FIELD(temp_r3, s16 *, 0x5A) * lbl_8038A5F0) * lbl_80385B00) / lbl_8038A5FC)));
-                    temp_r3_2 = (s32) (lbl_8038A5F4 * ((lbl_8038A5F8 * var_f5 * lbl_80385B00) / lbl_8038A5FC));
+                    temp_r3_2 = (s32) (lbl_8038A5F4 * ((lbl_8038A5F8 * (var_f5 * lbl_80385B00)) / lbl_8038A5FC));
                     if ((temp_r3_2 > 0) && ((s8) M2C_FIELD(arg0, u8 *, 0x1BD) == 0)) {
                         temp_r0 = M2C_FIELD(arg0, s32 *, 0x90);
                         if (temp_r0 > -0x3800) {

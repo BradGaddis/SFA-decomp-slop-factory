@@ -91,7 +91,7 @@ u32 fn_8004E25C(u32 arg0) {
                 spC = -1;
                 fn_800D335C((u32) &sp10, (u32) &sp8, arg0, 0x12CU, 0U, 0U, 0U, 1U, lbl_80387814);
                 sp18 = sp8;
-                sp1C = spC;
+                *((s32 *) &sp1C) = spC;
                 fn_800D2D78(&sp18, arg0 + 0x70);
                 M2C_FIELD(arg0, s8 *, 0x157) = 0;
                 M2C_FIELD(arg0, s8 *, 0x156) = 0;

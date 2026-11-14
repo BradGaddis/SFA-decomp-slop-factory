@@ -1,7 +1,7 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern void fn_8001295C(s32, s32, s32);
-extern s32 fn_80015AB8(s32);
+extern "C" s32 fn_80015AB8(s32);
 extern s32 fn_80015AFC(s32);
 extern u32 fn_8003D1D4(u32, u32, u32, u32);
 extern u32 fn_80067D2C(u32, u32, u32, u32, u32);

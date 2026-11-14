@@ -32,10 +32,10 @@ void fn_4_1FC0(void *arg0) {
     s32 temp_r29;
     s32 temp_r29_2;
     s32 temp_r3;
-    s32 temp_r3_11;
+        goto block_92;
     s32 temp_r3_12;
     s32 temp_r3_13;
-    goto block_49;
+    s32 temp_r3_14;
     s32 var_ctr;
     s32 var_r4_2;
     s32 var_r4_3;
@@ -218,7 +218,7 @@ block_46:
     goto block_49;
 block_47:
     var_r4_2 = fn_80020344(0xB, 0x10);
-    s32 temp_r3_14;
+    goto block_49;
 block_48:
     var_r4_2 = fn_80020344(0x11, 0x16);
 block_49:
@@ -322,7 +322,7 @@ block_79:
     if (var_r4_4 == 0x1F) {
         goto block_87;
     }
-    if ((var_r4_4 >= 0x1F) != 0) {
+    if (var_r4_4 >= 0x1F) {
         goto block_88;
     }
     if (var_r4_4 == 0x1D) {
@@ -350,7 +350,7 @@ block_89:
     }
     fn_80022E3C((s32) &arg_sp30, (s32) (u8) var_r4_4, temp_r29_2);
     if ((u32) ((s32)0) == 0U) {
-        goto block_92;
+    s32 temp_r3_11;
     }
     *(&lbl_802A6500 + temp_r29_2) = -1;
 block_92:

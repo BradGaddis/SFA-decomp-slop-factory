@@ -54,9 +54,11 @@ extern "C" u32 fn_800F1234(u32 arg0) {
     s32 temp_r29;
     s32 temp_r3;
     s32 temp_r3_2;
+    s32 phi_r27;
     s32 phi_r28;
     u8 *phi_r26;
-    s32 phi_r27;
+    temp_f27 = lbl_8038994C;
+    temp_f28 = lbl_80389990;
 
     fn_800D6DF4();
     if ((s8) lbl_80386280 == 0) {
@@ -92,8 +94,6 @@ extern "C" u32 fn_800F1234(u32 arg0) {
     }
     M2C_FIELD(arg0, u32 *, 0x20) = fn_800F5414((u32) &lbl_80215610);
     M2C_FIELD(arg0, f32 *, 0x10) = (f32) lbl_80389940;
-    temp_f27 = lbl_8038994C;
-    temp_f28 = lbl_80389990;
     temp_f29 = lbl_80389948;
     temp_f30 = lbl_80389954;
     M2C_FIELD(arg0, f32 *, 0x18) = (f32) ((f32) fn_801F9500() / lbl_80389988);

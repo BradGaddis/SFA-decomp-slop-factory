@@ -10,17 +10,17 @@ extern const f32 lbl_8038AFA0;
 
 void fn_8018A25C(u32 arg0, u32 arg1) {
     M2C_UNK *var_r3;
-    s32 temp_r3;
-    s32 var_ctr;
     u8 *temp_r7;
+    s32 var_ctr;
+    s32 temp_r3;
     s32 var_r9;
     s32 var_r9_2;
     s32 var_ctr_2;
     u8 *var_r3_2;
     u8 *var_r4;
     u8 *var_r6;
-    u8 *var_r6_2;
     u8 *var_r7;
+    u8 *var_r6_2;
 
     temp_r3 = fn_80190A74(arg1);
     if (temp_r3 == 0) {

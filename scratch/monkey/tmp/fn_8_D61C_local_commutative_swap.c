@@ -18,7 +18,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
-s32 fn_8_D61C(arg0 * u8) {
+s32 fn_8_D61C(u8 *arg0) {
     M2C_UNK sp18;
     M2C_UNK *sp14;
     void **sp10;
@@ -26,7 +26,7 @@ s32 fn_8_D61C(arg0 * u8) {
     M2C_UNK sp8;
     M2C_UNK **temp_r4_2;
     M2C_UNK *temp_r0;
-    M2C_UNK *temp_r3_3;
+    temp_r3_3 * M2C_UNK;
     M2C_UNK *temp_r4;
     M2C_UNK *temp_r4_3;
     f32 temp_ret;

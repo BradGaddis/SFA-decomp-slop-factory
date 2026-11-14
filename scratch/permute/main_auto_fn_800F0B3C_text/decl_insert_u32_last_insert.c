@@ -23,12 +23,12 @@ u32 fn_800F0B3C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp48;
     f32 sp44;
     f32 sp40;
+    u32 b0;
     u8 *unksp37;
     u8 *unksp3B;
     u8 *unksp3F;
     u8 *unksp3E;
     u8 *unksp3D;
-    u32 b0;
     s32 sp3C;                                       /* compiler-managed */
     s32 sp38;
     s32 sp34;
@@ -143,7 +143,7 @@ loop_8:
     temp_r5_2 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     sp2C = M2C_FIELD(var_r26, f32 *, 4);
     temp_f6 = M2C_FIELD(var_r26, f32 *, 0);
-    sp24 = var_f8;
+    *((s32 *) &sp24) = var_f8;
     sp20 = var_f28;
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_2 + 4);
     temp_r4 = (var_r3 % 20) * 4;
@@ -185,7 +185,7 @@ loop_8:
     var_f8 += temp_f26;
     temp_r5_11 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     var_f28 += temp_f27;
-    *((s32 *) &spC) = temp_f0_3;
+    spC = temp_f0_3;
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_11 + 4);
     var_r3 += 1;
     *temp_r5_11 = sp34;

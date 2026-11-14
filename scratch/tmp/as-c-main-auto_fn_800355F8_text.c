@@ -36,7 +36,7 @@ extern f32 lbl_803873EC;
 
 extern void *memcpy(...);
 u32 fn_800355F8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
-    u8 sp_frame[324] __attribute__((aligned(16)));
+    u8 sp_frame[320] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(u8 *)(sp_frame - 0x10))
 #define arg_sp20 (*(f32 *)(sp_frame + 0x0))

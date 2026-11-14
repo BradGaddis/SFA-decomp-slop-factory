@@ -4,6 +4,26 @@
 
 
 
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -46,7 +66,7 @@ extern "C" u32 fn_801F9674(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     f32 temp_ret_3;
     f32 var_f1;
     f64 temp_f1;
-    s32 temp_cr0_eq;
+                    goto block_84;
     u32 var_r24;
     s32 temp_cr0_eq_3;
     s32 temp_cr0_eq_4;
@@ -54,9 +74,9 @@ extern "C" u32 fn_801F9674(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     s8 temp_r3_2;
     s8 temp_r3_3;
     s8 temp_r3_4;
-    s8 temp_r3_6;
+    u8 temp_r3_6;
     s8 temp_r3_7;
-    u8 var_r29;
+    s8 var_r29;
     u32 temp_ret;
     u32 temp_ret_2;
     u32 temp_ret_4;
@@ -98,8 +118,8 @@ loop_190:
                 var_r26 += 1;
             } while (*((u8 *)&lbl_80298858 + temp_r0_2) & 6);
 loop_6:
-  sp8 = temp_r3;
-             temp_r3 = ((u8 (*)(u32, M2C_UNK, M2C_UNK)) arg0)(arg1, 0, 0);
+  temp_r3 = ((u8 (*)(u32, M2C_UNK, M2C_UNK)) arg0)(arg1, 0, 0);
+   sp8 = temp_r3;
             if (*((u8 *)&lbl_80298858 + temp_r3) & 6) {
                 var_r29 += 1;
                 goto loop_6;
@@ -235,7 +255,7 @@ block_84:
                     break;
                 case 0x75:                          /* switch 1 */
                     var_r17_2 = 0xA;
-                    goto block_84;
+    s32 temp_cr0_eq;
                 case 0x78:                          /* switch 1 */
                 case 0x58:                          /* switch 1 */
                     var_r17_2 = 0x10;

@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 fn_8011B9F0();
 extern u32 fn_8011BDA0();
@@ -59,8 +58,8 @@ u32 fn_8011B7DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1) {
         if ((s32) arg3 != 0) {
             M2C_FIELD(temp_r3_2, f32 *, 0x44) = (f32) M2C_FIELD(temp_r3, f32 *, 0xD0);
         }
-  spA = M2C_FIELD(temp_r3, s32 *, 0x94);
-         sp8 = (s16) M2C_FIELD(temp_r3, s32 *, 0x90);
+        sp8 = M2C_FIELD(temp_r3, s32 *, 0x90);
+        spA = (s16) M2C_FIELD(temp_r3, s32 *, 0x94);
         spC = (s16) M2C_FIELD(temp_r3, s32 *, 0x98);
         fn_80014E84((u32) temp_r3_2, (u32) &sp8, (u32) M2C_FIELD(temp_r3, u8 *, 0xAC), temp_r3 + 0x80);
         temp_ret_2 = fn_80067D2C(0x64U, temp_r3, 0U, (u32) temp_r3_2, 0x207DU);
@@ -77,7 +76,7 @@ u32 fn_8011B7DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1) {
             sp20 = M2C_FIELD(&lbl_80215B28, s32 *, 8);
             sp10 = lbl_8038A6D0;
             sp14 = lbl_8038A6D4;
-            fn_8011B7DC(temp_r3, (u32) &sp18, (u32) &sp10, arg3 + 1, farg0, farg1);
+            fn_8011B7DC(temp_r3, (u32) &sp18, (u32) &sp10, 1 + arg3, farg0, farg1);
         }
     }
     return temp_r3;

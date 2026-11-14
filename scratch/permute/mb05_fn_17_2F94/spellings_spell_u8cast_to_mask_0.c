@@ -57,8 +57,8 @@ void fn_17_2F94(void *arg0) {
         }
         if (((M2C_FIELD & 0xFF)(arg0, u8 *, 0x20F) == 0) && (temp_r6 < 6U)) {
 loop_17:
-            temp_r6_2 = M2C_FIELD(arg0, u8 *, 0x20D);
-            temp_r5 = *(lbl_17_bss_264 + ((M2C_FIELD((u32) arg0, u32 *, 0x177) * 0x10) + temp_r6_2 + 8));
+  temp_r5 = *(lbl_17_bss_264 + ((M2C_FIELD((u32) arg0, u32 *, 0x177) * 0x10) + temp_r6_2 + 8));
+             temp_r6_2 = M2C_FIELD(arg0, u8 *, 0x20D);
             M2C_FIELD(arg0, u8 *, 0x20D) = (u8) (temp_r6_2 + 1);
             if ((u8) M2C_FIELD(arg0, u8 *, 0x20D) >= 8U) {
                 M2C_FIELD(arg0, u8 *, 0x20D) = 0U;
@@ -122,6 +122,8 @@ loop_17:
             M2C_FIELD(arg0, u8 *, 0x20E) = 8U;
             return;
         }
+        break;
+    case 8:
         break;
     }
 }

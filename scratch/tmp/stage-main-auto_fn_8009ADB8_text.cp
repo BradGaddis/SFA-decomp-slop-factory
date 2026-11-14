@@ -60,13 +60,13 @@ extern "C" void fn_8009ADB8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     temp_f1 = M2C_FIELD(arg0, f32 *, 0x1A8);
     M2C_FIELD(arg0, f32 *, 0x1A8) = (f32) ((temp_f1 * temp_f3) + temp_f1);
     temp_f1_2 = M2C_FIELD(arg0, f32 *, 0x1AC);
-    M2C_FIELD(arg0, f32 *, 0x1AC) = (f32) ((temp_f1_2 * temp_f3) + temp_f1_2);
+    M2C_FIELD(arg0, f32 *, 0x1AC) = (f32) ((temp_f3 * temp_f1_2) + temp_f1_2);
     temp_f5 = lbl_803888F8 * lbl_80385B00 * lbl_80385B00;
     M2C_FIELD(arg0, s16 *, 0x1C2) = (s16) (((f32) (s16) (M2C_FIELD(arg0, s16 *, 0x1B6) - M2C_FIELD(arg0, s16 *, 0x1BC)) * temp_f5) + (f32) M2C_FIELD(arg0, s16 *, 0x1C2));
     M2C_FIELD(arg0, s16 *, 0x1C4) = (s16) (((f32) (s16) (M2C_FIELD(arg0, s16 *, 0x1B8) - M2C_FIELD(arg0, s16 *, 0x1BE)) * temp_f5) + (f32) M2C_FIELD(arg0, s16 *, 0x1C4));
     M2C_FIELD(arg0, s16 *, 0x1C6) = (s16) (((f32) (s16) (M2C_FIELD(arg0, s16 *, 0x1BA) - M2C_FIELD(arg0, s16 *, 0x1C0)) * temp_f5) + (f32) M2C_FIELD(arg0, s16 *, 0x1C6));
     temp_r0 = M2C_FIELD(arg0, s16 *, 0x1C2);
-    temp_f3_2 = lbl_80385B00 * lbl_803888FC;
+    temp_f3_2 = lbl_803888FC * lbl_80385B00;
     M2C_FIELD(arg0, s16 *, 0x1C2) = (s16) (((f32) temp_r0 * temp_f3_2) + (f32) temp_r0);
     temp_r0_2 = M2C_FIELD(arg0, s16 *, 0x1C4);
     M2C_FIELD(arg0, s16 *, 0x1C4) = (s16) (((f32) temp_r0_2 * temp_f3_2) + (f32) temp_r0_2);

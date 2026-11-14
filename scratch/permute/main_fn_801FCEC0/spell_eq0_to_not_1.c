@@ -182,7 +182,7 @@ block_41:
     var_r5 = 0;
 block_42:
     temp_r6_4 = var_r11 - var_r3_5;
-    var_ctr = temp_r6_4;
+    *((s32 *) &var_ctr) = temp_r6_4;
     if (!temp_r6_4) {
         goto block_51;
     }

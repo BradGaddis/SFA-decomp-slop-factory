@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802496B0;
@@ -15,7 +17,7 @@ extern f32 lbl_8038900C;
 extern const f32 lbl_80389010;
 extern const f32 lbl_80389028;
 extern f32 lbl_80389030;
-extern f32 lbl_80389034;
+extern const f32 lbl_80389034;
 extern const f32 lbl_80389038;
 extern f32 lbl_8038903C;
 extern const f32 lbl_80389040;
@@ -142,7 +144,7 @@ loop_12:
     if (&sp24 == NULL) {
         goto block_15;
     }
-    *((s32 *) &sp24) = var_r6;
+    sp24 = var_r6;
 block_15:
     sp20 = var_r5;
     goto block_19;
@@ -349,8 +351,8 @@ block_68:
     M2C_FIELD(arg0, s32 *, 0x80) = var_r3_4;
         goto block_29;
 block_69:
-    var_r27 = (int *) (fn_800A9010(M2C_FIELD(lbl_80386118, void **, 0x64), *(M2C_FIELD((arg0 + (sp24 * 4)), u8 ***, 0x40) + ((sp20 << 5) + 0x12)) - 1, M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1));
-    temp_r24 = M2C_FIELD(arg0, u16 *, 0x74);
+  temp_r24 = M2C_FIELD(arg0, u16 *, 0x74);
+     var_r27 = (int *) (fn_800A9010(M2C_FIELD(lbl_80386118, void **, 0x64), *(M2C_FIELD((arg0 + (sp24 * 4)), u8 ***, 0x40) + ((sp20 << 5) + 0x12)) - 1, M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1));
     temp_r25 = M2C_FIELD(arg0, u16 *, 0x72);
     if (var_r27 != NULL) {
         goto block_71;

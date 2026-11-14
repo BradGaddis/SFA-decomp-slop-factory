@@ -7,8 +7,8 @@ extern const f32 lbl_80387A88;
 extern const f32 lbl_80387A8C;
 extern const f32 lbl_80387A90;
 extern const f32 lbl_80387A94;
-extern f32 lbl_80387A98;
-extern const f32 lbl_80387A9C;
+extern const f32 lbl_80387A98;
+extern f32 lbl_80387A9C;
 
     extern M2C_UNK fn_80058660;
     extern M2C_UNK fn_8005872C;

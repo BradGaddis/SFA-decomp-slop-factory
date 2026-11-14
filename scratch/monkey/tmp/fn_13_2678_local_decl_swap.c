@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_13_bss_190;
@@ -5,16 +6,16 @@ __declspec(section ".data") extern f32 lbl_13_rodata_1A0;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802A50C0;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385AF8;
+extern const f32 lbl_80385AF8;
 extern u8 lbl_80385C90;
 
 void fn_13_2678(u8 * __restrict arg0) {
     u8 *self = arg0;
-    s16 temp_r6;
+    s32 spC;
     f32 sp8;
     M2C_UNK (*temp_r12)(void *);
     s16 temp_r0_2;
-    s32 spC;
+    s16 temp_r6;
     s32 temp_r0;
     s32 temp_r3;
     u32 *temp_r3_2;
@@ -42,7 +43,7 @@ block_3:
 block_4:
     temp_r4 = &lbl_802A50C0 + ((temp_r3 * 0x1C) + 0xC);
     if ((s16) M2C_FIELD(temp_r4, s16 *, 0) > spC) {
-        goto block_14;
+        goto block_12;
     }
     temp_r6 = M2C_FIELD(temp_r4, s16 *, 4);
     if (temp_r6 <= 0) {
@@ -61,7 +62,7 @@ block_7:
 block_9:
     temp_r0_2 = M2C_FIELD(temp_r4, s16 *, 6);
     if ((u32) temp_r0_2 >= 0x15U) {
-        goto block_12;
+        goto block_14;
     }
     temp_r12 = (int (*)(void *)) (*((u8 *)&lbl_13_bss_190 + 0x260 + (temp_r0_2 * 4)));
     if (temp_r12 == NULL) {

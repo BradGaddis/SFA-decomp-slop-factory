@@ -26,14 +26,14 @@ u32 fn_800A7708(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
     s32 sp20;
     s32 sp1C;
     s32 sp18;
-    s32 sp14;
+    u32 temp_r30;
     s32 sp10;
     s32 spC;
     s32 sp8;
     s32 temp_r28;
     u32 temp_r28_2;
     u32 temp_r29;
-    u32 temp_r30;
+    s32 sp14;
     M2C_UNK sp2C;
     u32 b0;
 

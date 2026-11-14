@@ -98,7 +98,7 @@ loop_1:
         var_r4_2 = temp_r3;
     }
     var_r6 = 0;
-    if ((var_r4_2 > 0) != 0) {
+    if ((0 < var_r4_2) != 0) {
         temp_r7 = var_r4_2 - 8;
         if (var_r4_2 > 8) {
             temp_r0 = var_r4_2 - 1;
@@ -112,8 +112,8 @@ loop_1:
                     temp_r10 = temp_r0 - (var_r6 + 4);
                     temp_r9 = temp_r0 - (var_r6 + 5);
                     temp_r12 = *((u8 *)&lbl_8034D508 + (temp_r0 - (var_r6 + 2)));
-                    temp_r8_4 = temp_r0 - (var_r6 + 6);
-                    temp_r7_2 = temp_r0 - (var_r6 + 7);
+  temp_r7_2 = temp_r0 - (var_r6 + 7);
+                     temp_r8_4 = temp_r0 - (var_r6 + 6);
                     var_r6 += 8;
                     M2C_FIELD(temp_r5, u8 *, 2) = temp_r12;
                     M2C_FIELD(temp_r5, u8 *, 3) = (u8) *((u8 *)&lbl_8034D508 + temp_r11);

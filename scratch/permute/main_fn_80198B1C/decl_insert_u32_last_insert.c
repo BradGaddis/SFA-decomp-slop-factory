@@ -7,6 +7,7 @@ extern u32 (*lbl_8034BAB8)(s32, s32);
 
 u32 fn_80198B1C(u32 arg0, u32 arg1, u32 arg2) {
     u16 s0;
+    u32 b0;
     u8 *sp10;
     u8 *sp8;
     s16 temp_r3_2;
@@ -18,7 +19,6 @@ u32 fn_80198B1C(u32 arg0, u32 arg1, u32 arg2) {
     s32 var_r5;
     u32 b0;
     u8 *sp14;
-    u32 b0;
     u32 (**var_r3)(s32, s32);
     u32 temp_r3;
     u8 *var_r3_2;

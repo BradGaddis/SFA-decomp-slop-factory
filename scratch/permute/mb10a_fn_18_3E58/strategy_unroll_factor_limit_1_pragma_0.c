@@ -280,7 +280,7 @@ loop_48:
     }
     temp_r4 = (u8 *)&lbl_18_data_14 + (temp_r0 * 0x14);
     temp_r0_2 = M2C_FIELD(temp_r4, s32 *, 0);
-    if (temp_r0_2 < 0) {
+    if ((temp_r0_2 < 0) != 0) {
         goto block_53;
     }
     M2C_FIELD(var_r30, s32 *, 0xA8) = temp_r0_2;

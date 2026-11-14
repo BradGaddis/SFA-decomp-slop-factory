@@ -84,8 +84,8 @@ s32 fn_8_142F0(u8 *arg0, s32 arg1) {
     spC = M2C_FIELD(arg0, void **, 0x138);
     fn_8_39790(&sp8, arg0 + 0x134, &spC);
     M2C_FIELD(*sp28, M2C_UNK (**)(M2C_UNK *, void **, void *), 0x54)(&sp30, sp28, arg0);
-    temp_f1 = fn_8_14BD0(&sp18, arg0, &sp30);
-    sp24 = sp1C;
+  temp_f1 = fn_8_14BD0(&sp18, arg0, &sp30);
+   sp24 = sp1C;
     sp20 = sp18;
     if (sp1C != NULL) {
         *sp1C += 1;
@@ -142,7 +142,7 @@ s32 fn_8_142F0(u8 *arg0, s32 arg1) {
         sp1C = NULL;
         sp18 = NULL;
     }
-    temp_r5 = fn_801EF850((u32) sp20, 0U, (u32) &lbl_8_data_1464, (u32) &lbl_8_data_FF0, 0U);
+    temp_r5 = fn_801EF850((u32) sp20, 0U, (u32) &lbl_8_data_1464, (u32) &lbl_8_data_FF0);
     sp10 = M2C_FIELD(arg0, void ***, 0x10C);
     temp_r4_4 = M2C_FIELD(arg0, s32 **, 0x110);
     sp14 = temp_r4_4;

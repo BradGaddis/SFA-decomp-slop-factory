@@ -10,6 +10,10 @@ extern f32 lbl_8038A34C;
 extern const f32 lbl_8038A360;
 extern const f32 lbl_8038A370;
 
+extern f32 fn_800284DC();
+extern f32 fn_8003C180();
+extern f32 fn_8003C92C();
+extern f32 fn_8015F068();
 u32 fn_80110E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 sp_frame[160] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
@@ -39,7 +43,7 @@ u32 fn_80110E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
 #define arg_spB4 (*(M2C_UNK *)(sp_frame + 0x94))
 
     s16 temp_r0;
-    s32 temp_r3_2;
+    s32 __attribute__((aligned(16))) temp_r3_2;
     s32 temp_r6;
     u16 temp_r3_5;
     u32 temp_r3;

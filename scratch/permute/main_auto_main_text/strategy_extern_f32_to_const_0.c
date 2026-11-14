@@ -72,9 +72,9 @@ void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     f32 temp_f30;
     f32 temp_f31;
     f32 var_f1;
-    s16 temp_r3_2;
-    s16 temp_r3_3;
-    s16 temp_r3_4;
+    s32 temp_r3_2;
+    s32 temp_r3_3;
+    s32 temp_r3_4;
     s32 temp_r3_5;
     s32 temp_r5;
     s32 var_ctr;
@@ -186,7 +186,7 @@ void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     fn_8009FD7C();
     lbl_80385B20 = 1;
     lbl_80385B24 = 0x10000;
-    *((s32 *) &lbl_80385B68) = lbl_80386C30;
+    lbl_80385B68 = lbl_80386C30;
     lbl_80385B08 = lbl_80386C38;
     lbl_80385B28 = 0x300000;
     do {
@@ -353,8 +353,7 @@ loop_56:
     var_r4 = &lbl_8029A8B0;
     var_r5 = &lbl_8021CF00;
     var_r3 = M2C_FIELD(&lbl_80385B2C, u8 *, 2);
-    var_ctr = 2;
-    do {
+    for (var_ctr = 0; var_ctr < 2; var_ctr++) {
         if (var_r3 == 0) {
             if ((s32) (u16) M2C_FIELD(var_r4, s32 *, 8) == 0x1600) {
                 M2C_FIELD(var_r5, f32 *, 0) = (f32) (M2C_FIELD(var_r5, f32 *, 0) + lbl_80385B08);
@@ -378,8 +377,7 @@ loop_56:
         }
         var_r4 = (int *) (temp_r4 + 0x98);
         var_r5 = var_r5 + 4 + 4;
-        var_ctr -= 1;
-    } while (var_ctr != 0);
+    }
     M2C_FIELD(&lbl_80385B2C, u8 *, 2) = var_r3;
     if (var_r3 == 0) {
         goto loop_15;

@@ -12,9 +12,9 @@ u32 fn_801D16A4(u32 arg0) {
     s32 var_r5;
     u32 temp_r30;
     u32 temp_r3_3;
+    u32 b0;
     void *temp_r3_2;
     u8 *var_r8;
-    u32 b0;
 
     if (fn_801D946C((void *) arg0, 5) == 0) {
         return 0U;

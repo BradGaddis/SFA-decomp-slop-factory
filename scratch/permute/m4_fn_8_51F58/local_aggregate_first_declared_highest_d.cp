@@ -1,6 +1,30 @@
 #include "types.h"
 
 
+
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -33,11 +57,11 @@ typedef struct Self {
     u8 pad_024[0x4];
     u8 *f_028;
     u8 pad_02C[0x6F];
-    u8 f_09B;
+    u8 *f_0B8;
     u8 pad_09C[0x4];
     s32 f_0A0;
     u8 pad_0A4[0x14];
-    u8 *f_0B8;
+    u8 f_09B;
     u8 pad_0BC[0x38];
     s32 f_0F4;
     s32 f_0F8;
@@ -56,8 +80,8 @@ extern "C" void fn_8_51F58(Self *self, s32 a1, s32 a2) {
     s32 n;
     s32 i;
     Blk3 *slot;
-    u8 *obj;
     PMF *pmf;
+    u8 *obj;
 
     if (self->f_09B != 0) {
         self->f_0F4 = a1;
@@ -76,7 +100,7 @@ extern "C" void fn_8_51F58(Self *self, s32 a1, s32 a2) {
                 lbl_8_bss_4C0 = 1;
             }
             pmf = &((PMF *) dst)[*(u32 *) self->f_0B8];
-            if (fn_801EF7D0((void *)(pmf)) != 0) {
+            if (fn_801EF7D0((void *)((void *)((void *)((void *)((void *)((void *)((void *)(pmf)))))))) != 0) {
                 (((Base *) self)->**pmf)();
             }
         }

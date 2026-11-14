@@ -122,8 +122,8 @@ void fn_8_274C8(u8 * __restrict arg0) {
                     if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_4) {
                         lbl_8_bss_2C = M2C_FIELD(temp_r3_4, M2C_UNK **, 0);
                     }
-  var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
-                     temp_r7 = M2C_FIELD(temp_r3_4, u32 *, 8);
+  temp_r7 = M2C_FIELD(temp_r3_4, u32 *, 8);
+   var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
                     if (temp_r7 >= (u32) lbl_8_bss_34) {
                         var_r6 = ((temp_r7 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }

@@ -186,7 +186,7 @@ void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     fn_8009FD7C();
     lbl_80385B20 = 1;
     lbl_80385B24 = 0x10000;
-    *((s32 *) &lbl_80385B68) = lbl_80386C30;
+    lbl_80385B68 = lbl_80386C30;
     lbl_80385B08 = lbl_80386C38;
     lbl_80385B28 = 0x300000;
     do {

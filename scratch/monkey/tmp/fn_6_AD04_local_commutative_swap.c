@@ -198,14 +198,14 @@ block_33:
 loop_42:
                 if ((s8) M2C_FIELD((&lbl_8029E460 + phi_r22_4), u8 *, 0xBA) == 0) {
 block_41:
-                    temp_r3_7 = phi_r22_4 + 9;
+                    temp_r3_7 = 9 + phi_r22_4;
                     temp_r3_8 = temp_r3_7 >> 0x1FU;
                     temp_r0_7 = (temp_r3_7 << 0x1D) - temp_r3_8;
                     phi_r22_4 = ((temp_r0_7 << 3) | (temp_r0_7 >> 0x1DU)) + temp_r3_8;
                     goto loop_42;
                 }
                 temp_ret_4 = fn_801F6038(2, phi_r4_4);
-                temp_r31_4 = 1 + phi_r31_4;
+                temp_r31_4 = phi_r31_4 + 1;
                 phi_r4_4 = (s32) (u32) (u64) temp_ret_4;
                 phi_r31_4 = temp_r31_4;
                 if (temp_r31_4 < temp_ret_4) {

@@ -87,8 +87,8 @@ extern "C" void fn_80198260(u32 arg0, u32 arg1, u32 arg2) {
         goto block_12;
     }
     fn_8019DBD0();
-    var_r26 = arg0;
-    var_r29 = 0;
+  var_r29 = 0;
+     var_r26 = arg0;
     var_r28 = M2C_FIELD(arg0, s32 *, 0xA0) * 2;
     goto loop_5;
 block_2:
@@ -168,7 +168,7 @@ block_18:
     temp_r6_4 = *temp_r26;
     M2C_FIELD(temp_r6_4, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK *, void *), 0x1C)(temp_r26, 1, &sp10, temp_r6_4);
     var_r25 = arg0;
-    *((s32 *) &var_r24_2) = arg0;
+    var_r24_2 = arg0;
     var_r26_3 = 0;
     goto loop_22;
 block_19:
@@ -249,7 +249,7 @@ block_35:
     if ((var_r28_2 >= var_r0_2) != 0) {
         goto block_37;
     }
-    *((s32 *) &var_r0_2) = var_r28_2;
+    var_r0_2 = var_r28_2;
 block_37:
     temp_r3_11 = M2C_FIELD(var_r23, void ***, 0xC);
     var_r28_2 = var_r0_2;
@@ -263,7 +263,7 @@ loop_38:
     }
     temp_r27_4 = (s32) (((u32) var_r28_2 >> 0x1FU) + var_r28_2) >> 1;
     temp_r24 = temp_r27_4 * 2;
-    if ((0 >= temp_r24) != 0) {
+    if (0 >= temp_r24) {
         goto block_44;
     }
     var_r23_2 = arg0;

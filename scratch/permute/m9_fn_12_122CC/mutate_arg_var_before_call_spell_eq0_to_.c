@@ -11,8 +11,9 @@ __declspec(section ".data") extern f32 lbl_12_rodata_804;
 __declspec(section ".data") extern f32 lbl_12_rodata_824;
 
 void fn_12_122CC(u8 *arg0) {
-    M2C_UNK sp58;
     u32 sp54;
+    M2C_UNK sp58;
+    u32 b0;
     u32 *sp50;
     u32 sp4C;
     u32 *sp48;
@@ -86,7 +87,7 @@ block_3:
     }
     var_r4_2 = 1;
 block_7:
-    if (var_r4_2 == 0) {
+    if (!var_r4_2) {
         goto block_9;
     }
     goto block_10;
@@ -173,7 +174,7 @@ block_25:
     }
     var_r4_6 = 1;
 block_29:
-    if (!var_r4_6) {
+    if (var_r4_6 == 0) {
         goto block_31;
     }
     goto block_32;

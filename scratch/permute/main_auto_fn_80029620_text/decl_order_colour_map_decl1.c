@@ -12,10 +12,10 @@ void fn_80029620(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 temp_f1;
     f32 temp_f1_2;
     f32 temp_f2;
-    f32 temp_f2_2;
     f32 var_f31;
-    u32 *var_r30;
+    f32 temp_f2_2;
     void *__restrict temp_r3;
+    u32 *var_r30;
 
     var_r30 = M2C_FIELD(arg0, u32 **, 0);
     if ((var_r30 != NULL) && ((u32) *var_r30 == (u32) M2C_FIELD(arg0, u32 *, 4))) {

@@ -14,7 +14,7 @@ extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
 void fn_13_85E4(u8 const *arg0) {
-    u8 sp_frame[16] __attribute__((aligned(16)));
+    u8 sp_frame[12] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(u16 *)(sp_frame - 0xC))
@@ -25,8 +25,8 @@ void fn_13_85E4(u8 const *arg0) {
 
     u32 *var_r5;
     u32 temp_r30;
-    u32 temp_r30_2;
     u32 temp_r3;
+    u32 temp_r30_2;
     u32 temp_ret;
     u32 temp_ret_2;
 
@@ -58,7 +58,7 @@ block_7:
     if (M2C_FIELD(arg0, f32 *, 0xCC) != lbl_13_rodata_6A0) {
         goto block_12;
     }
-    temp_r30 = (s8) *(&M2C_FIELD + arg_sp10(arg0, s32 *, 0xC8)) << 0xC;
+    temp_r30 = (s8) *(&arg_sp10 + M2C_FIELD(arg0, s32 *, 0xC8)) << 0xC;
     fn_8015D214((s32) (arg0 + 0x40));
     temp_ret = fn_8015D660(temp_r30, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     fn_8015D2A4(0x3000U, (u32) (u64) temp_ret, ((s32)0), (*( f32 *)(void *)&(temp_ret)), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));

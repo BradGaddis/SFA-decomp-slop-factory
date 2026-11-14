@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_803358E8;
@@ -120,7 +121,7 @@ block_21:
     if (temp_r4 >= 4) {
         goto block_35;
     }
-    if (2 <= temp_r4) {
+    if (temp_r4 >= 2) {
         goto block_32;
     }
     if (temp_r4 >= 0) {
@@ -140,7 +141,7 @@ block_28:
     if (temp_r3_3 < 0) {
         goto block_30;
     }
-    if (DVDFastOpen(M2C_FIELD(temp_r27, s32 *, 0x3C), (u8 *)&temp_r25 + lbl_803358E8) == 1) {
+    if (DVDFastOpen(M2C_FIELD(temp_r27, s32 *, 0x3C), (u8 *)&lbl_803358E8 + temp_r25) == 1) {
         goto block_31;
     }
 block_30:

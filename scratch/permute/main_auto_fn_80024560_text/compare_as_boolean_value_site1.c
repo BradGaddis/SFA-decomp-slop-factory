@@ -41,8 +41,8 @@ u32 fn_80024560(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) 
     if (temp_f1_2 >= lbl_80387088) {
         goto block_2;
     }
-  arg_sp54 = M2C_FIELD(arg0, u32 *, 0);
-   temp_r5 = M2C_FIELD(arg0, u16 *, 0x28);
+  temp_r5 = M2C_FIELD(arg0, u16 *, 0x28);
+   arg_sp54 = M2C_FIELD(arg0, u32 *, 0);
     arg_sp58 = M2C_FIELD(arg0, f32 *, 4);
     arg_sp5C = M2C_FIELD(arg0, f32 *, 8);
     arg_sp60 = M2C_FIELD(arg0, f32 *, 0xC);

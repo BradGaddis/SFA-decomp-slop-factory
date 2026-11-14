@@ -32,7 +32,7 @@ extern const f32 lbl_80388F18;
 void fn_800AB4D0(u32 arg0) {
     f32 temp_f1;
     f32 var_f0;
-    s16 temp_r3_7;
+    s32 temp_r3_7;
     s32 temp_r0_3;
     s32 temp_r3_2;
     s32 temp_r3_9;
@@ -59,6 +59,7 @@ void fn_800AB4D0(u32 arg0) {
 
     f32 __m2c_bw1;
     temp_r4 = M2C_FIELD(arg0, s32 *, 0x34);
+                            lbl_80385E08 = lbl_80388E8C;
     switch (temp_r4) {                              /* switch 1; irregular */
     case 0:                                         /* switch 1 */
         if ((u16) M2C_FIELD(arg0, u16 *, 8) == 0) {
@@ -74,7 +75,7 @@ void fn_800AB4D0(u32 arg0) {
         return;
     case 10:                                        /* switch 1 */
         if ((M2C_FIELD(&lbl_802A2B60, u16 *, 0x148) & 0x90) && ((fn_8008FD34() == 9) || (fn_8008FD34() == 0))) {
-            fn_8008FD50(4, 0);
+            fn_8008FD50(4);
             M2C_FIELD(arg0, s32 *, 0x34) = (s32) (M2C_FIELD(arg0, s32 *, 0x34) + 1);
             M2C_FIELD(arg0, u32 *, 0x9C) = 0U;
             return;
@@ -192,7 +193,6 @@ void fn_800AB4D0(u32 arg0) {
                         lbl_80385E08 = temp_f1;
                         ((s32)0);
                         if (temp_f1 == lbl_80388E8C) {
-                            lbl_80385E08 = lbl_80388E8C;
                             M2C_FIELD(arg0, u8 *, 0x82) = 1U;
                         }
                     }

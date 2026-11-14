@@ -82,7 +82,7 @@ void fn_17_ADFC(u8 *arg0) {
             temp_f1 = M2C_FIELD(arg0, f32 *, 0x74);
             sp48 = temp_f1;
             temp_f4 = M2C_FIELD(arg0, f32 *, 0x78);
-            sp4C = temp_f4;
+            *((s32 *) &sp4C) = temp_f4;
             temp_f0 = M2C_FIELD(temp_r4, f32 *, 0x140);
             sp38 = temp_f0;
             temp_f0_2 = M2C_FIELD(temp_r4, f32 *, 0x144);

@@ -116,8 +116,8 @@ void fn_11_3607C(s32 arg0, s16 arg1, void *arg2, void const *arg3, s32 arg4) {
         if ((void *) lbl_80386450 != NULL) {
             temp_r3_2 = M2C_FIELD(temp_r3, s16 *, 0x104);
             if ((temp_r3_2 > 0) && (temp_r3_2 < 0x120)) {
-                temp_r4 = lbl_80386450 + temp_r3_2;
-                temp_r3_3 = M2C_FIELD(temp_r4, u8 *, 0x250);
+  temp_r4 = lbl_80386450 + temp_r3_2;
+   temp_r3_3 = M2C_FIELD(temp_r4, u8 *, 0x250);
                 if (temp_r3_3 < 0xFFU) {
                     M2C_FIELD(temp_r4, u8 *, 0x250) = (u8) (temp_r3_3 + 1);
                     M2C_FIELD(lbl_80386450, s32 *, 0x490) = (s32) (M2C_FIELD(lbl_80386450, s32 *, 0x490) + 1);
@@ -509,8 +509,12 @@ loop_115:
                     return;
                 }
             } else {
-                switch (temp_r0) {                  /* switch 2; irregular */
-                case 0xE1:                          /* switch 2 */
+                switch (temp_r0) {                  default:                            /* switch 2 */
+                    M2C_FIELD(temp_r3, f32 *, 0x10C) = (f32) lbl_11_rodata_14B0;
+                    M2C_FIELD(temp_r3, s16 *, 0x100) = 0xA;
+                    M2C_FIELD(temp_r3, s32 *, 0x128) = 0;
+                    return;
+                  case 0xE1:                          /* switch 2 */
                     var_r5_8 = (u8 *)&lbl_11_data_1300 + 0x1E8;
                     var_r4_8 = (unsigned char *) (temp_r3 + 0x144);
                     var_r3_9 = 0;
@@ -557,7 +561,7 @@ loop_85:
                     fn_11_3846C(temp_r3, 0xB);
                     M2C_FIELD(temp_r3, s16 *, 0x100) = 0;
                     return;
-                case 0x45:                          /* switch 2 */
+                  case 0x45:                          /* switch 2 */
                     fn_11_3846C(temp_r3, 5);
                     var_r5_9 = (u8 *)&lbl_11_data_1300 + 0x68;
                     var_r4_9 = (unsigned char *) (temp_r3 + 0x144);
@@ -604,7 +608,7 @@ loop_97:
                     M2C_FIELD(temp_r3, s16 *, 0x126) = var_r3_10;
                     M2C_FIELD(temp_r3, s16 *, 0x100) = 0;
                     return;
-                case 0x4B:                          /* switch 2 */
+                  case 0x4B:                          /* switch 2 */
                     fn_11_3846C(temp_r3, 5);
                     var_r5_10 = (u8 *)&lbl_11_data_1300 + 0x548;
                     var_r4_10 = (unsigned char *) (temp_r3 + 0x144);
@@ -651,17 +655,12 @@ loop_103:
                     M2C_FIELD(temp_r3, s16 *, 0x126) = var_r3_11;
                     M2C_FIELD(temp_r3, s16 *, 0x100) = 0;
                     return;
-                default:                            /* switch 2 */
-                    M2C_FIELD(temp_r3, f32 *, 0x10C) = (f32) lbl_11_rodata_14B0;
-                    M2C_FIELD(temp_r3, s16 *, 0x100) = 0xA;
-                    M2C_FIELD(temp_r3, s32 *, 0x128) = 0;
-                    return;
-                case 0x71:                          /* switch 2 */
+                  case 0x71:                          /* switch 2 */
                     M2C_FIELD(temp_r3, f32 *, 0x10C) = (f32) lbl_11_rodata_14B8;
                     M2C_FIELD(temp_r3, s16 *, 0x100) = 0xA;
                     M2C_FIELD(temp_r3, s32 *, 0x128) = 0;
                     return;
-                case 0x72:                          /* switch 2 */
+                  case 0x72:                          /* switch 2 */
                     fn_11_3846C(temp_r3, 4);
                     M2C_FIELD(temp_r3, f32 *, 0x10C) = (f32) lbl_11_rodata_14BC;
                     M2C_FIELD(temp_r3, s16 *, 0x100) = 0xA;

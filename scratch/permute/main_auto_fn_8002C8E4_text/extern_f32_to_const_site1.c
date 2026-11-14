@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2B50;
 extern f32 lbl_803871EC;
 extern const f32 lbl_803871F0;
 extern const f32 lbl_80387200;
-extern const f32 lbl_80387220;
+extern f32 lbl_80387220;
 
 u32 fn_8002C8E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 __m2c_bw1;

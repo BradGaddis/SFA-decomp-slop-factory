@@ -8,6 +8,8 @@ extern const f32 lbl_803876A8;
 extern const f32 lbl_803876AC;
 extern const f32 lbl_803876E0;
 
+extern f32 fn_80026E48();
+extern f32 fn_80028700();
 u32 fn_80046ABC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     M2C_UNK spDC;
     M2C_UNK spB8;
@@ -102,8 +104,8 @@ u32 fn_80046ABC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
             sp18 = M2C_FIELD(arg0, u32 **, 0x240);
             sp1C = M2C_FIELD(arg0, u32 *, 0x244);
             fn_800D23DC(&sp18);
-  sp10 = temp_r5_2;
-             temp_r5_2 = M2C_FIELD(arg0, u32 **, 0x240);
+            temp_r5_2 = M2C_FIELD(arg0, u32 **, 0x240);
+            sp10 = temp_r5_2;
             sp14 = M2C_FIELD(arg0, u32 *, 0x244);
             fn_800D32DC(&sp10, 0, (s32) temp_r5_2, M2C_ERROR(/* Read from unset register $r6 */));
             M2C_FIELD(arg0, s32 *, 0x23C) = fn_80091020((u32) M2C_FIELD(arg0, s32 *, 0x23C), lbl_803876A8);
@@ -111,8 +113,8 @@ u32 fn_80046ABC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
         temp_r3_6 = M2C_FIELD(arg0, u16 *, 0x132);
         phi_r3 = (u32) temp_r3_6;
         if (temp_r3_6 & 0x10) {
-            temp_r3_7 = (u8 *)&lbl_802A2B60 + (M2C_FIELD(arg0, u8 *, 0xE6) * 0x48);
-            temp_r3_2 = temp_r3_7 + 0xD;
+  temp_r3_2 = temp_r3_7 + 0xD;
+             temp_r3_7 = (u8 *)&lbl_802A2B60 + (M2C_FIELD(arg0, u8 *, 0xE6) * 0x48);
             phi_r3 = (u32) temp_r3_2;
             if ((s8) M2C_FIELD(temp_r3_7, u8 *, 0xD) == 0) {
                 if ((u8) M2C_FIELD(arg0, u8 *, 0xE7) != 0) {
@@ -258,6 +260,6 @@ u32 fn_80046ABC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
         phi_r0 = -1U;
     }
     M2C_FIELD(arg0, u32 *, 0x244) = phi_r0;
-    M2C_FIELD(arg0, f32 *, 0x14C) = (f32) lbl_803876A8;
+    if (M2C_FIELD(arg0, u32 *, 0x244)) M2C_FIELD(arg0, f32 *, 0x14C) = (f32) lbl_803876A8;
     return phi_r3;
 }

@@ -26,10 +26,10 @@ extern s32 lbl_80385F78;
 
 void fn_80095750(u32 arg0, u32 arg1)
 {
-    u32 *p;
-    s32 n;
-    u32 temp;
     u32 temp2;
+    u32 *p;
+    u32 temp;
+    s32 n;
 
     p = lbl_802C9640;
     lbl_80385F44 = 0;

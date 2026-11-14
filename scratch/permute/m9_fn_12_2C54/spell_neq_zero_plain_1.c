@@ -29,22 +29,24 @@ void fn_12_2C54(u8 *arg0)
     u32 *p;
     f32 f;
     s32 k;
+    s8 neg = -1;
+    s8 zero = 0;
 
     if ((s8) arg0[0x1F0] != 1 && (s8) arg0[0x1F0] != 9) {
         return;
     }
-    *stk = -1;
+    stk[0] = neg;
     tp = stk;
     p = *(u32 **) (arg0 + 0x234);
     if (p != 0 && *p == *(u32 *) (arg0 + 0x238)) {
-        *stk = 0;
+        stk[0] = zero;
     }
-    stk[13] = -1;
+    stk[1] = neg;
     p = *(u32 **) (arg0 + 0x23C);
     if (p && *p == *(u32 *) (arg0 + 0x240)) {
-        stk[1] = 0;
+        stk[1] = zero;
     }
-    i = (s8) arg0[0x3A4];
+    i = *(s8 *) (arg0 + 0x3A4);
     for (j = 0; j < 0x10; j++) {
         fn_8015D1C4();
         fn_8015D840(*(f32 *) (arg0 + i * 12 + 0x244), *(f32 *) (arg0 + i * 12 + 0x248),
@@ -64,8 +66,8 @@ void fn_12_2C54(u8 *arg0)
             i = 0;
         }
         fn_801621B0(0x16B5, f);
-        for (sp = tp, k = 0; k < 2; k++, sp++) {
-            if (sp[0] < 0) {
+        for (k = 0, sp = tp; k < 2; k++, sp++) {
+            if (*sp < 0) {
                 continue;
             }
             fn_8015CD34();

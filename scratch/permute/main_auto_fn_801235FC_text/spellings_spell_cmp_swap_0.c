@@ -120,8 +120,8 @@ block_10:
     if (0 > arg_sp3C) {
         goto block_12;
     }
-  arg_sp24 = arg_sp48;
-     arg_sp20 = arg_sp44;
+  arg_sp20 = arg_sp44;
+   arg_sp24 = arg_sp48;
     arg_sp28 = arg_sp4C;
     fn_8015E8DC(&arg_sp20, &arg_sp20, ((s32)0));
     arg_sp30 = arg_sp50 + arg_sp20;

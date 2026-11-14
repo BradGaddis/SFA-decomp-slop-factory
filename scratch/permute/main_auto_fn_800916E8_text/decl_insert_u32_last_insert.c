@@ -26,9 +26,9 @@ u32 fn_800916E8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     s32 var_r6;
     u8 var_r7;
     u32 var_r24;
+    u32 b0;
     void *var_r31;
     void *temp_r30;
-    u32 b0;
 
     u32 saved_reg_r31;
     var_r31 = (void *) (saved_reg_r31);

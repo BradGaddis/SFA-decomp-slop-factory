@@ -11,14 +11,14 @@ s16 fn_20_8340(M2C_UNK arg_sp0) {
     u16 temp_r3_3;
     u32 temp_r3_4;
     u32 temp_r3_5;
-    u8 temp_r3_6;
     u8 temp_r6;
+    u8 temp_r3_6;
     void *temp_r28;
     void *temp_r30;
     void *temp_r4;
     void *temp_r5;
-    u32 b0;
     void *temp_r4_2;
+    u32 b0;
 
     if ((s8) M2C_FIELD(&lbl_20_bss_18, u8 *, 0x39A) == 0) {
         M2C_FIELD(&lbl_20_bss_18, s16 *, 0x398) = 0;

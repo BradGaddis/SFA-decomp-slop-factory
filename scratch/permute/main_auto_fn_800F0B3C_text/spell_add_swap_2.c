@@ -11,7 +11,7 @@ extern const f32 lbl_8038998C;
 extern f32 lbl_80389998;
 extern f32 lbl_8038999C;
 extern const f32 lbl_803899A0;
-extern volatile f32 lbl_8038B6D8;
+extern f32 lbl_8038B6D8;
 extern f32 lbl_8038B6DC;
 extern f32 lbl_8038B6E0;
 extern f32 lbl_8038B6E4;
@@ -142,7 +142,7 @@ loop_8:
     temp_r5_2 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     sp2C = M2C_FIELD(var_r26, f32 *, 4);
     temp_f6 = M2C_FIELD(var_r26, f32 *, 0);
-    sp24 = var_f8;
+    *((s32 *) &sp24) = var_f8;
     sp20 = var_f28;
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_2 + 4);
     temp_r4 = (var_r3 % 20) * 4;
@@ -180,7 +180,7 @@ loop_8:
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_10 + 4);
     *temp_r5_10 = sp14;
     temp_f0_3 = temp_f25 + var_f28;
-    sp10 = var_f8;
+    *((s32 *) &sp10) = var_f8;
     var_f8 += temp_f26;
     temp_r5_11 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     var_f28 += temp_f27;

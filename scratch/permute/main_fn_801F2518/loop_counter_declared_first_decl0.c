@@ -8,6 +8,7 @@ u32 fn_801F2518(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r7;
     s32 temp_r9_2;
     s32 temp_r8;
+    u32 b0;
     u32 *temp_r5;
     u32 *temp_r5_2;
     u32 *var_r6;

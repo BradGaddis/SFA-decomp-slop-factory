@@ -42,10 +42,10 @@ s32 fn_16_1F1C(u8 const *arg0, u8 *arg1, u8 const *arg2) {
     } else {
         if (M2C_FIELD(var_r31, f32 *, 0x328) <= lbl_16_rodata_23C) {
             M2C_FIELD(var_r31, s16 *, 0x37C) = (s16) (M2C_FIELD(var_r31, s16 *, 0x37C) + temp_r3);
-            sp20[0] = 0;
+            sp20[4] = 0;
             sp20[1] = -1;
             fn_800D335C((u32) &sp10, (u32) sp20, (u32) arg0, 0xC1U, 0U, 0U, 0U, 1U, lbl_16_rodata_2B4);
-            sp8 = sp20[0];
+            sp8 = sp20[8];
             spC = sp20[1];
             fn_800D2EF8(&sp8, (s32) (arg0 + 0x40));
             fn_800EB088((u32) (arg2 + 8), (u32) arg1[0x2A], 5U, 0U);

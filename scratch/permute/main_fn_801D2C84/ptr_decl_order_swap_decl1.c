@@ -31,13 +31,13 @@ void fn_801D2C84(u32 param_1,u32 param_2,int param_3,int param_4,int param_5,
   int iVar1;
   u32 uVar2;
   int extraout_r4;
-  int iVar3;
   int iVar4;
+  int iVar3;
   int *piVar5;
   int iVar6;
   int iVar7;
-  int iVar9;
   u32 uVar8;
+  int iVar9;
   
   uVar8 = *(u32 *)(&lbl_8021A6D0 + param_3 * 4);
   iVar9 = *(int *)(&lbl_8021A4D0 + param_3 * 4);

@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern void fn_15_4950();
+extern void fn_15_4950(...);
 extern void fn_15_4958();
 extern void fn_15_4984();
 extern void fn_15_49CC();
@@ -20,6 +20,7 @@ extern void fn_8001F4C0();
 extern u32 fn_80067D2C();
 
 void fn_15_46D4(s32 arg0, s8 arg1) {
+    u16 s0;
     u8 *base;
     u8 *obj;
     u8 *obj2;

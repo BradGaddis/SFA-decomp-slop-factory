@@ -1,7 +1,7 @@
 #include "types.h"
 
 typedef struct S_fn_11_3FF50_0 {
-    s32 f_000;
+    f32 f_124;
     u8 pad_004[0x2];
     u8 f_006;
     u8 pad_007[0x2D];
@@ -23,9 +23,9 @@ typedef struct S_fn_11_3FF50_0 {
     u8 pad_10E[0x2];
     s32 f_110;
     u8 pad_114[0x8];
-    u8 *temp_r28;
+    f32 f_11C;
     f32 f_120;
-    f32 f_124;
+    s32 f_000;
 } S_fn_11_3FF50_0;
 extern s32 fn_11_35BA4(s32, s32);
 extern s32 fn_11_35C78(s32, s32, s32, s32, s32);
@@ -41,11 +41,11 @@ void fn_11_3FF50(S_fn_11_3FF50_0 *arg0) {
     s16 temp_r0;
     s16 temp_r0_2;
     s16 temp_r3;
-    s16 temp_r5;
-    u8 *temp_r28_2;
+    s32 temp_r5;
+    u32 temp_r28_2;
     s32 var_r30;
-    f32 f_11C;
-    var_r29 * u8;
+    u8 *temp_r28;
+    u8 *var_r29;
     u8 temp_r4;
 
     temp_r28 = arg0->f_104;
@@ -103,10 +103,10 @@ block_21:
             arg0->f_088 = arg0->f_124;
         }
         if ((u32) temp_r28_2 != 0U) {
-            temp_r3 = *temp_r28_2;
+            temp_r3 = *(u32 *) temp_r28_2;
             if (temp_r3 != 0) {
                 temp_r5 = arg0->f_10C;
-                *(lbl_11_data_1A78 + ((temp_r5 + (temp_r3 * 2)) * 4))(arg0, lbl_11_data_1A78, temp_r5);
+                ((u32 (*)()) *(lbl_11_data_1A78 + ((temp_r5 + (temp_r3 * 2)) * 4)))(arg0, lbl_11_data_1A78, temp_r5);
             }
         }
     }

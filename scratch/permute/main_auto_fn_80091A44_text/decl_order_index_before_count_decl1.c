@@ -34,10 +34,11 @@ u32 fn_80091A44(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     s32 var_r3;
     s32 var_r6;
     s8 var_r7;
+    u32 b0;
     u32 var_r24;
     void *temp_r25;
-    void *var_r30;
     void *temp_r29;
+    void *var_r30;
 
     u32 saved_reg_r30;
     var_r30 = (void *) (saved_reg_r30);

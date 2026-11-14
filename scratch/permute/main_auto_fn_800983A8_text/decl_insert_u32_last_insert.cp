@@ -23,8 +23,9 @@ u32 fn_800983A8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s16 temp_r3_2;
     u32 temp_r3;
     u32 temp_ret;
-    u8 *temp_r30;
     void *temp_r7;
+    u32 b0;
+    u8 *temp_r30;
     u32 b0;
     if ((arg1 < 0) || ((s32) arg1 >= 3)) {
         return 0U;

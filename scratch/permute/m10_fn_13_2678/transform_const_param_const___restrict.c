@@ -6,7 +6,7 @@ __declspec(section ".data") extern f32 lbl_13_rodata_1A0;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802A50C0;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385AF8;
+extern const f32 lbl_80385AF8;
 extern u8 lbl_80385C90;
 
 void fn_13_2678(u8 const * __restrict arg0) {

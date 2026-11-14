@@ -23,7 +23,7 @@ extern const f64 lbl_80387820;
 u32 fn_8004A790(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_UNK sp20;
     f32 sp1C;
-    f32 sp18;
+    u32 temp_r3_2;
     f32 sp14;
     f32 sp10;
     f32 spC;
@@ -36,7 +36,7 @@ u32 fn_8004A790(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 *temp_r3_3;
     s32 var_r6;
     u32 temp_r3;
-    u32 temp_r3_2;
+    f32 sp18;
     u32 temp_r4;
 
     temp_r3 = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x3F0U);

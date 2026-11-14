@@ -12,7 +12,7 @@ extern const f32 lbl_8038780C;
 extern const f32 lbl_80387810;
 extern const f32 lbl_80387814;
 extern const f32 lbl_8038781C;
-extern f32 lbl_8038782C;
+extern const f32 lbl_8038782C;
 extern const f32 lbl_8038783C;
 extern const f32 lbl_80387848;
 extern f32 lbl_8038788C;
@@ -91,7 +91,7 @@ u32 fn_8004E25C(u32 arg0) {
                 spC = -1;
                 fn_800D335C((u32) &sp10, (u32) &sp8, arg0, 0x12CU, 0U, 0U, 0U, 1U, lbl_80387814);
                 sp18 = sp8;
-                sp1C = spC;
+                *((s32 *) &sp1C) = spC;
                 fn_800D2D78(&sp18, arg0 + 0x70);
                 M2C_FIELD(arg0, s8 *, 0x157) = 0;
                 M2C_FIELD(arg0, s8 *, 0x156) = 0;
@@ -165,7 +165,7 @@ u32 fn_8004E25C(u32 arg0) {
         }
         if (phi_r4_2 == 0) {
             sp38 = lbl_8038780C;
-            sp34 = lbl_8038780C;
+            *((s32 *) &sp34) = lbl_8038780C;
             sp30 = lbl_8038780C;
             if ((u8) M2C_FIELD(arg0, u8 *, 0x155) == 1) {
                 sp34 = lbl_80387810;

@@ -8,7 +8,7 @@ typedef struct { s16 f00, f02, f04, f06; } Entry;
 extern f32* lbl_80385190;
 extern u8* lbl_80385DD0;
 extern u32 lbl_80385DCC;
-extern u32 lbl_80385DE4;
+extern volatile u32 lbl_80385DE4;
 extern s16 lbl_80385E2C;
 extern const f32 lbl_80387DE8;
 extern const f32 lbl_80387DEC;
@@ -19,7 +19,7 @@ extern f32 lbl_80387E80;
 extern const f32 lbl_80387EDC;
 extern const f32 lbl_80387EE0;
 extern const f32 lbl_80387EE4;
-extern volatile f32 lbl_80387EE8;
+extern f32 lbl_80387EE8;
 extern f64 __fabs(f64);
 
 extern void fn_80073D24(u32 a, u32 b);

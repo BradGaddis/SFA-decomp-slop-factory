@@ -13,9 +13,9 @@ extern const f32 lbl_8038920C;
 extern const f32 lbl_80389218;
 extern const f32 lbl_8038921C;
 extern const f32 lbl_8038922C;
-extern f32 lbl_80389230;
+extern volatile f32 lbl_80389230;
 extern f32 lbl_80389250;
-extern volatile f32 lbl_80389254;
+extern f32 lbl_80389254;
 extern const f32 lbl_80389258;
 
 u32 fn_800C6DA0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {

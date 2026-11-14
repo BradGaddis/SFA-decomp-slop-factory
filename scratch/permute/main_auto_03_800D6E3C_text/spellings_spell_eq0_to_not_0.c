@@ -45,8 +45,8 @@ u32 fn_800D6E74(u32 arg0, u32 arg1, u32 arg2) {
     void *temp_r5_3;
     u8 *temp_r6;
 
-  temp_r4 = M2C_FIELD(temp_r6, u8 *, 4);
-     temp_r6 = (unsigned char *) (M2C_FIELD(arg0, M2C_UNK *, 0));
+    temp_r6 = (unsigned char *) (M2C_FIELD(arg0, M2C_UNK *, 0));
+    temp_r4 = M2C_FIELD(temp_r6, u8 *, 4);
     if (temp_r4 != 0) {
         var_r0 = M2C_FIELD(arg0 + temp_r4, M2C_UNK *, 0);
     } else {
@@ -147,7 +147,7 @@ extern u8 arg0[];
 
 u32 fn_800D7080(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 *var_r3;
-    u8 temp_r0;
+    s32 *var_r3_2;
     s32 *var_r3_3;
     s32 *var_r4_2;
     s32 *var_r4_5;
@@ -158,7 +158,7 @@ u32 fn_800D7080(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 *var_r4_3;
     u32 *var_r4_4;
     u32 *var_r4_7;
-    s32 *var_r3_2;
+    u8 temp_r0;
     u8 temp_r0_10;
     u8 temp_r0_2;
     u8 temp_r0_3;

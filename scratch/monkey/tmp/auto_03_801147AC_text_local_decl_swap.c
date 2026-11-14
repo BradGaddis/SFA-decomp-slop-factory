@@ -12,8 +12,8 @@ u32 fn_801147AC(u32 arg0) {
 s8 fn_801147F4(void) {
     s8 var_r3;
     u8 var_r0;
+    void *temp_r3;
     u8 var_r0_3;
-    u8 var_r0_2;
     u8 var_r0_4;
 
     var_r3 = 0;
@@ -53,7 +53,7 @@ s8 fn_801147F4(void) {
 }
 
 u32 fn_801148EC(u32 arg0) {
-    void *temp_r3;
+    u8 var_r0_2;
 
     if (((void *) lbl_80386420 != NULL) && ((s8) arg0 >= 0) && ((s8) arg0 < 4)) {
         temp_r3 = lbl_80386420 + (s8) arg0;

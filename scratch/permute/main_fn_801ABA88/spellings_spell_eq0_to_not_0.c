@@ -74,8 +74,8 @@ block_9:
     if (var_r0_2 != 1) {
         goto block_23;
     }
-  var_r27 = temp_r31;
-     var_r28 = temp_r31;
+  var_r28 = temp_r31;
+   var_r27 = temp_r31;
     var_r26 = temp_r31;
     var_r29 = 0;
     goto loop_21;

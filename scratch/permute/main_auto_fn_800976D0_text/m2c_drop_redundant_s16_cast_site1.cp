@@ -40,7 +40,7 @@ u32 fn_800976D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(temp_r3, f32 *, 0xF8) = (f32) M2C_FIELD(arg1, f32 *, 8);
         M2C_FIELD(temp_r3, s16 *, 0xFC) = (s16) M2C_FIELD(arg2, s16 *, 0);
         M2C_FIELD(temp_r3, s16 *, 0xFE) = M2C_FIELD(arg2, s16 *, 2);
-        M2C_FIELD(temp_r3, s16 *, 0x100) = (s16) M2C_FIELD(arg2, s16 *, 4);
+        M2C_FIELD(temp_r3, s16 *, 0x100) = M2C_FIELD(arg2, s16 *, 4);
         fn_800139B8(temp_r3 + 0xC0, temp_r3 + 0xFC, 4, temp_r3 + 0xF0);
         M2C_FIELD(temp_r3, s16 *, 0x104) = 0;
         M2C_FIELD(temp_r3, s16 *, 0x106) = 0;

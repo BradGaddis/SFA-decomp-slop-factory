@@ -1,6 +1,10 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
+extern f32 fn_8015ECE4(void *p);
+extern void fn_8015E8DC(void *a, void *b, f32 c);
+extern void fn_800D335C(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, f32 i);
+extern void fn_8009145C(s32 a, u32 b, s32 c, s32 d, f32 e, f32 f);
 extern s32 lbl_80385AFC;
 extern f32 lbl_80385B08;
 extern const f32 lbl_80387100;
@@ -10,13 +14,13 @@ extern f32 lbl_80387108;
 u32 fn_80029178(u32 arg0) {
     f32 __m2c_bw2;
     f32 __m2c_bw1;
-    u8 sp_frame[16] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x20))
-#define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
-#define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
-#define arg_sp30 (*(f32 *)(sp_frame + 0x10))
-#define arg_sp34 (*(f32 *)(sp_frame + 0x14))
-#define arg_sp38 (*(f32 *)(sp_frame + 0x18))
+    u8 sp_frame[48] __attribute__((aligned(16)));
+#define arg_sp0 (*(void* *)(sp_frame - 0x10))
+#define arg_sp10 (*(M2C_UNK *)(sp_frame + 0x0))
+#define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x10))
+#define arg_sp30 (*(f32 *)(sp_frame + 0x20))
+#define arg_sp34 (*(f32 *)(sp_frame + 0x24))
+#define arg_sp38 (*(f32 *)(sp_frame + 0x28))
 
     f32 temp_f1;
     s32 temp_r3;
@@ -35,7 +39,7 @@ u32 fn_80029178(u32 arg0) {
     if (var_r4 == NULL) {
         goto block_4;
     }
-    if ((u32) var_r4[0] != (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
+    if ((u32) *var_r4 != (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
         goto block_4;
     }
     goto block_6;
@@ -51,15 +55,15 @@ block_6:
     if (!(M2C_FIELD(var_r4, u8 *, 5) & 2)) {
         goto block_12;
     }
-    fn_8015E8A8(&arg_sp30, var_r4 + 0x70, arg0 + 0x130);
-    __m2c_bw1 = (fn_8015ECE4());
-    if (!((*( f32 *)(void *)&__m2c_bw1) >= lbl_80387104)) {
+    fn_8015E8A8(&arg_sp30, var_r4 + 0x1C, arg0 + 0x130);
+    __m2c_bw1 = fn_8015ECE4(&arg_sp30);
+    if (!(__m2c_bw1 >= lbl_80387104)) {
         goto block_12;
     }
     fn_8015E904(&arg_sp30, &arg_sp30);
     fn_8015E8A8(&arg_sp20, &arg_sp30, arg0 + 0x140);
-    __m2c_bw2 = (fn_8015ECE4());
-    if (!((*( f32 *)(void *)&__m2c_bw2) < lbl_80387108)) {
+    __m2c_bw2 = fn_8015ECE4(&arg_sp20);
+    if (!(__m2c_bw2 < lbl_80387108)) {
         goto block_11;
     }
     M2C_FIELD(arg0, f32 *, 0x140) = arg_sp30;
@@ -67,7 +71,7 @@ block_6:
     M2C_FIELD(arg0, f32 *, 0x148) = arg_sp38;
     goto block_12;
 block_11:
-    fn_8015E8DC(&arg_sp20, &arg_sp20);
+    fn_8015E8DC(&arg_sp20, &arg_sp20, (M2C_FIELD(arg0, f32 *, 0x120) * lbl_80385B08) / __m2c_bw2);
     temp_r3_2 = (unsigned char *) (arg0 + 0x140);
     fn_8015E874(temp_r3_2, temp_r3_2, &arg_sp20);
     temp_r3_3 = (unsigned char *) (arg0 + 0x140);

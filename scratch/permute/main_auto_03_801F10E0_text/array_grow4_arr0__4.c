@@ -64,7 +64,7 @@ undefined4 fn_801F10E0(int param_1,undefined4 *param_2)
       if (uVar12 != 0) {
         do {
           *puVar10 = *puVar7;
-          puVar10[6] = puVar7[1];
+          puVar10[6] = puVar7[5];
           puVar10[4] = puVar7[2];
           puVar10[6] = puVar7[3];
           puVar10[8] = puVar7[4];

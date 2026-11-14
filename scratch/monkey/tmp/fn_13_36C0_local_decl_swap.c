@@ -29,17 +29,17 @@ u32 fn_13_36C0(s32 arg0, void *arg1) {
 #define arg_sp30 (*(s32 *)(sp_frame + 0x10))
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))
 
-    M2C_UNK *var_r28;
-    f32 temp_f30;
-    u32 temp_ret_2;
     s16 temp_r4;
+    f32 temp_f30;
+    u32 temp_ret;
+    M2C_UNK *var_r28;
     s32 temp_r29;
     s32 var_r27;
-    u32 *var_r5;
-    u32 temp_r3;
     u32 temp_r3_2;
+    u32 temp_r3;
+    u32 *var_r5;
     f32 temp_f31;
-    u32 temp_ret;
+    u32 temp_ret_2;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;

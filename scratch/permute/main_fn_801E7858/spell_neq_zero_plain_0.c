@@ -16,8 +16,8 @@ u32 fn_801E7858(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
     s32 var_r5;
 
     M2C_FIELD(&lbl_80380860, s32 *, 0x1420) = (s32) lbl_80298308;
-    var_r6 = (float *) ((u8 *)&lbl_80380860 + 0x1020);
-    var_r7 = (float *) ((u8 *)&lbl_80380860 + 0xC04);
+  var_r7 = (float *) ((u8 *)&lbl_80380860 + 0xC04);
+     var_r6 = (float *) ((u8 *)&lbl_80380860 + 0x1020);
     var_r8 = (float *) ((u8 *)&lbl_80380860 + 0x804);
     var_r9 = (float *) ((u8 *)&lbl_80380860 + 4);
     var_r10 = (float *) ((u8 *)&lbl_80380860 + 0x404);

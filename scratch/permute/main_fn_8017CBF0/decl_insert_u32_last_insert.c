@@ -7,6 +7,8 @@ extern u32 lbl_80386AC0;
 
 u32 fn_8017CBF0(u32 arg0, u32 arg1) {
     u32 phi_ctr_2;
+    u32 b0;
+    u32 b0;
     s32 *temp_r31_3;
     s32 temp_r29;
     s32 temp_r4;
@@ -22,7 +24,6 @@ u32 fn_8017CBF0(u32 arg0, u32 arg1) {
     s32 *phi_r31_2;
     s32 *temp_r31_2;
     u32 phi_r3;
-    u32 b0;
 
     if ((u32) lbl_80386AB8 == 0U) {
         return 0U;

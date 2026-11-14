@@ -36,10 +36,10 @@ u32 fn_12_6EFC(u32 arg0, u32 arg1) {
     u32 temp_ret;
     u32 temp_ret_2;
     u8 temp_r3_2;
+    f32 var_f0;
+    u8 temp_r3_4;
     u8 temp_r4;
     u8 var_r0_2;
-    u8 temp_r3_4;
-    f32 var_f0;
 
     temp_ret = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x200U);
     temp_r3 = temp_ret;

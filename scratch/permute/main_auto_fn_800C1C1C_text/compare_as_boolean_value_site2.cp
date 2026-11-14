@@ -20,7 +20,7 @@ extern "C" const f32 lbl_803890C8;
 
 extern "C" u32 fn_800C1C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     f32 temp_f2;
-    s16 var_r0_2;
+    s32 var_r7;
     void *temp_r3_3;
     s32 temp_r3_7;
     s32 var_r0;
@@ -45,7 +45,7 @@ extern "C" u32 fn_800C1C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     u32 temp_r0_4;
     u32 temp_r0_5;
     u32 temp_r3;
-    s32 var_r7;
+    s16 var_r0_2;
     u32 temp_r3_5;
     u32 temp_r3_6;
     u32 var_ctr;

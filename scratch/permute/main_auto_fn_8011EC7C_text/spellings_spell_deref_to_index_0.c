@@ -96,7 +96,7 @@ block_5:
     temp_f29 = M2C_FIELD(&lbl_80223460, f32 *, 0);
     *((s32 *) &temp_f28) = lbl_8038A6D8;
     temp_f30 = M2C_FIELD(&lbl_80223460, f32 *, 4);
-    var_r27 = var_r29;
+    *((s32 *) &var_r27) = var_r29;
     temp_f31 = M2C_FIELD(&lbl_80223460, f32 *, 8);
     var_r25_2 = 0;
     goto loop_7;

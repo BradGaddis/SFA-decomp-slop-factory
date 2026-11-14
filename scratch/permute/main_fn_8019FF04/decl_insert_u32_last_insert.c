@@ -7,8 +7,9 @@ M2C_UNK memcpy(s16 *, s8 *, M2C_UNK);               /* extern */
 
 s32 fn_8019FF04(void *__restrict arg0) {
     u16 s0;
-    s16 *sp1C;
+    u32 b0;
     s16 *sp14;
+    s16 *sp1C;
     s16 *spC;
     s16 spA;
     s8 sp8;
@@ -25,7 +26,6 @@ s32 fn_8019FF04(void *__restrict arg0) {
     void *__restrict temp_r6_5;
     u32 b0;
     void *__restrict temp_r6_6;
-    u32 b0;
 
     temp_r29 = M2C_FIELD(arg0, void ***, 0xC);
     temp_r4 = M2C_FIELD(arg0, s32 *, 0x2C);

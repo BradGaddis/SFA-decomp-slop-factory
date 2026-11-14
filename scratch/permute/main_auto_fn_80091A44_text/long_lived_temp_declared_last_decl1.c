@@ -1,3 +1,6 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8022CD48;
@@ -24,7 +27,7 @@ u32 fn_80091A44(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     f32 var_f0;
     f32 var_f0_2;
     s32 temp_r0_2;
-    s16 temp_r0_3;
+    s32 temp_r0_3;
     s16 temp_r31;
     s16 temp_r8;
     s32 temp_r0;
@@ -33,11 +36,11 @@ u32 fn_80091A44(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     s32 var_r28;
     s32 var_r3;
     s32 var_r6;
-    s8 var_r7;
     u32 var_r24;
+    s8 var_r7;
     void *temp_r25;
-    void *var_r30;
     void *temp_r29;
+    void *var_r30;
 
     u32 saved_reg_r30;
     var_r30 = (void *) (saved_reg_r30);

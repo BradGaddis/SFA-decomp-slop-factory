@@ -9,7 +9,7 @@ extern "C" M2C_UNK fn_8008AA5C(M2C_UNK, M2C_UNK, M2C_UNK);
 __declspec(section ".data") extern M2C_UNK lbl_8020B090;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern "C" void *lbl_80385DD0;
+extern "C" lbl_80385DD0 * void;
 
     extern M2C_UNK fn_80072170;
     extern M2C_UNK fn_80072658;
@@ -22,13 +22,13 @@ extern "C" u32 fn_80072D9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s16 var_r28;
     s32 var_r0;
     s32 var_r31;
-    s32 var_r4;
     s32 var_r5;
+    s32 var_r4;
     void *temp_r30;
     u32 temp_r3;
 
-    temp_r30 = lbl_80385DD0;
-    sp8 = M2C_FIELD(&lbl_8020B090, s32 *, 0);
+  sp8 = M2C_FIELD(&lbl_8020B090, s32 *, 0);
+     temp_r30 = lbl_80385DD0;
     spC = M2C_FIELD(&lbl_8020B090, s32 *, 4);
     sp10 = M2C_FIELD(&lbl_8020B090, s32 *, 8);
     sp14 = M2C_FIELD(&lbl_8020B090, s32 *, 0xC);
@@ -110,7 +110,7 @@ block_19:
         goto block_24;
     }
     fn_8008AA5C(temp_r3, M2C_FIELD(temp_r30, s32 *, 8) + (arg2 * 0x30), (u32) fn_80072658);
-    M2C_FIELD((arg0 + (4 * arg2)), s32 *, 0x3C) = (s32) (temp_r3 + 0x40);
+    M2C_FIELD((arg0 + (arg2 * 4)), s32 *, 0x3C) = (s32) (temp_r3 + 0x40);
     goto block_25;
 block_24:
     M2C_FIELD((arg0 + (arg2 * 4)), s32 *, 0x3C) = 0;

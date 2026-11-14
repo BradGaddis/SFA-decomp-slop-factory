@@ -23,6 +23,7 @@ u32 fn_800C6DA0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     u32 sp14;
     s32 sp10;
     s32 sp8;
+    u32 b0;
     M2C_UNK *var_r24_3;
     f32 temp_f0;
     f32 temp_f0_2;
@@ -52,7 +53,6 @@ u32 fn_800C6DA0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     u8 *var_r23;
     u8 *var_r23_2;
     u8 var_r3;
-    u32 b0;
 
     sp18 = lbl_803891F8;
     sp14 = lbl_803891FC;

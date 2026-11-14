@@ -8,9 +8,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8_data_2978;
 
 void fn_8_51524(void *arg0, void *arg1, void *arg2) {
     f32 sp3C;
-    f32 sp38;
-    f32 sp34;
     f32 sp30;
+    f32 sp34;
+    f32 sp38;
     f32 sp2C;
     f32 sp28;
     f32 sp24;
@@ -37,11 +37,11 @@ void fn_8_51524(void *arg0, void *arg1, void *arg2) {
     f32 temp_f6;
     f32 temp_f7;
     f32 temp_f8;
-    void *temp_r3;
+    s32 *temp_r29;
     s32 *temp_r6;
     s32 var_r26_2;
     void *temp_r28;
-    s32 *temp_r29;
+    void *temp_r3;
     void *temp_r3_2;
     void *var_r26;
     void *var_r27;

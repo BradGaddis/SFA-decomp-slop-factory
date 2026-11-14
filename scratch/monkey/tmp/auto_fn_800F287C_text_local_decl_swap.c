@@ -7,8 +7,8 @@ extern f32 lbl_803899B4;
 extern f32 lbl_803899DC;
 
 void fn_800F287C(u32 *arg0) {
-    s32 sp18;
-    void *temp_r3;
+    s32 var_r29;
+    s32 sp28;
     s32 sp24;
     M2C_UNK sp10;
     s32 sp1C;
@@ -19,8 +19,8 @@ void fn_800F287C(u32 *arg0) {
     M2C_UNK *var_r30;
     s32 temp_r5;
     s32 temp_r6;
-    s32 var_r29;
-    s32 sp28;
+    s32 sp18;
+    void *temp_r3;
     u32 b0;
 
     var_r30 = &lbl_802D3D40;

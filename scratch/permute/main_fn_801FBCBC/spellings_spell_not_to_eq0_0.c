@@ -93,8 +93,8 @@ loop_54:
                 var_r31 = 0xA;
             }
             if (((var_r24 ^ 0) | (var_r25 ^ (0 >> 0x1F))) == 0) {
-  var_r24 = (u32) (u64) temp_ret_2;
-   temp_ret_2 = __div2u(-1U, -1U, (u32) ((s32) var_r31 >> 0x1F), var_r31, ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+  temp_ret_2 = __div2u(-1U, -1U, (u32) ((s32) var_r31 >> 0x1F), var_r31, ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+   var_r24 = (u32) (u64) temp_ret_2;
                 var_r25 = temp_ret_2;
             }
             temp_r3 = *((u8 *)&lbl_80298858 + (u8) var_r20);

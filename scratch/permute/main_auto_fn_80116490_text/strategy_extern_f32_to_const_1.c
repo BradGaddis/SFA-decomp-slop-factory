@@ -38,7 +38,7 @@ u32 fn_80116490(u32 arg0) {
     u8 sp116;
     s16 sp114;
     s32 sp110;
-    s8 sp10C;
+    u8 sp10C;
     f32 spFC;
     f32 spF8;
     f32 spF4;

@@ -16,19 +16,19 @@ extern "C" u32 sp24;
 extern "C" u32 sp20;
 
 extern "C" u32 fn_80042BB4(u32 arg0) {
-    u32 b0;
+    M2C_UNK sp34;
     f32 sp30;
     f32 sp2C;
     f32 sp28;
     f32 sp1C;
     f32 sp18;
-    s32 sp14;
+    f32 temp_f31;
     s32 sp10;
     s16 spC;
     s16 spA;
-    M2C_UNK sp34;
+    u32 b0;
     f32 temp_f1;
-    f32 temp_f31;
+    s32 sp14;
     f32 temp_f30;
     f32 temp_f29;
     s32 var_r3;

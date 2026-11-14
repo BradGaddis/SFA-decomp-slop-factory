@@ -1,6 +1,26 @@
 #include "types.h"
 
 
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -28,12 +48,12 @@ extern "C" u32 fn_800970F0(u8 *arg0, f32 farg0, f32 farg1) {
     f32 temp_f7;
     f32 temp_ret_f;
     f32 var_f1;
-    s16 temp_r26;
     s32 temp_r4;
+    s16 temp_r26;
     u8 *var_r29;
     u8 *var_r28;
-    s32 var_r26;
     s32 var_r27;
+    s32 var_r26;
 
     temp_r26 = (&lbl_80385430)[M2C_FIELD(arg0, s16 *, 0x108)];
     temp_ret_f = fn_80070A88((s32) temp_r26, arg0 + 0xC0, lbl_803886F0);

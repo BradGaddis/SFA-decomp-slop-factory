@@ -2,6 +2,7 @@
 
 
 u32 fn_801E802C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
+    u16 s0;
     s32 temp_r0;
     s32 temp_r7;
     s32 var_r6;
@@ -12,11 +13,11 @@ u32 fn_801E802C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 *temp_r10_3;
     u32 *var_r10;
     u32 temp_r11;
-    u32 temp_r30;
+    u32 *temp_r10;
     u32 temp_r30_2;
     u32 temp_r30_3;
     u32 temp_r30_4;
-    u32 *temp_r10;
+    u32 temp_r30;
     u32 temp_r3;
 
     temp_r9 = M2C_FIELD(arg1, s32 *, 4);

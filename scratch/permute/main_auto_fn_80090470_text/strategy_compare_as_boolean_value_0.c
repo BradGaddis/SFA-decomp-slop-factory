@@ -52,7 +52,7 @@ u32 fn_80090470(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     var_f2 = farg1;
     var_f3 = farg2;
     var_f4 = farg3;
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x38) == 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x38) == 0) {
         var_r3_2 = &lbl_802C07B0;
         var_ctr = 0x10;
         do {

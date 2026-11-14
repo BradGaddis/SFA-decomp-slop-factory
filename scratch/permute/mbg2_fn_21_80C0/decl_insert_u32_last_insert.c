@@ -12,6 +12,7 @@ void fn_21_80C0(u16 arg0) {
     u32 temp_r4;
     u32 temp_r6;
     u32 temp_r8;
+    u32 b0;
     void *temp_r4_2;
     void *temp_r3;
     u8 temp_r4_3;
@@ -22,7 +23,6 @@ void fn_21_80C0(u16 arg0) {
     void *temp_r6_2;
     void *temp_r7;
     void *temp_r8_2;
-    u32 b0;
 
     if ((s32) arg0 == 0xA) {
         goto block_34;
@@ -105,7 +105,7 @@ block_21:
     M2C_FIELD(&lbl_21_bss_18, u8 *, 0xBC) = 0U;
     return;
 block_24:
-  temp_r0 = (M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xA) & ~0x700) | ((M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xB) << 8) & 0x700);
+  temp_r0 = ((M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xB) << 8) & 0x700) | (M2C_FIELD(&lbl_21_data_73F0, u8 *, 0xA) & ~0x700);
      temp_r5_3 = (u8 *)&lbl_21_bss_18 + 0xBC;
     M2C_FIELD(temp_r5_3, u16 *, 0xC) = temp_r0;
     M2C_FIELD(((u8 *)&lbl_21_bss_18 + 0xBC), s32 *, 8) = fn_21_8040(temp_r0, (s32) &lbl_21_data_73F0, temp_r5_3);

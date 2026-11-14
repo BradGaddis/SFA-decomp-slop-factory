@@ -28,7 +28,7 @@ u32 fn_800312A0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1) {
     arg_sp24 = M2C_FIELD(arg1, f32 *, 4);
     arg_sp28 = M2C_FIELD(arg1, f32 *, 8);
     fn_8015D214((s32) (temp_r7 + 0x40));
-    fn_8015EA1C((void *) arg1, arg0 + 0x10, M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
+    fn_8015EA1C((void *) arg1, arg0 + 0x10);
     fn_8015E8A8((void *) arg2, (void *) arg1, &arg_sp20);
     fn_8015E8DC((void *) arg2, (void *) arg2);
     goto block_4;
@@ -57,14 +57,14 @@ block_8:
         goto block_10;
     }
     fn_8015D214(arg_sp60 + 0x40);
-    fn_8015EA1C((void *) arg1, arg0 + 0x10, M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
+    fn_8015EA1C((void *) arg1, arg0 + 0x10);
     M2C_FIELD(arg1, f32 *, 4) = (f32) (M2C_FIELD(arg1, f32 *, 4) + farg0);
     return 1U;
 block_10:
     M2C_FIELD(arg1, f32 *, 4) = temp_f1;
     fn_8015D214(arg_sp60 + 0x40);
     fn_8015DE64();
-    fn_8015EA1C(arg0 + 0x10, (void *) arg1, M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
+    fn_8015EA1C(arg0 + 0x10, (void *) arg1);
     M2C_FIELD(arg0, u32 **, 0) = arg_sp60;
     M2C_FIELD(arg0, u32 *, 4) = (u32) *arg_sp60;
     M2C_FIELD(arg1, f32 *, 4) = (f32) (M2C_FIELD(arg1, f32 *, 4) + farg0);

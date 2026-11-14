@@ -1,51 +1,48 @@
 #include "types.h"
 
-u64 fn_80192CCC(M2C_UNK);                           /* extern */
-__declspec(section ".data") extern M2C_UNK lbl_80328460;
+typedef struct Ent {
+    u8   unk_00[0x10];
+    u16  state;
+    u8   unk_12[0x3A];
+    void *unk_4C;
+    void *unk_50;
+    u8   unk_54[0x94];
+    s32  unk_E8;
+    u8   unk_EC[0x28];
+} Ent;
+
+extern Ent lbl_80328460[];
 extern s32 lbl_80386B30;
+extern s32 OSDisableInterrupts(void);
+extern void OSRestoreInterrupts(s32);
+extern void fn_80192CCC(void *, s32);
 
-u32 fn_8018DB88(u32 arg0) {
-    M2C_UNK *var_r30;
-    M2C_UNK *var_r3;
-    s32 temp_r30;
-    u32 temp_ret;
-    u32 temp_r31;
-    s32 var_r29;
-    u32 var_r4;
-    void *__restrict var_r4_2;
+u32 fn_8018DB88(s32 id) {
+    s32 enabled;
+    s32 i;
 
-    if ((s32) arg0 == -1) {
-        var_r3 = &lbl_80328460;
-        var_r29 = 0;
-        var_r30 = &lbl_80328460;
-loop_7:
-        if (var_r29 < (s32) lbl_80386B30) {
-            temp_ret = OSDisableInterrupts((u32) var_r3);
-            var_r4 = (u32) (u64) temp_ret;
-            M2C_FIELD(var_r30, s16 *, 0x10) = 5;
-            if ((u32) M2C_FIELD(var_r30, u32 *, 0x4C) != 0U) {
-                var_r4 = (u32) fn_80192CCC(-0x3AC);
+    if (id == -1) {
+        for (i = 0; i < lbl_80386B30; i++) {
+            enabled = OSDisableInterrupts();
+            lbl_80328460[i].state = 5;
+            if (lbl_80328460[i].unk_4C != NULL) {
+                fn_80192CCC(lbl_80328460[i].unk_4C, -0x3AC);
             }
-            if ((u32) M2C_FIELD(var_r30, u32 *, 0x50) != 0U) {
-                var_r4 = (u32) fn_80192CCC(-0x3AC);
+            if (lbl_80328460[i].unk_50 != NULL) {
+                fn_80192CCC(lbl_80328460[i].unk_50, -0x3AC);
             }
-            var_r3 = (int *)(OSRestoreInterrupts(temp_ret, var_r4, M2C_ERROR(/* Read from unset register $r5 */)));
-            var_r30 += 0x114;
-            var_r29 += 1;
-            goto loop_7;
+            OSRestoreInterrupts(enabled);
         }
     } else {
-        temp_r30 = arg0 * 0x114;
-        temp_r31 = OSDisableInterrupts(arg0);
-        var_r4_2 = (u8 *)&lbl_80328460 + temp_r30;
-        M2C_FIELD(var_r4_2, s16 *, 0x10) = 5;
-        if ((u32) M2C_FIELD(var_r4_2, u32 *, 0x4C) != 0U) {
-            var_r4_2 = (void *) (u32) fn_80192CCC(-0x3AC);
+        enabled = OSDisableInterrupts();
+        lbl_80328460[id].state = 5;
+        if (lbl_80328460[id].unk_4C != NULL) {
+            fn_80192CCC(lbl_80328460[id].unk_4C, -0x3AC);
         }
-        if ((u32) M2C_FIELD(((u8 *)&lbl_80328460 + temp_r30), u32 *, 0x50) != 0U) {
-            var_r4_2 = (void *) (u32) fn_80192CCC(-0x3AC);
+        if (lbl_80328460[id].unk_50 != NULL) {
+            fn_80192CCC(lbl_80328460[id].unk_50, -0x3AC);
         }
-        OSRestoreInterrupts(temp_r31, (u32) var_r4_2, M2C_ERROR(/* Read from unset register $r5 */));
+        OSRestoreInterrupts(enabled);
     }
-    return 0U;
+    return 0;
 }

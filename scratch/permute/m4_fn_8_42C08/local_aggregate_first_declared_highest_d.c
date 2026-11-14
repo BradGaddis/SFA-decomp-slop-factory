@@ -1,136 +1,123 @@
 #include "types.h"
 
-extern f32 fn_8_4C4E4();                     /* extern */
-__declspec(section ".data") extern u32 lbl_8_bss_10;
-__declspec(section ".data") extern s32 lbl_8_bss_14;
-extern M2C_UNK *lbl_8_bss_18;
-__declspec(section ".data") extern s32 lbl_8_bss_1C;
-__declspec(section ".data") extern u8 lbl_8_bss_24[];
-extern M2C_UNK *lbl_8_bss_28;
-extern M2C_UNK *lbl_8_bss_2C;
-__declspec(section ".data") extern s32 lbl_8_bss_30;
-__declspec(section ".data") extern u32 lbl_8_bss_34;
-__declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
-__declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
-__declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
+typedef struct LwHdr LwHdr;
 
-void fn_8_42C08(void *arg0, M2C_UNK **arg1) {
-    M2C_UNK **temp_r4;
-    M2C_UNK *temp_r0;
-    M2C_UNK *temp_r3;
-    M2C_UNK *temp_r3_3;
-    M2C_UNK *temp_r4_2;
-    M2C_UNK *temp_r5;
-    M2C_UNK *var_r3;
-    u32 temp_r7;
-    s32 var_r6;
-    f32 temp_f1;
-    s32 temp_r3_2;
+struct LwHdr {
+    LwHdr *prev;   /* 0x0 */
+    LwHdr *next;   /* 0x4 */
+    u32    size;   /* 0x8 */
+    s32    pool;   /* 0xC */
+};
 
-    temp_r3 = *arg1;
-    if (temp_r3 != (M2C_UNK *) M2C_FIELD(arg0, M2C_UNK **, 0xC)) {
-        goto block_11;
+typedef struct Node4 Node4;
+
+struct Node4 {
+    Node4 *prev;   /* 0x0 */
+    Node4 *next;   /* 0x4 */
+    u32    size;   /* 0x8 */
+    u8     pad[0x14];
+    void  *cb;     /* 0x20 */
+    s32   *ref;    /* 0x24 */
+};
+
+typedef struct Owner Owner;
+
+struct Owner {
+    s32   count;   /* 0x0 */
+    void *arg;     /* 0x4 */
+    u8    pad[4];
+    void *last;    /* 0xC */
+};
+
+extern u32 lbl_8_bss_10;
+extern s32 lbl_8_bss_14;
+extern u8 *lbl_8_bss_18;
+extern s32 lbl_8_bss_1C;
+extern u32 *lbl_8_bss_24;
+extern LwHdr *lbl_8_bss_28;
+extern LwHdr *lbl_8_bss_2C;
+extern s32 lbl_8_bss_30;
+extern u32 lbl_8_bss_34;
+
+extern char lbl_8_rodata_304[];
+extern char lbl_8_rodata_330[];
+extern char lbl_8_rodata_364[];
+
+extern void fn_801F75F0(const char *fmt, ...);
+extern void fn_8_4C4E4(void *a, void *b);
+
+#define LW_FREE(P)                                                           \
+    do {                                                                     \
+        u8 *p_ = (u8 *)(P);                                                  \
+        LwHdr *h_ = (LwHdr *)(p_ - 0x10);                                    \
+        s32 sz_;                                                             \
+        if (!p_) {                                                           \
+        } else if (((u32)h_) & 0xF) {                                        \
+            fn_801F75F0(lbl_8_rodata_304, p_);                               \
+        } else if (h_->pool != 0) {                                          \
+            fn_801F75F0(lbl_8_rodata_330, h_->pool, 0);                      \
+        } else if (((u32)p_ < lbl_8_bss_10) ||                               \
+                   ((u32)p_ >= (u32)(lbl_8_bss_10 + lbl_8_bss_14))) {        \
+            fn_801F75F0(lbl_8_rodata_364, lbl_8_bss_10, p_);                 \
+        } else {                                                             \
+            if (h_->next != NULL) {                                          \
+                h_->next->prev = h_->prev;                                   \
+            }                                                                \
+            if (h_->prev != NULL) {                                          \
+                h_->prev->next = h_->next;                                   \
+            }                                                                \
+            if (lbl_8_bss_2C == h_) {                                        \
+                lbl_8_bss_2C = h_->prev;                                     \
+            }                                                                \
+            sz_ = (s32)(0x10 + (1 << (h_->size + lbl_8_bss_30 + 1)));        \
+            if (h_->size >= lbl_8_bss_34) {                                  \
+                sz_ = (s32)(0x10 + ((h_->size + 0xF) & ~0xF));               \
+            }                                                                \
+            if ((u8 *)lbl_8_bss_18 == ((u8 *)h_ + sz_)) {                    \
+                lbl_8_bss_18 = (u8 *)h_;                                     \
+                lbl_8_bss_1C += sz_;                                         \
+            } else if (h_->size >= lbl_8_bss_34) {                           \
+                if (lbl_8_bss_28 != NULL) {                                  \
+                    lbl_8_bss_28->next = h_;                                 \
+                }                                                            \
+                h_->next = NULL;                                             \
+                h_->prev = lbl_8_bss_28;                                     \
+                lbl_8_bss_28 = h_;                                           \
+            } else {                                                         \
+                h_->prev = (LwHdr *)lbl_8_bss_24[h_->size];                  \
+                lbl_8_bss_24[h_->size] = (u32)h_;                            \
+            }                                                                \
+        }                                                                    \
+    } while (0)
+
+void fn_8_42C08(Owner *arg0, Node4 **arg1)
+{
+    Node4 *q;
+    Node4 *node;
+
+    node = *arg1;
+    if (node == (Node4 *)arg0->last) {
+        if (node->next != NULL) {
+            q = node->next;
+            while (q->prev != NULL) {
+                q = q->prev;
+            }
+            *arg1 = q;
+        } else {
+        again:
+            q = *arg1;
+            {
+                Node4 *t = (Node4 *)(q->size & 0xFFFFFFFE);
+                if (q != t->prev) {
+                    *arg1 = t;
+                    goto again;
+                }
+                *arg1 = t;
+            }
+        }
+        arg0->last = *arg1;
     }
-    var_r3 = M2C_FIELD(temp_r3, M2C_UNK **, 4);
-    if (var_r3 == NULL) {
-        goto loop_8;
-    }
-    goto loop_4;
-block_3:
-    var_r3 = temp_r0;
-loop_4:
-    temp_r0 = (int *) (*var_r3);
-    if (temp_r0 != NULL) {
-        goto block_3;
-    }
-    *arg1 = var_r3;
-    goto block_10;
-block_7:
-    *arg1 = (M2C_UNK *) temp_r3_2;
-loop_8:
-    temp_r5 = *arg1;
-    temp_r3_2 = M2C_FIELD(temp_r5, s32 *, 8) & 0xFFFFFFFE;
-    if ((u32) temp_r5 != (u32) M2C_FIELD(temp_r3_2, M2C_UNK *, 0)) {
-        goto block_7;
-    }
-    *arg1 = (M2C_UNK *) temp_r3_2;
-block_10:
-    M2C_FIELD(arg0, M2C_UNK **, 0xC) = (M2C_UNK *) *arg1;
-block_11:
-    temp_f1 = fn_8_4C4E4(temp_r3, M2C_FIELD(arg0, s32 *, 4));
-    if (temp_r3 == NULL) {
-        goto block_34;
-    }
-    temp_r3_3 = temp_r3 - 0x10;
-    if (!((s32) temp_r3_3 & 0xF)) {
-        goto block_14;
-    }
-    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    goto block_34;
-block_14:
-    if ((s32) M2C_FIELD(temp_r3_3, s32 *, 0xC) == 0) {
-        goto block_16;
-    }
-    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    goto block_34;
-block_16:
-    if ((u32) temp_r3 < (u32) (unsigned int) lbl_8_bss_10) {
-        goto block_18;
-    }
-    if ((u32) temp_r3 < (u32) (lbl_8_bss_10 + (unsigned int) lbl_8_bss_14)) {
-        goto block_19;
-    }
-block_18:
-    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    goto block_34;
-block_19:
-    temp_r4 = M2C_FIELD(temp_r3_3, M2C_UNK ***, 4);
-    if (temp_r4 == NULL) {
-        goto block_21;
-    }
-    *temp_r4 = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
-block_21:
-    temp_r4_2 = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
-    if (temp_r4_2 == NULL) {
-        goto block_23;
-    }
-    M2C_FIELD(temp_r4_2, M2C_UNK ***, 4) = (M2C_UNK **) M2C_FIELD(temp_r3_3, M2C_UNK ***, 4);
-block_23:
-    if ((M2C_UNK *) lbl_8_bss_2C != temp_r3_3) {
-        goto block_25;
-    }
-    lbl_8_bss_2C = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
-block_25:
-    temp_r7 = M2C_FIELD(temp_r3_3, u32 *, 8);
-    var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
-    if (temp_r7 < (u32) lbl_8_bss_34) {
-        goto block_27;
-    }
-    var_r6 = ((temp_r7 + 0xF) & 0xFFFFFFF0) + 0x10;
-block_27:
-    if ((M2C_UNK *) lbl_8_bss_18 != (void *) (temp_r3_3 + var_r6)) {
-        goto block_29;
-    }
-    lbl_8_bss_18 = temp_r3_3;
-    lbl_8_bss_1C += var_r6;
-    goto block_34;
-block_29:
-    if (temp_r7 < (u32) lbl_8_bss_34) {
-        goto block_33;
-    }
-    if ((M2C_UNK *) lbl_8_bss_28 == NULL) {
-        goto block_32;
-    }
-    M2C_FIELD(lbl_8_bss_28, M2C_UNK **, 4) = temp_r3_3;
-block_32:
-    M2C_FIELD(temp_r3_3, M2C_UNK ***, 4) = NULL;
-    M2C_FIELD(temp_r3_3, M2C_UNK **, 0) = lbl_8_bss_28;
-    lbl_8_bss_28 = temp_r3_3;
-    goto block_34;
-block_33:
-    M2C_FIELD(temp_r3_3, M2C_UNK **, 0) = (int *) (M2C_FIELD(lbl_8_bss_24 + (temp_r7 * 4), M2C_UNK *, 0));
-    *(lbl_8_bss_24 + (M2C_FIELD((u32) temp_r3_3, u32 *, 8) * 4)) = (unsigned char) (temp_r3_3);
-block_34:
-    M2C_FIELD(arg0, s32 *, 0) = (s32) (M2C_FIELD(arg0, s32 *, 0) - 1);
-    return;
+    fn_8_4C4E4(node, arg0->arg);
+    LW_FREE(node);
+    arg0->count = arg0->count - 1;
 }

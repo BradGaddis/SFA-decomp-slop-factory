@@ -89,8 +89,8 @@ void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s8 *temp_r3_7;
     s8 *temp_r3_8;
     s8 *temp_r3_9;
-    u32 temp_r31;
     u32 temp_r0;
+    u32 temp_r31;
 
     temp_f1 = fn_8016F3CC((s32) arg0);
     if (lbl_8038AD20 > temp_f1) {

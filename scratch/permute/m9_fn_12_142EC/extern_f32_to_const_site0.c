@@ -25,8 +25,8 @@ u32 fn_12_142EC(s32 arg0, void *arg1, void *arg2, void *arg3, s8 arg4, s8 arg5, 
     if (temp_r3 == 0) {
         goto block_7;
     }
-  temp_r0 = (arg4 << 0x1D) - temp_r6;
-   temp_r6 = (u32) arg4 >> 0x1FU;
+  temp_r6 = (u32) arg4 >> 0x1FU;
+   temp_r0 = (arg4 << 0x1D) - temp_r6;
     temp_r28 = ((temp_r0 << 3) | (temp_r0 >> 0x1DU)) + temp_r6;
     fn_8002010C(temp_r3, 4U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
     M2C_FIELD(temp_r3, s16 *, 0xC8) = 0x100;

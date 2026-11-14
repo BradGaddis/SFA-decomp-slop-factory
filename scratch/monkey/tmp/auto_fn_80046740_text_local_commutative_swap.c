@@ -28,7 +28,7 @@ u32 fn_80046740(u32 arg0) {
         sp8 = (s16) M2C_FIELD(arg0, s32 *, 0x90);
         spA = (s16) M2C_FIELD(arg0, s32 *, 0x94);
         spC = (s16) M2C_FIELD(arg0, s32 *, 0x98);
-        fn_8001295C((s32) &sp28, (s32) &sp8, (s32) *((u8 *)&M2C_FIELD + lbl_803851E8(arg0, u8 *, 0xAC)));
+        fn_8001295C((s32) &sp28, (s32) &sp8, (s32) *((u8 *)&lbl_803851E8 + M2C_FIELD(arg0, u8 *, 0xAC)));
         fn_800131C4(&sp1C, (u8 *)&lbl_80227410 + 0x8C, &sp28);
         fn_8015E874(&sp1C, arg0 + 0x80, &sp1C);
         sp10 = lbl_803876A8;
@@ -49,7 +49,7 @@ u32 fn_80046740(u32 arg0) {
                 var_r7 = 0x15;
                 if ((s32) M2C_FIELD(arg0, s32 *, 0x208) == 0) {
                     var_f1 = sp20;
-                    sp20 = var_f1 + M2C_FIELD(((u8 *)&lbl_80227410 + 0x8C), f32 *, 4);
+                    sp20 = M2C_FIELD + var_f1(((u8 *)&lbl_80227410 + 0x8C), f32 *, 4);
                 } else {
                     var_f1 = sp20;
                     sp20 = var_f1 + M2C_FIELD(((u8 *)&lbl_80227410 + 0x98), f32 *, 4);

@@ -42,8 +42,8 @@ void fn_8_4F650(u8 *arg0, void *arg1, void *arg2) {
     f32 temp_f7_3;
     f32 temp_f8;
     f32 temp_f8_2;
-    f32 temp_f9;
     f32 temp_f9_2;
+    f32 temp_f9;
     s32 *var_r14;
     s32 temp_r14;
     s32 temp_r14_2;
@@ -66,8 +66,8 @@ void fn_8_4F650(u8 *arg0, void *arg1, void *arg2) {
     void *temp_r29;
     void *temp_r3;
     void *temp_r3_2;
-    void *var_r14_2;
     void *temp_r5;
+    void *var_r14_2;
 
     if ((u8) M2C_FIELD(arg0, u8 *, 0x99) == 0) {
         goto block_3;
@@ -198,7 +198,7 @@ block_18:
     M2C_FIELD(arg0, s32 *, 0xA0) = 0;
 block_19:
     var_r28 = 0;
-    temp_r5 = (void *) (M2C_FIELD(arg0, s32 *, 0x28) + (M2C_FIELD(arg0, s32 *, 0xA0) * 8));
+    temp_r5 = (void *)(M2C_FIELD(arg0, s32 *, 0x28) + (M2C_FIELD(arg0, s32 *, 0xA0) * 8));
     sp28 = M2C_FIELD(temp_r5, s32 *, 4);
     M2C_FIELD(arg0, s32 **, 0xB8) = (s32 *) (*M2C_FIELD(arg0, s32 **, 0x20) + M2C_FIELD(temp_r5, s32 *, 0));
     goto loop_23;

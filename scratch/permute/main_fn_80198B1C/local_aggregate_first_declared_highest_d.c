@@ -16,8 +16,8 @@ u32 fn_80198B1C(u32 arg0, u32 arg1, u32 arg2) {
     s32 var_r28;
     s32 var_r4;
     s32 var_r5;
-    u8 *sp14;
     u32 b0;
+    u8 *sp14;
     u32 (**var_r3)(s32, s32);
     u32 temp_r3;
     u8 *var_r3_2;

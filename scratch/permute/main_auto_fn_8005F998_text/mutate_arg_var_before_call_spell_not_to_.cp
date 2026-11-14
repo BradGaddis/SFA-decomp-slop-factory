@@ -122,10 +122,10 @@ extern "C" u32 fn_8005F998(f32 farg0) {
         sp8 = (temp_f2 - M2C_FIELD(&lbl_802B8690, f32 *, 0)) * temp_f13;
     } else if (M2C_FIELD(&lbl_802B869C, f32 *, 0) < lbl_80387DB8) {
         temp_f12 = __fres(M2C_FIELD(&lbl_802B869C, f32 *, 0));
-        sp8 = lbl_80387DB4;
+        *((s32 *) &sp8) = lbl_80387DB4;
         spC = (temp_f5 - M2C_FIELD(&lbl_802B8690, f32 *, 0)) * temp_f12;
     } else {
-        *((s32 *) &spC) = lbl_80387DB4;
+        spC = lbl_80387DB4;
         sp8 = lbl_80387DB4;
     }
     if (M2C_FIELD(&lbl_802B869C, f32 *, 4) > lbl_80387DB0) {
@@ -175,7 +175,7 @@ extern "C" u32 fn_8005F998(f32 farg0) {
         phi_ctr = temp_ctr;
         phi_r10 += 1;
     } while (temp_ctr);
-    if (phi_r11 >= 0) {
+    if (0 <= phi_r11) {
         temp_f8 = (M2C_FIELD(&lbl_802B869C, f32 *, 4) * phi_f28_2) + M2C_FIELD(&lbl_802B8690, f32 *, 4);
         temp_f0 = (M2C_FIELD(&lbl_802B869C, f32 *, 0) * phi_f28_2) + M2C_FIELD(&lbl_802B8690, f32 *, 0);
         temp_f9 = (M2C_FIELD(&lbl_802B869C, f32 *, 8) * phi_f28_2) + M2C_FIELD(&lbl_802B8690, f32 *, 8);

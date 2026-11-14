@@ -1,0 +1,14 @@
+cand_store: fn_12_330: refused - asm block(s) ['fn_12_330'] are not allow-listed - a transcription is not a reconstruction, and it is not installable at any score
+{
+ "rows_at_100pct": 214,
+ "already_installed_pruned": 0,
+ "installable_rows": 4,
+ "manifest_claims_skipped": 0,
+ "handoffs": 1,
+ "handoff_reasons": {
+  "not-reproducible": 1
+ },
+ "manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/work/installable_sweep/manifest.json",
+ "handoff_table": "installable_handoff",
+ "next": "run tools/land_manifest.py <manifest> --confirm; then hand the handoff rows to a lane"
+}

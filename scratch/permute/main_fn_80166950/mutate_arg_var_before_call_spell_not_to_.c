@@ -78,7 +78,7 @@ void fn_80166950(u32 arg0, u32 arg1, u32 arg2, f32 farg0) {
         fn_8015CE60(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
         var_r0 = 0;
     }
-    if (!var_r0) {
+    if ((var_r0 == 0)) {
         temp_r26 = M2C_FIELD(var_r20, u16 *, 0xA);
         var_r31 = (unsigned char *) (var_r20 + 0x20);
         var_r28 = 0;
@@ -191,7 +191,7 @@ block_46:
                         fn_8018507C(1, 3, (s32) (u8) lbl_8038594C);
                     }
                     fn_80189950((s32) (u8) lbl_80385940, (s32) (u8) lbl_80385944, (s32) (u8) lbl_80385948);
-                    if (((arg2 == 0)) && ((u8) M2C_FIELD((u32) var_r31, u8 *, 0x19) != 0) && (((s32)0), ((farg0 == lbl_8038AC8C) != 0)) && (fn_801624D4((u32) var_r31) != 0)) {
+                    if ((!arg2) && ((u8) M2C_FIELD((u32) var_r31, u8 *, 0x19) != 0) && (((s32)0), ((farg0 == lbl_8038AC8C) != 0)) && (fn_801624D4((u32) var_r31) != 0)) {
                         if ((s8) M2C_FIELD(M2C_FIELD(var_r31, void **, 0x24), u8 *, 0xA) != 0) {
                             if ((u16) M2C_FIELD(var_r31, u16 *, 0x64) != 0) {
                                 fn_80182178(9, M2C_FIELD(M2C_FIELD(var_r31, void **, 0x24), s32 *, 0x220), (M2C_FIELD(var_r31, u8 *, 0x67) * fn_801656FC(M2C_FIELD(var_r31, u8 *, 0x66) & 0xF) * 2) & 0xFE);

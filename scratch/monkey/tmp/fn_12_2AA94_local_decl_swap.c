@@ -21,12 +21,12 @@ extern M2C_UNK lbl_802B2900;
 u32 fn_12_2AA94(s32 arg0) {
     M2C_UNK sp34;
     f32 sp30;
-    s32 sp20;
+    f32 sp2C;
     f32 sp28;
     s32 sp24;
-    f32 sp2C;
+    s32 sp20;
     s32 sp1C;
-    s32 sp18;
+    u8 *phi_r28;
     s32 sp14;
     s32 sp10;
     s16 spC;
@@ -34,17 +34,17 @@ u32 fn_12_2AA94(s32 arg0) {
     s16 sp8;
     s16 temp_r27_2;
     s32 temp_r27;
-    u32 temp_r3;
     u32 temp_ret;
+    u32 temp_r3;
     void *temp_r28;
     void *temp_r29;
     void *temp_r7;
-    s16 phi_r29;
-    u8 *phi_r28;
-    s32 phi_r27;
     s16 phi_r28_2;
-    s16 phi_r27_2;
+    s32 sp18;
+    s32 phi_r27;
+    s16 phi_r29;
     u8 *phi_r29_2;
+    s16 phi_r27_2;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;
@@ -139,7 +139,7 @@ loop_6:
             sp10 = M2C_FIELD(&lbl_12_rodata_CA4, s32 *, 0);
             sp14 = M2C_FIELD(&lbl_12_rodata_CA4, s32 *, 4);
             sp18 = M2C_FIELD(&lbl_12_rodata_CA4, s32 *, 8);
-            spC = phi_r28_2;
+            *((s32 *) &spC) = phi_r28_2;
             fn_800139B8((s32) &sp34, (s32) &sp8, 0, 0);
             fn_80013454(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
             M2C_FIELD(phi_r29_2, u32 *, 0x1B4) = fn_12_29DC8(temp_r3, &sp28, &sp8, phi_r29_2 + 0x1B4);

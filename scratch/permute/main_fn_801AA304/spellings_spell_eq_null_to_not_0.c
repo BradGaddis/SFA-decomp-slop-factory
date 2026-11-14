@@ -13,8 +13,8 @@ u32 fn_801AA304(u32 arg0, u32 arg1, u32 arg2) {
     u8 *temp_r4_2;
     u8 *temp_r4_3;
     u8 *temp_r4_4;
-    u8 *temp_r4_5;
     u8 *temp_r4_6;
+    u8 *temp_r4_5;
     void *var_r27;
 
     fn_801A8D30();
@@ -46,7 +46,7 @@ loop_1:
                                     var_r4 = (int *)(temp_r4_6 + 0x40 + 0x40);
                                     var_r3 += 1;
                                     var_ctr -= 1;
-                                    if (var_ctr != 0) {
+                                    if (var_ctr) {
                                         goto loop_1;
                                     }
                                 }

@@ -5,9 +5,8 @@ __declspec(section ".data") extern u8 lbl_8_bss_4B4;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_24DC;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_A40;
 
-void fn_8_354B0(s32 arg0, void * __restrict arg3) {
+void fn_8_354B0(s32 arg0, void *arg3) {
     u16 s0;
-    void *self = arg3;
     s32 sp88;
     s32 sp84;
     s32 sp80;
@@ -156,5 +155,5 @@ void fn_8_354B0(s32 arg0, void * __restrict arg3) {
         M2C_FIELD(&lbl_8_data_24DC, s32 *, 0x134) = (s32) M2C_FIELD(&lbl_8_data_A40, s32 *, 0x1A98);
         *spC = 1;
     }
-    fn_801EF828(sp8, M2C_FIELD(self, s32 *, 0xC) * 0xC);
+    fn_801EF828(sp8, M2C_FIELD(arg3, s32 *, 0xC) * 0xC);
 }

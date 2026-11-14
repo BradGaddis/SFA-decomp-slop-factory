@@ -88,8 +88,8 @@ extern "C" void fn_8009B9E8(u32 arg0) {
             if (temp_r3 != 0) {
                 temp_f31_3 = lbl_803888C4;
                 temp_r27_2 = temp_r3 >> 8;
-  phi_r29_2 = arg0;
-   phi_r28_3 = arg0;
+  phi_r28_3 = arg0;
+   phi_r29_2 = arg0;
                 phi_r30_2 = 0;
                 do {
                     fn_800139B8((s32) &sp8, phi_r29_2 + 0x1A8, 4, phi_r28_3 + 0x160);

@@ -55,12 +55,12 @@ extern "C" u32 fn_8010C3C4(int param_1)
 
 {
   float fVar1;
-  u32 uVar2;
+  int unaff_r2;
   u32 uVar3;
   u32 uVar4;
-  u32 in_r0;
   float fVar5;
-  int unaff_r2;
+  u32 in_r0;
+  u32 uVar2;
   int iVar6;
   int unaff_r13;
   

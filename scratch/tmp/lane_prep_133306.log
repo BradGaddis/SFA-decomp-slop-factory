@@ -1,0 +1,64 @@
+{"priors": {"units_with_wall": 8, "fixers_measured": 30}}
+{"wave": "lane_prep_133306", "selected": 8, "workers": 4, "jobs": 1, "concurrent_compiles": 4, "cores": 16, "order": "size-asc"}
+/*
+Decompilation failure in function fn_20_1DEC:
+
+Found bctr instruction at mbg1__fn_20_1DEC.lift.s line 236 (address 0x00002134), but the corresponding jump table lbl_20_data_A274 is not provided.
+
+Please include it in the input .s file(s), or in an additional file.
+(m2c inferred the table name lbl_20_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)
+*/
+
+mbg1:fn_20_1DEC: m2c produced no body
+/*
+Decompilation failure in function fn_19_1DEC:
+
+Found bctr instruction at mbg0__fn_19_1DEC.lift.s line 236 (address 0x00002134), but the corresponding jump table lbl_19_data_A274 is not provided.
+
+Please include it in the input .s file(s), or in an additional file.
+(m2c inferred the table name lbl_19_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)
+*/
+
+mbg0:fn_19_1DEC: m2c produced no body
+/*
+Decompilation failure in function fn_19_1DEC:
+
+Found bctr instruction at mbg0__fn_19_1DEC.lift.s line 236 (address 0x00002134), but the corresponding jump table lbl_19_data_A274 is not provided.
+
+Please include it in the input .s file(s), or in an additional file.
+(m2c inferred the table name lbl_19_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)
+*/
+
+mbg0:fn_19_1DEC: m2c produced no body
+/*
+Decompilation failure in function fn_20_1DEC:
+
+Found bctr instruction at mbg1__fn_20_1DEC.lift.s line 236 (address 0x00002134), but the corresponding jump table lbl_20_data_A274 is not provided.
+
+Please include it in the input .s file(s), or in an additional file.
+(m2c inferred the table name lbl_20_data_A274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)
+*/
+
+mbg1:fn_20_1DEC: m2c produced no body
+/*
+Decompilation failure in function fn_21_1E04:
+
+Found bctr instruction at mbg2__fn_21_1E04.lift.s line 236 (address 0x0000214C), but the corresponding jump table lbl_21_data_6274 is not provided.
+
+Please include it in the input .s file(s), or in an additional file.
+(m2c inferred the table name lbl_21_data_6274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)
+*/
+
+mbg2:fn_21_1E04: m2c produced no body
+/*
+Decompilation failure in function fn_21_1E04:
+
+Found bctr instruction at mbg2__fn_21_1E04.lift.s line 236 (address 0x0000214C), but the corresponding jump table lbl_21_data_6274 is not provided.
+
+Please include it in the input .s file(s), or in an additional file.
+(m2c inferred the table name lbl_21_data_6274 from an earlier low-half relocation; if the CTR is loaded from a computed address, no such table exists and this unit is a dispatcher, not a plain function.)
+*/
+
+mbg2:fn_21_1E04: m2c produced no body
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-0df6rbiv', '/mp-j1n5rbn_', '/mp-6_6ehfls', '/mp-19mmukn2', '/mp-ma2d8fny'}
+  warnings.warn(

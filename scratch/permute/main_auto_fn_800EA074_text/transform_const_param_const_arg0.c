@@ -1,0 +1,34 @@
+#include "types.h"
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} Vec3E;
+
+__declspec(section ".data") extern M2C_UNK lbl_802FA270;
+__declspec(section ".data") extern M2C_UNK lbl_802FA2B0;
+extern const f32 lbl_803897A0;
+extern M2C_UNK fn_800D3FD4();
+
+u32 fn_800EA074(void const *arg0) {
+    Vec3E a;
+    Vec3E b;
+    f32 temp_f4;
+    f32 temp_f5;
+    f32 temp_f6;
+    f32 temp_f7;
+
+  temp_f6 = M2C_FIELD(arg0, f32 *, 0x3EC);
+     temp_f4 = M2C_FIELD(arg0, f32 *, 0x3F0);
+    temp_f7 = M2C_FIELD(arg0, f32 *, 0x3F4);
+    a.x = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x30) + ((temp_f7 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x20)) + ((temp_f6 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0)) + (temp_f4 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x10))));
+    a.y = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x34) + ((temp_f7 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x24)) + ((temp_f6 * M2C_FIELD(&lbl_802FA2B0, f32 *, 4)) + (temp_f4 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x14))));
+    a.z = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x38) + ((temp_f7 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x28)) + ((temp_f6 * M2C_FIELD(&lbl_802FA2B0, f32 *, 8)) + (temp_f4 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x18))));
+    b = a;
+    temp_f5 = M2C_FIELD(&lbl_802FA270, f32 *, 0x2C) * b.z;
+    M2C_FIELD(arg0, f32 *, 0x2E4) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0) * b.x) + (M2C_FIELD(&lbl_802FA270, f32 *, 0x20) * b.z)) / temp_f5);
+    M2C_FIELD(arg0, f32 *, 0x2E8) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x14) * b.y) + (M2C_FIELD(&lbl_802FA270, f32 *, 0x24) * b.z)) / temp_f5);
+    M2C_FIELD(arg0, f32 *, 0x2EC) = (f32) lbl_803897A0;
+    return fn_800D3FD4(arg0);
+}

@@ -53,7 +53,7 @@ u32 fn_800189E8(u32 arg0) {
             tab = (s16 *) (g + 0x260);
             tab2 = (s16 *) (g + 0x2FC);
             tab3 = (u8 **) (g + 0x398);
-            tab[lbl_80385C14] = (s16) *slot;
+            tab[lbl_80385C14*3] = (s16) *slot;
             tab2[idx] = (s16) *slot;
             tab3[*slot] = rec;
             lbl_80385C10 = lbl_80385C10 + blk.len;

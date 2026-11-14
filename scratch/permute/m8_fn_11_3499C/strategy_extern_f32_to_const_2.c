@@ -17,8 +17,8 @@ s32 fn_11_3499C(u32 arg0, void const *arg1, void *arg2) {
     s32 var_r7;
     void *temp_r4;
     u8 *temp_r8;
-    u8 *var_r31;
     u8 *var_r5;
+    u8 *var_r31;
 
     if ((void *) lbl_80386450 != NULL) {
         goto block_2;

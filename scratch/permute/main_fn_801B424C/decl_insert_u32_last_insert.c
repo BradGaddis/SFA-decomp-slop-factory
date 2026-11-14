@@ -24,6 +24,7 @@ void fn_801B424C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
     s32 temp_r8;
     s32 var_r5;
     s32 var_r8;
+    u32 b0;
     u32 *var_r7;
     u32 var_r0;
     u32 var_r3;
@@ -36,7 +37,6 @@ void fn_801B424C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
     void *temp_r6_2;
     void *temp_r6_3;
     void *temp_r6_4;
-    u32 b0;
 
     M2C_FIELD(M2C_FIELD(arg1, M2C_UNK *, 0), M2C_UNK (**)(u32, M2C_UNK, M2C_UNK, s32), 0x18)(arg1, 1, 0x7FFFFFFF, arg0 + 0x1308);
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x1308);

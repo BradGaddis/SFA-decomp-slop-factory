@@ -139,7 +139,7 @@ extern "C" u32 fn_800EA94C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     u32 var_r3;
 
     *((s32 *) &var_r3) = arg0;
-    if ((void *) lbl_80385B10 == NULL) {
+    if ((void *) (lbl_80385B10 == 0)) {
         goto block_18;
     }
   temp_f29 = M2C_FIELD(lbl_80385B10, f32 *, 0x70);
@@ -191,8 +191,8 @@ extern "C" u32 fn_800EA94C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     arg_sp148 = 0x43300000;
   arg_sp28 = lbl_803897A0;
      temp_f30_2 = lbl_803897EC * (f32) temp_r5;
-    temp_f28_2 = (temp_f7 * M2C_FIELD(var_r3, f32 *, 4)) / M2C_FIELD(var_r3, f32 *, 0);
-    arg_sp48 = lbl_803897A0;
+  arg_sp48 = lbl_803897A0;
+     temp_f28_2 = (temp_f7 * M2C_FIELD(var_r3, f32 *, 4)) / M2C_FIELD(var_r3, f32 *, 0);
     arg_sp68 = lbl_803897A0;
     temp_f2_2 = arg_sp10 - temp_f28_2;
     temp_f4_2 = arg_sp14 - temp_f28_2;

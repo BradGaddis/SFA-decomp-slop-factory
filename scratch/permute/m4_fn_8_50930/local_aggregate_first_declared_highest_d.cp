@@ -3,6 +3,22 @@
 
 
 
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -20,11 +36,11 @@ typedef struct Self {
     u8 pad24[4];
     u8 *f28;
     u8 pad2C[0x6F];
-    u8 f9B;
+    u8 *fB8;
     u8 pad9C[4];
     s32 fA0;
     u8 padA4[0x14];
-    u8 *fB8;
+    u8 f9B;
     u8 padBC[0x38];
     s32 fF4;
     s32 fF8;
@@ -47,8 +63,9 @@ extern "C" void fn_8_50930(u8 *arg0, Self *self) {
     s32 i;
     PMF *pmf;
     u8 *o;
-    Block *s;
     Block *d;
+    Block *s;
+        s = (Block *) lbl_8_data_2978;
 
     if (self->fA0 != -1 && self->f9B != 0) {
         self->fF4 = *(s32 *) (arg0 + 0xF4);
@@ -56,7 +73,6 @@ extern "C" void fn_8_50930(u8 *arg0, Self *self) {
         ent = (u32 *) (self->f28 + self->fA0 * 8);
         n = (s32) ent[1];
         self->fB8 = (u8 *) (*(u32 *) self->f20 + ent[0]);
-        s = (Block *) lbl_8_data_2978;
         d = (Block *) (lbl_8_data_2978 + 0x48);
         for (i = 0; i < n; i++) {
             if (lbl_8_bss_4C0[0] == 0) {

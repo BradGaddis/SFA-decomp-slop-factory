@@ -16,6 +16,8 @@ extern s32 lbl_80385AFC;
 extern f32 lbl_80385B00;
 extern u8 lbl_80385C90;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_11_2B964(u8 *arg0) {
     s32 sp9C;
     s32 sp98;

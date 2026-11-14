@@ -84,7 +84,7 @@ loop_54:
             if ((s32) !var_r29) {
                 var_r29 = 0xA;
             }
-            if (var_r26 == 0) {
+            if (!var_r26) {
                 var_r26 = -1U / var_r29;
             }
             temp_r3 = *((u8 *)&lbl_80298858 + (u8) var_r4);

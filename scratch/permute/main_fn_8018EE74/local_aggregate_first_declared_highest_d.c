@@ -8,9 +8,9 @@ extern s32 lbl_80386B30;
 
 void fn_8018EE74(void) {
     M2C_UNK *var_r27;
-    s32 temp_ret;
-    M2C_UNK *var_r31;
     s32 temp_r4_2;
+    M2C_UNK *var_r31;
+    s32 temp_ret;
     M2C_UNK *var_r30;
     s32 var_r26;
     s32 var_r29;
@@ -20,8 +20,8 @@ void fn_8018EE74(void) {
     u32 temp_r28;
     u32 temp_r3_2;
     u32 temp_r4;
-    void *temp_r3_3;
     void *temp_r3;
+    void *temp_r3_3;
 
     var_r31 = &lbl_80328460;
     var_r29 = 0;
@@ -75,7 +75,7 @@ loop_33:
 block_24:
                 temp_ret = fn_80135E18(var_r30);
                 if (temp_ret == 1) {
-                    fn_80194930(M2C_FIELD(var_r31, u32 *, 0x94), (u32) (u64) temp_ret, M2C_ERROR(/* Read from unset register $r5 */));
+                    fn_80194930(M2C_FIELD(var_r31, u32 *, 0x94), (u32) (u64) temp_ret);
                     var_r27 = var_r31;
                     M2C_FIELD(var_r31, u32 *, 0x94) = -1U;
                     var_r26 = 0;
@@ -91,7 +91,7 @@ block_24:
                     } while (var_r26 < 2);
                     M2C_FIELD(var_r31, u16 *, 0x10) = 0U;
                 } else {
-                    fn_8018CE8C(M2C_BITS_F32(temp_ret), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+                    fn_8018CE8C(M2C_BITS_F32(temp_ret));
                 }
             }
             break;

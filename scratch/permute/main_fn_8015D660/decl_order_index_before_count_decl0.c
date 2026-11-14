@@ -17,8 +17,8 @@ void fn_8015D660(u32 arg0) {
     f32 m3;
     f32 m4;
     f32 m5;
-    f32 m6;
     f32 m7;
+    f32 m6;
 
     q = (arg0 >> 14) & 3;
     i = arg0 & 0x3FFF;

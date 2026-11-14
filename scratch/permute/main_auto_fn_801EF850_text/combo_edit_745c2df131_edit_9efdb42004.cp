@@ -11,6 +11,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802984B4;
 
     extern M2C_UNK fn_801EFAB4;
 extern "C" u32 fn_801EF850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+    u16 s0;
     M2C_UNK *sp8;
     s32 temp_r0;
     s32 temp_r11;
@@ -37,8 +38,8 @@ extern "C" u32 fn_801EF850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u8 temp_r31_2;
     void *temp_r11_2;
     void *temp_r4;
-    u8 *var_r5_2;
     u8 *var_r12;
+    u8 *var_r5_2;
 
     if (arg0 == 0) {
         return 0U;

@@ -12,8 +12,8 @@ typedef struct {
     u8 pad024[0x2C - 0x24];
     f32 m[16];
     u8 pad06C[0x94 - 0x6C];
-    f32 f94;
     f32 f98;
+    f32 f94;
 } GObj;
 
 extern "C" GObj *lbl_80385190;
@@ -72,7 +72,7 @@ extern "C" f32 fn_80068C7C(Vec3 *p, f32 a, f32 b, s32 flag) {
         a = -a;
     }
     v.x = (*p).x - lbl_80385190->m[9];
-    v.y = p->y - lbl_80385190->m[10];
+    v.y = p->y - (*lbl_80385190).m[10];
     v.z = p->z - lbl_80385190->m[11];
     d2 = v.z * v.z + (v.x * v.x + v.y * v.y);
     if (d2 > h * h) {

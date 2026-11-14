@@ -23,8 +23,8 @@ extern "C" u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     u8 temp_r4_2;
     u8 temp_r4_3;
     u8 temp_r4_4;
-    u8 temp_r4_5;
     u8 temp_r4_7;
+    u8 temp_r4_5;
     void *temp_r10_2;
     void *temp_r11_2;
     void *temp_r4_6;
@@ -51,8 +51,8 @@ extern "C" u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     u32 phi_r0_6;
     s32 phi_r4_7;
     s32 phi_r5_3;
-    s32 phi_r3;
     u32 phi_r0_7;
+    s32 phi_r3;
 
     temp_r0 = M2C_FIELD(arg0, u8 *, 0x48);
     phi_r4 = (f32 *) arg1;

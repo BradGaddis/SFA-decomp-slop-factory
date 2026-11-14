@@ -19,9 +19,9 @@ void fn_800EC358(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp4C;
     f32 sp48;
     f32 sp44;
-    s32 sp40;
     f32 sp3C;
     f32 sp38;
+    s32 sp40;
     u8 *unksp57;
     u8 *unksp53;
     u8 *unksp37;
@@ -113,7 +113,7 @@ void fn_800EC358(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     fn_8018898C((s32) &lbl_802FA0B0, 0);
     sp34 = lbl_80389810;
     if ((u32) (M2C_FIELD(arg0, s32 *, 8) + 0x10000) != 0xFFFF) {
-        sp34 = (s8) ((s32) ((sp34 & ~0xFFFFFF00) * (u8) M2C_FIELD(arg0, s32 *, 8)) >> 8);
+        sp34 = (s8) ((s32) ((sp34 & ~0xFFFFFF00) * (M2C_FIELD & 0xFF)(arg0, s32 *, 8)) >> 8);
         unksp35 = (unsigned char *) ((s8) ((s32) ((u32) unksp35 * M2C_FIELD(arg0, u8 *, 9)) >> 8));
         unksp36 = (unsigned char *) ((s8) ((s32) ((u32) unksp36 * M2C_FIELD(arg0, u8 *, 0xA)) >> 8));
         unksp37 = (unsigned char *) ((s8) ((s32) ((u32) unksp37 * M2C_FIELD(arg0, u8 *, 0xB)) >> 8));
@@ -228,7 +228,7 @@ loop_9:
                 M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r25_5 + 4);
                 *temp_r25_5 = spC;
                 var_ctr -= 1;
-                if (var_ctr) {
+                if (var_ctr != 0) {
                     goto loop_9;
                 }
                 var_r12 += 1;

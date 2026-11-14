@@ -247,7 +247,7 @@ block_57:
     }
     fn_80107104(temp_r3_4);
     var_r4 = 0;
-    if ((s16) M2C_FIELD(var_r3, s16 *, 0x384) != 0) {
+    if (M2C_FIELD(var_r3, s16 *, 0x384) != 0) {
         goto block_61;
     }
     if (!(M2C_FIELD(var_r3, f32 *, 0x380) > lbl_80387934)) {

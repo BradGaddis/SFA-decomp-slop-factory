@@ -50,7 +50,7 @@ u32 fn_800507D0(u32 arg0) {
     return var_r3;
 block_5:
     if ((s32) temp_r0 >= 4) {
-        goto block_69;
+        goto block_55;
     }
     goto block_50;
 block_7:
@@ -204,7 +204,7 @@ block_50:
     fn_800421E4((s32) M2C_FIELD(var_r3, u8 *, 0xE6), 2, 1, M2C_ERROR(/* Read from unset register $r6 */));
 block_53:
     if ((u8) M2C_FIELD(var_r3, u8 *, 0x2D0) == 0) {
-        goto block_55;
+        goto block_69;
     }
     var_f4_2 = lbl_80387914 * (lbl_80387854 * M2C_FIELD(var_r3, f32 *, 0x11C));
     goto block_56;

@@ -1,0 +1,59 @@
+#include "types.h"
+
+extern u8 lbl_8036C3D8[];
+extern u8 lbl_8021A3C0[];
+extern u8 lbl_8021A538[];
+extern void fn_801AA4F8();
+extern void fn_801DF584();
+extern void fn_801B0C68();
+extern void fn_801DB128();
+extern void fn_801CDC98();
+extern s32 fn_801DB734();
+extern void fn_801D87CC();
+extern void fn_801CE9D8();
+
+#define P ((u32 *)(lbl_8036C3D8 + 0x10))
+
+u32 fn_801CECFC(u32 const *arg) {
+    u8 *b;
+    s32 __attribute__((aligned(16))) r;
+    s32 v;
+
+    b = lbl_8036C3D8;
+    *(u32 *)(b + 0) = 0x3598;
+    *(u32 *)(b + 0xc) = (u32)lbl_8021A3C0;
+    fn_801AA4F8();
+    fn_801DF584(b + 0x10, 0, 0x89);
+    fn_801B0C68(b + 0x10, lbl_8021A538, 0x190);
+    P[0x64] = arg[0];
+    P[0x65] = arg[1];
+    P[0x66] = 0;
+    P[0x67] = 0;
+    P[0x68] = 0;
+    P[0x69] = 0;
+    P[0x6A] = 0;
+    P[0x6B] = 0;
+    fn_801DB128((u8 *)P + 0x1B0);
+    fn_801CDC98((u8 *)P + 0x1BC);
+    P[0x7F] = 0;
+    P[0x80] = 0;
+    P[0x81] = 0;
+    P[0x82] = 0;
+    P[0x83] = 0;
+    P[0x84] = 0;
+    P[0x85] = 0;
+    P[0x86] = 0;
+    P[0x87] = 0;
+    P[0x88] = 0;
+    r = fn_801DB734((u8 *)P + 0x1C0, arg[0]);
+    v = 0;
+    if (r != 0) {
+        v = r;
+    }
+    if (v != 0) {
+        return (u32)v;
+    }
+    fn_801D87CC();
+    fn_801CE9D8();
+    return 0;
+}

@@ -9,8 +9,8 @@ extern M2C_UNK memcpy();                    /* extern */
 
 u32 fn_801A0D0C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     Buf sp8;
-    s16 temp_r0_3;
     s16 temp_r0_4;
+    s16 temp_r0_3;
     u8 *var_r6;
     u8 *var_r6_2;
     s32 temp_r0;

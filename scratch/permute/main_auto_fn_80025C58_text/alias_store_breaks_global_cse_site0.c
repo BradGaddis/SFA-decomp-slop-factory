@@ -37,7 +37,7 @@ block_4:
 block_6:
     *((s32 *) &var_r29) = NULL;
     var_r4 = M2C_FIELD(arg0, u16 *, 0xCA) - 1;
-    if (var_r4 < 0) {
+    if ((var_r4 < 0) != 0) {
         goto block_11;
     }
     if (var_r4 >= (s16) M2C_FIELD(&lbl_802A65A0, s16 *, 8)) {
@@ -57,7 +57,7 @@ block_11:
         goto block_22;
     }
     var_r4 = (s32) M2C_FIELD(&lbl_802A65A0, s16 *, 0xA);
-    if (var_r4 >= 0) {
+    if ((var_r4 >= 0) != 0) {
         goto block_14;
     }
     var_r4 = 0;
@@ -100,7 +100,7 @@ block_22:
     arg_sp18 = M2C_FIELD(var_r29, f32 *, 0x48);
 block_23:
     M2C_FIELD(arg0, u16 *, 0xCA) = (u16) (var_r4 + 1);
-    if (M2C_FIELD(&lbl_802A65A0, s16 *, 0xC) >= var_r4) {
+    if ((s16) M2C_FIELD(&lbl_802A65A0, s16 *, 0xC) >= var_r4) {
         goto block_25;
     }
     M2C_FIELD(&lbl_802A65A0, s16 *, 0xC) = (s16) var_r4;

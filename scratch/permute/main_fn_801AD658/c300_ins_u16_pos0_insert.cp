@@ -58,6 +58,7 @@ __declspec(section ".data") extern M2C_UNK lbl_80219CA8;
 
 extern "C" void fn_801AD658(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     u16 s0;
+    u16 s0;
     f32 temp_f3;
     f32 temp_f4;
     f32 temp_f4_2;

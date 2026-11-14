@@ -12,6 +12,7 @@ u32 fn_8019D9B4(u32 arg0) {
     u32 var_r30_2;
     s32 sp8;
     u32 var_r4;
+    u32 b0;
     void **temp_r28;
     void **temp_r28_2;
     void *__restrict temp_r4;
@@ -21,7 +22,6 @@ u32 fn_8019D9B4(u32 arg0) {
     void *__restrict temp_r6_2;
     u32 var_r30;
     void *__restrict temp_r6;
-    u32 b0;
 
     var_r5 = 0;
     var_r4 = arg0;

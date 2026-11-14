@@ -19,8 +19,9 @@ extern u8 lbl_20_data_A260[];
 
 s32 fn_20_1D14(s32 arg0, Obj *self) {
     s32 result = 0;
-    u8 idx = self->f1364;
     s32 flag = 0;
+    u32 b0;
+    u8 idx = self->f1364;
     (void)arg0;
 
     if (idx >= 1) {

@@ -1,15 +1,18 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_11_3A150();                    /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_8C8;
-__declspec(section ".data") extern f32 lbl_11_rodata_8F4;
+__declspec(section ".data") extern const f32 lbl_11_rodata_8C8;
+__declspec(section ".data") extern const f32 lbl_11_rodata_8F4;
 __declspec(section ".data") extern f32 lbl_11_rodata_904;
 __declspec(section ".data") extern f32 lbl_11_rodata_908;
 __declspec(section ".data") extern f32 lbl_11_rodata_90C;
 
 void fn_11_A1C0(u8 *arg0) {
     f32 __m2c_bw1;
-    u8 sp_frame[40] __attribute__((aligned(16)));
+    u8 sp_frame[48] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(f32 *)(sp_frame - 0xC))

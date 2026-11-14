@@ -7,7 +7,7 @@ M2C_UNK fn_800E3224(void *, s32 *);                 /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802D2700;
 __declspec(section ".data") extern M2C_UNK lbl_802D270C;
 __declspec(section ".data") extern s32 lbl_802D2924;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern void *lbl_803861D8;
 extern u8 *lbl_803861DC;
 extern void *lbl_803861E0;
@@ -373,7 +373,7 @@ loop_13:
         var_r29 += 8;
         goto loop_13;
     }
-    sp8 = lbl_8038B6B8;
+    *((s32 *) &sp8) = lbl_8038B6B8;
     sp8 = M2C_FIELD(lbl_803861E0, u8 *, 0xBB);
     unksp9 = M2C_FIELD(lbl_803861E0, u8 *, 0xBE);
     unkspA = M2C_FIELD(lbl_803861E0, u8 *, 0xC1);

@@ -100,8 +100,8 @@ block_6:
     M2C_FIELD(temp_r3_3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3_3, u16 *, 6) & 0xFFFE);
     M2C_FIELD(temp_r3_3, u8 *, 0xB0) = (u8) (M2C_FIELD(temp_r3_3, u8 *, 0xB0) | 0x80);
     M2C_FIELD(temp_r3_3, f32 *, 0x80) = (f32) *(&arg_sp110 + temp_r10);
-    M2C_FIELD(temp_r3_3, f32 *, 0x84) = (f32) *(&arg_sp114 + temp_r10);
-    M2C_FIELD(temp_r3_3, f32 *, 0x88) = (f32) *(&temp_r10 + arg_sp118);
+    M2C_FIELD(temp_r3_3, f32 *, 0x84) = (f32) *(&temp_r10 + arg_sp114);
+    M2C_FIELD(temp_r3_3, f32 *, 0x88) = (f32) *(&arg_sp118 + temp_r10);
     M2C_FIELD(temp_r3_3, s32 *, 0x90) = (s32) *(&arg_sp120 + temp_r10);
     M2C_FIELD(temp_r3_3, s32 *, 0x94) = (s32) *(&arg_sp124 + temp_r10);
     M2C_FIELD(temp_r3_3, s32 *, 0x98) = (s32) *(&arg_sp128 + temp_r10);

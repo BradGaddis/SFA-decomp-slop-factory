@@ -3,7 +3,7 @@
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802D80D0;
 extern s32 lbl_80385B04;
-extern void *lbl_80386328;
+extern lbl_80386328 * void;
 extern u32 lbl_80386338;
 extern const f32 lbl_80389D40;
 extern const f64 lbl_80389D48;
@@ -18,7 +18,7 @@ void fn_800FCD50(f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg
     s32 var_ctr;
     u8 *temp_r8;
     u8 *temp_r8_3;
-    temp_r8_2 * u8;
+    u8 *temp_r8_2;
 
     if (!(M2C_FIELD(&lbl_802A2B60, u16 *, 0x148) & 0x100)) {
         var_f1 = lbl_80389D48;

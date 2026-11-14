@@ -8,6 +8,7 @@ extern void fn_801B0C68(s32 arg0, s32 arg1, s32 arg2);
 extern s32 fn_801CCEF8(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 extern s32 (*lbl_8037EED0)(s32 arg0, SkipArg* arg1);
 s32 fn_801CF6F0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s64 arg4) {
+    u16 s0;
     s32 info[11];
     SeekArg seek;
     SkipArg skip;
@@ -23,6 +24,7 @@ s32 fn_801CF6F0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s64 arg4) {
         if (arg4 >= 0) { } else {
             if (fn_801D881C(arg0, arg1) != 0) return 0;
             seek.offset = arg4; seek.buf = f0; seek.len = arg3;
+            /* add `extern f32 fn_801D89A0(s32);` at file scope if retail shows a bare `bl` with no conversion */
             ret = fn_801D89A0(arg0, arg1, &seek, &out);
             if (ret) return ret;
         }

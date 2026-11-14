@@ -85,6 +85,7 @@ u32 fn_800F194C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     s16 temp_r30_2;
     s32 temp_r27;
     s32 var_r25;
+    u32 b0;
     s8 *temp_r3_10;
     s8 *temp_r3_11;
     s8 *temp_r3_12;
@@ -103,7 +104,6 @@ u32 fn_800F194C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     u32 var_r24;
     u8 var_r0;
     u8 *var_r26;
-    u32 b0;
 
     u32 saved_reg_f23;
     u32 saved_reg_f24;
@@ -272,7 +272,7 @@ loop_26:
                 temp_r3_12 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
                 sp10 = sp5C;
                 unksp37 = 0;
-                M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_12 + 4);
+                M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (4 + temp_r3_12);
                 sp18 = (temp_f20 * ((f32) M2C_FIELD(var_r26, s16 *, 0xC) - sp54)) + sp54;
                 *temp_r3_12 = sp18;
                 temp_r3_13 = M2C_FIELD(lbl_80386AF0, s8 **, 8);

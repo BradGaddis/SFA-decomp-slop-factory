@@ -4,10 +4,10 @@
 void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     f32 temp_f11;
     f32 temp_f12;
-    f32 var_f16;
+    f32 temp_f13;
     f32 temp_f14;
     f32 var_f15;
-    f32 temp_f13;
+    f32 var_f16;
     f32 var_f17;
     f32 var_f18;
     f64 temp_f0;
@@ -29,8 +29,8 @@ void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
     u8 *temp_r4_2;
     u8 *temp_r4_3;
     u8 *temp_r4_4;
-    u8 *temp_r4_5;
     u8 *temp_r4_6;
+    u8 *temp_r4_5;
     u8 *temp_r4_7;
     u8 *temp_r4_8;
     u8 *temp_r5;

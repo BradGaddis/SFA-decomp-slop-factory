@@ -36,7 +36,7 @@ void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
     u8 *temp_r5;
     u8 *temp_r5_2;
     u8 *temp_r5_3;
-    temp_r5_4 * u8;
+    u8 *temp_r5_4;
     u8 *temp_r5_5;
     u8 *var_r4;
     u8 *var_r5;
@@ -73,7 +73,7 @@ void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
         M2C_FIELD(var_r5, f64 *, 2) = (f64) var_f15;
         temp_r5_2 = temp_r5 + 4;
         M2C_FIELD(temp_r5, f64 *, 4) = (f64) var_f16;
-        temp_r5_3 = temp_r5_2 + 2;
+        temp_r5_3 = 2 + temp_r5_2;
         M2C_FIELD(temp_r5_2, f64 *, 2) = (f64) var_f17;
         var_r5 = temp_r5_3 + 4;
         M2C_FIELD(temp_r5_3, f64 *, 4) = (f64) var_f18;

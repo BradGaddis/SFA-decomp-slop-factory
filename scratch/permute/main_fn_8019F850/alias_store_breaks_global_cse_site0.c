@@ -3,7 +3,7 @@
 __declspec(section ".data") extern s32 lbl_802971A4;
 
 u32 fn_8019F850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    M2C_UNK sp14;
+    M2C_UNK __attribute__((aligned(16))) sp14;
     s32 sp10;
     s16 spE;
     s16 spC;

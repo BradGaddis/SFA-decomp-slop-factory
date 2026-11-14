@@ -3,9 +3,9 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_80016D70(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_80070B80(M2C_UNK);
-extern "C" M2C_UNK fn_80070C78(void *, M2C_UNK, M2C_UNK);
+extern "C" M2C_UNK fn_80016D70(M2C_UNK, M2C_UNK);
+extern "C" M2C_UNK fn_80070B80();
+extern "C" M2C_UNK fn_80070C78(void *);
 extern "C" M2C_UNK fn_80160E14(M2C_UNK, M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_8016106C(M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_80162610(M2C_UNK);
@@ -23,6 +23,7 @@ extern "C" const f32 lbl_80388768;
 extern "C" const f32 lbl_8038876C;
 
 extern "C" void fn_80097B80() {
+    f32 __m2c_bw1;
     u8 sp_frame[64] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x90))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x80))
@@ -34,14 +35,14 @@ extern "C" void fn_80097B80() {
 #define arg_sp48 (*(f32 *)(sp_frame - 0x48))
 #define arg_sp4C (*(f32 *)(sp_frame - 0x44))
 
-    s32 var_r20;
+    f32 temp_f1;
     f32 temp_f27;
     f32 temp_f28;
     f32 temp_f29;
     f32 temp_f31;
     s32 var_r18;
     s32 var_r19;
-    f32 temp_f1;
+    s32 var_r20;
     s32 var_r21;
     s32 var_r24;
     s32 var_r25;
@@ -50,7 +51,6 @@ extern "C" void fn_80097B80() {
     u8 *var_r27;
     u8 *var_r28;
 
-    __typeof__(fn_80070B80(M2C_ERROR(/* Read from unset register $f1 */))) __m2c_bw1;
     if ((s8) lbl_80385F9A != 0) {
         goto block_2;
     }
@@ -86,12 +86,11 @@ loop_5:
 loop_6:
     arg_sp4C = temp_f28 * (f32) (var_r26 - 0x10);
     arg_sp44 = (temp_f29 * (f32) (var_r29 - 8)) + (temp_f27 * (f32) (var_r20 & 1));
-    fn_80070C78(&arg_sp44, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */));
-    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if (M2C_ERROR(/* Read from unset register $f1 */) != temp_f31) {
+    fn_80070C78(&arg_sp44);
+    if (!(M2C_ERROR(/* Read from unset register $f1 */) >= temp_f31)) {
         goto block_13;
     }
-    __m2c_bw1 = (fn_80070B80(M2C_ERROR(/* Read from unset register $f1 */)));
+    __m2c_bw1 = (fn_80070B80());
     temp_f1 = (*( f32 *)(void *)&__m2c_bw1);
     if ((s8) *var_r28 == 0) {
         goto block_9;
@@ -103,12 +102,12 @@ block_10:
         goto block_12;
     }
 block_12:
-    fn_80016D70((s32) lbl_80385F98, (s32) &arg_sp20, M2C_ERROR(/* Read from unset register $r5 */));
+    fn_80016D70((s32) lbl_80385F98, (s32) &arg_sp20);
 block_13:
     var_r19 += 1;
     var_r28 += 1;
     var_r29 += 1;
-    if ((var_r19 < 0x10) != 0) {
+    if ((0x10 > var_r19) != 0) {
         goto loop_6;
     }
     var_r20 += 1;

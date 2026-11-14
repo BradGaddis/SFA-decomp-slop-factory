@@ -127,7 +127,7 @@ void fn_801E7320(undefined4 * __restrict param_1, int * __restrict param_2) {
         uVar10 = *puVar12 >> 6 & 0x3fc;
         uVar2 = *puVar12 & ~0xFFFFFF00;
         uVar16 = *puVar11 >> 6 & 0x3fc;
-        uVar8 = *puVar11 & 0xff;
+        uVar8 = *puVar11 & ~0xFFFFFF00;
         dVar24 = (double)*(float *)((int)&DAT_80381880 + (*puVar19 >> 0x16 & 0x3fc)) +
                  (double)*(float *)((int)&DAT_80380c64 + uVar16) +
                  (double)*(float *)((int)&DAT_80381464 + uVar10);

@@ -23,9 +23,9 @@ extern f32 lbl_80389EF4;
 u32 fn_80103C58(u32 arg0) {
     u32 var_r4;
     s32 sp18;
-    s32 sp14;
-    s32 sp10;
+    s32 sp1C;
     u32 temp_r3_2;
+    s32 sp10;
     M2C_UNK *var_r29;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -41,8 +41,8 @@ u32 fn_80103C58(u32 arg0) {
     M2C_UNK *var_r27;
     u32 var_r3;
     u32 var_r28;
+    s32 sp14;
     u8 temp_r4;
-    s32 sp1C;
 
     var_r3 = arg0;
     temp_r25 = var_r3;

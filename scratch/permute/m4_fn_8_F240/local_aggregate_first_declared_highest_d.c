@@ -79,8 +79,8 @@ void fn_8_F240(u8 *arg0) {
     u32 temp_r7_5;
     void *temp_r3;
     u8 *temp_r3_2;
-    void *temp_r3_4;
     void *temp_r3_3;
+    void *temp_r3_4;
 
     u8 *sp8;
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);

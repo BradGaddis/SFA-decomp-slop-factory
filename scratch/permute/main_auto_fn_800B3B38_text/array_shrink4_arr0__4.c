@@ -5,19 +5,19 @@ extern f32 lbl_803868F8;
 extern f32 lbl_803868FC;
 extern f32 lbl_80386900;
 extern f32 lbl_80386904;
-extern const f32 lbl_80388FE0;
-extern const f32 lbl_80388FE4;
+extern f32 lbl_80388FE0;
+extern f32 lbl_80388FE4;
 extern f32 lbl_80388FE8;
 extern f64 lbl_80389058;
-extern const f32 lbl_80389094;
-extern const f32 lbl_80389098;
-extern const f32 lbl_8038909C;
-extern const f32 lbl_803890A0;
+extern f32 lbl_80389094;
+extern f32 lbl_80389098;
+extern f32 lbl_8038909C;
+extern f32 lbl_803890A0;
 extern f32 lbl_803890A4;
 extern f32 lbl_803890A8;
 extern f32 lbl_803890AC;
-extern const f32 lbl_803890B0;
-extern const f32 lbl_803890B4;
+extern f32 lbl_803890B0;
+extern f32 lbl_803890B4;
 
 u32 fn_800B3B38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     u8 sp_frame[76] __attribute__((aligned(16)));
@@ -41,8 +41,8 @@ u32 fn_800B3B38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 
     f32 temp_f25;
     f32 temp_f28;
-    f32 temp_f29;
     f32 temp_f30;
+    f32 temp_f29;
     f32 temp_f31;
     f32 temp_f4;
     s32 temp_r26;

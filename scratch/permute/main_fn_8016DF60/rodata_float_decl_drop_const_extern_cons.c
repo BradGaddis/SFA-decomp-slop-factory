@@ -159,7 +159,7 @@ block_34:
     }
     M2C_FIELD(var_r30, f32 *, 0xC) = (f32) (lbl_8038ACCC + M2C_FIELD(var_r30, f32 *, 0xC));
 block_39:
-    var_r4 = lbl_80386974;
+    *((s32 *) &var_r4) = lbl_80386974;
     M2C_FIELD(var_r30, f32 *, 0x10) = (f32) ((f32) (lbl_80386974 % fn_801EFB1C(fabs(M2C_FIELD(var_r30, f32 *, 8)), (f32) lbl_8038ACD0)) / M2C_FIELD(var_r30, f32 *, 8));
     if (!(M2C_FIELD(var_r30, f32 *, 8) < lbl_8038ACC8)) {
         goto block_41;

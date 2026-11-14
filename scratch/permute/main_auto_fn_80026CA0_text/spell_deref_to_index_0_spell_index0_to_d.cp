@@ -1,6 +1,14 @@
 #include "types.h"
 
 
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -38,7 +46,7 @@ extern "C" f32 fn_80026CA0(s32 arg0, f32 * __restrict arg1, s32 arg2, s32 arg3, 
     s32 k;
     f32 v;
 
-    memset((void *)(&sp),0,sizeof(sp));
+    memset((void *)((void *)((void *)(&sp))),0,sizeof(sp));
     k = arg3 * 40;
     sp.a = arg0;
     sp.b = self[0];
@@ -49,7 +57,7 @@ extern "C" f32 fn_80026CA0(s32 arg0, f32 * __restrict arg1, s32 arg2, s32 arg3, 
     sp.g = 3952;
     sp.h = (s16)arg3;
     sp.i = 5;
-    if (fn_80025494((void *)(&sp)) > 0) {
+    if (fn_80025494((void *)((void *)((void *)(&sp)))) > 0) {
         fn_8009145C(130, self, 0, 0, lbl_803870C8, lbl_803870B8);
         fn_800CDEF4(0, arg3, 30, self, 0, 1);
         v = (f32)*(s16 *)(lbl_802A3050 + k + 32);

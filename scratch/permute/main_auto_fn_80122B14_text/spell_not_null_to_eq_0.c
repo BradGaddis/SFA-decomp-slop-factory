@@ -4,6 +4,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern f32 lbl_80385AA8;
 extern f32 lbl_80385B08;
 extern const f32 lbl_8038A80C;
+extern const f32 lbl_8038A830;
 extern const f32 lbl_8038A838;
 extern f64 lbl_8038A840;
 extern f64 lbl_8038A848;
@@ -65,7 +66,7 @@ u32 fn_80122B14(u32 arg0) {
     M2C_FIELD(arg0, f32 *, 0xE8) = (f32) lbl_8038A80C;
 block_3:
     temp_r3 = M2C_FIELD(arg0, u16 *, 0x100);
-    if (!(temp_r3 & ~0xFFFFBFFF)) {
+    if (!(temp_r3 & 0x4000)) {
         goto block_5;
     }
     M2C_FIELD(arg0, u16 *, 6) = (u16) (M2C_FIELD(arg0, u16 *, 6) & 0xFFFFFFFD);
@@ -107,7 +108,7 @@ block_14:
     if (!(temp_r3_2 & 0x100)) {
         goto block_18;
     }
-    fn_8015E8DC(&arg_sp60, arg0 + 0x110, ((s32)0));
+    fn_8015E8DC(&arg_sp60, arg0 + 0x110, (f32) (M2C_FIELD(arg0, f32 *, 0x180) / lbl_8038A830) * lbl_80385B08);
     temp_r3_3 = (unsigned char *) (arg0 + 0x80);
     fn_8015E874(temp_r3_3, temp_r3_3, &arg_sp60);
     goto block_51;

@@ -32,8 +32,8 @@ u32 fn_800A22B4(u32 arg0, f32 farg0) {
     }
     fn_80160E14(arg0, -1U, blkA);
     fn_8015E974(vec, blkA);
-    count = 0;
-    idx = 0;
+  idx = 0;
+     count = 0;
     off = idx * 4;
     p = (unsigned char *) (lbl_80386018 + 0x90);
     for (idx = 0; idx < 4; idx++) {

@@ -2,9 +2,9 @@
 
 __declspec(section ".data") extern const f32 lbl_16_rodata_23C;
 __declspec(section ".data") extern const f32 lbl_16_rodata_240;
-__declspec(section ".data") extern f32 lbl_16_rodata_244;
-__declspec(section ".data") extern f32 lbl_16_rodata_248;
-__declspec(section ".data") extern f32 lbl_16_rodata_24C;
+__declspec(section ".data") extern const f32 lbl_16_rodata_244;
+__declspec(section ".data") extern const f32 lbl_16_rodata_248;
+__declspec(section ".data") extern const f32 lbl_16_rodata_24C;
 extern f32 lbl_80385B08;
 
 void fn_16_1DC(u8 *arg0) {

@@ -56,6 +56,7 @@ extern "C" u32 fn_800FA5C8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f3
     u32 saved_reg_f31;
     u32 saved_reg_f30;
     u32 saved_reg_f29;
+    var_f30 = lbl_80389BE4;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, 4) = (s32) saved_reg_lr;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), f64 *, -0x10) = (f64) saved_reg_f31;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), f64 *, -0x20) = (f64) saved_reg_f30;
@@ -66,11 +67,10 @@ extern "C" u32 fn_800FA5C8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f3
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -0x58) = (s32) saved_reg_r30;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -0x5C) = (s32) saved_reg_r29;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -0x60) = (s32) saved_reg_r28;
-    var_f30 = lbl_80389BE4;
     var_f29 = var_f30;
-  sp20 = M2C_FIELD(arg0, f32 *, 0);
-     temp_f27 = lbl_80389C00;
+    temp_f27 = lbl_80389C00;
   temp_f31 = lbl_80389C04;
+     sp20 = M2C_FIELD(arg0, f32 *, 0);
      temp_f28 = lbl_80389C14;
     sp24 = M2C_FIELD(arg0, f32 *, 4);
     sp28 = M2C_FIELD(arg0, f32 *, 8);

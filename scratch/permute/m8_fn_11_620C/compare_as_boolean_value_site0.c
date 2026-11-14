@@ -38,8 +38,8 @@ void fn_11_620C(u8 * __restrict arg0) {
     u16 temp_r29;
     u32 *var_r27;
     u32 *var_r28;
-    u32 *var_r4;
     void *temp_r4;
+    u32 *var_r4;
     u32 *var_r4_2;
 
     u8 *sp14;

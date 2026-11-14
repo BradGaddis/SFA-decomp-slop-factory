@@ -1,88 +1,86 @@
 #include "types.h"
 
-extern M2C_UNK memset();            /* extern */
-__declspec(section ".data") extern M2C_UNK lbl_8021C270;
+extern s32 TRKSetBufferPosition(void *msg, u32 pos);
+extern s32 TRKReadBuffer(void *msg, void *dst, s32 len);
+extern s32 TRKTargetAccessARAM(void *dst, u32 addr, void *len, s32 mode);
+extern s32 fn_801ECFFC(void *dst, u32 addr, void *len, s32 a, s32 b);
+extern s32 TRKResetBuffer(void *msg, s32 mode);
+extern s32 TRKAppendBuffer(void *msg, void *src, s32 len);
+extern s32 fn_801EDF88(void *msg, s32 len);
+extern s32 TRKMessageSend(void *msg);
+extern void MWTRACE(u32 level, ...);
+extern void *memset(void *dst, s32 c, u32 n);
+extern u8 lbl_8021C270[];
 
-void fn_801EA8CC(u32 arg0) {
-    u8 sp_frame[2336] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x10))
-#define arg_sp20 (*(s32 *)(sp_frame + 0x10))
-#define arg_sp24 (*(s32 *)(sp_frame + 0x14))
-#define arg_sp28 (*(u8 *)(sp_frame + 0x18))
-#define arg_sp2C (*(u8 *)(sp_frame + 0x1C))
-#define arg_sp64 (*(s32 *)(sp_frame + 0x54))
-#define arg_sp68 (*(u8 *)(sp_frame + 0x58))
-#define arg_sp6C (*(u8 *)(sp_frame + 0x5C))
-#define arg_spA4 (*(s32 *)(sp_frame + 0x94))
-#define arg_spA8 (*(u8 *)(sp_frame + 0x98))
-#define arg_spAC (*(u8 *)(sp_frame + 0x9C))
-#define arg_sp100 (*(M2C_UNK *)(sp_frame + 0xF0))
+s32 fn_801EA8CC(u8 *msg) {
+    s32 var;
+    u32 len;
+    u8 reply3[0x40];
+    u8 reply2[0x40];
+    u8 reply1[0x40];
+    u8 data[0x820] __attribute__((aligned(32)));
+    const char *trace = (const char *)lbl_8021C270;
+    s32 addr = *(s32 *)(msg + 0x20);
+    u16 nbyte = *(u16 *)(msg + 0x1c);
+    u8 flags = *(u8 *)(msg + 0x18);
+    u8 code;
 
-    u32 var_r30;
-    u8 temp_r30;
-    s8 var_r30_2;
-    u16 temp_r29;
-    s32 temp_r31;
-    s32 temp_r28;
-
-    temp_r28 = M2C_FIELD(arg0, s32 *, 0x20);
-    temp_r29 = M2C_FIELD(arg0, u16 *, 0x1C);
-    temp_r30 = M2C_FIELD(arg0, u8 *, 0x18);
-    MWTRACE(1, (s32) ((u8 *)&lbl_8021C270 + 0x180));
-    if (temp_r30 & 2) {
-        memset(&arg_sp64, 0, 0x40);
-        arg_sp68 = 0x80;
-        arg_sp64 = 0x40;
-        arg_sp6C = 0x12;
-        fn_801EDF88((s32) &arg_sp64, 0x40);
-        return;
+    MWTRACE(1, trace + 0x180, *(u8 *)(msg + 0x14), addr, nbyte, flags);
+    if (flags & 2) {
+        memset(reply2, 0, 0x40);
+        reply2[4] = 0x80;
+        *(u32 *)reply2 = 0x40;
+        reply2[8] = 0x12;
+        fn_801EDF88(reply2, 0x40);
+        return 0;
     }
-    arg_sp20 = (s32) temp_r29;
-    TRKSetBufferPosition((s32) arg0, 0x40);
-    if (temp_r30 & 0x40) {
-        TRKReadBuffer((void *) arg0, &arg_sp100 + (temp_r28 & 0x1F), arg_sp20);
-        var_r30 = TRKTargetAccessARAM((s32) &arg_sp100, temp_r28, &arg_sp20, 0);
+    len = nbyte;
+    TRKSetBufferPosition(msg, 0x40);
+    if (flags & ~0xFFFFFFBF) {
+        TRKReadBuffer(msg, data + (addr & 0x1F), len);
+        var = TRKTargetAccessARAM(data, addr, &len, 0);
     } else {
-        TRKReadBuffer((void *) arg0, &arg_sp100, arg_sp20);
-        var_r30 = fn_801ECFFC((u32) &arg_sp100, (u32) temp_r28, (u32) &arg_sp20, ((temp_r30 >> 3U) & 1) ^ 1, 0U);
+        TRKReadBuffer(msg, data, len);
+        var = fn_801ECFFC(data, addr, &len, ((flags >> 3) & 1) ^ 1, 0);
     }
-    TRKResetBuffer((s32) arg0, 0);
-    if ((s32) var_r30 == 0) {
-        memset(&arg_spA4, 0, 0x40);
-        arg_spA4 = 0x40;
-        arg_spA8 = 0x80;
-  var_r30 = TRKAppendBuffer((void *) arg0, &arg_spA4, 0x40);
-         arg_spAC = (s8) var_r30;
+    TRKResetBuffer(msg, 0);
+    if (var == 0) {
+        memset(reply3, 0, 0x40);
+        *(u32 *)reply3 = 0x40;
+        reply3[4] = 0x80;
+        reply3[8] = (u8)var;
+        var = TRKAppendBuffer(msg, reply3, 0x40);
     }
-    if ((s32) var_r30) {
-        switch (var_r30) {
-        case 0x702:
-            var_r30_2 = 0x15;
-            break;
+    if (var) {
+        switch (var) {
         case 0x700:
-            var_r30_2 = 0x13;
+            code = 0x13;
+            break;
+        case 0x702:
+            code = 0x15;
             break;
         case 0x704:
-            var_r30_2 = 0x21;
+            code = 0x21;
             break;
         case 0x705:
-            var_r30_2 = 0x22;
+            code = 0x22;
             break;
         case 0x706:
-            var_r30_2 = 0x20;
+            code = 0x20;
             break;
         default:
-            var_r30_2 = 3;
+            code = 3;
             break;
         }
-        memset(&arg_sp24, 0, 0x40);
-        arg_sp28 = 0x80;
-        arg_sp24 = 0x40;
-        arg_sp2C = var_r30_2;
-        fn_801EDF88((s32) &arg_sp24, 0x40);
-        return;
+        memset(reply1, 0, 0x40);
+        *(u32 *)reply1 = 0x40;
+        reply1[4] = 0x80;
+        reply1[8] = code;
+        fn_801EDF88(reply1, 0x40);
+        return 0;
     }
-    MWTRACE(1, (s32) ((u8 *)&lbl_8021C270 + 0x60));
-    temp_r31 = TRKMessageSend((void *) arg0);
-    MWTRACE(1, (s32) ((u8 *)&lbl_8021C270 + 0x80));
+    MWTRACE(1, trace + 0x60);
+    var = TRKMessageSend(msg);
+    MWTRACE(1, trace + 0x80, var);
+    return var;
 }

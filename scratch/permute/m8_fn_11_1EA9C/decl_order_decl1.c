@@ -16,15 +16,20 @@ __declspec(section ".data") extern f32 lbl_11_rodata_1050;
 __declspec(section ".data") extern f32 lbl_11_rodata_1054;
 extern M2C_UNK lbl_802A2B50;
 extern f32 lbl_80385AF8;
-extern s32 lbl_80385AFC;
+extern volatile s32 lbl_80385AFC;
 extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
 
+extern f32 fn_80020510();
+extern f32 fn_8015ECE4();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 s32 fn_11_1EA9C(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
+    u16 s0;
     f32 __m2c_bw1;
     f32 __m2c_bw3;
     f32 __m2c_bw2;
-    u8 sp_frame[68] __attribute__((aligned(16)));
+    u8 sp_frame[80] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
@@ -189,7 +194,7 @@ block_32:
     arg_sp60 = (temp_f29 * fn_8015F068(temp_r3_2)) + temp_f30;
     arg_sp68 = (temp_f29 * fn_8015EFD0(temp_r3_2)) + temp_f31;
     fn_8015E8A8(&arg_sp50, &arg_sp60, temp_r30 + 0x80);
-    arg_sp54 = lbl_11_rodata_1038;
+    *((s32 *) &arg_sp54) = lbl_11_rodata_1038;
     __m2c_bw1 = (fn_8015ECE4());
     temp_f30_2 = (*( f32 *)(void *)&__m2c_bw1);
     fn_8015E904(&arg_sp50, &arg_sp50);

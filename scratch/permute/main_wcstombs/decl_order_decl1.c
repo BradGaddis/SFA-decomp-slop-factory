@@ -1,7 +1,8 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern volatile const u32 lbl_8038B100;
-extern void fn_801FA8A0();
+extern void fn_801FA8A0(...);
 
 u32 wcstombs(u8 *dst, const u16 *src, u32 n) {
     u32 count = 0;

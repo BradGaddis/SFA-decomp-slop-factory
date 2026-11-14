@@ -229,7 +229,7 @@ loop_44:
         goto block_47;
     }
     var_r3_6 = var_r3_3 + 1;
-    if (var_r3_6 < 0x20) {
+    if ((var_r3_6 < 0x20) != 0) {
         goto block_52;
     }
     var_r3_6 -= 0x20;
@@ -237,7 +237,7 @@ loop_44:
     goto block_52;
 block_47:
     var_r3_3 += 9;
-    if (var_r3_3 < 0x20) {
+    if ((var_r3_3 < 0x20) != 0) {
         goto block_49;
     }
     var_r3_3 -= 0x20;

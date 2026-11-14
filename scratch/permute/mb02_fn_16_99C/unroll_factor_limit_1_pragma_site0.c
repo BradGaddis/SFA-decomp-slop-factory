@@ -121,7 +121,7 @@ block_20:
     M2C_FIELD(self, s32 *, 0x34) = 1;
 block_21:
     fn_8015E8A8(&arg_sp20, &arg_sp30, self + 0x80);
-    fn_80020510(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */));
+    fn_80020510();
     temp_f31 = fn_8015ECBC(self + 0x120, &arg_sp20);
     if (!(temp_f31 > fn_8015EFD0(0x1000))) {
         goto block_29;
@@ -169,7 +169,7 @@ block_33:
     M2C_FIELD(var_r4, s32 *, 0x94) = (s32) M2C_FIELD(self, s32 *, 0x94);
     M2C_FIELD(var_r4, s32 *, 0x98) = (s32) M2C_FIELD(self, s32 *, 0x98);
     fn_8010B150(self + 0x80, (s32) M2C_FIELD(self, s16 *, 0x184));
-    fn_800FE83C(M2C_FIELD(self, s32 *, 0x94), (s32) M2C_FIELD(self, s16 *, 0x186), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */));
+    fn_800FE83C(M2C_FIELD(self, s32 *, 0x94), (s32) M2C_FIELD(self, s16 *, 0x186));
 block_35:
     return;
 }

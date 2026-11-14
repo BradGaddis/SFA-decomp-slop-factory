@@ -35,8 +35,8 @@ s32 fn_4_16C(void) {
     u8 temp_r0;
     u8 temp_r0_2;
     u8 temp_r0_3;
-    u8 temp_r0_4;
     u8 temp_r8;
+    u8 temp_r0_4;
     u8 *temp_r5;
     u8 *temp_r5_2;
     void *temp_r5_3;
@@ -75,20 +75,20 @@ s32 fn_4_16C(void) {
     s32 phi_ctr_4;
     s32 phi_r28;
     M2C_UNK *phi_r6_2;
-    s32 phi_r28_2;
     M2C_UNK *phi_r7_2;
+    s32 phi_r28_2;
 
     sp20 = 0;
     sp24 = 0;
     sp28 = 0;
     sp2C = 0;
+    phi_r24 = &lbl_802A2E54;
+    phi_r23 = &lbl_802A2E54;
+    phi_r22 = &lbl_802A2E54;
     *((s32 *) &sp8) = lbl_4_rodata_70;
     phi_r26 = &spC;
     phi_r20 = 0U;
     phi_r25 = &lbl_802A2B60;
-    phi_r24 = &lbl_802A2E54;
-    phi_r23 = &lbl_802A2E54;
-    phi_r22 = &lbl_802A2E54;
     phi_r21 = &spC;
     phi_r28 = 0;
     phi_r28_2 = 0;

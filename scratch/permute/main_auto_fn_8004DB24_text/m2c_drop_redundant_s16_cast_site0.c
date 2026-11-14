@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_80047C18();                  /* extern */
@@ -65,7 +66,7 @@ void fn_8004DB24(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 var_f30;
     s32 temp_r3_2;
     s32 temp_r3_3;
-    s8 var_r29;
+    u8 var_r29;
     u16 temp_r3_4;
     u32 temp_r3;
     u32 temp_ret;

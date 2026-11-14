@@ -10,30 +10,31 @@ extern "C" f64 lbl_80386CC0;
 extern "C" const f32 lbl_80386CC8;
 
 extern "C" u32 fn_80011D90(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
-    f32 temp_f1;
-    f32 temp_f3;
+    f32 __attribute__((aligned(16))) temp_f1;
+    f32 __attribute__((aligned(16))) temp_f3;
     f64 var_f0;
-    s16 temp_r0;
-    s16 temp_r0_2;
-    s16 temp_r11;
-    s16 temp_r28;
-    s16 temp_r30;
-    s16 temp_r9;
-    s16 temp_r3;
-    s16 temp_r3_2;
-    s16 temp_r4;
-    s16 temp_r4_2;
-    s16 temp_r5;
-    s16 temp_r5_2;
-    s16 temp_r6;
+    s16 __attribute__((aligned(16))) temp_r0;
+    s16 __attribute__((aligned(16))) temp_r0_2;
+    s16 __attribute__((aligned(16))) temp_r11;
+    s16 __attribute__((aligned(16))) temp_r28;
+    s16 __attribute__((aligned(16))) temp_r30;
+    s32 __attribute__((aligned(16))) temp_r9;
+    s16 __attribute__((aligned(16))) temp_r3;
+    s16 __attribute__((aligned(16))) temp_r3_2;
+    s16 __attribute__((aligned(16))) temp_r5;
+    s16 __attribute__((aligned(16))) temp_r4_2;
+    s16 __attribute__((aligned(16))) temp_r4;
+    s16 __attribute__((aligned(16))) temp_r5_2;
+    s16 __attribute__((aligned(16))) temp_r6;
     s16 temp_r6_2;
     s16 temp_r7;
     s16 temp_r7_2;
     s16 temp_r8;
-    s16 temp_r31;
+    s32 temp_r31;
 
     if ((lbl_80386CB8 != M2C_FIELD(arg0, f32 *, 0)) || (lbl_80386CB8 != M2C_FIELD(arg0, f32 *, 0xC))) {
         temp_f1 = M2C_FIELD(arg0, f32 *, 0x18);
+        /* add `extern f32 fn_8015F1BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r30 = fn_8015F1BC(-M2C_FIELD(arg0, f32 *, 0x1C), M2C_FIELD(arg0, f32 *, 0x20), farg2);
         temp_f3 = -((temp_f1 * temp_f1) - lbl_80386CC8);
         if (lbl_80386CB8 == temp_f3) {
@@ -42,7 +43,6 @@ extern "C" u32 fn_80011D90(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) 
             var_f0 = (f64) temp_f3 * __frsqrte(temp_f3);
         }
         temp_r31 = fn_8015F1BC( (f32)(temp_f1) , (f32) var_f0, (f32)(temp_f3) );
-        /* add `extern f32 fn_8015F1BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r3 = fn_8015F1BC(-M2C_FIELD(arg0, f32 *, 0xC), M2C_FIELD(arg0, f32 *, 0), (f32)(M2C_ERROR(/* Read from unset register $f3 */)) );
         temp_r6 = M2C_FIELD(arg1, s16 *, 2);
         temp_r0 = 0x8000 - temp_r31;

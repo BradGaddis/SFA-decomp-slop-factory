@@ -10,8 +10,8 @@ extern f32 lbl_80387E7C;
 extern const f32 lbl_80387E80;
 
 void fn_8006A510(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
-    f32 var_f31;
     f32 temp_f2;
+    f32 var_f31;
     void *__restrict temp_r31;
 
     if ((s32) arg0 != 2) {

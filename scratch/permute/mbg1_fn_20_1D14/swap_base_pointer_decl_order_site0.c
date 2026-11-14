@@ -2,9 +2,9 @@
 typedef struct { s32 a,b,c,d; } Quad;
 typedef struct { s32 (*fn)(void); Quad q; } TblEntry;
 typedef struct {
-    u8 _pad0[0x11F0];
+    u8 __attribute__((aligned(16))) _pad0[0x11F0];
     Quad q;
-    u8 _pad1[0x1364 - 0x1200];
+    u8 __attribute__((aligned(16))) _pad1[0x1364 - 0x1200];
     u8 f1364;
     u8 _pad2[0x1389 - 0x1365];
     u8 f1389;
@@ -18,8 +18,8 @@ typedef struct {
 extern u8 lbl_20_data_A260[];
 
 s32 fn_20_1D14(s32 arg0, Obj *self) {
-s32 flag = 0;
-     s32 result = 0;
+s32 result = 0;
+ s32 flag = 0;
     u8 idx = self->f1364;
     (void)arg0;
 

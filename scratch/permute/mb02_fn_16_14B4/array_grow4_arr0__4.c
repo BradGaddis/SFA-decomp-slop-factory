@@ -109,8 +109,8 @@ block_15:
     if ((var_r25 <= 0) != 0) {
         goto block_30;
     }
-  temp_r3_2 = temp_ret_2;
-     temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) var_r23, -1, 0x400);
+  temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) var_r23, -1, 0x400);
+   temp_r3_2 = temp_ret_2;
     if (temp_r3_2 == 0) {
         goto block_29;
     }

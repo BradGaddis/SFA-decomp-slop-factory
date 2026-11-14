@@ -3,8 +3,8 @@
 
 void fn_8015CE60(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     u8 *unksp68;
+    f32 temp_f0;
     u8 *unksp58;
-    u8 *unksp60;
     u8 sp_frame[320] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -26,7 +26,7 @@ void fn_8015CE60(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
 #define arg_sp50 (*(f64 *)(sp_frame + 0x30))
 #define arg_sp70 (*(f64 *)(sp_frame + 0x50))
 
-    f32 temp_f0;
+    u8 *unksp60;
     f32 temp_f0_2;
     f32 temp_f10;
     f32 temp_f11;

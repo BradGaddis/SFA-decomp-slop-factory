@@ -216,8 +216,8 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
         }
         break;
     case 0x30:                                      /* switch 1 */
-  temp_ret = fn_800A0984((s32) (s8) arg0->f_13D, 0x100);
-   temp_r3_4 = temp_ret;
+  temp_r3_4 = temp_ret;
+         temp_ret = fn_800A0984((s32) (s8) arg0->f_13D, 0x100);
         if (temp_r3_4 != NULL) {
             M2C_FIELD(M2C_FIELD(lbl_6_bss_0, void **, 0x260), s32 *, 0xB0) = 0;
         }
@@ -226,8 +226,8 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
             switch ((s32) temp_r0_2) {              /* switch 2; irregular */
             case 0x64:                              /* switch 2 */
                 if ((s32) arg2 != 0) {
-                    temp_r3_12 = (s32) (s8) arg0->f_13D;
-                    temp_r29 = (s32) (s8) M2C_FIELD(lbl_802995E0, u8 *, 0x1A);
+  temp_r29 = (s32) (s8) M2C_FIELD(lbl_802995E0, u8 *, 0x1A);
+                     temp_r3_12 = (s32) (s8) arg0->f_13D;
                     if (temp_r29 != 3) {
                         if (temp_r29 < 3) {
                             if (temp_r29 < 2) {

@@ -6,10 +6,10 @@ __declspec(section ".data") extern M2C_UNK lbl_8021BF78;
 
 u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0, f32 farg1) {
     f32 temp_f10;
-    f32 temp_f4;
+    s32 temp_r3_2;
     s32 temp_r0;
     s32 temp_r3;
-    s32 temp_r3_2;
+    f32 temp_f4;
     s32 temp_r8;
     s32 temp_r8_2;
     s32 var_ctr;
@@ -73,8 +73,8 @@ u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
         }
         return (u32) var_r3_2;
     }
-    var_r3 = 0;
-    var_ctr_3 = 0x80;
+  var_ctr_3 = 0x80;
+     var_r3 = 0;
     do {
         if (var_r3 < (s32) arg1) {
             M2C_FIELD(var_r6, f32 *, 0) = (f32) M2C_FIELD(&lbl_8021BF78, f32 *, 0x40);
@@ -94,6 +94,6 @@ u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
         var_r6 += 0x20;
         var_r3 = temp_r3_2 + 1;
         var_ctr_3 -= 1;
-    } while (var_ctr_3 != 0);
+    } while (var_ctr_3);
     return (u32) var_r3;
 }

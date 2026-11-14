@@ -1,6 +1,22 @@
 #include "types.h"
 
 
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -101,7 +117,7 @@ extern "C" u32 OSInit(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(&__OSStartTime, u32 *, 4) = (u32) (u64) temp_ret;
         M2C_FIELD(&__OSStartTime, u32 *, 0) = temp_r3;
         OSDisableInterrupts(temp_r3);
-        __OSGetExecParams((void *)(&DriveInfo_802DD500 + 0x50));
+        __OSGetExecParams((void *)((void *)((void *)((void *)((void *)(&DriveInfo_802DD500 + 0x50))))));
         PPCMtmmcr0(0U);
         PPCMtmmcr1(0U);
         PPCMtpmc1(0U);
@@ -204,7 +220,7 @@ extern "C" u32 OSInit(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
             temp_r30_2 = temp_r30 - M2C_BITWISE(s32, OSGetArenaLo());
             OSGetArenaLo();
             temp_ret_3 = memset(0U, temp_r30_2);
-            var_r3_4 = temp_ret_3;
+            *((s32 *) &var_r3_4) = temp_ret_3;
             var_r4_2 = (u32) (u64) temp_ret_3;
         } else if ((u32) M2C_FIELD(&DriveInfo_802DD500, u32 *, 0x5C) == 0U) {
             temp_r30_3 = OSGetArenaHi();
@@ -214,15 +230,15 @@ extern "C" u32 OSInit(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
             var_r3_4 = temp_ret_4;
             var_r4_2 = (u32) (u64) temp_ret_4;
         } else {
-            temp_ret_5 = OSGetArenaLo();
-            var_r3_4 = M2C_BITWISE(u32, temp_ret_5);
+  var_r3_4 = M2C_BITWISE(u32, temp_ret_5);
+             temp_ret_5 = OSGetArenaLo();
             var_r4_2 = (u32) M2C_BITWISE(u64, temp_ret_5);
             if (var_r3_4 < (u32) M2C_FIELD(&DriveInfo_802DD500, u32 *, 0x5C)) {
                 if (OSGetArenaHi() <= (u32) M2C_FIELD(&DriveInfo_802DD500, u32 *, 0x5C)) {
                     temp_r30_5 = OSGetArenaHi();
                     temp_r30_6 = temp_r30_5 - M2C_BITWISE(s32, OSGetArenaLo());
                     OSGetArenaLo();
-  *((s32 *) &var_r3_4) = temp_ret_6;
+  var_r3_4 = temp_ret_6;
                      temp_ret_6 = memset(0U, temp_r30_6);
                     var_r4_2 = (u32) (u64) temp_ret_6;
                 } else {
@@ -234,7 +250,7 @@ extern "C" u32 OSInit(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
                     temp_r29_2 = M2C_FIELD(var_r4_2, M2C_UNK *, 0);
                     if ((var_r3_4 > temp_r29_2) != 0) {
                         temp_ret_7 = memset(temp_r29_2, 0, OSGetArenaHi() - temp_r29_2);
-                        var_r3_4 = temp_ret_7;
+                        *((s32 *) &var_r3_4) = temp_ret_7;
                         var_r4_2 = (u32) (u64) temp_ret_7;
                     }
                 }

@@ -14,7 +14,7 @@ extern const f32 lbl_80389728;
 extern f32 lbl_8038972C;
 extern volatile f32 lbl_80389730;
 extern f32 lbl_80389738;
-extern const f32 lbl_8038973C;
+extern f32 lbl_8038973C;
 
 void fn_800E89EC(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     s32 sp64;
@@ -73,7 +73,7 @@ void fn_800E89EC(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
             sp38 = M2C_FIELD(arg0, f32 *, 0x98) - M2C_FIELD(temp_r3, f32 *, 0x70);
             sp3C = M2C_FIELD(arg0, f32 *, 0x9C) - M2C_FIELD(temp_r3, f32 *, 0x74);
             sp40 = M2C_FIELD(arg0, f32 *, 0xA0) - M2C_FIELD(temp_r3, f32 *, 0x78);
-            sp44 = sp38;
+            *((s32 *) &sp44) = sp38;
             *((s32 *) &sp48) = sp3C;
             sp4C = sp40;
             temp_f8 = (sp4C * sp4C) + ((sp44 * sp44) + (sp48 * sp48));

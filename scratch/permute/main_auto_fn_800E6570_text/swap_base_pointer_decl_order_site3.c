@@ -1,7 +1,7 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
-extern s32 lbl_80385538;
+extern volatile s32 lbl_80385538;
 extern M2C_UNK lbl_80385590;
 extern f32 lbl_80385B08;
 extern f32 lbl_80385DF4;

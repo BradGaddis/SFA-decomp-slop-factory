@@ -86,7 +86,7 @@ void fn_12_1EA50(u8 *arg0) {
         }
         if ((s16) M2C_FIELD(arg0, s16 *, 0x11E) > -0x14) {
             temp_r3 = M2C_FIELD(arg0, s16 *, 0x11C);
-            if (temp_r3 <= -3) {
+            if ((temp_r3 <= -3) != 0) {
                 if (temp_r3 < (s16) M2C_FIELD(arg0, s16 *, 0x118)) {
                     phi_r3 = 0;
                 } else {

@@ -22,8 +22,8 @@ u32 fn_8011D0F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 temp_f31;
     s32 temp_ctr;
     s32 temp_r28;
-    s32 temp_r6;
     u32 temp_r0;
+    s32 temp_r6;
     u8 *phi_r7;
     u32 temp_r3_2;
     u32 temp_ret;
@@ -39,8 +39,8 @@ u32 fn_8011D0F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u8 *phi_r8;
     s32 phi_r6;
     s16 sp8;
-    f32 temp_f28;
     s32 phi_ctr;
+    f32 temp_f28;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x150);
     temp_r3 = temp_ret;

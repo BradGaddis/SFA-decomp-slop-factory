@@ -72,8 +72,8 @@ void fn_13_1A60(u8 *arg0) {
                 if (temp_f1 > lbl_13_rodata_1A4) {
                     M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) = (f32) lbl_13_rodata_1A4;
                 }
-  arg_sp14 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 4) - M2C_FIELD(&lbl_13_data_40, f32 *, 4))) + M2C_FIELD(&lbl_13_data_40, f32 *, 4);
-                 arg_sp10 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 0) - M2C_FIELD(&lbl_13_data_40, f32 *, 0))) + M2C_FIELD(&lbl_13_data_40, f32 *, 0);
+  arg_sp10 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 0) - M2C_FIELD(&lbl_13_data_40, f32 *, 0))) + M2C_FIELD(&lbl_13_data_40, f32 *, 0);
+   arg_sp14 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 4) - M2C_FIELD(&lbl_13_data_40, f32 *, 4))) + M2C_FIELD(&lbl_13_data_40, f32 *, 4);
                 arg_sp18 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 8) - M2C_FIELD(&lbl_13_data_40, f32 *, 8))) + M2C_FIELD(&lbl_13_data_40, f32 *, 8);
                 fn_8015D1C4();
                 fn_80020318(var_r30 + 0x80);

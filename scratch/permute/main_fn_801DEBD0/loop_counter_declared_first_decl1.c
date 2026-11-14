@@ -12,8 +12,8 @@ u32 fn_801DEBD0(u32 arg0, u32 arg1) {
     u8 temp_r0_2;
     s32 phi_r4;
     s32 phi_r4_2;
-    s32 phi_r3;
     s32 phi_r3_2;
+    s32 phi_r3;
     u8 *phi_r8;
     s32 phi_ctr;
     void *phi_r4_3;
@@ -25,8 +25,8 @@ u32 fn_801DEBD0(u32 arg0, u32 arg1) {
     u8 *phi_r8_2;
     s32 phi_ctr_2;
     void *phi_r4_5;
-    s32 phi_r0_4;
     u32 phi_r0_3;
+    s32 phi_r0_4;
 
     if ((s32) M2C_FIELD(arg0, s32 *, 0xC) < 0x6E) {
         return 0U;

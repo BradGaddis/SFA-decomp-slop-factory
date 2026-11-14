@@ -7,7 +7,7 @@ __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
 extern void *lbl_8_bss_18;
 __declspec(section ".data") extern s32 lbl_8_bss_1C;
-__declspec(section ".data") extern u8 lbl_8_bss_24[];
+__declspec(section ".data") extern u8 *lbl_8_bss_24;
 extern void *lbl_8_bss_28;
 extern void *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
@@ -23,10 +23,10 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 void fn_8_37378(void *arg0, s32 arg1) {
     s32 *sp24;
     void **sp20;
-    s32 *sp1C;
+    M2C_UNK sp10;
     void **sp18;
     s32 sp14;
-    M2C_UNK sp10;
+    s32 *sp1C;
     s32 spC;
     M2C_UNK sp8;
     f32 temp_f1;
@@ -44,8 +44,8 @@ void fn_8_37378(void *arg0, s32 arg1) {
     void *temp_r4_2;
     void *temp_r4_4;
     s32 phi_r6;
-    s32 phi_r6_2;
     u32 phi_r28;
+    s32 phi_r6_2;
 
     temp_r3 = fn_8_4AB4(8);
     if (temp_r3 != NULL) {

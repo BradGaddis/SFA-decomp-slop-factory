@@ -19,7 +19,7 @@ u32 fn_80176A14(u32 arg0, u32 arg1, u32 arg2, f32 farg0) {
     temp_r3 = M2C_BITWISE(s32, sp8) & 0x7F800000;
     switch (temp_r3) {                              /* irregular */
     case 0x7F800000:
-        if ((^*(s32 *) &sp8) & 0x7FFFFF) {
+        if (( *(s32 *) &sp8) & 0x7FFFFF) {
             var_r0 = 1;
         } else {
             var_r0 = 2;

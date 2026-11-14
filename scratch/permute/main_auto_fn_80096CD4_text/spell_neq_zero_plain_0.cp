@@ -1,38 +1,43 @@
-extern unsigned int fn_80096384();
-extern unsigned int fn_80096474();
-extern unsigned int fn_8003D1D4(...);
 #include "types.h"
 
 
-extern "C" {
-extern u32 fn_8003CFD0(...);
-extern void fn_80096390();
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+extern "C" M2C_UNK fn_8003CFD0(M2C_UNK);
+extern "C" M2C_UNK fn_8003D1D4(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+extern "C" void fn_80096390();
 __declspec(section ".data") extern M2C_UNK lbl_8020B7B8;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 __declspec(section ".data") extern M2C_UNK lbl_802CEC80;
-extern u32 lbl_80385F80;
+extern "C" u32 lbl_80385F80;
 
-u32 fn_80096CD4(u32 arg0) {
+    extern M2C_UNK fn_80096384;
+    extern M2C_UNK fn_80096474;
+extern "C" u32 fn_80096CD4(u32 arg0) {
     M2C_UNK *var_r6;
     s32 var_ctr;
     u32 temp_r3;
 
     if ((u32) lbl_80385F80) {
-        fn_8003CFD0((u32) &lbl_802B2900, lbl_80385F80);
+        fn_8003CFD0((u32) &lbl_802B2900);
         lbl_80385F80 = 0;
     }
-    temp_r3 = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x400U);
+    temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x400);
     if (temp_r3 != 0) {
         M2C_FIELD(temp_r3, s16 *, 0xE) = 0x3C;
         M2C_FIELD(temp_r3, M2C_UNK **, 0x1C) = &lbl_8020B7B8;
         M2C_FIELD(temp_r3, u32 *, 0x20) = (u32) fn_80096474;
-        M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) =  (int *) (&fn_80096390);
+        M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = (int *) (&fn_80096390);
         var_r6 = &lbl_802CEC80;
         M2C_FIELD(temp_r3, u32 *, 0x28) = (u32) fn_80096384;
         M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
         M2C_FIELD(temp_r3, s16 *, 0x38) = 0;
-        var_ctr = 2;
-        do {
+        for (var_ctr = 0; var_ctr < 2; var_ctr++) {
             M2C_FIELD(var_r6, s16 *, 0x26) = 0;
             M2C_FIELD(var_r6, s16 *, 0x52) = 0;
             M2C_FIELD(var_r6, s16 *, 0x7E) = 0;
@@ -66,11 +71,9 @@ u32 fn_80096CD4(u32 arg0) {
             M2C_FIELD(var_r6, s16 *, 0x54E) = 0;
             M2C_FIELD(var_r6, s16 *, 0x57A) = 0;
             var_r6 += 0x580;
-            var_ctr -= 1;
-        } while (var_ctr != 0);
+        }
         lbl_80385F80 = temp_r3;
         return temp_r3;
     }
     return 0U;
-}
 }

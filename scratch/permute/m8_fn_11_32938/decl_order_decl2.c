@@ -533,7 +533,7 @@ block_169:
     if (var_r31 == 0U) {
         goto block_304;
     }
-    if (arg7 == 0) {
+    if (!arg7) {
         goto block_172;
     }
     fn_11_35784(arg1, arg5, 0, 1, 0);

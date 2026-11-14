@@ -19,7 +19,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_FAC;
 __declspec(section ".data") extern f32 lbl_11_rodata_FB0;
 __declspec(section ".data") extern f32 lbl_11_rodata_FB4;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 
 void fn_11_1CEF8(u8 *arg0) {
     u8 sp_frame[224] __attribute__((aligned(16)));
@@ -69,7 +69,7 @@ void fn_11_1CEF8(u8 *arg0) {
     if (M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
         goto block_2;
     }
-    fn_800FE83C(0, fn_11_3D610(M2C_FIELD(arg0, s32 *, 0x11C)), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */));
+    fn_800FE83C(0, fn_11_3D610(M2C_FIELD(arg0, s32 *, 0x11C)));
 block_2:
     fn_8001FDE0(arg0);
     temp_r5 = M2C_FIELD(arg0, u32 *, 0x158);
@@ -80,12 +80,12 @@ block_2:
     if (temp_r3 == 0U) {
         goto block_5;
     }
-    fn_800940CC(temp_r3 + 0x38, (u32) (arg0 + 0x15C), temp_r5, M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));
+    fn_800940CC(temp_r3 + 0x38, (u32) (arg0 + 0x15C), temp_r5);
     goto block_6;
 block_5:
-    fn_800940CC((u32) (arg0 + 0x200), (u32) (arg0 + 0x15C), temp_r5, M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));
+    fn_800940CC((u32) (arg0 + 0x200), (u32) (arg0 + 0x15C), temp_r5);
 block_6:
-    fn_80094654(lbl_11_rodata_F60, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */));
+    fn_80094654(lbl_11_rodata_F60);
 block_7:
     if ((u32) (M2C_FIELD(arg0, s32 *, 0x100) & 7) != (u32) (fn_801272A4() & 7)) {
         goto block_9;
@@ -118,7 +118,7 @@ block_13:
     M2C_FIELD(arg0, f32 *, 0xD0) = (f32) lbl_11_rodata_F74;
     M2C_FIELD(arg0, f32 *, 0xD4) = (f32) lbl_11_rodata_F74;
     M2C_FIELD(arg0, f32 *, 0xD8) = (f32) lbl_11_rodata_F74;
-    fn_80024194((u32) arg0, (u32) &arg_sp50, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */));
+    fn_80024194((u32) arg0, (u32) &arg_sp50, var_f1);
     if (M2C_FIELD(arg0, u16 *, 0x122) & 0x400) {
         goto block_15;
     }
@@ -139,7 +139,7 @@ block_15:
     if (!temp_cr0_eq) {
         goto block_17;
     }
-    fn_8015E8DC(&arg_sp40, &arg_spD0, M2C_ERROR(/* Read from unset register $r5 */));
+    fn_8015E8DC(&arg_sp40, &arg_spD0);
     M2C_FIELD(arg0, f32 *, 0x80) = (f32) (M2C_FIELD(arg0, f32 *, 0x80) + arg_sp40);
     M2C_FIELD(arg0, f32 *, 0x84) = (f32) (M2C_FIELD(arg0, f32 *, 0x84) + arg_sp44);
     M2C_FIELD(arg0, f32 *, 0x88) = (f32) (M2C_FIELD(arg0, f32 *, 0x88) + arg_sp48);
@@ -182,9 +182,9 @@ block_23:
     arg_sp1C = temp_f1_4 + lbl_11_rodata_F60;
     __m2c_bw4 = (fn_80066520((u32) &arg_sp18, (u32) &arg_sp94, 0U, 0x20U, temp_f1_5));
     temp_f31 = (*( f32 *)(void *)&__m2c_bw4);
-    arg_sp10 = (s16) M2C_FIELD(arg0, s32 *, 0x90);
-    arg_sp10 = M2C_FIELD(arg0, s32 *, 0x94);
-    arg_sp14 = (s16) M2C_FIELD(arg0, s32 *, 0x98);
+    arg_sp10 = M2C_FIELD(arg0, s32 *, 0x90);
+    arg_sp10 = (s16) M2C_FIELD(arg0, s32 *, 0x94);
+    arg_sp14 = M2C_FIELD(arg0, s32 *, 0x98);
     temp_r4 = (u32) (u64) fn_8008DFAC((s32) M2C_FIELD(arg0, s16 *, 0x120), (s32) &arg_spA8, (s32) &arg_sp9C, (s32) &arg_sp10, 0);
     temp_f2 = M2C_FIELD(arg0, f32 *, 0x84) - temp_f31;
     M2C_FIELD(arg0, u16 *, 0x122) = (u16) (M2C_FIELD(arg0, u16 *, 0x122) & 0xFFFFF7FF);
@@ -195,7 +195,7 @@ block_23:
     M2C_FIELD(arg0, f32 *, 0x84) = (f32) (M2C_FIELD(arg0, f32 *, 0x84) - temp_f2);
     M2C_FIELD(arg0, f32 *, 0x144) = (f32) lbl_11_rodata_F74;
 block_25:
-    fn_80067728((u32) &lbl_11_rodata_F74, temp_r4, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+    fn_80067728((u32) &lbl_11_rodata_F74, temp_r4);
     M2C_FIELD(arg0, u16 *, 0x122) = (u16) (M2C_FIELD(arg0, u16 *, 0x122) & 0xFFFFFDFF);
     if (M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
         goto block_41;
@@ -212,7 +212,7 @@ block_25:
     if ((u32) M2C_FIELD(arg0, u32 *, 0x158) == 0) {
         goto block_35;
     }
-    fn_80094B80((s32) (arg0 + 0x15C), 7, (s32) &lbl_11_rodata_F5C, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */));
+    fn_80094B80((s32) (arg0 + 0x15C), 7, (s32) &lbl_11_rodata_F5C);
     goto block_35;
 block_30:
     if (!(((f32) fn_80015AB8(3) / lbl_11_rodata_F70) < lbl_11_rodata_F84)) {
@@ -221,13 +221,13 @@ block_30:
     if ((u32) M2C_FIELD(arg0, u32 *, 0x158) == 0) {
         goto block_35;
     }
-    fn_80094B80((s32) (arg0 + 0x15C), 6, (s32) &lbl_11_rodata_F5C, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */));
+    fn_80094B80((s32) (arg0 + 0x15C), 6, (s32) &lbl_11_rodata_F5C);
     goto block_35;
 block_33:
     if ((u32) M2C_FIELD(arg0, u32 *, 0x158) == 0) {
         goto block_35;
     }
-    fn_80094B80((s32) (arg0 + 0x15C), 8, (s32) &lbl_11_rodata_F5C, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */));
+    fn_80094B80((s32) (arg0 + 0x15C), 8, (s32) &lbl_11_rodata_F5C);
 block_35:
     M2C_FIELD(arg0, u16 *, 0x122) = (u16) (M2C_FIELD(arg0, u16 *, 0x122) | 0x2000);
     fn_11_3B74C(arg0, M2C_FIELD(arg0, s32 *, 0x11C));

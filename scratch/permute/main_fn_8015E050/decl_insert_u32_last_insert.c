@@ -25,6 +25,7 @@ u32 fn_8015E050(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     M2C_UNK sp20;
     s32 sp1C;
     s32 sp10;
+    u32 b0;
     f32 *var_r10_2;
     f32 *var_r11;
     f32 *var_r3_2;
@@ -72,7 +73,6 @@ u32 fn_8015E050(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     u32 var_r5;
     f32 temp_f8;
     u8 *temp_r12;
-    u32 b0;
 
     u32 saved_reg_lr;
     u32 saved_reg_r31;

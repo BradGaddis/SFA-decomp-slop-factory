@@ -286,7 +286,7 @@ void fn_15_2570(u8 const *arg0) {
             }
 
             s = fn_8003D1D4(lbl_802B2900, arg0, -1, 0x100);
-            if (s != 0) {
+            if (s) {
                 fn_8002010C((u8 *) s, 4, 0);
                 ((Sub *) s)->fE4 = 0;
                 ((Sub *) s)->fDC = (s16) fn_80067D2C(0x1ec, (u8 *) s, 0, (u8 *) s + 0x40, 0x1801);
@@ -339,12 +339,11 @@ void fn_15_2570(u8 const *arg0) {
                 ((Sub4 *) s)->f90 = 0;
                 ((Sub4 *) s)->fC4 = (u32) fn_15_38E0;
                 ((Sub4 *) s)->fCC = 0x10;
-                for (i = 0; i < 8; i += 4) {
-                    h = (Handle *) ((u8 *) s + 0x104 + (i >> 2) * 5 * 8);
-                    for (j = 0; j < 5; j++) {
-                        h[j].p = 0;
-                        h[j].id = h[j].p ? *(s32 *) h[j].p : -1;
-                    }
+                h = (Handle *) ((u8 *) s + 0x104);
+                for (i = 0; i < 0xA; i++) {
+                    h->p = 0;
+                    h->id = h->p ? *(s32 *) h->p : -1;
+                    h++;
                 }
                 ((Sub4 *) s)->f20 = fn_15_39F4;
                 ((Sub4 *) s)->f24 = fn_15_394C;

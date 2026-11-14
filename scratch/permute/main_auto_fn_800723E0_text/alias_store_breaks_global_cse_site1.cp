@@ -54,8 +54,8 @@ extern "C" u32 fn_800723E0(Obj *o, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     fn_80013160(&sp[0], &sp[0], (u32)&o->pad0[0x38]);
     temp_f0 = o->f68;
     dx = sp[0] * sp[0];
-    dy = sp[1] * sp[1];
-    dz = sp[2] * sp[2];
+  dz = sp[2] * sp[2];
+     dy = sp[1] * sp[1];
     temp_f0 = temp_f0 * temp_f0;
     dx = dx + dy;
     dx = dz + dx;

@@ -57,7 +57,7 @@ void fn_80084434(u32 arg0, u32 arg1) {
     void *temp_r4;
 
     var_r31 = -1U;
-    if (arg1 >= 0) {
+    if (0 <= arg1) {
         temp_r3 = M2C_FIELD(arg0, void **, 0x104);
         if (temp_r3 != NULL) {
             M2C_FIELD(temp_r3, s8 *, 0x233) = (s8) arg1;
@@ -310,8 +310,8 @@ loop_96:
                 }
                 M2C_FIELD(arg0, s16 *, 0x228) = (s16) var_r0_10;
             }
-            var_r3_10 = 0;
-            var_ctr_10 = 0x11;
+  var_ctr_10 = 0x11;
+             var_r3_10 = 0;
 loop_106:
             if ((s8) M2C_FIELD(arg0 + (var_r3_10 + 0x202), M2C_UNK *, 0) != 7) {
                 var_r3_10 += 1;

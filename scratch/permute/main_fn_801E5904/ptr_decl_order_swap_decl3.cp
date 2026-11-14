@@ -36,13 +36,14 @@ extern "C" u32 fn_801E5904(u32 arg0) {
     s32 var_r3;
     u32 temp_r28;
     u32 temp_ret;
-    u32 temp_ret_2;
     u32 temp_ret_3;
+    u32 b0;
+    u32 temp_ret_2;
     void **temp_r3;
     void **temp_r3_3;
+    void *temp_r27;
     void *temp_r5;
     void *temp_r4;
-    void *temp_r27;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 8);
     if (temp_r0 == 2) {

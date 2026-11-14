@@ -6,9 +6,9 @@ extern void *memcpy(...);
 u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u16 s0;
     s32 sp3C;
-    s32 sp20;
-    s32 sp1C;
     s32 sp18;
+    s32 sp1C;
+    s32 sp20;
     s32 sp10;
     u32 spC;
     s32 sp8;
@@ -24,8 +24,8 @@ u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 var_r25;
     u32 var_r26;
     void *temp_r31;
-    void *temp_r6_2;
     void *temp_r6;
+    void *temp_r6_2;
 
     u8 *sp40;
     u8 *sp14;

@@ -11,7 +11,7 @@ u32 fn_80199E38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 var_r18_2;
     u16 temp_r3_2;
     u16 temp_r5_2;
-    u16 temp_r5_3;
+    void *temp_r31;
     u16 temp_r5_4;
     u32 temp_r0;
     u32 temp_r3;
@@ -19,7 +19,7 @@ u32 fn_80199E38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 temp_r3_3;
     u8 temp_r3_4;
     u32 b0;
-    void *temp_r31;
+    u16 temp_r5_3;
 
     var_r18 = 0;
     goto loop_3;

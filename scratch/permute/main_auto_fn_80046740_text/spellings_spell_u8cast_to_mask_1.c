@@ -42,8 +42,8 @@ u32 fn_80046740(u32 arg0) {
                     var_f1 = sp20;
                     sp20 = var_f1 + M2C_FIELD(((u8 *)&lbl_80227410 + 0x8C), f32 *, 4);
                 } else {
-  sp20 = var_f1 + M2C_FIELD(((u8 *)&lbl_80227410 + 0xB0), f32 *, 4);
-                     var_f1 = sp20;
+  var_f1 = sp20;
+   sp20 = var_f1 + M2C_FIELD(((u8 *)&lbl_80227410 + 0xB0), f32 *, 4);
                 }
             } else {
                 var_r7 = 0x15;

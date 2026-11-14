@@ -14,14 +14,15 @@ extern "C" f32 lbl_8038A8EC;
 
 extern "C" void fn_80126188(void) {
     s32 temp_r31;
-    f32 temp_f1;
-    f32 temp_f1_2;
-    M2C_UNK *phi_r27;
     s32 temp_r28;
+    f32 temp_f1_2;
+    f32 temp_f31;
+    f32 temp_f1;
     s32 phi_r31;
+    u32 b0;
     void *temp_r3;
     s32 phi_r28;
-    f32 temp_f31;
+    M2C_UNK *phi_r27;
     M2C_UNK *phi_r27_2;
     f32 sp8;
 

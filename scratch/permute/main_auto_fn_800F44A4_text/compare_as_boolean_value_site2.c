@@ -194,7 +194,7 @@ void fn_800F44A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
         temp_f3 = (f32) ((f64) sp9C / (f64) var_r5);
         *((s32 *) &sp9C) = temp_f3;
         temp_f2 = (f32) ((f64) spA0 / (f64) var_r5);
-        spA0 = temp_f2;
+        *((s32 *) &spA0) = temp_f2;
         sp48 = temp_f5_2 - temp_f3;
         sp4C = temp_f4_2 - temp_f2;
         sp54 = sp48;

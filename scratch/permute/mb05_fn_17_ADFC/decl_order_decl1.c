@@ -54,10 +54,10 @@ void fn_17_ADFC(u8 *arg0) {
     s32 temp_r5;
     s32 temp_r8;
     s32 temp_r9;
-    u32 temp_r3_2;
     u8 temp_r30;
-    u8 *temp_r4;
+    u32 temp_r3_2;
     void *temp_r3;
+    u8 *temp_r4;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x34);
     if (temp_r0 != 1) {

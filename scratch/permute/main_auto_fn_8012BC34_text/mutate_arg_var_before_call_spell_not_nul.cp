@@ -62,7 +62,7 @@ u32 fn_8012BC34(u32 arg0) {
         if (temp_r3 != -1) {
             M2C_FIELD(arg0, u32 *, 0x34) = 0U;
         }
-        if (temp_r3) {
+        if (temp_r3 != 0) {
             return (u32) temp_r3;
         }
         M2C_FIELD(arg0, s32 *, 0x10C) = (s32) (M2C_FIELD(arg0, s32 *, 0x10C) | 1);

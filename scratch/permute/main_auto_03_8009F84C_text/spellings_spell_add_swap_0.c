@@ -39,7 +39,7 @@ block_9:
         goto block_13;
     }
     temp_r4_2 = M2C_FIELD(var_r3, s32 *, 8);
-    var_r4 = temp_r4_2 + var_r5;
+    var_r4 = var_r5 + temp_r4_2;
     if ((u32) (temp_r4_2 + 0x10000) != 0xFFFF) {
         goto block_12;
     }
@@ -53,7 +53,7 @@ block_13:
     var_r5 += 1;
 loop_14:
     temp_r4 = M2C_FIELD(var_r3, s32 *, 4);
-    if (temp_r4 != 0) {
+    if (temp_r4) {
         goto block_9;
     }
     return var_r5;

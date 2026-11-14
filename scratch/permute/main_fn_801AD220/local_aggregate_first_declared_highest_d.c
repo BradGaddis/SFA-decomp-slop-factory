@@ -10,6 +10,7 @@ typedef struct {
     u32 size;         /* 0x80365604 */
     u32 base;         /* 0x80365608 */
     s32 tbl[0x60];    /* 0x8036560C */
+    u8 _pad8[0x8];
 } SfaArBlk;
 
 extern SfaArBlk lbl_803655F8;

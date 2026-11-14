@@ -17,6 +17,7 @@ u32 fn_801AC634(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u32 var_r5;
     s16 spA;
     s16 sp8;
+    u32 b0;
     M2C_UNK *var_r5_2;
     s32 temp_r0;
     s32 temp_r29;
@@ -65,7 +66,6 @@ u32 fn_801AC634(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u8 *var_r30_3;
     u8 *var_r30_4;
     u8 *var_r5_3;
-    u32 b0;
 
     var_r3 = arg0;
     if ((s32) arg1 <= 0) {
@@ -139,7 +139,7 @@ loop_9:
     M2C_FIELD(temp_r31, s8 *, 3) = (s8) arg1;
     var_r5_3 = temp_r31;
     var_r6 = 0U;
-    M2C_FIELD(temp_r31, u8 *, 2) = (u8) arg1;
+    M2C_FIELD(temp_r31, u8 *, 2) = (arg1 & 0xFF);
 loop_22:
     if (var_r6 < (u32) (s8) M2C_FIELD(temp_r31, u8 *, 2)) {
         temp_r0 = M2C_FIELD(var_r3, M2C_UNK *, 0);

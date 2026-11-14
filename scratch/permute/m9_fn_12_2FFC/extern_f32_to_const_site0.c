@@ -1,3 +1,6 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern const f32 lbl_12_rodata_234;
@@ -13,7 +16,7 @@ extern u8 lbl_8021D22C[];
 extern u8 lbl_80223470[];
 
 typedef struct {
-    f32 x;
+    f32 __attribute__((aligned(16))) x;
     f32 y;
     f32 z;
 } V3;
@@ -42,7 +45,7 @@ void fn_12_2FFC(u8 * __restrict p) {
     u8 *self = p;
     s32 idx;
     u32 c1[2];
-    u32 tv[2];
+    u32 tv[6];
     u32 c2[2];
     V3 v;
     u8 q[0x10];

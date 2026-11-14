@@ -19,9 +19,9 @@ void fn_800EC358(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp4C;
     f32 sp48;
     f32 sp44;
-    s32 sp40;
     f32 sp3C;
     f32 sp38;
+    s32 sp40;
     u8 *unksp57;
     u8 *unksp53;
     u8 *unksp37;
@@ -228,7 +228,7 @@ loop_9:
                 M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r25_5 + 4);
                 *temp_r25_5 = spC;
                 var_ctr -= 1;
-                if (var_ctr) {
+                if (var_ctr != 0) {
                     goto loop_9;
                 }
                 var_r12 += 1;

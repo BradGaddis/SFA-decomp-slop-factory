@@ -5,7 +5,10 @@ extern void *lbl_80386070;
 extern const f32 lbl_80388F78;
 
 void fn_800B0074(u32 arg0, s32 arg1, u32 arg2) {
+    u16 s0;
     f32 sp48;
+    u32 b0;
+    u32 b0;
     void *sp2C;
     f32 sp24;
     void *sp8;
@@ -35,7 +38,6 @@ void fn_800B0074(u32 arg0, s32 arg1, u32 arg2) {
     u8 *var_r26_2;
     u8 *var_r30;
     u8 *var_r31_2;
-    u32 b0;
 
     if ((void *) lbl_80386070 == NULL) {
         goto block_37;

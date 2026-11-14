@@ -298,7 +298,7 @@ loop_89:
                         }
                         break;
                     case 13:                        /* switch 1 */
-                        arg_sp8 = lbl_80389E44;
+                        *((s32 *) &arg_sp8) = lbl_80389E44;
                         arg_spC = M2C_FIELD(var_r30, f32 *, 0x20);
                         arg_sp10 = M2C_FIELD(var_r30, f32 *, 0x24);
                         arg_sp14 = M2C_FIELD(var_r30, f32 *, 0x28);

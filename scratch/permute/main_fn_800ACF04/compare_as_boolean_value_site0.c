@@ -140,8 +140,8 @@ u32 fn_800ACF04(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     M2C_UNK (*temp_r12_6)(void *, void *, u16);
     f32 *temp_r4_7;
     f32 temp_f0;
-    f32 temp_f0_2;
     f32 temp_f0_3;
+    f32 temp_f0_2;
     f32 temp_f0_4;
     f32 temp_f0_5;
     f32 temp_f0_6;
@@ -388,8 +388,8 @@ loop_8:
     if ((phi_r26 != NULL) && ((temp_r0_2 = M2C_FIELD(phi_r26, u8 *, 0), ((temp_r0_2 == 8) != 0)) || (temp_r0_2 == 0xF))) {
         temp_r4 = M2C_FIELD(phi_r26, void **, 4);
         lbl_803860A4 = temp_r4;
-        temp_r6 = (s32) M2C_FIELD(M2C_FIELD(temp_r4, void **, 0x14), u16 *, 2) >> 1;
-        lbl_80386104 = temp_r6;
+  lbl_80386104 = temp_r6;
+         temp_r6 = (s32) M2C_FIELD(M2C_FIELD(temp_r4, void **, 0x14), u16 *, 2) >> 1;
         temp_r0_3 = M2C_FIELD(temp_r29, u8 *, 0);
         if ((temp_r0_3 == 0xB) || (temp_r0_3 == 0x14)) {
             temp_r3_2 = M2C_FIELD(temp_r29, u8 *, 2);

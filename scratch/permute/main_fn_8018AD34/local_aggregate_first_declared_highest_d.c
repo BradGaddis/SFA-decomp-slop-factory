@@ -10,17 +10,17 @@ extern const f32 lbl_8038AFB8;
 
 u32 fn_8018AD34(u32 arg0, u32 arg1) {
     M2C_UNK *var_r4_2;
-    u32 temp_r28;
-    s32 temp_r25_2;
     s32 temp_r29;
+    s32 temp_r25_2;
+    u32 temp_r28;
     s32 temp_r31;
     s32 temp_r30;
     s32 temp_r3;
     s32 temp_r3_2;
     s32 temp_r25;
     u32 temp_r28_2;
-    void *var_r4;
     void *temp_r3_3;
+    void *var_r4;
 
     temp_r29 = M2C_FIELD(arg1, s32 *, 0);
     if ((temp_r29 < 0) || (temp_r29 >= 0x100)) {
@@ -30,7 +30,6 @@ u32 fn_8018AD34(u32 arg0, u32 arg1) {
     if ((u32) *((u8 *)&lbl_80301848 + temp_r31) == 0U) {
         return 0x80000000U;
     }
-    /* add `extern f32 fn_8018CCF4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3 = fn_8018CCF4(M2C_FIELD(arg1, u32 *, 8));
     if (temp_r29 != temp_r3) {
         return 0x80000014U;

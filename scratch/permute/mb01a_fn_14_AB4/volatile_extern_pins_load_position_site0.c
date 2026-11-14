@@ -22,7 +22,7 @@ extern M2C_UNK lbl_80386170;
 s32 fn_14_AB4(u8 * __restrict arg0) {
     u8 *self = arg0;
     f32 sp48;
-    f32 sp44;
+    f32 __attribute__((aligned(16))) sp44;
     f32 sp40;
     f32 sp3C;
     f32 sp38;
@@ -144,7 +144,7 @@ block_23:
     var_f0_2 = -sp44;
     goto block_26;
 block_25:
-    *((s32 *) &var_f0_2) = sp44;
+    var_f0_2 = sp44;
 block_26:
     if (!(var_f0_2 < lbl_14_rodata_B4)) {
         goto block_30;

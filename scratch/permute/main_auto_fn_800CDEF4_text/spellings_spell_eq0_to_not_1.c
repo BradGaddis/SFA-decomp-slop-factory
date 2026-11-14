@@ -349,7 +349,8 @@ block_35:
     if (var_r27 != 0x16E) {
         if (var_r27 < 0x16E) {
             switch (var_r27) {                      /* irregular */
-            default:
+            case 0:
+    default:
                 var_f2 = (f32) lbl_80389398;
                 var_f1 = (f32) lbl_803854E8;
                 var_r26 = (s8) ((var_f1 / lbl_80389438) * var_f4);

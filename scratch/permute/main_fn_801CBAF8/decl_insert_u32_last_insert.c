@@ -28,6 +28,7 @@ u32 fn_801CBAF8(u32 arg0) {
     u32 temp_r3_3;
     u32 temp_r5;
     u32 var_r26;
+    u32 b0;
     void *temp_r24;
     void *temp_r24_2;
     void *temp_r24_3;
@@ -38,7 +39,6 @@ u32 fn_801CBAF8(u32 arg0) {
     void *var_r25;
     void *temp_r28;
     void *temp_r4;
-    u32 b0;
 
     u8 *sp1C;
     if (fn_801D946C((void *) arg0, 6) != 0) {

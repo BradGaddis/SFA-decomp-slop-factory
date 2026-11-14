@@ -15,8 +15,8 @@ extern void fn_800D335C(void *, void *, u32, u32, void *, u32, u32, u32, f32);
 extern void fn_800D32DC(void *, u32, f32, f32);
 
 void fn_17_53A4(u8 *self) {
-u32 b = (u32)-1;
- u32 a = 0;
+u32 a = 0;
+ u32 b = (u32)-1;
     u8 t0[8];
     u8 pair[8];
 

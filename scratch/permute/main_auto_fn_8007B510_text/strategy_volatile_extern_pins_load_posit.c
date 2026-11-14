@@ -4,7 +4,7 @@ M2C_UNK fn_8007CDC4(u32, f32 *);                    /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8022BDC8;
 __declspec(section ".data") extern M2C_UNK lbl_8022BFF8;
 extern const f32 lbl_80385B00;
-extern f32 lbl_803881EC;
+extern volatile f32 lbl_803881EC;
 extern const f32 lbl_803881F0;
 extern const f32 lbl_80388200;
 extern const f32 lbl_80388214;
@@ -14,7 +14,7 @@ extern const f64 lbl_80388220;
 extern const f32 lbl_80388228;
 extern const f32 lbl_8038822C;
 extern const f32 lbl_80388230;
-extern volatile f32 lbl_80388234;
+extern f32 lbl_80388234;
 
 u32 fn_8007B510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     f32 sp10;
@@ -50,8 +50,8 @@ u32 fn_8007B510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_r5_2;
     f32 temp_f4_4;
     s16 temp_r0;
-    f32 temp_f1;
     f32 temp_f4_5;
+    f32 temp_f1;
     void *__restrict temp_r3;
     u32 b0;
 
@@ -77,7 +77,7 @@ u32 fn_8007B510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         temp_f9 = M2C_FIELD(arg0, f32 *, 0x178);
         temp_f2_2 = M2C_FIELD(arg0, f32 *, 0x174);
         temp_f4_2 = M2C_FIELD(arg0, f32 *, 0x17C);
-        temp_f8 = (temp_f4_2 * temp_f5) + ((temp_f2_2 * temp_f7) + (temp_f6 * temp_f9));
+        temp_f8 = (temp_f4_2 * temp_f5) + ((temp_f2_2 * temp_f7) + (temp_f9 * temp_f6));
         if (temp_f8 < lbl_803881EC) {
             if ((temp_f9 > lbl_803881EC) && (temp_f9 < M2C_FIELD(((u8 *)&lbl_8022BFF8 + (M2C_FIELD(arg0, s16 *, 0x172) * 0xC)), f32 *, 8))) {
                 spC = -((temp_f9 * temp_f8) - temp_f6);

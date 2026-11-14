@@ -83,9 +83,9 @@ block_10:
     var_r23 = 1U;
     goto loop_14;
 block_11:
-    fn_800D335C((u32) &sp54, (u32) temp_r24, 0U, 0xD6U, 0U, 0U, 0U, 1U, (f32) *(&temp_r31 + sp5C));
-  temp_r5 = M2C_FIELD(temp_r24, s32 *, 0);
-   sp4C = temp_r5;
+    fn_800D335C((u32) &sp54, (u32) temp_r24, 0U, 0xD6U, 0U, 0U, 0U, 1U, (f32) *(&sp5C + temp_r31));
+  sp4C = temp_r5;
+     temp_r5 = M2C_FIELD(temp_r24, s32 *, 0);
     sp50 = M2C_FIELD(temp_r24, s32 *, 4);
     if (fn_800D1468(&sp4C, 0x2800, temp_r5, ((s32)0)) != 0) {
         goto block_13;

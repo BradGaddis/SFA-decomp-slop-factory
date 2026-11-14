@@ -19,22 +19,22 @@ void fn_800610CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
     f32 temp_f1;
     f32 temp_f3;
     f32 temp_f4;
-    f32 temp_f5;
     f32 var_f30;
+    f32 temp_f5;
     s16 *var_r28;
     s16 temp_r29;
     s16 var_r0;
     s32 temp_r4;
     s32 temp_r4_2;
     s32 var_r30;
-    void *temp_r5;
     u32 var_r3;
+    void *temp_r5;
 
     temp_f4 = M2C_FIELD(arg1, f32 *, 4) - M2C_FIELD(arg0, f32 *, 4);
     temp_f5 = M2C_FIELD(arg1, f32 *, 0) - M2C_FIELD(arg0, f32 *, 0);
     temp_f3 = M2C_FIELD(arg1, f32 *, 8) - M2C_FIELD(arg0, f32 *, 8);
     temp_f1 = (temp_f3 * temp_f3) + ((temp_f5 * temp_f5) + (temp_f4 * temp_f4));
-    if (temp_f1 > lbl_80387DB0) {
+    if (lbl_80387DB0 < temp_f1) {
         temp_f0 = (f32) __frsqrte(temp_f1);
         var_f30 = __fres(temp_f0);
         sp8 = temp_f5 * temp_f0;

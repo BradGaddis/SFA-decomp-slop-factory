@@ -11,9 +11,9 @@ u32 fn_801B02A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     s32 temp_r8;
     s32 var_ctr;
     s32 var_r0_2;
-    u32 var_r4;
-    u32 var_r3;
     s32 var_r0_3;
+    u32 var_r3;
+    u32 var_r4;
     void **var_r7;
     void *temp_r9;
 
@@ -31,14 +31,14 @@ u32 fn_801B02A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     do {
         if ((s32) var_r4 < 0) {
             if ((s8) M2C_FIELD(var_r3, M2C_UNK *, 0) == 0) {
-                temp_f7 = *var_r6;
-                temp_r9 = *var_r7;
+  temp_r9 = *var_r7;
+                 temp_f7 = *var_r6;
                 if (temp_f7 < (f32) lbl_8021A028) {
                     var_r0 = (s16) (temp_f7 - lbl_8021A020);
                 } else {
                     var_r0 = (s16) (temp_f7 + lbl_8021A020);
                 }
-                temp_r0 = (var_r0 & ~0xFFFF0000) | (var_r0 << 0x10);
+                temp_r0 = (var_r0 << 0x10) | (var_r0 & ~0xFFFF0000);
                 M2C_FIELD(temp_r9, s32 *, 0x7C) = temp_r0;
                 M2C_FIELD(temp_r9, s32 *, 0x78) = temp_r0;
                 M2C_FIELD(temp_r9, s32 *, 0x74) = temp_r0;

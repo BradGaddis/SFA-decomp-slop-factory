@@ -9,7 +9,6 @@ typedef struct {
     s16 h00;
     s16 h02;
     s16 h04;
-    u32 b0;
     u8 pad0[0x08 - 0x06];
     f32 f08;
     f32 f0C;
@@ -25,6 +24,7 @@ typedef struct {
     f32 f34;
     f32 f38;
     f32 f3C;
+    u32 b0;
 } Delta;
 
 typedef struct {

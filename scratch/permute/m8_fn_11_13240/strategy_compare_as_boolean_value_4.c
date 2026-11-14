@@ -89,7 +89,7 @@ extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
 
 s32 fn_11_13240(void *arg0, u32 arg1, s32 *arg2) {
-    u8 sp_frame[656] __attribute__((aligned(16)));
+    u8 sp_frame[652] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32* *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))

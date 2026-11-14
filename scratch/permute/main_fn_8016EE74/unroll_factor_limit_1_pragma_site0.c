@@ -30,8 +30,8 @@ void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
     u8 *temp_r4_2;
     u8 *temp_r4_3;
     u8 *temp_r4_4;
-    u8 *temp_r4_5;
     u8 *temp_r4_6;
+    u8 *temp_r4_5;
     u8 *temp_r4_7;
     u8 *temp_r4_8;
     u8 *temp_r5;

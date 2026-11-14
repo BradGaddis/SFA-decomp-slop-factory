@@ -22,8 +22,8 @@ void fn_80181324(u32 arg0) {
     u8 temp_r0_4;
     u8 temp_r0_5;
     u8 temp_r3_2;
-    void *temp_r3;
     u8 temp_r4_2;
+    void *temp_r3;
 
     M2C_FIELD(arg0, s32 *, 4) = 0;
     temp_r5 = M2C_FIELD(arg0, s32 *, 0x10);

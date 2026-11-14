@@ -33,8 +33,8 @@ void fn_14_19D8(s32 arg0, s8 arg1) {
     M2C_UNK sp10;
     s32 spC;
     s32 sp8;
-    s16 temp_r6;
     s16 temp_r6_2;
+    s16 temp_r6;
     s32 *temp_r3_2;
     s32 temp_r26;
     u32 temp_r3;
@@ -45,8 +45,8 @@ void fn_14_19D8(s32 arg0, s8 arg1) {
     u32 temp_ret_3;
     s32 phi_r0;
     u8 *phi_r27;
-    u32 b0;
     s32 phi_r26;
+    u32 b0;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x180);
     if (temp_r3) {

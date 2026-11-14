@@ -23,8 +23,8 @@ u32 fn_8018DA10(u32 arg0, u32 arg1, u32 arg2) {
     if (((s32) arg0 >= (s32) lbl_80386B30) || ((s32) arg0 < 0)) {
         return 0x8000000AU;
     }
-    temp_r25 = arg0 * 0x114;
-    temp_r24 = (u8 *)&lbl_80328460 + temp_r25;
+  temp_r24 = (u8 *)&lbl_80328460 + temp_r25;
+     temp_r25 = arg0 * 0x114;
     if ((u16) M2C_FIELD(temp_r24, u16 *, 0x10) != 0) {
         fn_8018DB88(arg0);
         var_r23 = 0U;

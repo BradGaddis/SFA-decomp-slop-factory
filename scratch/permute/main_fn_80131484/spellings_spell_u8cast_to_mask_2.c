@@ -160,7 +160,7 @@ loop_18:
     sp20 = M2C_FIELD(&lbl_802DD5B8, s32 *, 0);
     *((s32 *) &var_f1_4) = lbl_8038A934;
     temp_f9_2 = lbl_8038A930 + (var_f1_4 + ((lbl_8038A938 * (f32)(u32) unksp22) + ((lbl_8038A93C * (f32) (u8) sp20) + (lbl_8038A940 * (f32)(u32) unksp21))));
-    var_f8_2 = lbl_8038A95C;
+    *((s32 *) &var_f8_2) = lbl_8038A95C;
     temp_f3_2 = lbl_8038A930 + (lbl_8038A944 + ((lbl_8038A948 * (f32)(u32) unksp22) + ((lbl_8038A94C * (f32) (sp20 & 0xFF)) - (lbl_8038A950 * (f32)(u32) unksp21))));
     temp_f2_2 = lbl_8038A930 + (lbl_8038A944 + (((lbl_8038A948 * (f32) (u8) sp20) - (lbl_8038A954 * (f32)(u32) unksp21)) - (lbl_8038A958 * (f32)(u32) unksp22)));
     if (temp_f9_2 > var_f8_2) {

@@ -6,9 +6,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8021A9B8;
 
 void fn_801DFFC8(u32 arg0, u32 arg1) {
     void *sp10;
-    s32 spC;
-    u32 sp8;
     s32 temp_r0_2;
+    u32 sp8;
+    s32 spC;
     s32 temp_r26;
     s32 temp_r28;
     s32 temp_r3_3;
@@ -24,8 +24,8 @@ void fn_801DFFC8(u32 arg0, u32 arg1) {
     u32 temp_ret;
     u32 temp_ret_2;
     u32 var_r3;
-    void *temp_r3_2;
     void *temp_r3;
+    void *temp_r3_2;
 
     temp_ret = fn_801E5250((s32) arg0);
     if (temp_ret != 0) {
@@ -95,7 +95,7 @@ block_11:
     if (temp_r27 == 0U) {
         goto block_17;
     }
-    if (temp_r28 <= 4) {
+    if (!(temp_r28 > 4)) {
         goto block_17;
     }
     fn_801AD398(temp_r27 + 4, temp_r28 - 4, &sp8, &spC);
@@ -107,11 +107,11 @@ block_18:
     if (sp8 == 0U) {
         goto block_23;
     }
-    if (spC <= 0) {
+    if (!(spC > 0)) {
         goto block_23;
     }
     temp_r3_3 = M2C_FIELD(arg0, s32 *, 0x184);
-    if (spC <= temp_r3_3) {
+    if (!(spC > temp_r3_3)) {
         goto block_22;
     }
     spC = temp_r3_3;

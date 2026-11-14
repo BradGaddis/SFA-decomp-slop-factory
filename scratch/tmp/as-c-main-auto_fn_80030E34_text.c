@@ -12,10 +12,10 @@ extern const f32 lbl_80387344;
 extern const f32 lbl_80387348;
 
 u32 fn_80030E34(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, void *arg_sp0, f32 arg_sp10, f32 arg_sp14, M2C_UNK arg_sp18, M2C_UNK arg_sp30) {
-    f32 temp_f1;
+    f32 temp_f5_2;
     f32 temp_f30;
     f32 temp_f5;
-    f32 temp_f5_2;
+    f32 temp_f1;
     f32 temp_f6;
     f32 temp_f6_2;
     f32 var_f0;

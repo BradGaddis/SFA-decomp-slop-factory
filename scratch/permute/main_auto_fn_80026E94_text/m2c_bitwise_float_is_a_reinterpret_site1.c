@@ -111,5 +111,5 @@ u32 fn_80026E94(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
         M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
         M2C_FIELD(temp_r3, s32 *, 0x34) = (s32) (M2C_FIELD(temp_r3, s32 *, 0x34) + 1);
     }
-    return (^*(u32 *) &temp_f31);
+    return ( *(u32 *) &temp_f31);
 }

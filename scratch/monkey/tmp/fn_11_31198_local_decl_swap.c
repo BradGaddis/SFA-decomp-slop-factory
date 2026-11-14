@@ -10,12 +10,12 @@ extern u8 *lbl_80386450;
 
 s32 fn_11_31198(void) {
     s32 temp_ctr;
-    s32 temp_ctr_2;
+    u32 temp_r31;
     s32 temp_r24;
     s32 temp_r25;
     s32 temp_r8;
-    u32 temp_r31;
-    s32 phi_ctr_2;
+    s32 temp_ctr_2;
+    void *temp_r3;
     void *temp_r3_2;
     void *temp_r3_3;
     void *temp_r3_4;
@@ -27,7 +27,7 @@ s32 fn_11_31198(void) {
     s32 phi_ctr;
     s32 phi_r8;
     s32 phi_r4;
-    void *temp_r3;
+    s32 phi_ctr_2;
 
     if ((void *) lbl_80386450 == NULL) {
         return -1;

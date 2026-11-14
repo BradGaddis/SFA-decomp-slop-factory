@@ -17,12 +17,12 @@ u32 fn_8001EBF4(u32 arg0) {
     u32 var_ctr;
     s32 var_r5;
 
-    var_r5 = -1;
-    var_ctr = arg0;
+  var_r5 = -1;
+   *((s32 *) &var_ctr) = arg0;
     if (arg0 > 0U) {
         do {
-            temp_r5 = var_r5 ^ (*((u8 *)0) << 0x18);
-            var_r3 = temp_r5 * 2;
+  temp_r5 = var_r5 ^ (*((u8 *)0) << 0x18);
+   var_r3 = temp_r5 * 2;
             if (temp_r5 & 0x80000000) {
                 var_r3 = var_r3 ^ 0x04C10000 ^ 0x1DB7;
             }
@@ -54,11 +54,11 @@ u32 fn_8001EBF4(u32 arg0) {
             if (var_r3_7 & 0x80000000) {
                 var_r3_8 = var_r3_8 ^ 0x04C10000 ^ 0x1DB7;
             }
-            var_r5 = var_r3_8;
+            *((s32 *) &var_r5) = var_r3_8;
             var_ctr -= 1;
         } while (var_ctr != 0);
     }
-    return ~(var_r5 | var_r5);
+    return ~(var_r5) | var_r5;
 }
 
 u32 fn_8001ECC4(u32 arg0, u32 arg1) {

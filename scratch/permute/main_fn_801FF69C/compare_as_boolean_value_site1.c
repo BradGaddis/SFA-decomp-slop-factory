@@ -7,8 +7,8 @@ void fn_801FF69C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     u8 *unkspC;
     f64 sp8;                                        /* compiler-managed */
     s32 temp_r4;
-    u32 temp_r0;
     s32 temp_r7;
+    u32 temp_r0;
     u32 temp_r4_2;
     u32 var_r5;
     u32 var_r6;
@@ -49,7 +49,7 @@ void fn_801FF69C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
         }
     } else {
         temp_r4_2 = -1U >> (temp_r7 - 0x14);
-        if (!(temp_r4_2 & var_r6)) {
+        if (!(var_r6 & temp_r4_2)) {
             return;
         }
         if ((f32) (lbl_8038B628 + (f64) farg0) > (f32) lbl_8038B630) {

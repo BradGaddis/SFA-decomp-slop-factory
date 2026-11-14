@@ -68,7 +68,7 @@ f64 fn_801FCC9C(f64 x) {
         }
         x = hi - lo;
     } else if (hx < 0x3e300000) {
-        if (lbl_8038B2B8 + x > lbl_8038B2C0) {
+        if (x + lbl_8038B2B8 > lbl_8038B2C0) {
             return lbl_8038B2C0 + x;
         }
     } else {

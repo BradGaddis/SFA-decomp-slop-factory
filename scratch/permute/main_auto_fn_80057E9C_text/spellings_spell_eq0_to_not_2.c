@@ -18,7 +18,7 @@ extern const f32 lbl_80387A9C;
     extern M2C_UNK fn_80058534;
     extern M2C_UNK fn_80058CC4;
 void fn_80057E9C(void) {
-    f32 temp_f1;
+    u8 *var_r6;
     f32 temp_f1_2;
     f32 temp_f1_3;
     s32 var_ctr;
@@ -29,7 +29,7 @@ void fn_80057E9C(void) {
     u32 temp_r3_3;
     u32 temp_r3_4;
     u32 temp_r3_5;
-    u8 *var_r6;
+    f32 temp_f1;
     u8 *var_r6_2;
     u8 *var_r6_3;
     u8 *var_r7;

@@ -119,7 +119,7 @@ u32 fn_80179A94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
         goto block_18;
     }
     var_r3 = M2C_FIELD(arg2, void **, 0);
-    var_r29 = arg0;
+    *((s32 *) &var_r29) = arg0;
     if (M2C_FIELD(var_r3, u16 *, 0) & 0x100) {
         goto block_59;
     }
@@ -193,10 +193,10 @@ loop_16:
     return (u32) temp_r3;
 block_18:
     temp_r7_2 = M2C_FIELD(temp_r4, u8 *, 0xF) & 0xF;
-    if (temp_r7_2 >= 2) {
+    if (!(temp_r7_2 < 2)) {
         goto block_32;
     }
-    if (temp_r7_2 >= 0) {
+    if (!(temp_r7_2 < 0)) {
         goto block_21;
     }
     goto block_32;
@@ -354,8 +354,8 @@ block_52:
     sp40 = sp5C;
     temp_f6 = ((f32) (s16) temp_r25 * (f32) (s16) temp_r25) + (((f32) (s16) temp_r0 * (f32) (s16) temp_r0) + ((f32) (s16) temp_r26 * (f32) (s16) temp_r26));
     sp44 = sp60;
-    sp48 = sp64;
-    sp2C = sp64;
+    *((s32 *) &sp48) = sp64;
+    *((s32 *) &sp2C) = sp64;
     sp20 = temp_r0;
     unksp22 = (unsigned char *) (temp_r26);
     sp24 = temp_r25;

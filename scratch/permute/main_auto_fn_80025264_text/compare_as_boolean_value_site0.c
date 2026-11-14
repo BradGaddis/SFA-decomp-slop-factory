@@ -111,8 +111,8 @@ block_12:
     arg_sp6C = arg_sp20;
   arg_sp74 = arg_sp28;
      arg_sp70 = arg_sp24;
-  arg_sp78 = M2C_FIELD(&lbl_80223480, f32 *, 0);
-   arg_sp7C = M2C_FIELD(&lbl_80223480, f32 *, 4);
+  arg_sp7C = M2C_FIELD(&lbl_80223480, f32 *, 4);
+   arg_sp78 = M2C_FIELD(&lbl_80223480, f32 *, 0);
     arg_sp80 = M2C_FIELD(&lbl_80223480, f32 *, 8);
     arg_sp68 = lbl_803870A0;
     arg_sp84 = M2C_FIELD(temp_r30, u8 *, 0xCC);

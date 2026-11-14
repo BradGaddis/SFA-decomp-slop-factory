@@ -306,6 +306,7 @@ extern "C" void fn_7_1AE4(S_fn_7_1AE4_0 *arg0, S_fn_7_1AE4_1 *arg1, S_fn_7_1AE4_
     u8 *var_r4_6;
     u8 *var_r5_3;
     u8 *var_r6_5;
+                        var_r26_2 = lbl_802A2B60;
 
     if ((u32) arg0->f_03C != 0U) {
         temp_r3 = fn_8_7CC0();
@@ -371,7 +372,7 @@ loop_24:
                 fn_800D335C((s32) &sp1C, (s32) lbl_80386170, (s32) arg0, 0x23, 0, 0, 0, 1, lbl_7_rodata_13C);
                 sp14 = M2C_FIELD(lbl_80386170, s32 *, 0);
                 sp18 = M2C_FIELD(lbl_80386170, s32 *, 4);
-                fn_800D2EF8((s32) &sp14, (s32) &M2C_FIELD(&arg0->f_064[var_r25], M2C_UNK *, 0x140), M2C_FIELD(lbl_80386170, s32 *, 0), (s32) lbl_80386170);
+                fn_800D2EF8((s32) &sp14, (s32) &M2C_FIELD(&arg0->f_064[var_r25], M2C_UNK *, 0x140), M2C_FIELD(lbl_80386170, s32 *, 0), a = (s32) lbl_80386170;   /* once, before the first call that uses it */);
             }
         }
         var_r26 += 0x3C;
@@ -422,7 +423,6 @@ loop_24:
                         M2C_FIELD(*lbl_7_bss_0, s32 *, 0xAC) = 0;
                         var_r24 = lbl_802995E0;
                         var_r25_2 = arg0;
-                        var_r26_2 = lbl_802A2B60;
                         arg0->f_0C8 = 0;
                         var_r23 = arg0;
                         do {
@@ -1018,7 +1018,7 @@ loop_280:
         case 12:                                    /* switch 1 */
             fn_800A0E08(0x5AU);
             fn_8003CE84((s32) lbl_802B2900, (s32) arg0);
-            fn_8003CFD0(a = (s32) lbl_802B2900;   /* once, before the first call that uses it */, (s32) arg0);
+            fn_8003CFD0((s32) lbl_802B2900, (s32) arg0);
             return;
         }
     } else {

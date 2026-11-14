@@ -58,8 +58,8 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
     M2C_FIELD(temp_r7, M2C_UNK (**)(u32, M2C_UNK, M2C_UNK, s32, void *), 0x18)(arg1, 1, 0x7FFFFFFF, arg0 + 0x1308, temp_r7);
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x1308);
     temp_r28 = temp_r0 & 0xFFFFFFFC;
-    var_r3 = M2C_FIELD(temp_r28, u32 *, 4);
-    temp_r30 = (temp_r0 - temp_r28) * 8;
+  temp_r30 = (temp_r0 - temp_r28) * 8;
+     var_r3 = M2C_FIELD(temp_r28, u32 *, 4);
     if (temp_r30 != 0) {
         var_r3 <<= temp_r30;
     }
@@ -81,7 +81,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
         M2C_FIELD(arg0, u32 *, 0x1D0) = (u32) (var_r3 >> 0x14U);
         var_r30 = temp_r30 + 0xC;
     }
-    if (var_r30 >= 0x14) {
+    if (!(var_r30 < 0x14)) {
         var_r30_2 = var_r30 - 0x14;
         if (var_r30_2 != 0) {
             M2C_FIELD(arg0, u32 *, 0x1D4) = (u32) ((u32) (var_r29 | (var_r31 >> (0xC - var_r30_2))) >> 0x14U);
@@ -97,7 +97,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
         M2C_FIELD(arg0, u32 *, 0x1D4) = (u32) (var_r29 >> 0x14U);
         var_r30_2 = var_r30 + 0xC;
     }
-    if (var_r30_2 >= 0x1C) {
+    if (!(var_r30_2 < 0x1C)) {
         var_r30_3 = var_r30_2 - 0x1C;
         if (var_r30_3) {
             M2C_FIELD(arg0, u32 *, 0x2A4) = (u32) ((u32) (var_r29_2 | (var_r31 >> (4 - var_r30_3))) >> 0x1CU);
@@ -244,8 +244,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
     }
     if ((u32) (var_r29_9 >> 0x1FU) != 0) {
         var_r4_2 = &lbl_8036A530;
-        var_ctr_2 = 0x20;
-        do {
+        for (var_ctr_2 = 0; var_ctr_2 < 0x20; var_ctr_2++) {
             if (var_r30_11 >= 0x18) {
                 var_r30_12 = var_r30_11 - 0x18;
                 if (var_r30_12 != 0) {
@@ -282,8 +281,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
             temp_r0_3 = M2C_FIELD(var_r4_2, u8 *, 1);
             var_r4_2 = var_r4_2 + 1 + 1;
             M2C_FIELD(arg0 + ((s8) temp_r0_3 + 0xCC0), M2C_UNK *, 0) = (s8) var_r5_4;
-            var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        }
     } else {
         fn_801DF584(arg0 + 0xCC0, 0x10101010, 0x10);
     }

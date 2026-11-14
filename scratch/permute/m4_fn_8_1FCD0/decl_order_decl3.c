@@ -41,9 +41,9 @@ void fn_8_1FCD0(u8 *arg0) {
     M2C_UNK *temp_r0_2;
     M2C_UNK *temp_r0_3;
     M2C_UNK *temp_r3_5;
-    M2C_UNK *temp_r3_6;
-    M2C_UNK *temp_r3_7;
     M2C_UNK *temp_r4;
+    M2C_UNK *temp_r3_7;
+    M2C_UNK *temp_r3_6;
     M2C_UNK *temp_r4_2;
     M2C_UNK *temp_r4_4;
     M2C_UNK *temp_r4_6;
@@ -85,7 +85,7 @@ void fn_8_1FCD0(u8 *arg0) {
         temp_r29 = M2C_FIELD(*sp30, s32 (**)(void **), 0x1C)(sp30);
         temp_r3_4 = M2C_FIELD(*sp28, s32 (**)(void **), 0x1C)(sp28);
         var_r3 = temp_r3_4 == temp_r29;
-        if ((u8) temp_r3_4 == temp_r29) {
+        if ((u8) (temp_r3_4 == temp_r29) != 0) {
             var_r3 = M2C_FIELD(*sp28, s8 (**)(void **, void **), 0x9C)(sp28, sp30);
         }
         M2C_FIELD(temp_r3_3, M2C_UNK **, 0) = &lbl_8_data_1334;
@@ -211,7 +211,7 @@ void fn_8_1FCD0(u8 *arg0) {
                     fn_801F75F0((u32) &lbl_8_rodata_304, var_f1);
                 } else if ((s32) M2C_FIELD(temp_r3_7, s32 *, 0xC) != 0) {
                     fn_801F75F0((u32) &lbl_8_rodata_330, var_f1);
-                } else if (((unsigned int) sp34 < (u32) lbl_8_bss_10) || ((unsigned int) sp34 >= (u32) (lbl_8_bss_14 + lbl_8_bss_10))) {
+                } else if (((unsigned int) sp34 < (u32) lbl_8_bss_10) || ((unsigned int) sp34 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
                     fn_801F75F0((u32) &lbl_8_rodata_364, var_f1);
                 } else {
                     temp_r4_7 = M2C_FIELD(temp_r3_7, M2C_UNK ***, 4);

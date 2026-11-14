@@ -6,9 +6,9 @@ extern u32 lbl_8038593C;
 extern s32 lbl_8038696C;
 extern u32 lbl_80386974;
 extern const f32 lbl_8038ACC8;
-extern const f32 lbl_8038ACCC;
+extern f32 lbl_8038ACCC;
 extern const f64 lbl_8038ACD0;
-extern f32 lbl_8038AD0C;
+extern const f32 lbl_8038AD0C;
 
 u32 fn_8016DF60(u32 arg0) {
     f32 sp1C;
@@ -18,6 +18,7 @@ u32 fn_8016DF60(u32 arg0) {
     f32 spC;
     f32 sp8;
     f32 temp_f31;
+    u32 b0;
     u32 *var_r30;
     u32 *var_r5;
     u32 temp_r0;
@@ -26,7 +27,6 @@ u32 fn_8016DF60(u32 arg0) {
     u32 var_r0;
     u32 var_r4;
     void *temp_r3_2;
-    u32 b0;
 
     f32 __m2c_bw1;
     spC = lbl_8038ACC8;
@@ -160,7 +160,7 @@ block_34:
     }
     M2C_FIELD(var_r30, f32 *, 0xC) = (f32) (lbl_8038ACCC + M2C_FIELD(var_r30, f32 *, 0xC));
 block_39:
-    var_r4 = lbl_80386974;
+    *((s32 *) &var_r4) = lbl_80386974;
     M2C_FIELD(var_r30, f32 *, 0x10) = (f32) ((f32) (lbl_80386974 % fn_801EFB1C(fabs(M2C_FIELD(var_r30, f32 *, 8)), (f32) lbl_8038ACD0)) / M2C_FIELD(var_r30, f32 *, 8));
     if (!(M2C_FIELD(var_r30, f32 *, 8) < lbl_8038ACC8)) {
         goto block_41;

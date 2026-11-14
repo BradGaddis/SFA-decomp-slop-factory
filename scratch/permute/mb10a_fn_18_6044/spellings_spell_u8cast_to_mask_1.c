@@ -76,7 +76,7 @@ void fn_18_6044(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
         case 1:                                     /* switch 2 */
             sp28 = -0x800;
             sp2C = 0;
-            sp30 = lbl_18_rodata_12C;
+            *((s32 *) &sp30) = lbl_18_rodata_12C;
             fn_8003C754(self + 0x90, &sp28);
             M2C_FIELD(self, f32 *, 0x94) = (f32) lbl_18_rodata_114;
             sp28 = -0x2000;
@@ -108,7 +108,7 @@ block_18:
         M2C_FIELD(self, s32 *, 0x34) = 2;
     case 2:                                         /* switch 1 */
         temp_r4 = self + 0x40;
-        fn_800208FC((u32) M2C_FIELD(self, void **, 0x38), (u32) temp_r4, (u32) temp_r4, (u32) &sp8, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+        fn_800208FC((u32) M2C_FIELD(self, void **, 0x38), (u32) temp_r4, (u32) temp_r4, (u32) &sp8, var_f1);
         var_f1 = sp8;
         if (var_f1 < lbl_18_rodata_E0) {
             M2C_FIELD(self, u8 *, 0xA8) = 0U;
@@ -126,7 +126,7 @@ block_18:
         break;
     case 1:                                         /* switch 1 */
         temp_r28 = fn_8003C8FC((s32) self);
-        temp_r3 = fn_8015F1BC(M2C_FIELD(temp_r31, f32 *, 0x80), M2C_FIELD(temp_r31, f32 *, 0x88), M2C_ERROR(/* Read from unset register $f3 */));
+        temp_r3 = fn_8015F1BC(M2C_FIELD(temp_r31, f32 *, 0x80), M2C_FIELD(temp_r31, f32 *, 0x88));
         sp1C = temp_r3 + (temp_r28 << 9);
         sp20 = 0;
         sp24 = lbl_18_rodata_178;
@@ -148,7 +148,7 @@ block_18:
             if (var_f1 < lbl_18_rodata_104) {
                 temp_r28_2 = fn_8003C8FC((s32) &lbl_18_rodata_104);
                 temp_r28_3 = fn_8003C9A4(0x800, 0x2000) * temp_r28_2;
-                sp10 = fn_8015F1BC(M2C_FIELD(temp_r31, f32 *, 0x80), M2C_FIELD(temp_r31, f32 *, 0x88), M2C_ERROR(/* Read from unset register $f3 */)) + temp_r28_3;
+                sp10 = fn_8015F1BC(M2C_FIELD(temp_r31, f32 *, 0x80), M2C_FIELD(temp_r31, f32 *, 0x88)) + temp_r28_3;
                 sp14 = 0;
                 sp18 = lbl_18_rodata_16C;
                 fn_8003C754(self + 0x9C, &sp10);
@@ -191,10 +191,10 @@ block_18:
         }
     }
     if (temp_f31 > M2C_FIELD(self, f32 *, 0x50)) {
-        fn_8004A6E8((u32) M2C_FIELD(self, void **, 0x38), -1U, var_f1, M2C_ERROR(/* Read from unset register $f2 */));
+        fn_8004A6E8((u32) M2C_FIELD(self, void **, 0x38), -1U, var_f1);
         fn_800482C4(M2C_FIELD(self, void **, 0x38), 1);
     } else {
-        fn_8004A6E8((u32) M2C_FIELD(self, void **, 0x38), 1U, var_f1, M2C_ERROR(/* Read from unset register $f2 */));
+        fn_8004A6E8((u32) M2C_FIELD(self, void **, 0x38), 1U, var_f1);
         fn_800482C4(M2C_FIELD(self, void **, 0x38), 0);
     }
     fn_800FE83C(M2C_FIELD(temp_r31, s32 *, 0x94), M2C_FIELD(M2C_FIELD(self, void **, 0x38), u8 *, 0x2B0) + 7, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */));

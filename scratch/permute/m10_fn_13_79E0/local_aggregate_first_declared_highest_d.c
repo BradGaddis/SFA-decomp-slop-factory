@@ -15,12 +15,14 @@ __declspec(section ".data") extern f32 lbl_13_rodata_720;
 extern M2C_UNK lbl_802B2900;
 extern volatile f32 lbl_80385B08;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_13_79E0(u8 * __restrict arg0) {
     u8 *self = arg0;
     u8 *var_r27_2;
-    s32 sp20;
-    s32 sp1C;
     s32 sp18;
+    s32 sp1C;
+    s32 sp20;
     s32 sp14;
     s32 sp10;
     M2C_UNK sp8;
@@ -39,10 +41,10 @@ void fn_13_79E0(u8 * __restrict arg0) {
     u32 *var_r26;
     u32 temp_r3;
     u32 temp_ret;
-    s32 sp24;
-    u8 *var_r27;
     u32 var_r23_2;
     s32 *var_r24;
+    u8 *var_r27;
+    s32 sp24;
 
     var_r26 = M2C_FIELD(self, u32 **, 0xC0);
     if ((var_r26 != NULL) && ((u32) *var_r26 == (u32) M2C_FIELD(self, u32 *, 0xC4))) {
@@ -55,8 +57,8 @@ void fn_13_79E0(u8 * __restrict arg0) {
         M2C_FIELD(self, f32 *, 0x180) = (f32) (temp_f2 - lbl_80385B08);
         ((s32)0);
         if (M2C_FIELD(self, f32 *, 0x180) == lbl_13_rodata_6A0) {
-            temp_f29 = lbl_13_rodata_718;
-            var_r24 = &lbl_13_rodata_3E4;
+  var_r24 = &lbl_13_rodata_3E4;
+             temp_f29 = lbl_13_rodata_718;
             temp_f30 = lbl_13_rodata_71C;
             var_r27 = self;
             temp_f31 = lbl_13_rodata_720;

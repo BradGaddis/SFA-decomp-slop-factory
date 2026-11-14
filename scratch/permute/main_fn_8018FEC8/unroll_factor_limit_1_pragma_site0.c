@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memset();                  /* extern */
@@ -125,8 +127,8 @@ loop_16:
         goto block_22;
     }
     M2C_FIELD(temp_r30, u32 *, 0x110) = 1U;
-    temp_r9 = M2C_FIELD(temp_r30, s32 *, 0x98);
-    var_r3 = fn_80145DD8((u32) (temp_r30 + 0x54), temp_r31, 0U, 1U, M2C_FIELD(temp_r30, u32 *, 0xA0), M2C_FIELD(temp_r30, u32 *, 0xA4) + (temp_r9 * var_r22), (u32) temp_r9, (u32) fn_8018E7F0);
+  var_r3 = fn_80145DD8((u32) (temp_r30 + 0x54), temp_r31, 0U, 1U, M2C_FIELD(temp_r30, u32 *, 0xA0), M2C_FIELD(temp_r30, u32 *, 0xA4) + (temp_r9 * var_r22), (u32) temp_r9, (u32) fn_8018E7F0);
+     temp_r9 = M2C_FIELD(temp_r30, s32 *, 0x98);
     goto loop_20;
 block_19:
     var_r3 = fn_80136388(var_r3);

@@ -33,8 +33,8 @@ u32 fn_80056C4C(u32 arg0) {
     f32 temp_f2;
     f32 temp_f3;
     s16 temp_r3_3;
-    s32 temp_r0;
     s32 temp_r0_2;
+    s32 temp_r0;
     u32 *temp_r29;
     u32 temp_r3;
     u8 temp_r30;
@@ -47,8 +47,8 @@ u32 fn_80056C4C(u32 arg0) {
     s32 phi_r4;
     s16 phi_r30;
     f32 phi_f3;
-    u32 phi_r3;
     u32 phi_r29;
+    u32 phi_r3;
 
     temp_r31 = M2C_FIELD(arg0, void **, 0x338);
     if ((s32) M2C_FIELD(&lbl_802B2BE0, s32 *, 0x6C) < (s32) (M2C_FIELD(temp_r31, s32 *, 0x44) - 1)) {
@@ -88,11 +88,11 @@ block_13:
                         sp28 = sp38;
                         *((s32 *) &sp2C) = sp3C;
                         fn_800D2D78(&sp28, arg0 + 0x70);
-                        sp20 = sp38;
-                        sp24 = sp3C;
+                        *((s32 *) &sp20) = sp38;
+                        *((s32 *) &sp24) = sp3C;
                         fn_800D2718(&sp20, sp38);
                         fn_800D335C((u32) &sp18, (u32) &sp38, arg0, 0x12CU, 0U, 0U, 0U, 1U, lbl_80387A0C);
-                        sp10 = sp38;
+                        *((s32 *) &sp10) = sp38;
                         *((s32 *) &sp14) = sp3C;
                         fn_800D2D78(&sp10, arg0 + 0x70);
                         sp8 = sp38;

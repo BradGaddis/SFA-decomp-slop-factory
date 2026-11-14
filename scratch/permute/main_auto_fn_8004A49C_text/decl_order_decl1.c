@@ -6,7 +6,7 @@ extern const f32 lbl_8038775C;
 
 void fn_8004A49C(u32 arg0) {
     f32 sp18;
-    f32 sp14;
+    s16 var_r4;
     f32 sp10;
     f32 temp_ret;
     M2C_UNK sp8;
@@ -16,7 +16,7 @@ void fn_8004A49C(u32 arg0) {
     s16 temp_r3;
     s16 var_r0;
     s16 var_r3;
-    s16 var_r4;
+    f32 sp14;
     s16 var_r4_2;
     s32 var_r30;
     u32 temp_ret_4;

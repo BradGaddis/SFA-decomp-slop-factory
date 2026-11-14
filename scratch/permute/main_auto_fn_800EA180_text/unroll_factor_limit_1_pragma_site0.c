@@ -42,7 +42,7 @@ u32 fn_800EA180(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     if ((u32) (var_r3 + 0x10000) != -1U) {
         *((s32 *) &temp_f26) = lbl_803897A4;
         *((s32 *) &temp_f28) = lbl_803897A8;
-        temp_f29 = lbl_803897AC;
+        *((s32 *) &temp_f29) = lbl_803897AC;
         temp_f30 = lbl_803897B0;
         temp_f31 = lbl_803897B4;
         temp_f23 = lbl_803897B8;

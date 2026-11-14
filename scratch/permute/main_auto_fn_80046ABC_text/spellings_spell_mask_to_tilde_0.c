@@ -102,8 +102,8 @@ u32 fn_80046ABC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
             sp18 = M2C_FIELD(arg0, u32 **, 0x240);
             sp1C = M2C_FIELD(arg0, u32 *, 0x244);
             fn_800D23DC(&sp18);
-  sp10 = temp_r5_2;
-             temp_r5_2 = M2C_FIELD(arg0, u32 **, 0x240);
+  temp_r5_2 = M2C_FIELD(arg0, u32 **, 0x240);
+   sp10 = temp_r5_2;
             sp14 = M2C_FIELD(arg0, u32 *, 0x244);
             fn_800D32DC(&sp10, 0, (s32) temp_r5_2, M2C_ERROR(/* Read from unset register $r6 */));
             M2C_FIELD(arg0, s32 *, 0x23C) = fn_80091020((u32) M2C_FIELD(arg0, s32 *, 0x23C), lbl_803876A8);

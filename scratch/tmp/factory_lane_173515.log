@@ -1,0 +1,660 @@
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "auto_lane_173515", "selected": 12, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 10, "of": 12, "installable": 1, "new_installable": 1, "failed": 0, "elapsed_s": 34.1}
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_13240 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"tu_profile": {"clusters": 208, "complete": 31}}
+{
+ "wave": "auto_lane_173515",
+ "selected": 12,
+ "done": 12,
+ "built": 12,
+ "installable": 1,
+ "new_installable": 1,
+ "failed": 0,
+ "cost_s": 248.97,
+ "compiles": 315,
+ "skipped_claimed": 0,
+ "skipped_repeat": 16,
+ "memo_hits": 41,
+ "cache_hits": 0,
+ "elapsed_s": 65.3,
+ "report": {
+  "wave": {
+   "wave": "auto_lane_173515",
+   "started": 1794609315.9356759,
+   "finished": 1794609379.8961937,
+   "units": 12,
+   "exact": 1,
+   "installable": 1,
+   "frontier": 11,
+   "compiles": 315,
+   "cpu_s": 248.97,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 30.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 6, \"jobs\": 2, \"concurrent_compiles\": 12, \"order\": \"size-asc\", \"rounds\": 2, \"include_claimed\": true}",
+   "new_installable": 1,
+   "memo_hits": 41,
+   "skipped_repeat": 16,
+   "cache_hits": 0
+  },
+  "improved": {
+   "seq": 1,
+   "folded": 1,
+   "size": 0,
+   "seq_gain": 28.65
+  },
+  "units": {
+   "n": 12,
+   "built": 12,
+   "size_equal": 5,
+   "installable": 1,
+   "avg_seq": 67.35083333333334,
+   "avg_cost": 20.7475,
+   "cost": 248.97,
+   "trials": 238
+  },
+  "new_installable": 1,
+  "cpp": {
+   "suffixes": [
+    {
+     "suffix": ".c",
+     "n": 9,
+     "installable": 1
+    },
+    {
+     "suffix": ".cp",
+     "n": 3,
+     "installable": 0
+    }
+   ],
+   "stage": [],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "size-equal/bag",
+    "n": 4,
+    "avg_seq": 75.38
+   },
+   {
+    "bucket": "seq 50-75",
+    "n": 3,
+    "avg_seq": 62.53
+   },
+   {
+    "bucket": "seq 75-99",
+    "n": 2,
+    "avg_seq": 87.11
+   },
+   {
+    "bucket": "seq 1-50",
+    "n": 2,
+    "avg_seq": 22.45
+   },
+   {
+    "bucket": "installable",
+    "n": 1,
+    "avg_seq": 100.0
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "post",
+    "trials": 19,
+    "built": 19,
+    "improved": 1,
+    "installable": 1,
+    "cost_s": 86.7,
+    "sec_per_trial": 4.565,
+    "sec_per_install": 86.7,
+    "installs_per_1000s": 11.5287
+   },
+   {
+    "stage": "acquire",
+    "trials": 71,
+    "built": 69,
+    "improved": 16,
+    "installable": 0,
+    "cost_s": 28.6,
+    "sec_per_trial": 0.403,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "recipe",
+    "trials": 45,
+    "built": 45,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 34.0,
+    "sec_per_trial": 0.756,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "flags",
+    "trials": 35,
+    "built": 35,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 30.7,
+    "sec_per_trial": 0.876,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape1",
+    "trials": 27,
+    "built": 20,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 17.0,
+    "sec_per_trial": 0.631,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "spell1",
+    "trials": 23,
+    "built": 16,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 11.7,
+    "sec_per_trial": 0.507,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "walllever",
+    "trials": 16,
+    "built": 5,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 6.9,
+    "sec_per_trial": 0.433,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "lift",
+    "trials": 2,
+    "built": 0,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   }
+  ],
+  "stage_yield_alltime": [
+   {
+    "stage": "experiment",
+    "trials": 474,
+    "built": 450,
+    "improved": 148,
+    "installable": 6,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": 0.0,
+    "installs_per_1000s": 1000000000.0
+   },
+   {
+    "stage": "cxx",
+    "trials": 2183,
+    "built": 672,
+    "improved": 12,
+    "installable": 1,
+    "cost_s": 1139.0,
+    "sec_per_trial": 0.522,
+    "sec_per_install": 1139.0,
+    "installs_per_1000s": 0.8779
+   },
+   {
+    "stage": "acquire",
+    "trials": 330937,
+    "built": 305266,
+    "improved": 81496,
+    "installable": 188,
+    "cost_s": 231374.9,
+    "sec_per_trial": 0.699,
+    "sec_per_install": 1230.7,
+    "installs_per_1000s": 0.8125
+   },
+   {
+    "stage": "post",
+    "trials": 59156,
+    "built": 59156,
+    "improved": 77,
+    "installable": 77,
+    "cost_s": 115364.9,
+    "sec_per_trial": 1.95,
+    "sec_per_install": 1498.2,
+    "installs_per_1000s": 0.6674
+   },
+   {
+    "stage": "flags",
+    "trials": 199839,
+    "built": 186125,
+    "improved": 5644,
+    "installable": 22,
+    "cost_s": 130573.5,
+    "sec_per_trial": 0.653,
+    "sec_per_install": 5935.2,
+    "installs_per_1000s": 0.1685
+   },
+   {
+    "stage": "recipe",
+    "trials": 200477,
+    "built": 186885,
+    "improved": 4127,
+    "installable": 16,
+    "cost_s": 161272.4,
+    "sec_per_trial": 0.804,
+    "sec_per_install": 10079.5,
+    "installs_per_1000s": 0.0992
+   },
+   {
+    "stage": "spell1",
+    "trials": 267482,
+    "built": 264282,
+    "improved": 1893,
+    "installable": 3,
+    "cost_s": 139921.8,
+    "sec_per_trial": 0.523,
+    "sec_per_install": 46640.6,
+    "installs_per_1000s": 0.0214
+   },
+   {
+    "stage": "shape1",
+    "trials": 190502,
+    "built": 182988,
+    "improved": 3934,
+    "installable": 2,
+    "cost_s": 104056.3,
+    "sec_per_trial": 0.546,
+    "sec_per_install": 52028.1,
+    "installs_per_1000s": 0.0192
+   },
+   {
+    "stage": "lift",
+    "trials": 147180,
+    "built": 143354,
+    "improved": 4465,
+    "installable": 0,
+    "cost_s": 140684.3,
+    "sec_per_trial": 0.956,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "walllever",
+    "trials": 19139,
+    "built": 8689,
+    "improved": 265,
+    "installable": 0,
+    "cost_s": 2926.1,
+    "sec_per_trial": 0.153,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape2",
+    "trials": 12761,
+    "built": 12589,
+    "improved": 269,
+    "installable": 0,
+    "cost_s": 7317.2,
+    "sec_per_trial": 0.573,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "cpp",
+    "trials": 5775,
+    "built": 5775,
+    "improved": 188,
+    "installable": 0,
+    "cost_s": 3060.8,
+    "sec_per_trial": 0.53,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "recombine",
+    "trials": 5632,
+    "built": 5395,
+    "improved": 30,
+    "installable": 0,
+    "cost_s": 64699.8,
+    "sec_per_trial": 11.488,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape3",
+    "trials": 3114,
+    "built": 3094,
+    "improved": 73,
+    "installable": 0,
+    "cost_s": 1782.4,
+    "sec_per_trial": 0.572,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape4",
+    "trials": 750,
+    "built": 746,
+    "improved": 13,
+    "installable": 0,
+    "cost_s": 389.0,
+    "sec_per_trial": 0.519,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape",
+    "trials": 732,
+    "built": 732,
+    "improved": 11,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "spell",
+    "trials": 359,
+    "built": 359,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape5",
+    "trials": 172,
+    "built": 170,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 72.8,
+    "sec_per_trial": 0.423,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape6",
+    "trials": 58,
+    "built": 57,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 25.6,
+    "sec_per_trial": 0.442,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "repair",
+    "trials": 36,
+    "built": 11,
+    "improved": 11,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   }
+  ],
+  "post_bodies": [
+   {
+    "body": "best-body",
+    "chains": 17727,
+    "installable": 57,
+    "cost_s": 63840.1,
+    "sec_per_install": 1120.0
+   },
+   {
+    "body": "alternate-body",
+    "chains": 8844,
+    "installable": 2,
+    "cost_s": 51524.8,
+    "sec_per_install": 25762.4
+   }
+  ],
+  "budget_advice": [
+   "fund `cxx`: 1 installs from 2183 trials at 0.522 s/trial (1139.0 s per install) - the best measured rate of any stage with >= 1000 trials",
+   "cut `lift`: 147180 trials, 140684.3 s of stage cost, 4465 improvements and ZERO installs ever",
+   "cut `shape2`: 12761 trials, 7317.2 s of stage cost, 269 improvements and ZERO installs ever",
+   "cut `recombine`: 5632 trials, 64699.8 s of stage cost, 30 improvements and ZERO installs ever",
+   "post-on-alternate-bodies: 2 installs from 8844 chains at 51524.8 s; best-body chains install 57/17727"
+  ],
+  "blockers": [
+   {
+    "blocker": "text",
+    "n": 7,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "bag",
+    "n": 4,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [
+   {
+    "residual_class": "semantic, extra-word, missing-word, register-home, displacement, reorder, color-conflict",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, displacement, extra-word, register-home, reorder, missing-word",
+    "n": 1
+   },
+   {
+    "residual_class": "register-home, semantic, displacement, reorder, extra-word, missing-word, color-conflict",
+    "n": 1
+   },
+   {
+    "residual_class": "register-home, reorder, semantic, displacement, extra-word, missing-word",
+    "n": 1
+   },
+   {
+    "residual_class": "register-home, reorder, semantic",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, semantic, displacement, extra-word, register-home, color-conflict",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, extra-word, semantic, register-home, displacement, reorder, color-conflict",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, extra-word, semantic, displacement, register-home, reorder, color-conflict",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, displacement, semantic, register-home, extra-word",
+    "n": 1
+   },
+   {
+    "residual_class": "displacement, register-home, missing-word, semantic, extra-word, reorder, color-conflict",
+    "n": 1
+   },
+   {
+    "residual_class": "displacement, extra-word, semantic, missing-word",
+    "n": 1
+   }
+  ],
+  "next_levers": [
+   {
+    "next_lever": "ins_word / base_mat / addr_form_pre | wall no-compiling-body: base_mat, data_split, reg_subobj",
+    "n": 3
+   },
+   {
+    "next_lever": "inspect semantic | wall no-compiling-body: base_mat, data_split, reg_subobj",
+    "n": 1
+   },
+   {
+    "next_lever": "inspect semantic",
+    "n": 1
+   },
+   {
+    "next_lever": "inspect register-home | wall no-compiling-body: base_mat, data_split, reg_subobj",
+    "n": 1
+   },
+   {
+    "next_lever": "inspect register-home | wall form-other: addr_form_pre, addr_fold_pre, addr_fold_adopt",
+    "n": 1
+   },
+   {
+    "next_lever": "inspect register-home",
+    "n": 1
+   },
+   {
+    "next_lever": "inspect displacement | wall no-compiling-body: base_mat, data_split, reg_subobj",
+    "n": 1
+   },
+   {
+    "next_lever": "inspect displacement",
+    "n": 1
+   },
+   {
+    "next_lever": "ins_word / base_mat / addr_form_pre",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "residual_cells": [
+   {
+    "class": "register-home, semantic, displacement, reorder, extra-word, missing-word, color-conflict",
+    "module": "m8",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "m8:fn_11_13240"
+    ],
+    "levers": [
+     [
+      "inspect register-home",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "missing-word, extra-word, semantic, displacement, register-home, reorder, color-conflict",
+    "module": "main",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_8005AE7C_text"
+    ],
+    "levers": [
+     [
+      "ins_word / base_mat / addr_form_pre | wall no-compiling-body: base_mat, data_split, reg_subobj",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "missing-word, extra-word, semantic, register-home, displacement, reorder, color-conflict",
+    "module": "m9",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "m9:fn_12_26A14"
+    ],
+    "levers": [
+     [
+      "ins_word / base_mat / addr_form_pre",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "displacement, extra-word, semantic, missing-word",
+    "module": "main",
+    "band": "<=2048",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_80129420_text"
+    ],
+    "levers": [
+     [
+      "inspect displacement",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "register-home, reorder, semantic, displacement, extra-word, missing-word",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_8011F1D0_text"
+    ],
+    "levers": [
+     [
+      "inspect register-home | wall form-other: addr_form_pre, addr_fold_pre, addr_fold_adopt",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, displacement, extra-word, register-home, reorder, missing-word",
+    "module": "mb01a",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "mb01a:fn_14_2B1C"
+    ],
+    "levers": [
+     [
+      "inspect semantic",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "displacement, register-home, missing-word, semantic, extra-word, reorder, color-conflict",
+    "module": "m2",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "m2:fn_6_4084"
+    ],
+    "levers": [
+     [
+      "inspect displacement | wall no-compiling-body: base_mat, data_split, reg_subobj",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "register-home, reorder, semantic",
+    "module": "m8",
+    "band": "<=512",
+    "count": 1,
+    "examples": [
+     "m8:fn_11_3901C"
+    ],
+    "levers": [
+     [
+      "inspect register-home | wall no-compiling-body: base_mat, data_split, reg_subobj",
+      1
+     ]
+    ]
+   }
+  ],
+  "tu_progress": [],
+  "tu_complete": []
+ }
+}

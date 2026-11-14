@@ -36,8 +36,8 @@ extern "C" void fn_801184EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 f30;
     f32 f31;
 
-    p = (u8 *)arg0;
-    off = 0;
+  off = 0;
+     p = (u8 *)arg0;
     if (*(s8 *)(p + 0xEC) != 1) {
         return;
     }

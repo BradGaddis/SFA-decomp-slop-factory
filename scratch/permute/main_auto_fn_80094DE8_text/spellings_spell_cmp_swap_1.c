@@ -48,10 +48,10 @@ u32 fn_80094DE8(u8 *arg0, u8 *arg1) {
         }
         phi_r7 = 1;
         if ((s8) M2C_FIELD(((u8 *)&lbl_802C4410 + (phi_r30 * 0x148C)), u8 *, 0x1488) != 0) {
-            temp_r30_2 = phi_r30 + 1;
+            temp_r30_2 = 1 + phi_r30;
             phi_r30_2 = temp_r30_2;
             phi_r30_4 = temp_r30_2;
-            if (4 <= temp_r30_2) {
+            if ((temp_r30_2 >= 4) != 0) {
                 phi_r30_2 = 0;
                 phi_r30_4 = 0;
             }
@@ -60,7 +60,7 @@ u32 fn_80094DE8(u8 *arg0, u8 *arg1) {
                 temp_r30_3 = phi_r30_2 + 1;
                 phi_r30_3 = temp_r30_3;
                 phi_r30_4 = temp_r30_3;
-                if (temp_r30_3 >= 4) {
+                if (4 <= temp_r30_3) {
                     phi_r30_3 = 0;
                     phi_r30_4 = 0;
                 }

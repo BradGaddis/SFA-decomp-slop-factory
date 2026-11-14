@@ -3,6 +3,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -16,7 +20,7 @@ public:
 };
 typedef struct {
     void * f00;
-    f04 * void;
+    void * f04;
     u32 f08;
     u32 f0C;
 } CObj;
@@ -37,7 +41,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 extern "C" void fn_8_25E7C(u8 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     s32 *temp_r4;
     s32 *temp_r4_4;
-    s32 *temp_r5;
+    temp_r5 * s32;
     s32 temp_r0;
     s32 temp_r30;
     s32 var_r6;

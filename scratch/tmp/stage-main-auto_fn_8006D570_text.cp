@@ -34,7 +34,7 @@ extern "C" void fn_8006D570(void) {
     f32 temp_f31;
     s32 temp_r27;
     void *temp_r30;
-    temp_r31 * void;
+    void *temp_r31;
     u8 *phi_r30;
     s32 phi_r26;
     s32 phi_r28;
@@ -63,7 +63,7 @@ loop_4:
                 spA = 0;
                 spC = 0;
                 temp_r27 = (s32) ((temp_f30 * temp_f2) + (temp_f31 * temp_f1)) + ((s32) lbl_80385DE4 >> 1);
-                sp14 = (temp_f27 * (temp_f26 + fn_8015F068(temp_r27))) + temp_f0;
+                sp14 = (temp_f27 * (fn_8015F068 + temp_f26(temp_r27))) + temp_f0;
                 sp8 = (s16) ((temp_f28 * fn_8015F068(temp_r27 + 0x2000)) + (f32) sp8);
                 spC = (s16) ((temp_f28 * fn_8015EFD0(temp_r27 + 0x2000)) + (f32) spC);
                 fn_800139B8(phi_r26, (s32) &sp8, 2, (s32) &sp10);

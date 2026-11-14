@@ -12,7 +12,7 @@ extern void fn_17_B500();
 extern void fn_17_B548();
 __declspec(section ".data") extern M2C_UNK lbl_17_data_E8;
 __declspec(section ".data") extern const f32 lbl_17_rodata_13C;
-__declspec(section ".data") extern f32 lbl_17_rodata_1D0;
+__declspec(section ".data") extern const f32 lbl_17_rodata_1D0;
 __declspec(section ".data") extern const f32 lbl_17_rodata_1D4;
 __declspec(section ".data") extern const f32 lbl_17_rodata_C0;
 extern M2C_UNK lbl_80230734;

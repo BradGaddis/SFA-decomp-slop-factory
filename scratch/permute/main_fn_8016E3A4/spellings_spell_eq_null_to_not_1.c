@@ -31,9 +31,9 @@ u32 fn_8016E3A4(u32 arg0) {
     void *temp_r3_2;
 
     f32 __m2c_bw1;
-    sp14 = lbl_8038ACC8;
-    sp10 = lbl_8038AD0C;
-    sp18 = lbl_8038ACC8;
+    *((s32 *) &sp14) = lbl_8038ACC8;
+    *((s32 *) &sp10) = lbl_8038AD0C;
+    *((s32 *) &sp18) = lbl_8038ACC8;
     sp1C = lbl_8038ACC8;
     sp20 = lbl_8038ACC8;
     sp24 = lbl_8038ACC8;

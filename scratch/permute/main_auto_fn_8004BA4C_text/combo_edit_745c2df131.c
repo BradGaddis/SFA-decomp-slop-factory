@@ -114,7 +114,7 @@ u32 fn_8004BA4C(u32 arg0) {
         fn_8003B898(temp_r26 + 0x80, (u32) (temp_r27 + 0xA8), (u32) ((u8 *)&lbl_80227990 + 0x9C + (M2C_FIELD(temp_r27, u8 *, 0xA4) * 0xC)), 0U, M2C_FIELD(temp_r27, f32 *, 0xCC));
         temp_f0_2 = lbl_80387814 * M2C_FIELD(temp_r27, f32 *, 0xCC);
         var_f1 = lbl_80387808;
-        if (temp_f0_2 > var_f1) {
+        if (var_f1 < temp_f0_2) {
 
         } else {
             var_f1 = temp_f0_2;

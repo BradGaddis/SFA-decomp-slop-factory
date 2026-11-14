@@ -15,7 +15,7 @@ s32 fn_800A7208(void) {
     s16 var_r4_3;
     s16 var_r4_4;
     s32 temp_r0;
-    u32 temp_r3;
+    void *temp_r30;
     s32 temp_r0_3;
     s32 temp_r0_4;
     s32 temp_r9;
@@ -24,7 +24,7 @@ s32 fn_800A7208(void) {
     s32 var_ctr;
     s32 var_r9;
     u16 temp_r5;
-    void *temp_r30;
+    u32 temp_r3;
     u8 *temp_r10;
     u8 *temp_r10_2;
     s32 temp_r0_2;
@@ -36,8 +36,8 @@ s32 fn_800A7208(void) {
     if ((u32) lbl_80386030 != 0) {
         return 1;
     }
-    temp_r4 = (u8 *)&lbl_802D1660 + 0x340;
-    temp_r30 = (u8 *)&lbl_802D1660 + 0x2C0 + 0x2C;
+  temp_r4 = (u8 *)&lbl_802D1660 + 0x340;
+   temp_r30 = (u8 *)&lbl_802D1660 + 0x2C0 + 0x2C;
     M2C_FIELD(temp_r4, f32 *, 0x28) = (f32) lbl_80388E3C;
     M2C_FIELD(temp_r4, f32 *, 0x14) = (f32) lbl_80388E3C;
     M2C_FIELD(&lbl_802D1660, f32 *, 0x340) = (f32) lbl_80388E3C;

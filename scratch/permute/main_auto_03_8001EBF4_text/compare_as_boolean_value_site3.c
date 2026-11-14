@@ -74,8 +74,8 @@ u32 fn_8001ED0C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 var_r5;
     u8 *var_r5_2;
 
-    var_r3 = arg0;
-    var_r5 = arg2;
+    *((s32 *) &var_r3) = arg0;
+    *((s32 *) &var_r5) = arg2;
     if (var_r5 & 8) {
         var_r5 |= 4;
     }
@@ -103,13 +103,12 @@ loop_9:
     if ((s32) var_r3 > (s32) ((s32)0)) {
         return -1U;
     }
-    return var_r3;
 }
 
 u32 fn_8001EDAC(u32 arg0) {
     u32 var_r3;
 
-    var_r3 = arg0;
+    *((s32 *) &var_r3) = arg0;
     if (((s32) var_r3 < 0) || ((s32) var_r3 >= 0x3B)) {
         var_r3 = 0;
     }
@@ -119,7 +118,7 @@ u32 fn_8001EDAC(u32 arg0) {
 u32 fn_8001EDD4(u32 arg0) {
     u32 var_r3;
 
-    var_r3 = arg0;
+    *((s32 *) &var_r3) = arg0;
     if (((s32) var_r3 < 0) || ((s32) var_r3 >= 0x3B)) {
         var_r3 = 0;
     }
@@ -217,7 +216,7 @@ u32 fn_8001EFBC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     if (M2C_FIELD(&lbl_802A2B60, u16 *, 0x14A) & 0x40) {
         return 0U;
     }
-    var_r0 = temp_r7;
+    *((s32 *) &var_r0) = temp_r7;
     if (temp_r7 >= 0xA8U) {
         var_r0 = 0;
     }

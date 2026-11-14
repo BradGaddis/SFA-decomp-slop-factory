@@ -22,8 +22,8 @@ void fn_18_1D88(u8 *arg0) {
     f32 sp20;
     s32 sp1C;
     s32 sp18;
-    M2C_UNK sp10;
     u32 spC;
+    M2C_UNK sp10;
     u32 *sp8;
     f32 temp_f30;
     f32 temp_f31;
@@ -43,8 +43,8 @@ void fn_18_1D88(u8 *arg0) {
     void *temp_r3_2;
     void *temp_r3_3;
     void *temp_r3_4;
-    void *var_r30;
     void *temp_r3_5;
+    void *var_r30;
 
     sp1C = 0;
     sp20 = lbl_18_rodata_D8;

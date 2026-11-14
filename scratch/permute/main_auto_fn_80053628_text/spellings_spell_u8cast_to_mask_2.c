@@ -301,7 +301,7 @@ void fn_80053628(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     temp_f1_6 = fn_8003C180((s32) M2C_FIELD(arg0, u8 *, 0x398), (s32) ((u8 *)&lbl_80227AC8 + (lbl_80385D60 * 0x58)), ((s32)0), ((s32)0));
     temp_f4_3 = temp_f22_2 + temp_f1_6;
     temp_f1_7 = temp_f23_2 - temp_f1_6;
-    if (temp_f4_3 > temp_f1_7) {
+    if ((temp_f4_3 > temp_f1_7) != 0) {
         M2C_FIELD(arg0, f32 *, 0x2C0) = (f32) ((temp_f4_3 + temp_f1_7) * lbl_80387948);
     } else {
         M2C_FIELD(arg0, f32 *, 0x2C0) = (f32) (((temp_f1_7 - temp_f4_3) * ((((M2C_FIELD(arg0, f32 *, 0x2DC) * M2C_FIELD(((u8 *)&lbl_80227AC8 + (lbl_80385D60 * 0x58)), f32 *, 0x20)) + var_f26) - temp_f22_2) / (temp_f23_2 - temp_f22_2))) + temp_f4_3);

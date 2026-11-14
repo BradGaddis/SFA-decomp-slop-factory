@@ -52,7 +52,7 @@ loop_23:
                     var_r23 = &lbl_80328460;
                     var_r24 = 0;
 loop_10:
-                    if (var_r24 < (s32) lbl_80386B30) {
+                    if (var_r24 < a = (s32) lbl_80386B30;   /* once, before the first call that uses it */) {
                         temp_ret = OSDisableInterrupts((u32) var_r3);
                         var_r4 = (u32) (u64) temp_ret;
                         M2C_FIELD(var_r23, s16 *, 0x10) = 5;
@@ -109,7 +109,7 @@ loop_10:
             var_r25 = 0;
             var_r23_2 = &lbl_80328460;
 loop_34:
-            if (var_r25 < a = (s32) lbl_80386B30;   /* once, before the first call that uses it */) {
+            if (var_r25 < (s32) lbl_80386B30) {
                 temp_ret_5 = OSDisableInterrupts((u32) var_r3_2);
                 var_r4_4 = (u32) (u64) temp_ret_5;
                 M2C_FIELD(var_r23_2, s16 *, 0x10) = 5;

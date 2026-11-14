@@ -43,8 +43,8 @@ void fn_801840E0(double param_1,double param_2,double param_3,u32 param_4)
   int unaff_r13;
   double dVar10;
   double dVar11;
-  double dVar12;
   double dVar13;
+  double dVar12;
   double dVar14;
   
   param_2 = -param_2;

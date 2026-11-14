@@ -11,17 +11,17 @@ u32 fn_800CA340(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u32 sp14;
     u32 *sp10;                                      /* compiler-managed */
     u32 spC;
-    u32 *sp8;
     s32 *temp_r24;
+    u32 *sp8;
     s32 var_r0_3;
     u16 var_r25;
     u32 temp_r3;
-    u8 var_r3;
+    u32 temp_r3_2;
     u32 temp_ret;
     u32 var_r0;
     u32 var_r0_2;
     u32 var_r26;
-    u32 temp_r3_2;
+    u8 var_r3;
     u8 var_r4;
 
     sp10 = NULL;

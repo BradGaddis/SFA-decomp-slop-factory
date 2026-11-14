@@ -310,8 +310,8 @@ loop_96:
                 }
                 M2C_FIELD(arg0, s16 *, 0x228) = (s16) var_r0_10;
             }
-            var_r3_10 = 0;
-            var_ctr_10 = 0x11;
+  var_ctr_10 = 0x11;
+             var_r3_10 = 0;
 loop_106:
             if ((s8) M2C_FIELD(arg0 + (var_r3_10 + 0x202), M2C_UNK *, 0) != 7) {
                 var_r3_10 += 1;

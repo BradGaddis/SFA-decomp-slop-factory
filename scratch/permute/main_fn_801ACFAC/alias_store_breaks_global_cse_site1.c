@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_80219BE8;
@@ -39,7 +40,7 @@ loop_1:
             temp_r3_3 = temp_r3_2 + 0xC;
             *((s32 *) &phi_r4) = temp_r4_2;
             if ((s32) M2C_FIELD(temp_r3_2, s32 *, 0xC) != 0) {
-                temp_r4_3 = temp_r4_2 + 1;
+                temp_r4_3 = 1 + temp_r4_2;
                 temp_r3_4 = temp_r3_3 + 0xC;
                 phi_r4 = temp_r4_3;
                 if ((s32) M2C_FIELD(temp_r3_3, s32 *, 0xC) != 0) {

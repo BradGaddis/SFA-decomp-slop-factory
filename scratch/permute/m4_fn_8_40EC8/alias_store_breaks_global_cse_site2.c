@@ -126,8 +126,8 @@ block_26:
     var_r6 = NULL;
     goto block_36;
 block_28:
-  temp_r7 = lbl_8_bss_1C - temp_r0_2;
-   lbl_8_bss_1C = temp_r7;
+  lbl_8_bss_1C = temp_r7;
+   temp_r7 = lbl_8_bss_1C - temp_r0_2;
     lbl_8_bss_18 += temp_r0_2;
     if (temp_r7 >= (u32) lbl_8_bss_20) {
         goto block_30;

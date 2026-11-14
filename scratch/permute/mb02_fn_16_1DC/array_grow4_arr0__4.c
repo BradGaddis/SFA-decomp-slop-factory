@@ -1,9 +1,9 @@
 #include "types.h"
 
 __declspec(section ".data") extern const f32 lbl_16_rodata_23C;
-__declspec(section ".data") extern f32 lbl_16_rodata_240;
-__declspec(section ".data") extern f32 lbl_16_rodata_244;
-__declspec(section ".data") extern f32 lbl_16_rodata_248;
+__declspec(section ".data") extern const f32 lbl_16_rodata_240;
+__declspec(section ".data") extern const f32 lbl_16_rodata_244;
+__declspec(section ".data") extern const f32 lbl_16_rodata_248;
 __declspec(section ".data") extern f32 lbl_16_rodata_24C;
 extern f32 lbl_80385B08;
 
@@ -46,7 +46,7 @@ block_5:
     arg_sp24 = -1;
     fn_800D335C((u32) &arg_sp18, (u32) &arg_sp20, (u32) arg0, 0x230U, (u32) (arg0 + ((M2C_FIELD(arg0, s32 *, 0xC8) * 0xC) + 0xD0)), 0U, 0U, 1U, lbl_16_rodata_240);
     fn_8009145C(0x3AU, (u32) (arg0 + ((M2C_FIELD(arg0, s32 *, 0xC8) * 0xC) + 0xD0)), 0U, 0U, lbl_16_rodata_244, lbl_16_rodata_23C);
-    arg_sp10 = arg_sp20;
+    *((s32 *) &arg_sp10) = arg_sp20;
     arg_sp14 = arg_sp24;
     fn_800D2D78(&arg_sp10, (s32) (arg0 + 0x70));
     M2C_FIELD(arg0, f32 *, 0xC0) = (f32) ((lbl_16_rodata_24C * (f32) fn_800203E4(0x64)) + lbl_16_rodata_248);

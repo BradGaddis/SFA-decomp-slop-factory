@@ -34,7 +34,8 @@ void fn_6_A540(s32 arg0, s32 arg3, f32 farg0) {
     void *temp_r27;
     u8 temp_r0_2;
 
-
+    u32 saved_reg_r28;
+    var_r28 = saved_reg_r28;
     if ((s8) M2C_FIELD(&lbl_6_bss_0, u8 *, 0x424) != 0) {
         goto block_2;
     }
@@ -101,7 +102,7 @@ block_15:
     if ((s8) temp_r0 >= 2) {
         goto block_20;
     }
-    if ((s8) (temp_r0 == 0)) {
+    if ((s8) !temp_r0) {
         goto block_23;
     }
     if ((s8) temp_r0 >= 0) {

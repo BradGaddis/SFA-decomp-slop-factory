@@ -341,7 +341,7 @@ block_85:
     M2C_FIELD(temp_r30, s32 *, 0x158) = (s32) (temp_r4_3 + temp_r3_2);
     goto block_106;
 block_89:
-    temp_r0_2 = temp_r3_2 + temp_r4_3;
+    temp_r0_2 = temp_r4_3 + temp_r3_2;
     if (temp_r0_2 <= temp_r5_2) {
         goto block_91;
     }

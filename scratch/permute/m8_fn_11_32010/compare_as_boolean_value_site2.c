@@ -331,7 +331,7 @@ block_116:
         }
 block_119:
         var_r24 += 1;
-        var_r31 += 0x20;
+        var_r31 = (u8 *) var_r31 + 0x20;
         goto loop_120;
     }
 block_121:

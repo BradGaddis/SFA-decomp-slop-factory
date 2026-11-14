@@ -28,9 +28,9 @@ void fn_11_1A958(void const *arg0) {
     s32 temp_r31;
     s32 temp_r3_2;
     u32 temp_r3;
-    f32 phi_f1;
     s32 phi_r27;
     u8 *phi_r29;
+    f32 phi_f1;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, M2C_FIELD(arg0, s32 *, 0x10), -1, 0x400);
     if (temp_r3 != 0) {

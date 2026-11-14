@@ -19,9 +19,9 @@ extern u8 lbl_80385C90;
 
 void fn_11_54B8(u8 *arg0) {
     f32 sp18;
-    M2C_UNK spC;
-    f32 sp8;
     f32 temp_f30;
+    f32 sp8;
+    M2C_UNK spC;
     f32 temp_f30_2;
     f32 temp_f31;
     f32 var_f4;

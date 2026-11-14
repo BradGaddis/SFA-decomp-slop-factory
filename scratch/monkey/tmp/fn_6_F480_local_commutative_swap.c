@@ -23,19 +23,19 @@ __declspec(section ".data") extern M2C_UNK lbl_6_rodata_940;
 __declspec(section ".data") extern M2C_UNK lbl_6_rodata_948;
 __declspec(section ".data") extern f32 lbl_6_rodata_950;
 __declspec(section ".data") extern f32 lbl_6_rodata_954;
-__declspec(section ".data") extern f32 lbl_6_rodata_958;
-__declspec(section ".data") extern f32 lbl_6_rodata_95C;
+__declspec(section ".data") extern const f32 lbl_6_rodata_958;
+__declspec(section ".data") extern const f32 lbl_6_rodata_95C;
 __declspec(section ".data") extern f32 lbl_6_rodata_960;
 __declspec(section ".data") extern M2C_UNK lbl_6_rodata_964;
 __declspec(section ".data") extern M2C_UNK lbl_6_rodata_968;
 
-void fn_6_F480(void *arg0) {
+void fn_6_F480(arg0 * void) {
     s32 var_r29;
     f32 temp_f31;
     f32 var_f1;
     f32 var_f1_2;
     s32 temp_r26;
-    var_r29_2 * s32;
+    s32 *var_r29_2;
     s32 temp_r0_2;
     s32 temp_r25;
     s32 temp_r3;

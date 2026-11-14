@@ -47,7 +47,7 @@ void fn_8016E80C(int *param_1,int param_2)
   int iVar1;
   int iVar2;
   double dVar3;
-  undefined1 auStack_f0 [48];
+  undefined1 __attribute__((aligned(16))) auStack_f0 [48];
   undefined1 auStack_c0[52];
   undefined4 uStack_90;
   undefined4 uStack_8c;

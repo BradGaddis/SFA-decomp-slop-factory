@@ -324,7 +324,7 @@ loop_14:
                         if (temp_f6 != lbl_803894F0) {
                             M2C_FIELD(var_r28, f32 *, 0) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0) * M2C_FIELD(var_r28, f32 *, 0)) + (M2C_FIELD(&lbl_802FA270, f32 *, 0x20) * temp_f3)) / temp_f6);
                             M2C_FIELD(var_r28, f32 *, 4) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x14) * M2C_FIELD(var_r28, f32 *, 4)) + (M2C_FIELD(&lbl_802FA270, f32 *, 0x24) * temp_f3)) / temp_f6);
-                            M2C_FIELD(var_r28, f32 *, 8) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x28) * temp_f3) + M2C_FIELD(&lbl_802FA270, f32 *, 0x38)) / temp_f6);
+                            if (M2C_FIELD(var_r28, f32 *, 4)) M2C_FIELD(var_r28, f32 *, 8) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x28) * temp_f3) + M2C_FIELD(&lbl_802FA270, f32 *, 0x38)) / temp_f6);
                         } else {
                             M2C_FIELD(var_r28, f32 *, 0) = (f32) lbl_803894F0;
                             M2C_FIELD(var_r28, f32 *, 4) = (f32) lbl_803894F0;

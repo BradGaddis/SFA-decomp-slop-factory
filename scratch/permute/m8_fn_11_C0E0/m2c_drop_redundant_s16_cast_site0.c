@@ -14,11 +14,11 @@ __declspec(section ".data") extern f32 lbl_11_rodata_98C;
 __declspec(section ".data") extern const f32 lbl_11_rodata_990;
 __declspec(section ".data") extern f32 lbl_11_rodata_994;
 __declspec(section ".data") extern f32 lbl_11_rodata_998;
-__declspec(section ".data") extern f32 lbl_11_rodata_99C;
+__declspec(section ".data") extern const f32 lbl_11_rodata_99C;
 extern f32 lbl_80385B08;
 
 void fn_11_C0E0(u8 *arg0) {
-    u8 sp_frame[132] __attribute__((aligned(16)));
+    u8 sp_frame[128] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))

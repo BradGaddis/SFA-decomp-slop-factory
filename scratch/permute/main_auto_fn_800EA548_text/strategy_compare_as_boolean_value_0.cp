@@ -1,87 +1,86 @@
 #include "types.h"
 
+typedef struct { f32 x; f32 y; f32 z; f32 w; } Vec4;
 
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-__declspec(section ".data") extern M2C_UNK lbl_80215100;
-__declspec(section ".data") extern M2C_UNK lbl_8025AFE0;
 extern "C" f32 lbl_80385B08;
-extern "C" const f32 lbl_803897A0;
-extern "C" const f32 lbl_803897B8;
-extern "C" const f32 lbl_803897DC;
+extern "C" f32 lbl_803897DC;
+extern "C" f32 lbl_803897A0;
+extern "C" f32 lbl_803897B8;
+extern "C" u8 lbl_8025AFE0[];
+extern "C" Vec4 lbl_80215100;
 
-extern "C" u32 fn_800EA548(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
-    s32 sp14;
-    u32 sp10;                                       /* compiler-managed */
-    f32 spC;
-    f32 sp8;
-    f32 temp_f0;
-    f32 temp_f1;
-    f32 temp_f2;
-    f32 temp_f3;
-    f32 temp_f3_2;
-    f32 temp_f3_3;
-    f32 temp_f4;
-    f32 temp_f5;
-    f32 temp_f6;
-    s32 temp_ctr;
-    void *temp_r8;
-    u8 *phi_r7;
-    f32 phi_f7;
-    s32 phi_ctr;
-    u32 phi_r3;
+typedef struct {
+    f32 f00;
+    f32 f04;
+    u8 pad08[0xC];
+    u8 b14;
+    u8 b15;
+    u8 pad16[0xA];
+    f32 f20;
+    f32 f24;
+    f32 f28;
+    f32 f2C;
+    f32 f30;
+    f32 f34;
+    f32 f38;
+    f32 f3C;
+    f32 f40;
+    f32 f44;
+    f32 f48;
+    f32 f4C;
+} Elem;
 
-    phi_r7 = (unsigned char *) (arg0 + 0x40);
-    phi_ctr = 0xA;
-    phi_r3 = arg0;
-    do {
-        if ((u8) M2C_FIELD(phi_r7, u8 *, 0x14) != 0) {
-            M2C_FIELD(phi_r7, f32 *, 4) = (f32) (M2C_FIELD(phi_r7, f32 *, 4) + lbl_80385B08);
-            temp_f4 = M2C_FIELD(phi_r7, f32 *, 4);
-            temp_f3 = M2C_FIELD(phi_r7, f32 *, 0);
-            if ((temp_f4 > temp_f3) != 0) {
-                M2C_FIELD(phi_r7, u8 *, 0x14) = 0U;
-            } else {
-                temp_f3_2 = temp_f3 * lbl_803897DC;
-                temp_f6 = lbl_803897A0 - (temp_f4 / temp_f3);
-                if (temp_f4 < temp_f3_2) {
-                    phi_f7 = lbl_803897B8;
-                } else {
-                    phi_f7 = (temp_f4 - temp_f3_2) / temp_f3_2;
-                }
-                temp_r8 = (u8 *)&lbl_8025AFE0 + ((s8) M2C_FIELD(phi_r7, u8 *, 0x15) * 0x10);
-                temp_f0 = M2C_FIELD(temp_r8, f32 *, 0);
-                temp_f5 = lbl_803897A0 - phi_f7;
-                temp_f3_3 = lbl_803897A0 - temp_f0;
-                sp8 = M2C_FIELD(&lbl_80215100, f32 *, 0);
-                temp_f2 = lbl_803897A0 - M2C_FIELD(temp_r8, f32 *, 4);
-                temp_f1 = lbl_803897A0 - M2C_FIELD(temp_r8, f32 *, 8);
-                M2C_FIELD(phi_r7, f32 *, 0x20) = (f32) ((temp_f3_3 * temp_f5) + temp_f0);
-                spC = M2C_FIELD(&lbl_80215100, f32 *, 4);
-                sp10 = M2C_FIELD(&lbl_80215100, u32 *, 8);
-                M2C_FIELD(phi_r7, f32 *, 0x24) = (f32) ((temp_f2 * temp_f5) + M2C_FIELD(temp_r8, f32 *, 4));
-                sp14 = M2C_FIELD(&lbl_80215100, s32 *, 0xC);
-                sp8 = temp_f3_3;
-                M2C_FIELD(phi_r7, f32 *, 0x28) = (f32) ((temp_f1 * temp_f5) + M2C_FIELD(temp_r8, f32 *, 8));
-                M2C_FIELD(phi_r7, f32 *, 0x2C) = temp_f5;
-                spC = temp_f2;
-                sp10 = temp_f1;
-                M2C_FIELD(phi_r7, f32 *, 0x30) = (f32) ((temp_f3_3 * phi_f7) + M2C_FIELD(temp_r8, f32 *, 0));
-                M2C_FIELD(phi_r7, f32 *, 0x34) = (f32) ((temp_f2 * phi_f7) + M2C_FIELD(temp_r8, f32 *, 4));
-                M2C_FIELD(phi_r7, f32 *, 0x38) = (f32) ((temp_f1 * phi_f7) + M2C_FIELD(temp_r8, f32 *, 8));
-                M2C_FIELD(phi_r7, f32 *, 0x3C) = temp_f6;
-                M2C_FIELD(phi_r7, f32 *, 0x40) = (f32) M2C_FIELD(temp_r8, f32 *, 0);
-                M2C_FIELD(phi_r7, f32 *, 0x44) = (f32) M2C_FIELD(temp_r8, f32 *, 4);
-                M2C_FIELD(phi_r7, f32 *, 0x48) = (f32) M2C_FIELD(temp_r8, f32 *, 8);
-                M2C_FIELD(phi_r7, f32 *, 0x4C) = temp_f6;
-                phi_r3 = M2C_FIELD(&lbl_80215100, u32 *, 8);
-                phi_r3 = M2C_FIELD(&lbl_80215100, u32 *, 8);
-            }
+extern "C" void fn_800EA548(u8 *base) {
+    Elem *e = (Elem *)(base + 0x40);
+    s32 i;
+    for (i = 0; i < 10; i++, e++) {
+        if (e->b14 == 0) continue;
+        e->f04 += lbl_80385B08;
+        if ((e->f04 > e->f00) != 0) {
+            e->b14 = 0;
+            continue;
         }
-        temp_ctr = phi_ctr - 1;
-        phi_r7 += 0x50;
-        phi_ctr = temp_ctr;
-    } while (temp_ctr != 0);
-    return phi_r3;
+        {
+            f32 r = e->f04 / e->f00;
+            f32 thr = e->f00 * lbl_803897DC;
+            f32 one = lbl_803897A0;
+            f32 d = one - r;
+            f32 s;
+            Vec4 *c;
+            f32 nx, ny, nz;
+            f32 k;
+            if (e->f04 < thr) {
+                s = lbl_803897B8;
+            } else {
+                s = (e->f04 - thr) / thr;
+            }
+  nx = one - c->x;
+             c = (Vec4 *)(lbl_8025AFE0 + (s8)e->b15 * 16);
+            ny = one - c->y;
+            nz = one - c->z;
+            k = one - s;
+            {
+                volatile u32 q[4];
+                q[0] = *(const u32 *)&lbl_80215100;
+                q[1] = *((const u32 *)&lbl_80215100 + 1);
+                q[2] = *((const u32 *)&lbl_80215100 + 2);
+                q[3] = *((const u32 *)&lbl_80215100 + 3);
+                *(volatile f32 *)&q[0] = nx;
+                *(volatile f32 *)&q[1] = ny;
+                *(volatile f32 *)&q[2] = nz;
+            }
+            e->f20 = c->x + nx * k;
+            e->f24 = c->y + ny * k;
+            e->f28 = c->z + nz * k;
+            e->f2C = k;
+            e->f30 = c->x + nx * s;
+            e->f34 = c->y + ny * s;
+            e->f38 = c->z + nz * s;
+            e->f3C = d;
+            e->f40 = c->x;
+            e->f44 = c->y;
+            e->f48 = c->z;
+            e->f4C = d;
+        }
+    }
 }

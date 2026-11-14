@@ -174,7 +174,7 @@ void fn_800C44BC(u32 arg0) {
                         memcpy(temp_r18_2, phi_r19_2, 7);
                         return;
                     }
-                    if (temp_r3_2 > 0) {
+                    if ((temp_r3_2 > 0) != 0) {
                         memcpy(phi_r19_2, temp_r18_2, 7);
                     }
                 }

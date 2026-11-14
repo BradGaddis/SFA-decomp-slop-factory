@@ -11,27 +11,27 @@ extern "C" f64 lbl_80386CC0;
 extern "C" const f32 lbl_80386CC8;
 
 extern "C" u32 fn_80011D90(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
-    f32 temp_f1;
-    f32 temp_f3;
+    f32 __attribute__((aligned(16))) temp_f1;
+    f32 __attribute__((aligned(16))) temp_f3;
     f64 var_f0;
-    s16 temp_r0;
-    s16 temp_r0_2;
-    s16 temp_r11;
-    s16 temp_r28;
-    s16 temp_r30;
-    s16 temp_r9;
-    s16 temp_r3;
-    s16 temp_r3_2;
-    s16 temp_r4;
-    s16 temp_r4_2;
-    s16 temp_r5;
-    s16 temp_r5_2;
-    s16 temp_r6;
+    s16 __attribute__((aligned(16))) temp_r0;
+    s16 __attribute__((aligned(16))) temp_r0_2;
+    s16 __attribute__((aligned(16))) temp_r11;
+    s16 __attribute__((aligned(16))) temp_r28;
+    s16 __attribute__((aligned(16))) temp_r30;
+    s32 __attribute__((aligned(16))) temp_r9;
+    s16 __attribute__((aligned(16))) temp_r3;
+    s16 __attribute__((aligned(16))) temp_r3_2;
+    s16 __attribute__((aligned(16))) temp_r5;
+    s16 __attribute__((aligned(16))) temp_r4_2;
+    s16 __attribute__((aligned(16))) temp_r4;
+    s16 __attribute__((aligned(16))) temp_r5_2;
+    s16 __attribute__((aligned(16))) temp_r6;
     s16 temp_r6_2;
     s16 temp_r7;
     s16 temp_r7_2;
     s16 temp_r8;
-    s16 temp_r31;
+    s32 temp_r31;
 
     if ((lbl_80386CB8 != M2C_FIELD(arg0, f32 *, 0)) || (lbl_80386CB8 != M2C_FIELD(arg0, f32 *, 0xC))) {
         temp_f1 = M2C_FIELD(arg0, f32 *, 0x18);

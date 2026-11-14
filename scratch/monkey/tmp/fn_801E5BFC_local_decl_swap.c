@@ -5,7 +5,7 @@ extern void *lbl_80298300;
 u32 fn_801E5BFC(u32 arg0) {
     M2C_UNK (*temp_r12)(u32);
     M2C_UNK (*temp_r12_2)(void *);
-        goto block_4;
+    s32 var_r0;
     s32 var_r0_2;
     u32 (*temp_r12_3)();
     u32 temp_r0;
@@ -25,7 +25,7 @@ u32 fn_801E5BFC(u32 arg0) {
     goto block_7;
 block_2:
     if ((s32) M2C_FIELD(temp_r31, s32 *, 0) == 1) {
-    s32 var_r0;
+        goto block_4;
     }
     var_r0 = 0;
     goto block_7;
@@ -71,7 +71,7 @@ block_16:
         goto block_20;
     }
     if ((void *) lbl_80298300 == NULL) {
-        goto block_20;
+        goto block_29;
     }
     temp_r12 = M2C_FIELD(lbl_80298300, M2C_UNK (**)(u32), 0x18);
     if (temp_r12 == NULL) {
@@ -107,7 +107,7 @@ block_24:
     temp_r0 = var_r3 - 1;
     M2C_FIELD((u32) &lbl_80298300, u32 *, 4) = temp_r0;
     if (temp_r0 != 0) {
-        goto block_29;
+        goto block_20;
     }
     temp_r12_3 = M2C_FIELD(temp_r5, u32 (**)(), 4);
     if (temp_r12_3 == NULL) {

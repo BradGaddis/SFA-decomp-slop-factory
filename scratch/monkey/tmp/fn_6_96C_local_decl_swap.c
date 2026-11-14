@@ -6,8 +6,8 @@ extern void *lbl_6_bss_260;
 s32 fn_6_96C(s32 arg0) {
     M2C_UNK sp8;
     s32 temp_r22;
+    s32 temp_r3;
     s32 temp_r23;
-        goto block_5;
     s32 var_r20;
     s32 var_r27;
     s32 var_r28;
@@ -33,7 +33,7 @@ s32 fn_6_96C(s32 arg0) {
         goto block_17;
     }
     if (arg0 >= 0) {
-    s32 temp_r3;
+        goto block_5;
     }
     goto block_17;
 block_5:

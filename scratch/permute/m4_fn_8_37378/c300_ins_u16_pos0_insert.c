@@ -65,11 +65,11 @@ void fn_8_37378(void *arg0, s32 arg1) {
             if (sp24 != NULL) {
                 temp_r3_2 = (unsigned char *) (sp24 - 0x10);
                 if ((s32) temp_r3_2 & 0xF) {
-                    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1);
+                    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                 } else if ((s32) M2C_FIELD(temp_r3_2, s32 *, 0xC) != 0) {
-                    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1);
+                    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                 } else if (((unsigned int) (u32) sp24 < (u32) lbl_8_bss_10) || ((unsigned int) (u32) sp24 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
-                    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1);
+                    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                 } else {
                     temp_r4 = M2C_FIELD(temp_r3_2, void ***, 4);
                     if (temp_r4 != NULL) {
@@ -131,11 +131,11 @@ loop_62:
                 if (sp1C != NULL) {
                     temp_r3_4 = (unsigned char *) (sp1C - 0x10);
                     if ((s32) temp_r3_4 & 0xF) {
-                        fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1_2);
+                        fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                     } else if ((s32) M2C_FIELD(temp_r3_4, s32 *, 0xC) != 0) {
-                        fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1_2);
+                        fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                     } else if (((unsigned int) (u32) sp1C < (u32) (unsigned int) lbl_8_bss_10) || ((u32) sp1C >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
-                        fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1_2);
+                        fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                     } else {
                         temp_r4_3 = M2C_FIELD(temp_r3_4, void ***, 4);
                         if (temp_r4_3 != NULL) {

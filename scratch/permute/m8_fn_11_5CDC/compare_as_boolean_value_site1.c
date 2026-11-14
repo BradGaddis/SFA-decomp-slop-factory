@@ -89,7 +89,7 @@ block_5:
     fn_8009145C(0x2BU, (u32) (arg0 + 0x80), 0U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_11_rodata_71C, lbl_11_rodata_718);
     goto block_9;
 block_7:
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x11C) >= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x11C) >= 0) {
         goto block_9;
     }
     M2C_FIELD(arg0, s16 *, 0x11C) = fn_800911D4(0x2AU, (u32) (arg0 + 0x80), 0U, (u32) arg0, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_11_rodata_71C, lbl_11_rodata_718);

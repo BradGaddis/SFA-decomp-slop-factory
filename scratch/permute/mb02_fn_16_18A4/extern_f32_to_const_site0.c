@@ -50,8 +50,8 @@ void fn_16_18A4(u8 const *arg0) {
             } else {
                 var_r28 = 0;
                 M2C_FIELD(arg0, s32 *, 0xC8) = 0x14;
-                temp_f31 = lbl_16_rodata_2A4;
-                var_r30_2 = 0U;
+  var_r30_2 = 0U;
+                 temp_f31 = lbl_16_rodata_2A4;
                 var_r27 = (u8 *)&lbl_16_data_0 + 0x3F4;
                 do {
                     ((s32)0);

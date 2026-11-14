@@ -15,10 +15,10 @@ void fn_800267A4(u32 arg0) {
 #define arg_sp28 (*(f32 *)(sp_frame + 0x8))
 
     u32 *var_r3;
-    u32 temp_ret;
+    u32 *var_r4;
     u32 *var_r4_2;
     u32 temp_r3;
-    u32 *var_r4;
+    u32 temp_ret;
     u32 temp_ret_2;
     u32 temp_ret_3;
     u8 *temp_r3_2;
@@ -34,7 +34,7 @@ void fn_800267A4(u32 arg0) {
         goto block_4;
     }
     if ((u32) *var_r4 != (u32) M2C_FIELD(arg0, u32 *, 0x144)) {
-        goto block_19;
+        goto block_18;
     }
     goto block_5;
 block_4:
@@ -81,7 +81,7 @@ block_13:
     fn_8015E8A8(&arg_sp10, &arg_sp20, arg0 + 0xD0);
     __m2c_bw2 = (fn_8015ECE4(((s32)0), ((s32)0), ((s32)0), ((s32)0)));
     if (!((*( f32 *)(void *)&__m2c_bw2) < lbl_803870E4)) {
-        goto block_18;
+        goto block_19;
     }
     M2C_FIELD(arg0, f32 *, 0xD0) = arg_sp20;
     M2C_FIELD(arg0, f32 *, 0xD4) = arg_sp24;

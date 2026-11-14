@@ -2,92 +2,60 @@
 
 extern "C" const f32 lbl_803894F0;
 
-extern "C" f32 fn_800E15B0(f32 * arg0, f64 farg0) {
+extern "C" f32 fn_800E15B0(f32 *arg0, f64 farg0) {
     f32 sp10;
     f32 spC;
     f32 sp8;
-    f32 temp_f1;
-    f32 temp_f3;
-    s32 temp_r0;
-    s32 temp_r4;
+    f32 t;
     s32 var_r0;
 
-    temp_f3 = (f32) farg0;
+    t = (f32) farg0;
     *((s32 *) &sp8) = farg0;
-    spC = temp_f3;
-    temp_r4 = (*( s32 *)(void *)&(spC)) & 0x7F800000;
-    if (temp_r4 == 0x7F800000) {
-        goto block_4;
+    spC = t;
+    switch ((*(s32 *)(void *)&spC) & 0x7F800000) {
+    case 0x7F800000:
+        if ((*(s32 *)(void *)&spC) & 0x7FFFFF) {
+            var_r0 = 1;
+        } else {
+            var_r0 = 2;
+        }
+        break;
+    case 0:
+        if ((*(s32 *)(void *)&spC) & 0x7FFFFF) {
+            var_r0 = 5;
+        } else {
+            var_r0 = 3;
+        }
+        break;
+    default:
+        var_r0 = 4;
+        break;
     }
-    if (temp_r4 >= 0x7F800000) {
-        goto block_10;
+    switch (var_r0) {
+    case 1:
+    case 3:
+        *arg0 = t;
+        return sp8;
+    case 2:
+        *arg0 = t;
+        return lbl_803894F0;
+    case 5:
+        *arg0 = lbl_803894F0;
+        return sp8;
+    default:
+        break;
     }
-    if (temp_r4 == 0) {
-        goto block_7;
+    sp10 = t - (f32) (s32) t;
+    if ((*(s32 *)(void *)&sp10) == 0) {
+        goto zero;
     }
-    goto block_10;
-block_4:
-    if (!((*( s32 *)(void *)&(spC)) & 0x7FFFFF)) {
-        goto block_6;
+    if (((*(s32 *)(void *)&sp8) & 0x7F800000) < 0x4B800000) {
+        goto arith;
     }
-    var_r0 = 1;
-    goto block_11;
-block_6:
-    var_r0 = 2;
-    goto block_11;
-block_7:
-    if (!((*( s32 *)(void *)&(spC)) & 0x7FFFFF)) {
-        goto block_9;
-    }
-    var_r0 = 5;
-    goto block_11;
-block_9:
-    var_r0 = 3;
-    goto block_11;
-block_10:
-    var_r0 = 4;
-block_11:
-    if (var_r0 == 3) {
-        goto block_18;
-    }
-    if (3 <= var_r0) {
-        goto block_16;
-    }
-    if (var_r0 == 1) {
-        goto block_18;
-    }
-    if (var_r0 >= 1) {
-        goto block_19;
-    }
-    goto block_21;
-block_16:
-    if (var_r0 == 5) {
-        goto block_20;
-    }
-    goto block_21;
-block_18:
-    *arg0 = temp_f3;
-    return sp8;
-block_19:
-    *arg0 = temp_f3;
+zero:
+    *arg0 = t;
     return lbl_803894F0;
-block_20:
-    *arg0 = lbl_803894F0;
-    return sp8;
-block_21:
-    temp_r0 = (s32) temp_f3;
-    temp_f1 = temp_f3 - (f32) temp_r0;
-    sp10 = temp_f1;
-    if ((*( s32 *)(void *)&(sp10)) == 0) {
-        goto block_23;
-    }
-    if ((s32) ((*( s32 *)(void *)&(spC)) & 0x7F800000) < 0x4B800000) {
-        goto block_24;
-    }
-block_23:
-    *arg0 = temp_f3;
-    return lbl_803894F0;
-block_24:
-    *arg0 = (f32) temp_r0;
-    return temp_f1;
+arith:
+    *arg0 = (f32) (s32) t;
+    return sp10;
 }

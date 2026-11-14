@@ -19,7 +19,7 @@ u32 fn_801B0770(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r11;
     s32 temp_r3_5;
     s32 temp_r3_6;
-    u32 temp_r3_4;
+    s32 temp_r5;
     s32 temp_r5_2;
     s32 temp_r5_3;
     s32 var_ctr;
@@ -31,7 +31,7 @@ u32 fn_801B0770(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 var_r8_2;
     s32 var_r9;
     s32 var_r9_2;
-    s32 temp_r5;
+    u32 temp_r3_4;
     f64 temp_f30;
     u32 temp_r5_5;
     u32 temp_r7;
@@ -49,8 +49,8 @@ u32 fn_801B0770(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 loop_1:
     var_r3 = &lbl_8036A2D8;
     var_r4 = &sp208;
-  var_ctr = 0x10;
-     var_r5 = 0;
+    var_r5 = 0;
+    var_ctr = 0x10;
     do {
         if (var_r5 == var_r30) {
             M2C_FIELD(var_r4, f64 *, 0) = (f64) (temp_f30 / M2C_FIELD(var_r3, f64 *, 0));
@@ -120,15 +120,15 @@ loop_21:
 loop_27:
         goto loop_27;
     }
-  temp_r3 = (u8 *)&lbl_803662D8 + (temp_r3_6 << 8);
-     temp_f0 = M2C_FIELD(var_r10, f64 *, 8);
+    temp_f0 = M2C_FIELD(var_r10, f64 *, 8);
+    temp_r3 = (u8 *)&lbl_803662D8 + (temp_r3_6 << 8);
     var_r10 += 0x10;
     *(temp_r3 + temp_r11) = (f32) temp_f0;
     var_r11 = temp_r11 + 4;
     var_ctr_2 -= 1;
     if (!var_ctr_2) {
         var_r30 += 1;
-        if (var_r30 >= 0x40) {
+        if (0x40 <= var_r30) {
             return (u32) temp_r3;
         }
         goto loop_1;

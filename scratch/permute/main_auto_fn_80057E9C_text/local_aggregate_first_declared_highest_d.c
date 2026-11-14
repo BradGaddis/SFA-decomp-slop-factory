@@ -19,9 +19,9 @@ extern const f32 lbl_80387A9C;
     extern M2C_UNK fn_80058CC4;
 void fn_80057E9C(void) {
     u8 *var_r6;
-    f32 temp_f1_2;
-    f32 temp_f1_3;
     s32 var_ctr;
+    f32 temp_f1_3;
+    f32 temp_f1_2;
     s32 var_ctr_2;
     s32 var_ctr_3;
     u32 temp_r3;
@@ -34,8 +34,8 @@ void fn_80057E9C(void) {
     u8 *var_r6_3;
     u8 *var_r7;
     u8 *var_r7_2;
-    u32 b0;
     u8 *var_r7_3;
+    u32 b0;
 
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x142) != 5) {
         goto block_33;

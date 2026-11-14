@@ -138,7 +138,7 @@ loop_9:
     M2C_FIELD(temp_r31, s8 *, 3) = (s8) arg1;
     var_r5_3 = temp_r31;
     var_r6 = 0U;
-    M2C_FIELD(temp_r31, u8 *, 2) = (u8) arg1;
+    M2C_FIELD(temp_r31, u8 *, 2) = (arg1 & 0xFF);
 loop_22:
     if (var_r6 < (u32) (s8) M2C_FIELD(temp_r31, u8 *, 2)) {
         temp_r0 = M2C_FIELD(var_r3, M2C_UNK *, 0);

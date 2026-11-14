@@ -252,7 +252,7 @@ block_35:
     *((s32 *) &var_r0_2) = var_r28_2;
 block_37:
     temp_r3_11 = M2C_FIELD(var_r23, void ***, 0xC);
-    var_r28_2 = var_r0_2;
+    *((s32 *) &var_r28_2) = var_r0_2;
     temp_r6_7 = *temp_r3_11;
     M2C_FIELD(temp_r6_7, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK *, void *), 0x1C)(temp_r3_11, 1, &sp18, temp_r6_7);
     var_r23 += 4;

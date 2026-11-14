@@ -15,10 +15,10 @@ extern M2C_UNK lbl_802B2900;
 
     extern M2C_UNK fn_8003D75C;
 void fn_18_32E4(s32 arg0) {
-    u32 temp_r3;
+    goto block_4;
     u32 temp_r3_2;
     u32 temp_ret;
-    u32 temp_ret_2;
+    u32 temp_r3;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x110);
     temp_r3 = temp_ret;
@@ -32,7 +32,7 @@ void fn_18_32E4(s32 arg0) {
         goto block_3;
     }
     M2C_FIELD(temp_r3, s32 *, 0xA8) = (s32) M2C_FIELD(&lbl_18_data_14, s32 *, 0x8C);
-    goto block_8;
+    u32 temp_ret_2;
 block_3:
     M2C_FIELD(temp_r3, s32 *, 0xA8) = 0;
     M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = NULL;
@@ -52,7 +52,7 @@ block_4:
         goto block_7;
     }
     M2C_FIELD(temp_r3, s16 *, 0xDC) = fn_80067D2C((u32) M2C_FIELD(&lbl_18_data_14, s32 *, 0x90), temp_r3, 0U, temp_r3 + 0x40, 0x1002U);
-    goto block_4;
+    goto block_8;
 block_7:
     M2C_FIELD(temp_r3, s16 *, 0xDC) = fn_80067D2C((u32) M2C_FIELD(&lbl_18_data_14, s32 *, 0x90), temp_r3, 0U, temp_r3 + 0x40, 0x19FFU);
     M2C_FIELD(temp_r3, u16 *, 0xC8) = (u16) (M2C_FIELD(temp_r3, u16 *, 0xC8) | 0x2000);

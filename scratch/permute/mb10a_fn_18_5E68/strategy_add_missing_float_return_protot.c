@@ -31,6 +31,7 @@ void fn_18_5E68(u8 *arg0) {
     void *temp_r3_6;
     void *temp_r5;
     u8 *var_r31;
+    u32 b0;
 
     temp_r3 = M2C_FIELD(arg0, u32 **, 0x3C);
     if (temp_r3 == NULL) {

@@ -74,8 +74,8 @@ block_10:
     if (phi_r0 == 0) {
         phi_r0_5 = 0;
     } else {
-  temp_r30_2 = M2C_FIELD(temp_r31, u8 *, 0x38);
-   temp_r31_2 = M2C_FIELD(temp_r31, u8 *, 0x39);
+        temp_r30_2 = M2C_FIELD(temp_r31, u8 *, 0x38);
+        temp_r31_2 = M2C_FIELD(temp_r31, u8 *, 0x39);
         temp_r3 = fn_801FA628((u32) &sp8, (u32) &lbl_8021A994, ((s32)0), ((s32)0), ((s32)0), ((s32)0));
         if (temp_r3 == 0) {
             phi_r0_4 = 0;

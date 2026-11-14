@@ -12,6 +12,7 @@ u32 fn_800A9104(u32 arg0) {
     s16 var_r4_2;
     s16 var_r4_3;
     s16 var_r4_4;
+    u32 b0;
     s32 temp_r0;
     u8 *var_r6;
     s32 temp_r0_3;
@@ -24,8 +25,8 @@ u32 fn_800A9104(u32 arg0) {
     void *temp_r4;
     u8 *temp_r6;
     u8 *temp_r6_2;
-    s32 temp_r5_3;
     s32 temp_r0_2;
+    s32 temp_r5_3;
 
     lbl_80386038 = M2C_ERROR(/* Read from unset register $r4 */);
     fn_8017BC00();

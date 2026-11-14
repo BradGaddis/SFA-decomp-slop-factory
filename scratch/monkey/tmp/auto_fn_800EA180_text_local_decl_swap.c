@@ -21,19 +21,19 @@ u32 fn_800EA180(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 temp_f1_3;
     f32 temp_f22;
     f32 temp_f23;
-    void *temp_r3;
+    f32 temp_f31;
     f32 temp_f25;
     f32 temp_f26;
     f32 temp_f28;
     f32 temp_f29;
     f32 temp_f30;
-    f32 temp_f31;
+    f32 temp_f24;
     s32 temp_r29;
     s32 temp_ret;
     s32 var_r3;
     u32 temp_ret_2;
     void *temp_r28;
-    f32 temp_f24;
+    void *temp_r3;
     u32 b0;
 
     fn_800D4BA4(arg0, farg0, farg1, farg2, M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));

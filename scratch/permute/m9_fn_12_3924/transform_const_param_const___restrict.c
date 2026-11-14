@@ -21,6 +21,7 @@ extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
 void fn_12_3924(u8 const * __restrict arg0) {
+    u16 s0;
     u8 *self = arg0;
     u16 sp3C;
     u8 temp_r0;
@@ -133,7 +134,7 @@ block_26:
             }
             M2C_FIELD(self, f32 *, 0x84) = (f32) -((lbl_12_rodata_23C * lbl_80385B08) - M2C_FIELD(self, f32 *, 0x84));
             M2C_FIELD(self, s32 *, 0x90) = (s32) -((lbl_12_rodata_2CC * lbl_80385B08 * var_f0) - (f32) M2C_FIELD(self, s32 *, 0x90));
-            M2C_FIELD(self, s32 *, 0x98) = (s32) -((lbl_12_rodata_2D0 * lbl_80385B08 * var_f0) - (f32) M2C_FIELD(self, s32 *, 0x98));
+            M2C_FIELD(self, s32 *, 0x98) = (s32) -((lbl_12_rodata_2D0 * (lbl_80385B08 * var_f0)) - (f32) M2C_FIELD(self, s32 *, 0x98));
             M2C_FIELD(self, f32 *, 0x274) = (f32) -((lbl_80385B08 * lbl_12_rodata_2D4) - M2C_FIELD(self, f32 *, 0x274));
             temp_f3 = lbl_12_rodata_2CC * lbl_80385B08;
             M2C_FIELD(self, s32 *, 0x280) = (s32) ((temp_f3 * var_f0) + (f32) M2C_FIELD(self, s32 *, 0x280));

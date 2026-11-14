@@ -3,9 +3,9 @@
 extern const f32 lbl_8038839C;
 extern f64 lbl_803883B0;
 extern const f32 lbl_803883C8;
-extern f32 lbl_803883D0;
+extern volatile f32 lbl_803883D0;
 extern const f32 lbl_803883D4;
-extern volatile f32 lbl_803883D8;
+extern f32 lbl_803883D8;
 extern const f32 lbl_803883DC;
 extern const f32 lbl_803883E4;
 
@@ -22,9 +22,10 @@ u32 fn_80087510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     s16 temp_r0;
     s16 temp_r30;
     s16 temp_r30_2;
-    s16 temp_r30_3;
     s32 temp_r3_2;
+    s16 temp_r30_3;
     void *temp_r3;
+    u32 b0;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x88);
     if (temp_r3 == NULL) {

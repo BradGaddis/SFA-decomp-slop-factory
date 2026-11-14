@@ -117,8 +117,8 @@ loop_15:
             }
             M2C_STRUCT_COPY(var_r6, var_r5_3, 0x30);
         } else {
-  temp_r5_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 0xA));
-             temp_r4_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 8));
+  temp_r4_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 8));
+   temp_r5_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 0xA));
             M2C_FIELD(temp_r5_3, f32 *, 0) = (f32) M2C_FIELD(temp_r4_3, f32 *, 0);
             M2C_FIELD(temp_r5_3, f32 *, 4) = (f32) M2C_FIELD(temp_r4_3, f32 *, 4);
             M2C_FIELD(temp_r5_3, f32 *, 8) = (f32) M2C_FIELD(temp_r4_3, f32 *, 8);

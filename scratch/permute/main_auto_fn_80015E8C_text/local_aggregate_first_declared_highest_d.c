@@ -10,16 +10,16 @@ extern s16 lbl_80385BC4;
 extern const f32 lbl_80385BC8;
 extern const f32 lbl_80386CE8;
 extern volatile f32 lbl_80386CEC;
-extern f32 lbl_80386CF4;
+extern volatile f32 lbl_80386CF4;
 extern f32 lbl_80386D10;
 extern const f32 lbl_80386D14;
 extern const f32 lbl_80386D24;
 
 void fn_80015E8C(f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u8 *phi_r28;
+    f32 temp_f29_2;
     f32 temp_f28_2;
     f32 temp_f29;
-    f32 temp_f29_2;
     f32 temp_f29_3;
     s16 *phi_r27;
     f32 temp_f30_2;
@@ -49,10 +49,10 @@ void fn_80015E8C(f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 phi_r27_2;
     s32 phi_r26_2;
     s32 phi_r27_3;
-    f32 phi_f28;
-    s32 phi_r24_2;
     u32 phi_r26_3;
     s32 phi_r26_4;
+    s32 phi_r24_2;
+    f32 phi_f28;
 
     if ((s16) lbl_80385BC2 != 0) {
         phi_r26 = &lbl_80385BBC;
@@ -61,8 +61,8 @@ void fn_80015E8C(f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
         phi_r27 = &lbl_80385BB4;
         phi_r24 = 0;
         do {
-            temp_r3 = *phi_r26;
-            temp_r29 = *(phi_r28 + (*phi_r27 * 2));
+  temp_r29 = *(phi_r28 + (*phi_r27 * 2));
+             temp_r3 = *phi_r26;
             if (temp_r3 < 0x100) {
                 temp_r4 = 4 * temp_r3;
                 temp_r30 = phi_r25 + (temp_r4 - 4);

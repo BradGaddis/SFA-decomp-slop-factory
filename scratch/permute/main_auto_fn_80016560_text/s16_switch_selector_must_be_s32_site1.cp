@@ -13,8 +13,8 @@ extern "C" f32 lbl_80385BC8;
 
 extern "C" u32 fn_80016560(u32 arg0, u32 arg1, u32 arg2) {
     s16 temp_r25;
-    s32 temp_r30;
-    s16 temp_r3;
+    s16 __attribute__((aligned(16))) temp_r30;
+    s32 temp_r3;
     s16 temp_r4;
     s16 temp_r6;
     s32 var_r0;

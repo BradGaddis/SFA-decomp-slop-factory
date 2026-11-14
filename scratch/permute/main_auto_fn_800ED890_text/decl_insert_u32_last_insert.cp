@@ -20,6 +20,7 @@ extern void *memcpy(...);
 void fn_800ED890(void *arg0) {
     f32 temp_f0;
     M2C_UNK sp4;
+    u32 b0;
     M2C_UNK *var_r30;
     M2C_UNK sp8;
     f32 temp_f0_2;
@@ -34,7 +35,6 @@ void fn_800ED890(void *arg0) {
     u8 *temp_r4;
     void *temp_r4_2;
     u8 *temp_r4_3;
-    u32 b0;
 
     if ((void *) lbl_80385B10 != NULL) {
         temp_r3 = (unsigned char *) (M2C_FIELD(arg0, void **, 4));

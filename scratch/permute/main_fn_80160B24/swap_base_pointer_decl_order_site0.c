@@ -39,8 +39,8 @@ void fn_80160B24(u32 arg0) {
 block_4:
   var_r26 = 0;
      temp_r3_2 = M2C_FIELD(temp_r3, void **, 0xC);
-    temp_r25 = M2C_FIELD(temp_r3_2, u16 *, 0xA);
-    var_r28 = temp_r3_2 + 0x20;
+  temp_r25 = M2C_FIELD(temp_r3_2, u16 *, 0xA);
+   var_r28 = temp_r3_2 + 0x20;
     goto loop_17;
 block_5:
     temp_r3_3 = M2C_FIELD(var_r28, void **, 0x24);

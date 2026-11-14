@@ -58,8 +58,8 @@ block_2:
     arg_sp88 += arg_sp58;
     fn_8015E904(&arg_sp50, &arg_sp50);
     fn_8015E8A8(&arg_sp60, &arg_sp80, &arg_sp70);
-  temp_f31 = (*( f32 *)(void *)&__m2c_bw1);
-   __m2c_bw1 = (fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+  __m2c_bw1 = (fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+   temp_f31 = (*( f32 *)(void *)&__m2c_bw1);
     fn_8015E904(&arg_sp60, &arg_sp60);
     fn_8015D214(M2C_FIELD(arg0, s32 *, 0x150));
     fn_8015E050(M2C_ERROR(/* Read from unset register $r3 */), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));

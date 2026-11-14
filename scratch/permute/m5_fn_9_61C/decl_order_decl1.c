@@ -26,11 +26,11 @@ void fn_800B0074(u32 a, u32 b, u32 c);
 u32 fn_9_61C(u32 state) {
     u32 v1;
     u32 v2;
-    u32 best;
     u8 sp[0x40];
+    u32 best;
     u8 *bss = lbl_9_bss_0;
-    u32 i;
     u8 *obj;
+    u32 i;
 
     fn_8001A598(state, sp + 0x10);
     if (*(s16 *) (sp + 0x38) != 3) {

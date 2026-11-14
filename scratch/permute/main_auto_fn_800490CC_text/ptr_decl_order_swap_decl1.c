@@ -10,8 +10,8 @@ extern const f32 lbl_80387798;
 
 extern M2C_UNK unkspF;
 u32 fn_800490CC(u32 arg0) {
-    M2C_UNK sp28;
     u32 sp24;
+    M2C_UNK sp28;
     u32 *sp20;
     void *var_r6;
     s32 var_ctr_2;
@@ -46,8 +46,8 @@ u32 fn_800490CC(u32 arg0) {
     u8 var_r4;
     void *temp_r4;
     u32 *temp_r6_4;
-    u8 *var_r9;
     u32 var_r10;
+    u8 *var_r9;
 
     var_r3 = arg0;
     temp_r4 = M2C_FIELD(var_r3, void **, 0x10);

@@ -195,13 +195,13 @@ extern u8 lbl_802A65F8[];
 extern u8 lbl_802B2900[];
 
 extern f32 lbl_80385AF8;
-extern u32 lbl_80385AF4;
+extern s32 lbl_80385AF4;
 extern f32 lbl_80385B08;
 extern f64 lbl_803871D8;
 extern u32 lbl_803871E0;
 extern u16 lbl_803871E4;
 extern f32 lbl_803871EC;
-extern f32 lbl_803871F0;
+extern const f32 lbl_803871F0;
 extern f32 lbl_803871F4;
 extern f32 lbl_803871F8;
 extern f32 lbl_80387200;

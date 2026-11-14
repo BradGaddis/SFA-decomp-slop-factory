@@ -68,8 +68,8 @@ u32 fn_801D2754(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     temp_r4 = M2C_FIELD(temp_r31, s32 *, 0x10) + 0xF;
     temp_r7 = ((s32) (temp_r8 + 0x1F) / 32) << 5;
     temp_r30 = temp_r31 + 0x180;
-  temp_r8_2 = ((s32) (((s32) (((temp_r0 / 2147483648) & 1) + temp_r8) >> 1) + 0x1F) / 32) << 5;
-   temp_r12 = (temp_r6 / 16) * 0x10;
+  temp_r12 = (temp_r6 / 16) * 0x10;
+   temp_r8_2 = ((s32) (((s32) (((temp_r0 / 2147483648) & 1) + temp_r8) >> 1) + 0x1F) / 32) << 5;
     temp_r4_2 = (temp_r4 / 16) * 0x10;
     temp_r10 = ((s32) (((temp_r0_2 / 2147483648) & 1) + temp_r5) >> 1) * temp_r8_2;
     temp_r9 = temp_r5 * temp_r7;

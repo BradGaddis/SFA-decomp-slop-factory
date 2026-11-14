@@ -93,8 +93,8 @@ void fn_12_1E094(u8 *arg0) {
     s32 temp_r25_2;
     s32 temp_r26;
     s32 temp_r27;
-    s32 temp_r27_2;
     s32 temp_r29;
+    s32 temp_r27_2;
     M2C_UNK *phi_r26;
     M2C_UNK *phi_r27;
     s32 phi_r29;
@@ -111,8 +111,8 @@ void fn_12_1E094(u8 *arg0) {
     s32 phi_r26_4;
     M2C_UNK *phi_r27_4;
     s32 phi_r25_2;
-    s32 phi_r24_2;
     u8 *phi_r23;
+    s32 phi_r24_2;
 
     sp48 = lbl_12_rodata_C18;
     *((s32 *) &sp4C) = lbl_12_rodata_C1C;
@@ -149,7 +149,7 @@ loop_1:
     temp_f1_2 = sp40 * temp_f28;
     temp_f0 = sp44 * temp_f28;
     *((s32 *) &sp3C) = temp_f2_2;
-    sp40 = temp_f1_2;
+    *((s32 *) &sp40) = temp_f1_2;
     sp44 = temp_f0;
     fn_80013454(temp_f1_2, temp_f2_2, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));
     temp_r29 = phi_r29 + 1;

@@ -2,11 +2,11 @@
 
 extern f32 fn_11_38D38();               /* extern */
 extern s32 fn_11_416B8();           /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_1028;
+__declspec(section ".data") extern const f32 lbl_11_rodata_1028;
 __declspec(section ".data") extern f32 lbl_11_rodata_102C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1030;
 __declspec(section ".data") extern f32 lbl_11_rodata_1034;
-__declspec(section ".data") extern f32 lbl_11_rodata_1038;
+__declspec(section ".data") extern const f32 lbl_11_rodata_1038;
 __declspec(section ".data") extern f32 lbl_11_rodata_103C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1040;
 __declspec(section ".data") extern f32 lbl_11_rodata_1044;
@@ -21,7 +21,10 @@ extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
 
 s32 fn_11_1EA9C(void *arg0, u32 arg1, s32 arg2[0], s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
-    u8 sp_frame[60] __attribute__((aligned(16)));
+    f32 __m2c_bw1;
+    f32 __m2c_bw2;
+    f32 __m2c_bw3;
+    u8 sp_frame[72] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
@@ -65,16 +68,13 @@ s32 fn_11_1EA9C(void *arg0, u32 arg1, s32 arg2[0], s32 arg3, s32 arg4, s32 arg5,
     u32 temp_r3_5;
     u8 *temp_r30;
 
-    f32 __m2c_bw1;
-    f32 __m2c_bw2;
-    f32 __m2c_bw3;
     temp_r30 = M2C_FIELD(arg0, void **, 0x10);
     if ((u32) (M2C_FIELD(temp_r30, s32 *, 0) + 0x10000) != 0xFFFF) {
         goto block_2;
     }
     return 0;
 block_2:
-    if ((s16) M2C_FIELD(temp_r30, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(temp_r30, s16 *, 0xDE) > 0) {
         goto block_4;
     }
     return 0;
@@ -107,8 +107,7 @@ block_10:
         goto block_14;
     }
     M2C_FIELD(temp_r30, f32 *, 0x128) = (f32) ((lbl_80385B00 * lbl_11_rodata_102C) + temp_f3);
-    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if (M2C_FIELD(temp_r30, f32 *, 0x128) != lbl_11_rodata_1028) {
+    if (!(M2C_FIELD(temp_r30, f32 *, 0x128) >= lbl_11_rodata_1028)) {
         goto block_14;
     }
     M2C_FIELD(temp_r30, f32 *, 0x128) = (f32) lbl_11_rodata_1028;
@@ -143,8 +142,7 @@ block_20:
         goto block_86;
     }
     M2C_FIELD(temp_r30, f32 *, 0x134) = (f32) (M2C_FIELD(temp_r30, f32 *, 0x134) - lbl_80385B08);
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (M2C_FIELD(temp_r30, f32 *, 0x134) != lbl_11_rodata_1038) {
+    if (!(M2C_FIELD(temp_r30, f32 *, 0x134) <= lbl_11_rodata_1038)) {
         goto block_23;
     }
     M2C_FIELD(arg0, s32 *, 8) = 3;
@@ -154,8 +152,7 @@ block_23:
     if (!(temp_f2 < fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 4))) {
         goto block_28;
     }
-    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if (temp_f2 >= lbl_11_rodata_1038) {
+    if (!(temp_f2 >= lbl_11_rodata_1038)) {
         goto block_28;
     }
     temp_r3 = fn_8001DB04(0U);
@@ -192,11 +189,11 @@ block_32:
     arg_sp60 = (temp_f29 * fn_8015F068(temp_r3_2)) + temp_f30;
     arg_sp68 = (temp_f29 * fn_8015EFD0(temp_r3_2)) + temp_f31;
     fn_8015E8A8(&arg_sp50, &arg_sp60, temp_r30 + 0x80);
-  __m2c_bw1 = (fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
-     arg_sp54 = lbl_11_rodata_1038;
+    arg_sp54 = lbl_11_rodata_1038;
+    __m2c_bw1 = (fn_8015ECE4());
     temp_f30_2 = (*( f32 *)(void *)&__m2c_bw1);
     fn_8015E904(&arg_sp50, &arg_sp50);
-    M2C_FIELD(temp_r30, u32 *, 0x130) = fn_8015F1BC(arg_sp50, arg_sp58, M2C_ERROR(/* Read from unset register $f3 */));
+    M2C_FIELD(temp_r30, u32 *, 0x130) = fn_8015F1BC(arg_sp50, arg_sp58);
     fn_8015E8DC(temp_r30 + 0x140, &arg_sp50, (s32) &lbl_80385AF8);
     M2C_FIELD(temp_r30, f32 *, 0x134) = (f32) (temp_f30_2 * lbl_11_rodata_1044);
     return 1;
@@ -206,8 +203,7 @@ block_34:
     }
     M2C_FIELD(temp_r30, s32 *, 0x94) = fn_11_416B8(M2C_FIELD(temp_r30, s32 *, 0x94), M2C_FIELD(temp_r30, u32 *, 0x130), (s32) (lbl_80385AFC << 8) / 256);
     M2C_FIELD(temp_r30, f32 *, 0x134) = (f32) (M2C_FIELD(temp_r30, f32 *, 0x134) - lbl_80385B08);
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (M2C_FIELD(temp_r30, f32 *, 0x134) != lbl_11_rodata_1038) {
+    if (!(M2C_FIELD(temp_r30, f32 *, 0x134) <= lbl_11_rodata_1038)) {
         goto block_37;
     }
     M2C_FIELD(arg0, s32 *, 8) = 2;
@@ -217,8 +213,7 @@ block_37:
     if (!(temp_f2_2 < fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 4))) {
         goto block_42;
     }
-    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if (temp_f2_2 >= lbl_11_rodata_1038) {
+    if (!(temp_f2_2 >= lbl_11_rodata_1038)) {
         goto block_42;
     }
     temp_r3_3 = fn_8001DB04(0U);
@@ -266,7 +261,7 @@ block_51:
     goto block_55;
 block_53:
     fn_8015E8A8(&arg_sp40, temp_r3_4 + 0x80, temp_r30 + 0x80);
-    M2C_FIELD(temp_r30, u32 *, 0x130) = fn_8015F1BC(arg_sp40, arg_sp48, M2C_ERROR(/* Read from unset register $f3 */));
+    M2C_FIELD(temp_r30, u32 *, 0x130) = fn_8015F1BC(arg_sp40, arg_sp48);
     M2C_FIELD(temp_r30, s32 *, 0x94) = fn_11_416B8(M2C_FIELD(temp_r30, s32 *, 0x94), M2C_FIELD(temp_r30, u32 *, 0x130), (s32) (lbl_80385AFC << 0xA) / 256);
     if ((s32) M2C_FIELD(temp_r30, u8 *, 0x190) != 1) {
         goto block_55;
@@ -287,7 +282,7 @@ block_56:
     if ((u32) M2C_FIELD(temp_r30, u32 *, 0x16C) == 0U) {
         goto block_60;
     }
-    fn_80094B80((s32) (temp_r30 + 0x170), 3, (s32) &lbl_11_rodata_1030, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */));
+    fn_80094B80((s32) (temp_r30 + 0x170), 3, (s32) &lbl_11_rodata_1030);
 block_60:
     return 1;
 block_61:
@@ -316,11 +311,11 @@ block_66:
     goto block_81;
 block_68:
     fn_8015E8A8(&arg_sp30, temp_r3_5 + 0x80, temp_r30 + 0x80);
-    M2C_FIELD(temp_r30, u32 *, 0x130) = fn_8015F1BC(arg_sp30, arg_sp38, M2C_ERROR(/* Read from unset register $f3 */));
+    M2C_FIELD(temp_r30, u32 *, 0x130) = fn_8015F1BC(arg_sp30, arg_sp38);
     temp_f1 = (lbl_11_rodata_1048 * fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 9)) / lbl_11_rodata_104C;
     temp_ret = fn_11_416B8(M2C_FIELD(temp_r30, s32 *, 0x94), M2C_FIELD(temp_r30, u32 *, 0x130), (s32) (temp_f1 / lbl_80385AF8), temp_f1, lbl_11_rodata_104C);
     M2C_FIELD(temp_r30, s32 *, 0x94) = temp_ret;
-    __m2c_bw2 = (fn_8015ECE4((*( f32 *)(void *)&(temp_ret)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    __m2c_bw2 = (fn_8015ECE4((*( f32 *)(void *)&(temp_ret))));
     temp_f31_2 = (*( f32 *)(void *)&__m2c_bw2);
     if (!((lbl_11_rodata_1050 + fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 3)) < temp_f31_2)) {
         goto block_70;
@@ -339,12 +334,12 @@ block_70:
     M2C_FIELD(temp_r30, f32 *, 0x148) = (f32) (temp_f1_2 + arg_sp28);
     arg_sp20 = M2C_FIELD(temp_r30, f32 *, 0x140);
     arg_sp28 = M2C_FIELD(temp_r30, f32 *, 0x148);
-    __m2c_bw3 = (fn_80020510(temp_f1_2, M2C_ERROR(/* Read from unset register $f2 */)));
+    __m2c_bw3 = (fn_80020510(temp_f1_2));
     temp_f30_4 = (*( f32 *)(void *)&__m2c_bw3);
     if (!(temp_f30_4 > (fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 5) / lbl_80385AF8))) {
         goto block_72;
     }
-    fn_8015E8DC(&arg_sp20, &arg_sp20, M2C_ERROR(/* Read from unset register $r5 */));
+    fn_8015E8DC(&arg_sp20, &arg_sp20);
     M2C_FIELD(temp_r30, f32 *, 0x140) = arg_sp20;
     M2C_FIELD(temp_r30, f32 *, 0x148) = arg_sp28;
 block_72:
@@ -365,12 +360,10 @@ block_77:
     var_f30 = lbl_11_rodata_1038;
 block_78:
     M2C_FIELD(temp_r30, f32 *, 0x134) = (f32) (M2C_FIELD(temp_r30, f32 *, 0x134) - lbl_80385B08);
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (M2C_FIELD(temp_r30, f32 *, 0x134) == lbl_11_rodata_1038) {
+    if (M2C_FIELD(temp_r30, f32 *, 0x134) <= lbl_11_rodata_1038) {
         goto block_80;
     }
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (temp_f31_2 != (var_f30 + fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 3))) {
+    if (!(temp_f31_2 <= (var_f30 + fn_11_38D38(M2C_FIELD(temp_r30, s32 *, 0x11C), 3)))) {
         goto block_81;
     }
 block_80:

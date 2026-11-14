@@ -19,7 +19,7 @@ extern f32 lbl_80385B08;
 extern f32 lbl_803861F8;
 extern f32 lbl_803861FC;
 extern const s32 lbl_8038959C;
-extern f32 lbl_803895A8;
+extern const f32 lbl_803895A8;
 extern const f32 lbl_803895B4;
 extern f32 lbl_8038962C;
 extern const f32 lbl_80389630;

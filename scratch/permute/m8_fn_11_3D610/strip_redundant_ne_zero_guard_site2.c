@@ -65,7 +65,7 @@ s32 fn_11_3D610(Arg *arg0) {
         return 2;
     }
     r5 = arg0->f0E;
-    r6 = (*lbl_80386450).f0C4;
+    r6 = lbl_80386450->f0C4;
     if (r5 != r6) {
         return ((fn_11_346C0arg0->f08) ? 2 : 0);
     }

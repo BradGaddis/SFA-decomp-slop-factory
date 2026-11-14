@@ -100,6 +100,8 @@ u32 fn_800D4BA4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     u8 *sp48;
     var_r3 = arg0;
     temp_r30 = var_r3;
+    var_r4_3 = &lbl_802D2700;
+    var_f0 = lbl_803894A8;
     if (M2C_FIELD(var_r3, u16 *, 0x44) & 0x8000) {
         goto block_127;
     }
@@ -422,7 +424,6 @@ block_90:
     var_r4_3 = (int *) (temp_r30 + 0x110);
     goto block_93;
 block_92:
-    var_r4_3 = &lbl_802D2700;
 block_93:
     M2C_FIELD(&lbl_802D28CC, f32 *, 0) = (f32) M2C_FIELD(var_r4_3, f32 *, 0);
     M2C_FIELD(&lbl_802D28CC, f32 *, 4) = (f32) M2C_FIELD(var_r4_3, f32 *, 4);
@@ -469,7 +470,6 @@ block_100:
     if (lbl_8038946C != temp_f1_2) {
         goto block_103;
     }
-    var_f0 = lbl_803894A8;
     goto block_104;
 block_103:
     var_f0 = (f64) temp_f1_2 * __frsqrte(temp_f1_2);

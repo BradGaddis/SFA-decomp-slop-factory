@@ -123,8 +123,8 @@ block_27:
                     M2C_FIELD(arg0, s32 *, 0xFC) = 1;
                 }
                 if ((s32) M2C_FIELD(arg0, s32 *, 0x148) == 0) {
-                    var_r30 = 0;
-                    var_r31 = 0;
+  var_r31 = 0;
+                     var_r30 = 0;
                     do {
                         temp_r3_2 = M2C_FIELD(arg0, u8 **, 0x190) + var_r31;
                         if (((s8) M2C_FIELD(temp_r3_2, u8 *, 6) == 0) && (M2C_FIELD(arg0, f32 *, 0x110) >= (f32) M2C_FIELD(temp_r3_2, s16 *, 4))) {

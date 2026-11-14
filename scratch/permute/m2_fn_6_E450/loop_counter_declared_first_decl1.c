@@ -70,8 +70,8 @@ extern s32 lbl_6_data_B7C[];
 extern const u8 lbl_802A2D0C[];
 
 void fn_6_E450(u8 *arg0) {
-    char sp14[12];
     char sp8[12];
+    char sp14[12];
     u8 *slot;
     s32 *p68;
     s32 *p7c;
@@ -82,8 +82,8 @@ void fn_6_E450(u8 *arg0) {
     s32 b;
     f32 f29;
     s32 i;
-    u8 flag;
     s32 j;
+    u8 flag;
 
     slot = *(u8 **) (*(u8 **) (arg0 + 0x1D4) + 0x10) + *(s32 *) (arg0 + 0x98) * 0x10;
     slot[8] = 1;

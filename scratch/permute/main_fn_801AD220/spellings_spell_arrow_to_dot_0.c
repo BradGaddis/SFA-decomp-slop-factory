@@ -18,11 +18,12 @@ extern void *memset(void *, int, u32);
 
 void fn_801AD220(void)
 {
+    u16 s0;
     SfaArBlk *blk = &lbl_803655F8;
     u32 *p;
     u32 iVar1;
-    u32 uVar2;
     u32 iVar3;
+    u32 uVar2;
     register u32 n;
 
     if ((*blk).count == 0) {

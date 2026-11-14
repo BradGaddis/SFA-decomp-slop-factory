@@ -317,7 +317,7 @@ LAB_800ff114:
   fStack_104 = fStack_104 * (*(float *)(u8 *)&lbl_80389D5C - *(float *)((u32 *)((u8 *)&lbl_802D94D0 + 0x30) + iVar17));
   fStack_108 = fStack_110;
   fStack_fc = fStack_10c;
-  fStack_f8 = fStack_100;
+  *((s32 *) &fStack_f8) = fStack_100;
   fStack_f4 = fStack_104;
   do {
     fn_8003A1A4(pfVar22,pfVar23,-*(int *)((u32 *)((u8 *)&lbl_802D94D0 + 0x14) + iVar17));
@@ -354,7 +354,7 @@ LAB_800ff114:
       *(u32 *)(param_1 + 0x164) = 1;
     }
     uVar16 = ((u32 *)((u8 *)&lbl_8029A8B0 + 0x8))[iVar12 * 0x26];
-    if ((uVar16 & 0x100) == 0) {
+    if ((uVar16 & ~0xFFFFFEFF) == 0) {
       if (!uVar16) {
         *(u32 *)(param_1 + 0x164) = 0;
         if (((((short)((u32 *)((u8 *)&lbl_8029A8B0 + 0x5a))[iVar12 * 0x4c] >> 4 != 0) ||

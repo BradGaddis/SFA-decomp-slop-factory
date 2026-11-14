@@ -38,8 +38,8 @@ u32 fn_800F2E50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f32 sp38;
     u32 sp34;
     u32 unksp33;
-    u32 unksp31;
     u32 unksp32;
+    u32 unksp31;
     s32 sp30;                                       /* compiler-managed */
     f32 sp2C;
     f32 sp28;

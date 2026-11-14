@@ -5,14 +5,15 @@ __declspec(section ".data") extern M2C_UNK lbl_80218E44;
 __declspec(section ".data") extern u8 lbl_80359B1C;
 
 u32 fn_801A871C(u32 arg0) {
-    M2C_UNK sp8;
+    void *var_r31;
     s32 temp_r30;
     void *temp_r5_2;
     s32 var_r3;
     u8 *var_r4;
     void *temp_r5;
     s32 var_ctr;
-    void *var_r31;
+    M2C_UNK sp8;
+    u32 b0;
     u32 b0;
 
     if (arg0 == 0) {

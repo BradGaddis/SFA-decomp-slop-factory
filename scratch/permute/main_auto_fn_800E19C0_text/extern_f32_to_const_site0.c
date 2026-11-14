@@ -13,7 +13,7 @@ extern u8 *lbl_803861DC;
 extern void *lbl_803861E0;
 extern s32 lbl_803861E4;
 extern u8 lbl_803861E8;
-extern f32 lbl_803894F0;
+extern const f32 lbl_803894F0;
 extern f32 lbl_803894F4;
 extern const f64 lbl_80389518;
 extern f32 lbl_80389520;
@@ -373,7 +373,7 @@ loop_13:
         var_r29 += 8;
         goto loop_13;
     }
-    sp8 = lbl_8038B6B8;
+    *((s32 *) &sp8) = lbl_8038B6B8;
     sp8 = M2C_FIELD(lbl_803861E0, u8 *, 0xBB);
     unksp9 = M2C_FIELD(lbl_803861E0, u8 *, 0xBE);
     unkspA = M2C_FIELD(lbl_803861E0, u8 *, 0xC1);

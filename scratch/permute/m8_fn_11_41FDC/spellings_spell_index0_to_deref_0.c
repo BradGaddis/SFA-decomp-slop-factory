@@ -9,10 +9,10 @@ extern f32 fn_8015F068(s32);
 void fn_11_41FDC(f32 *m, const f32 *v, s32 arg2) {
     f32 c = fn_8015EFD0(arg2);
     f32 s = fn_8015F068(arg2);
+    f32 x = v[4];
     f32 z = v[2];
     f32 y = v[1];
     f32 k = lbl_11_rodata_168C - c;
-    f32 x = v[4];
 
     *m = c + k * x * x;
     m[1] = k * x * y + s * z;

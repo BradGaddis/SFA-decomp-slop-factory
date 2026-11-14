@@ -14,6 +14,7 @@ extern const f32 lbl_8038B04C;
     extern M2C_UNK fn_8018F080;
 u32 fn_8018E990(u32 arg0) {
     f32 sp8;
+    u32 b0;
     M2C_UNK *var_r27;
     M2C_UNK *var_r28;
     M2C_UNK *var_r5;
@@ -44,9 +45,9 @@ u32 fn_8018E990(u32 arg0) {
     u8 *temp_r6;
     u8 *var_r29;
     u8 *var_r30;
-    u32 b0;
 
     u8 *spC;
+    var_r5 = &lbl_80332640;
     if ((s32) lbl_80386B28 == 1) {
         goto block_9;
     }
@@ -87,10 +88,9 @@ block_11:
     lbl_80386B28 = 0;
 block_13:
     var_r27 = &lbl_80328460;
-    var_r5 = &lbl_80332640;
     var_r6 = &lbl_80328460;
-    var_r4 = 0;
-    var_ctr = 4;
+  var_ctr = 4;
+     var_r4 = 0;
 loop_14:
     if ((s32) M2C_FIELD(var_r5, s32 *, 8) <= 0) {
         goto block_21;

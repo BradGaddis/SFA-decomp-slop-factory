@@ -15,7 +15,7 @@ extern "C" const f32 lbl_80388DBC;
     extern M2C_UNK fn_800A51E0;
     extern M2C_UNK fn_800A4CB4;
     extern M2C_UNK fn_800A4C28;
-    extern M2C_UNK fn_800A63A0;
+    extern M2C_UNK __attribute__((aligned(16))) fn_800A63A0;
     extern M2C_UNK fn_8003D75C;
     extern M2C_UNK fn_800A4B9C;
 extern "C" void fn_800A4944(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0, f32 farg1) {

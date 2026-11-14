@@ -14,15 +14,15 @@ extern u8 lbl_12_data_0[];
 extern f32 lbl_12_rodata_70;
 extern f32 lbl_12_rodata_74;
 extern f32 lbl_12_rodata_78;
-extern f32 lbl_12_rodata_7C;
-extern const f32 lbl_12_rodata_80;
+extern const f32 lbl_12_rodata_7C;
+extern f32 lbl_12_rodata_80;
 extern u8 lbl_80223560[];
 extern u8 lbl_802A2B50[];
 extern u8 lbl_802A2B60[];
 extern u8 lbl_802A2D20[];
 extern u8 lbl_802B2900[];
 extern u32 lbl_80385AF4[];
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 
 extern void fn_12_B7C(void*);
 extern s32 fn_8001AF34(void);
@@ -65,8 +65,8 @@ extern void fn_80123EA4(void);
 
 void fn_12_330(void* obj) {
     s16 v;
-    u32 i;
     void* r;
+    u32 i;
 
     fn_8001DCD4();
 

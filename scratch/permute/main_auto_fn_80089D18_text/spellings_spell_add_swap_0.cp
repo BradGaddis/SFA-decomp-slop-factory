@@ -43,8 +43,8 @@ extern "C" void fn_80089D18(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2,
         } else {
             temp_r3 = fn_8015F1BC(M2C_FIELD(arg1, f32 *, 0), M2C_FIELD(arg1, f32 *, 8), farg2);
             temp_f27 = fn_8015EFD0(temp_r3);
-            temp_f1 = fn_8015F068(temp_r3);
-            temp_f0 = M2C_FIELD(lbl_80385EC0, f32 *, 0x40);
+  temp_f0 = M2C_FIELD(lbl_80385EC0, f32 *, 0x40);
+             temp_f1 = fn_8015F068(temp_r3);
             temp_f3 = M2C_FIELD(lbl_80385EC0, f32 *, 0x38);
             var_f30 = M2C_FIELD(lbl_80385EC0, f32 *, 0x3C);
             var_f31 = (temp_f27 * temp_f3) + (temp_f1 * temp_f0);

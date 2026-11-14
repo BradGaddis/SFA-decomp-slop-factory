@@ -56,7 +56,7 @@ loop_14:
         var_r30_2 = var_r30 + 0x13;
         if ((temp_r29 > 0U) != 0) {
             temp_r4 = temp_r29 - 8;
-            if (temp_r29 > 8U) {
+            if ((temp_r29 > 8U) != 0) {
                 var_ctr = (u32) (temp_r4 + 7) >> 3U;
                 if (temp_r4 > 0U) {
                     do {

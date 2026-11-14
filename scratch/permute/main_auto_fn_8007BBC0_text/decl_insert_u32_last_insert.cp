@@ -1,6 +1,10 @@
 #include "types.h"
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_800139B8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
@@ -58,9 +62,9 @@ extern "C" void fn_8007BBC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     s16 temp_r3_4;
     s16 temp_r5;
     s16 temp_r5_2;
+    u32 b0;
     void *temp_r3;
     void *temp_r3_2;
-    u32 b0;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x32C);
     temp_f31 = lbl_80385B00 * lbl_80385B00;

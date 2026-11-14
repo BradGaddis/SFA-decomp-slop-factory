@@ -7,7 +7,7 @@ extern f32 lbl_80388204;
 extern f32 lbl_80388208;
 
 u32 fn_8007A608(u32 arg0, u32 arg1, u32 arg2) {
-    M2C_UNK sp1C;
+    M2C_UNK __attribute__((aligned(16))) sp1C;
     f32 sp18;
     f32 sp14;
     f32 sp10;

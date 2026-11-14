@@ -23,6 +23,7 @@ u32 fn_800DC318(u32 arg0, u32 arg1, u32 arg2) {
     f32 sp10;
     f32 spC;
     f32 sp8;
+    u32 b0;
     f32 *var_r4;
     f32 *var_r4_2;
     f32 temp_f3;
@@ -36,7 +37,6 @@ u32 fn_800DC318(u32 arg0, u32 arg1, u32 arg2) {
     void *temp_r3_2;
     void *temp_r3_3;
     void *temp_r5;
-    u32 b0;
     u32 b0;
 
     u32 sp1C;

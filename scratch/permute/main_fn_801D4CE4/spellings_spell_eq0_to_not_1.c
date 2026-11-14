@@ -1,17 +1,17 @@
 #include "types.h"
+extern u32 sp38;
+extern u32 sp3C;
+extern u32 sp34;
 
 extern s32 fn_801B48A8();                         /* extern */
 extern M2C_UNK memcpy();                /* extern */
 
-u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+u32 fn_801D4CE4(u32 arg0, u32 *arg1, u32 *arg2, u32 *arg3) {
     u32 sp30;
     M2C_UNK sp28;
-    M2C_UNK sp20;
     M2C_UNK sp18;
+    M2C_UNK sp20;
     M2C_UNK sp10;
-    u8 *sp3C;
-    s32 var_r24_4;
-    u8 *sp38;
     s32 spC;                                        /* compiler-managed */
     u32 sp8;
     M2C_UNK *var_r22_3;
@@ -27,7 +27,7 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r24;
     s32 var_r24_2;
     s32 var_r24_3;
-    u8 *sp34;
+    s32 var_r24_4;
     s32 var_r25;
     s32 var_r25_2;
     s32 var_r25_3;
@@ -51,9 +51,9 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u32 var_r3;
 
     temp_r28 = M2C_FIELD(arg0, u32 *, 0x1FC0);
-    M2C_FIELD(arg1, M2C_UNK *, 0) = 0;
-    M2C_FIELD(arg2, M2C_UNK *, 0) = 0;
-    M2C_FIELD(arg3, M2C_UNK *, 0) = 0;
+    *arg1 = 0;
+    *arg2 = 0;
+    *arg3 = 0;
     temp_r3 = fn_801CD020(arg0, temp_r28, (u32) &sp30);
     if (temp_r3 == 0) {
         goto block_2;
@@ -79,7 +79,7 @@ block_6:
     var_r22 = 0;
     goto block_22;
 block_8:
-    var_r24 = (int) (sp34);
+    var_r24 = sp34;
     if (var_r24 >= 3) {
         goto block_10;
     }
@@ -87,10 +87,10 @@ block_8:
 block_10:
     var_r24 = 3;
 block_11:
-    if ((int) (u32) sp3C >= 3) {
+    if (sp3C >= 3) {
         goto block_13;
     }
-    var_r25 = (int) (sp3C);
+    var_r25 = sp3C;
     goto block_14;
 block_13:
     var_r25 = 3;
@@ -106,7 +106,7 @@ block_15:
         goto block_17;
     }
     var_r30 = temp_r3_2;
-    var_r22 = (unsigned int) (((sp30 + sp34) - var_r24) + var_r25_2);
+    var_r22 = ((sp30 + sp34) - var_r24) + var_r25_2;
     goto block_22;
 block_17:
     var_r23 += 1;
@@ -139,32 +139,32 @@ block_22:
     var_r0 = var_r22 - sp30;
     goto block_31;
 block_27:
-    if ((u32) sp38 > (unsigned int) var_r22) {
+    if (sp38 > var_r22) {
         goto block_30;
     }
-    if (var_r22 >= (u32) ((u32) sp38 + sp3C)) {
+    if (var_r22 >= (u32) (sp38 + sp3C)) {
         goto block_30;
     }
-    var_r0 = (u32) sp34 + (var_r22 - (u32) sp38);
+    var_r0 = sp34 + (var_r22 - sp38);
     goto block_31;
 block_30:
     var_r0 = 0;
 block_31:
-    M2C_FIELD(arg1, M2C_UNK *, 0) = var_r0;
+    *arg1 = var_r0;
     goto block_33;
 block_32:
-    temp_r3_3 = (int) ((u32) sp34 + (sp3C - 3));
-    M2C_FIELD(arg1, M2C_UNK *, 0) = (s32) (temp_r3_3 & ~(temp_r3_3 >> 0x1F));
+    temp_r3_3 = sp34 + (sp3C - 3);
+    *arg1 = (s32) (temp_r3_3 & ~(temp_r3_3 >> 0x1F));
 block_33:
-    if ((s32) M2C_FIELD(arg1, M2C_UNK *, 0) <= 0) {
+    if ((s32) *arg1 <= 0) {
         goto block_35;
     }
-    M2C_FIELD(arg3, M2C_UNK *, 0) = 1;
+    *arg3 = 1;
 block_35:
     return 0U;
 block_36:
-    M2C_FIELD(arg2, M2C_UNK *, 0) = var_r30;
-    M2C_FIELD(arg1, M2C_UNK *, 0) = 4;
+    *arg2 = var_r30;
+    *arg1 = 4;
     if (!(var_r30 & 0x80)) {
         goto block_38;
     }
@@ -178,10 +178,10 @@ block_38:
     if (sp3C != 0) {
         goto block_41;
     }
-    var_r3 = (unsigned int) (sp30 + sp34);
+    var_r3 = sp30 + sp34;
     goto block_42;
 block_41:
-    var_r3 = (unsigned int) ((u32) sp38 + sp3C);
+    var_r3 = sp38 + sp3C;
 block_42:
     if (sp8 == var_r3) {
         goto block_61;
@@ -190,14 +190,14 @@ block_42:
     if (sp3C == 0) {
         goto block_57;
     }
-    var_r22_2 = fn_801B47A8((u32) sp38 + sp3C, (u32) sp3C, 0xCCU);
+    var_r22_2 = fn_801B47A8(sp38 + sp3C, (u32) sp3C, 0xCCU);
     if (var_r22_2 == 0) {
         goto block_46;
     }
     fn_801B48A8();
     goto block_60;
 block_46:
-    var_r24_2 = (int) (sp34);
+    var_r24_2 = sp34;
     if (var_r24_2 >= 3) {
         goto block_48;
     }
@@ -205,7 +205,7 @@ block_46:
 block_48:
     var_r24_2 = 3;
 block_49:
-    var_r25_3 = (int) (sp3C);
+    var_r25_3 = sp3C;
     if (var_r25_3 >= 3) {
         goto block_51;
     }
@@ -222,7 +222,7 @@ block_53:
     if (!(fn_801B48A8(var_r22_3) & 0xCC)) {
         goto block_55;
     }
-    var_r22_2 = (unsigned int) (((sp30 + sp34) - var_r24_2) + var_r25_4);
+    var_r22_2 = ((sp30 + sp34) - var_r24_2) + var_r25_4;
     goto block_60;
 block_55:
     var_r22_3 += 1;
@@ -295,7 +295,7 @@ block_76:
     var_r22_4 = 0;
     goto block_92;
 block_78:
-    var_r24_3 = (int) (sp34);
+    var_r24_3 = sp34;
     if (var_r24_3 >= 3) {
         goto block_80;
     }
@@ -303,10 +303,10 @@ block_78:
 block_80:
     var_r24_3 = 3;
 block_81:
-    if ((int) (u32) sp3C >= 3) {
+    if (sp3C >= 3) {
         goto block_83;
     }
-    var_r25_5 = (int) (sp3C);
+    var_r25_5 = sp3C;
     goto block_84;
 block_83:
     var_r25_5 = 3;
@@ -320,7 +320,7 @@ block_85:
     if (!(fn_801B48A8(var_r22_5) & 8)) {
         goto block_87;
     }
-    var_r22_4 = (unsigned int) (((sp30 + sp34) - var_r24_3) + var_r25_6);
+    var_r22_4 = ((sp30 + sp34) - var_r24_3) + var_r25_6;
     goto block_92;
 block_87:
     var_r22_5 += 1;
@@ -370,7 +370,7 @@ block_100:
     var_r22_6 = 0;
     goto block_116;
 block_102:
-    var_r24_4 = (int) (sp34);
+    var_r24_4 = sp34;
     if (var_r24_4 >= 3) {
         goto block_104;
     }
@@ -378,10 +378,10 @@ block_102:
 block_104:
     var_r24_4 = 3;
 block_105:
-    if ((int) (u32) sp3C >= 3) {
+    if (sp3C >= 3) {
         goto block_107;
     }
-    var_r25_7 = (int) (sp3C);
+    var_r25_7 = sp3C;
     goto block_108;
 block_107:
     var_r25_7 = 3;
@@ -395,7 +395,7 @@ block_109:
     if (!(fn_801B48A8(var_r22_7) & 4)) {
         goto block_111;
     }
-    var_r22_6 = (unsigned int) (((sp30 + sp34) - var_r24_4) + var_r25_8);
+    var_r22_6 = ((sp30 + sp34) - var_r24_4) + var_r25_8;
     goto block_116;
 block_111:
     var_r22_7 += 1;
@@ -438,17 +438,17 @@ block_121:
     var_r0_2 = spC - sp30;
     goto block_128;
 block_124:
-    if ((u32) sp38 > (int) spC) {
+    if (sp38 > spC) {
         goto block_127;
     }
-    if (spC >= (u32) ((u32) sp38 + sp3C)) {
+    if (spC >= (u32) (sp38 + sp3C)) {
         goto block_127;
     }
-    var_r0_2 = (u32) sp34 + (spC - (u32) sp38);
+    var_r0_2 = sp34 + (spC - sp38);
     goto block_128;
 block_127:
     var_r0_2 = 0;
 block_128:
-    M2C_FIELD(arg1, M2C_UNK *, 0) = var_r0_2;
+    *arg1 = var_r0_2;
     return 0U;
 }

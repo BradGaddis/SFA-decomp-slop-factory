@@ -34,7 +34,7 @@ void fn_800610CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
     temp_f5 = M2C_FIELD(arg1, f32 *, 0) - M2C_FIELD(arg0, f32 *, 0);
     temp_f3 = M2C_FIELD(arg1, f32 *, 8) - M2C_FIELD(arg0, f32 *, 8);
     temp_f1 = (temp_f3 * temp_f3) + ((temp_f5 * temp_f5) + (temp_f4 * temp_f4));
-    if (temp_f1 > lbl_80387DB0) {
+    if (lbl_80387DB0 < temp_f1) {
         temp_f0 = (f32) __frsqrte(temp_f1);
         var_f30 = __fres(temp_f0);
         sp8 = temp_f5 * temp_f0;

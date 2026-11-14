@@ -5,12 +5,12 @@ extern s32 fn_801B48A8();                               /* extern */
 extern void *memcpy(...);
 u32 fn_801D43C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 sp3C;
-    s32 sp20;
-    s32 sp1C;
     s32 sp18;
+    s32 sp1C;
+    s32 sp20;
     s32 sp10;
-    u32 spC;
     s32 sp8;
+    u32 spC;
     s32 *temp_r29;
     s32 *temp_r31_2;
     s32 temp_r25;

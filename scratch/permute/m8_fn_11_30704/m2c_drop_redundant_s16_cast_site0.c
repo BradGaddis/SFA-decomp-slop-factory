@@ -347,7 +347,7 @@ block_129:
             M2C_FIELD(arg0, u32 *, 0x34) = 3U;
             if ((void *) lbl_80386450 != NULL) {
                 temp_r3_5 = fn_8001DBB8(0U);
-                if ((temp_r3_5 != 0) && ((s16) M2C_FIELD(temp_r3_5, s16 *, 0xDE) > 0)) {
+                if ((temp_r3_5 != 0) && (M2C_FIELD(temp_r3_5, s16 *, 0xDE) > 0)) {
                     fn_11_32010(arg0, 0U, 2);
                     if ((u8) M2C_FIELD(lbl_80386450, u8 *, 0xC4) != 0) {
                         fn_11_32010(arg0, 2U);
@@ -358,7 +358,7 @@ block_129:
         break;
     case 9:                                         /* switch 1 */
         temp_r3_6 = fn_8001DBB8(0U);
-        if ((temp_r3_6 != 0) && ((s16) M2C_FIELD(temp_r3_6, s16 *, 0xDE) > 0)) {
+        if ((temp_r3_6 != 0) && (M2C_FIELD(temp_r3_6, s16 *, 0xDE) > 0)) {
             fn_11_31560();
             do {
                 var_r28_3 = 0;

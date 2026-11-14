@@ -18,8 +18,8 @@ void fn_21_8F40(u16 arg0) {
     s32 intr;
     s32 idx;
     f32 t;
-    s32 n;
     u32 i;
+    s32 n;
 
     if (!arg0) {
         if (*(s8 *)(bhi - 0x7B30) == 0) {

@@ -1,8 +1,8 @@
 #include "types.h"
 
-extern void fn_13_5258();
-extern void fn_13_5400();
-extern void fn_13_57FC();
+extern void fn_13_5258(...);
+extern void fn_13_5400(...);
+extern void fn_13_57FC(...);
 extern void fn_13_6464();
 extern void fn_13_79E0();
 extern void fn_13_7EA0();
@@ -11,20 +11,20 @@ __declspec(section ".data") extern M2C_UNK lbl_13_bss_1DA4;
 __declspec(section ".data") extern M2C_UNK lbl_13_bss_450;
 __declspec(section ".data") extern M2C_UNK lbl_13_rodata_4F8;
 __declspec(section ".data") extern const f32 lbl_13_rodata_6A0;
-__declspec(section ".data") extern f32 lbl_13_rodata_6A8;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6A8;
 __declspec(section ".data") extern f32 lbl_13_rodata_6AC;
 __declspec(section ".data") extern f32 lbl_13_rodata_6B0;
-__declspec(section ".data") extern f32 lbl_13_rodata_6BC;
-__declspec(section ".data") extern f32 lbl_13_rodata_6C8;
-__declspec(section ".data") extern f32 lbl_13_rodata_6E0;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6BC;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6C8;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6E0;
 __declspec(section ".data") extern f32 lbl_13_rodata_70C;
-__declspec(section ".data") extern f32 lbl_13_rodata_710;
-__declspec(section ".data") extern f32 lbl_13_rodata_714;
+__declspec(section ".data") extern const f32 lbl_13_rodata_710;
+__declspec(section ".data") extern const f32 lbl_13_rodata_714;
 extern M2C_UNK lbl_80223480;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385AF8;
 
-void fn_13_5BA0(u8 *arg0, s32 arg4, s32 arg5) {
+void fn_13_5BA0(arg0 * u8, s32 arg4, s32 arg5) {
     u8 sp_frame[36] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
@@ -42,7 +42,7 @@ void fn_13_5BA0(u8 *arg0, s32 arg4, s32 arg5) {
     s32 temp_r6;
     s32 var_r28_2;
     u16 temp_r4_2;
-    var_r28 * u32;
+    u32 *var_r28;
     u32 temp_r3_10;
     u32 temp_r3_11;
     u32 temp_r3_12;
@@ -241,7 +241,7 @@ void fn_13_5BA0(u8 *arg0, s32 arg4, s32 arg5) {
                     temp_r4_3 = temp_r29 + 0x16E;
                     var_r28_2 += 1;
                     M2C_FIELD(temp_r3_6 + temp_r4_3, M2C_UNK *, 0) = M2C_FIELD(temp_r3_6 + temp_r5, M2C_UNK *, 0);
-                    M2C_FIELD(temp_r3_6 + temp_r5, u8 ***, 0) = (unsigned char **) ((s8) M2C_FIELD(temp_r4_3 + temp_r3_6, M2C_UNK *, 0));
+                    M2C_FIELD(temp_r3_6 + temp_r5, u8 ***, 0) = (unsigned char **) ((s8) M2C_FIELD(temp_r3_6 + temp_r4_3, M2C_UNK *, 0));
                 } while (var_r28_2 < 0x14);
                 M2C_FIELD(temp_r3_6, s16 *, 0x1B6) = 0;
                 fn_8015D1C4();

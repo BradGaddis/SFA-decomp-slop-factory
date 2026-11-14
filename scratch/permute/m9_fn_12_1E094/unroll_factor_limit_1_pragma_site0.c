@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_12_1DC2C(); /* extern */
@@ -171,7 +173,7 @@ loop_1:
     }
     fn_8015D214((s32) &lbl_8021D1E0);
     fn_801723C0((s32) &lbl_802CD9C0, 4, 0x10003793, 0x02000114);
-    temp_f31_2 = lbl_12_rodata_C18;
+    *((s32 *) &temp_f31_2) = lbl_12_rodata_C18;
     phi_r24 = arg0 + 0x130;
     phi_r25 = 0;
 loop_3:

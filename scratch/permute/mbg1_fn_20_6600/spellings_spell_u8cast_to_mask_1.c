@@ -21,7 +21,7 @@ void fn_20_6600(s32 arg0, u8 arg1, M2C_UNK arg_sp0) {
     phi_r29 = NULL;
     phi_r30 = (void *) (saved_reg_r30);
     phi_r27 = saved_reg_r27;
-    phi_r28 = saved_reg_r28;
+    *((s32 *) &phi_r28) = saved_reg_r28;
     if ((temp_r0 <= 3U) != 0) {
         phi_r29 = (u8 *)&lbl_20_data_B388 + 0x60 + 0xC0;
         phi_r30 = (u8 *)&lbl_20_bss_18 + 0x178;
@@ -72,7 +72,7 @@ void fn_20_6600(s32 arg0, u8 arg1, M2C_UNK arg_sp0) {
                 if (((u8) M2C_FIELD(phi_r30, u8 *, 0) == 0) && ((u16) M2C_FIELD(phi_r30, u16 *, 0x3E) == 0)) {
                     M2C_FIELD(phi_r30, s32 *, 4) = 0;
                 }
-                if (phi_r27 == 0) {
+                if (!phi_r27) {
                     phi_r28 = M2C_FIELD(((u8 *)&lbl_20_data_B388 + 0x60), u8 *, 0xD5) & 1;
                 }
                 if (phi_r27 == 1) {

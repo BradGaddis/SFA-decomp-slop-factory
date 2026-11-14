@@ -3,8 +3,8 @@
 extern f32 fn_11_38D38();                      /* extern */
 extern f32 fn_80020650();                       /* extern */
 __declspec(section ".data") extern const f32 lbl_11_rodata_A88;
-__declspec(section ".data") extern const f32 lbl_11_rodata_A98;
-__declspec(section ".data") extern f32 lbl_11_rodata_AA0;
+__declspec(section ".data") extern f32 lbl_11_rodata_A98;
+__declspec(section ".data") extern const f32 lbl_11_rodata_AA0;
 __declspec(section ".data") extern f32 lbl_11_rodata_AA4;
 __declspec(section ".data") extern f32 lbl_11_rodata_AA8;
 extern const f32 lbl_80385B08;

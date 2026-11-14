@@ -3,6 +3,7 @@
 extern "C" const f32 lbl_803894F0;
 
 extern "C" f32 fn_800E15B0(f32 * arg0, f64 farg0) {
+    u16 s0;
     f32 sp10;
     f32 spC;
     f32 sp8;
@@ -50,13 +51,13 @@ block_11:
     if (var_r0 == 3) {
         goto block_18;
     }
-    if (var_r0 >= 3) {
+    if ((3 <= var_r0) != 0) {
         goto block_16;
     }
     if (var_r0 == 1) {
         goto block_18;
     }
-    if (var_r0 >= 1) {
+    if (1 <= var_r0) {
         goto block_19;
     }
     goto block_21;

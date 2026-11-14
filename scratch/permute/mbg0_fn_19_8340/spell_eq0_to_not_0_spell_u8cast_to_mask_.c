@@ -36,8 +36,8 @@ block_2:
         goto block_6;
     }
 block_4:
-    temp_r4 = (u8 *)&lbl_19_bss_18 + 0xBC;
-    temp_r3_2 = M2C_FIELD(temp_r4, u16 *, 0x3E);
+  temp_r3_2 = M2C_FIELD(temp_r4, u16 *, 0x3E);
+     temp_r4 = (u8 *)&lbl_19_bss_18 + 0xBC;
     if (!temp_r3_2) {
         goto block_8;
     }

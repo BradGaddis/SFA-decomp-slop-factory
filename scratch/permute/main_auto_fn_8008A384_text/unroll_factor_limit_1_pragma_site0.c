@@ -102,7 +102,8 @@ u32 fn_8008A384(u32 arg0) {
                 M2C_FIELD(arg0, s16 *, 0xF6) = (s16) (M2C_FIELD(arg0, s16 *, 0xF6) | 2);
                 M2C_FIELD(arg0, u8 *, 0xEC) = 0U;
                 break;
-            default:
+            case 0:
+    default:
                 M2C_FIELD(arg0, u8 *, 0xEC) = 1U;
                 break;
             }

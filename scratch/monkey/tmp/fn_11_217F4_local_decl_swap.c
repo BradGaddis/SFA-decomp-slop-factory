@@ -68,24 +68,24 @@ void fn_11_217F4(u8 const *arg0) {
     u32 temp_ret;
     u32 temp_ret_2;
     u32 temp_ret_3;
-    u32 temp_ret_4;
+    u32 temp_ret_8;
     u32 temp_ret_5;
     u32 temp_ret_6;
     u32 temp_ret_7;
-    u32 temp_ret_8;
+    u32 temp_ret_4;
     u32 temp_ret_9;
 
     f32 __m2c_bw1;
     __typeof__(fn_80066520((u32) &arg_sp40, (u32) &arg_spB0, 0U, 0x20U, temp_f1_4)) __m2c_bw2;
     __typeof__(fn_80067728((u32) var_r3, temp_r4, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */))) __m2c_bw3;
     if (M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
-        goto block_5;
+        goto block_2;
     }
     fn_800FE83C(0, fn_11_3D610(M2C_FIELD(arg0, s32 *, 0x11C)), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */));
 block_2:
     fn_8001FDE0(arg0);
     if (!(M2C_FIELD(arg0, u16 *, 0x122) & 0x400)) {
-        goto block_2;
+        goto block_5;
     }
     M2C_FIELD(arg0, f32 *, 0x220) = (f32) ((lbl_11_rodata_108C * lbl_80385B08) + M2C_FIELD(arg0, f32 *, 0x220));
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);

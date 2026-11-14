@@ -1,7 +1,10 @@
+extern unsigned int fn_800FCEA4();
+extern unsigned int fn_800FE30C();
+extern unsigned int fn_800FE364();
+extern unsigned int fn_800FED14();
+extern unsigned int fn_8010127C();
+extern unsigned int fn_80101844();
 #include "types.h"
-extern u32 fn_800FED14();
-extern u32 fn_8010127C();
-extern u32 fn_80101844();
 
 extern void fn_801018F4();
 __declspec(section ".data") extern M2C_UNK lbl_8025B960;
@@ -27,7 +30,7 @@ extern f32 lbl_80389DB8;
 extern f32 lbl_80389DBC;
 
 u32 fn_800FE94C(u32 arg0, u32 arg1) {
-    M2C_UNK * var_r28;
+    M2C_UNK *var_r28;
     var_r7 * M2C_UNK;
     f32 var_f0;
     f32 var_f1;
@@ -84,20 +87,20 @@ u32 fn_800FE94C(u32 arg0, u32 arg1) {
             var_ctr -= 1;
         } while (var_ctr != 0);
         fn_80020288((s32) temp_r3, 0);
-        M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *)(&fn_801018F4);
-        M2C_FIELD(temp_r3, void (**)(void *), 0x24) = (void (*)(void *))(fn_80101844);
-        M2C_FIELD(temp_r3, void (**)(void *), 0x2C) = (void (*)(void *))(fn_8010127C);
-        M2C_FIELD(temp_r3, void (**)(), 0x28) = (void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))((void (*)(...))(fn_800FED14))))))))))))))))));
+        M2C_FIELD(temp_r3, M2C_UNK **, 0x20) =  (int *) (&fn_801018F4);
+        M2C_FIELD(temp_r3, u32 *, 0x24) = (u32) fn_80101844;
+        M2C_FIELD(temp_r3, u32 *, 0x2C) = (u32) fn_8010127C;
+        M2C_FIELD(temp_r3, u32 *, 0x28) = (u32) fn_800FED14;
         M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
         lbl_8038631A = 0;
         lbl_80386328 = temp_r3;
         temp_r3_2 = fn_8003D1D4((u32) &lbl_802B2900, temp_r3, -1U, 0x38U);
         if (temp_r3_2 != 0) {
             fn_80020288((s32) temp_r3_2, 0);
-            M2C_FIELD(temp_r3_2, void (**)(), 0x20) = fn_800FE364;
-            M2C_FIELD(temp_r3_2, void (**)(s32), 0x2C) = fn_800FE30C;
+            M2C_FIELD(temp_r3_2, u32 *, 0x20) = (u32) fn_800FE364;
+            M2C_FIELD(temp_r3_2, u32 *, 0x2C) = (u32) fn_800FE30C;
             var_r7 = &lbl_802D95B0;
-            M2C_FIELD(temp_r3_2, void (**)(), 0x28) = fn_800FCEA4;
+            M2C_FIELD(temp_r3_2, u32 *, 0x28) = (u32) fn_800FCEA4;
             M2C_FIELD(temp_r3_2, u16 *, 6) = (u16) (M2C_FIELD(temp_r3_2, u16 *, 6) | 1);
             var_ctr_2 = 0x20;
             do {
@@ -163,13 +166,13 @@ u32 fn_800FE94C(u32 arg0, u32 arg1) {
             lbl_80386338 = temp_r3_2;
         }
     }
-    var_f1 = M2C_BITWISE(f32, fn_80101A0C(arg1, 1U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */)));
+    var_f1 = M2C_BITWISE(f32, fn_80101A0C(arg1, 1U, 0, 0, 0, 0, 0));
     var_r28 = &lbl_802D94D0;
     var_r29 = 0;
     do {
         M2C_FIELD(var_r28, s8 *, 0x28) = 1;
         if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13F) != 1) {
-            var_f1 = M2C_BITWISE(f32, fn_800FE4A0(var_r29, 3U, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+            var_f1 = M2C_BITWISE(f32, fn_800FE4A0(var_r29, 3U, var_f1, 0, 0, 0));
         }
         var_r29 += 1;
         var_r28 += 0x38;

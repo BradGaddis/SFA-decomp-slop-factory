@@ -21,11 +21,11 @@ extern "C" M2C_UNK memset(M2C_UNK, M2C_UNK, M2C_UNK);                  /* extern
 extern "C" void fn_80198260(u32 arg0, u32 arg1, u32 arg2) {
     s32 sp20;
     M2C_UNK sp18;
-    M2C_UNK sp10;
     s32 sp8;
+    M2C_UNK sp10;
     u8 *sp1C;
-    u8 *sp24;
     u8 *spC;
+    u8 *sp24;
     M2C_UNK (*temp_r12)(s32, s32, s32, s32);
     s16 temp_r3_8;
     s32 temp_r23;
@@ -87,8 +87,8 @@ extern "C" void fn_80198260(u32 arg0, u32 arg1, u32 arg2) {
         goto block_12;
     }
     fn_8019DBD0();
-    var_r26 = arg0;
-    var_r29 = 0;
+  var_r29 = 0;
+     var_r26 = arg0;
     var_r28 = M2C_FIELD(arg0, s32 *, 0xA0) * 2;
     goto loop_5;
 block_2:
@@ -168,7 +168,7 @@ block_18:
     temp_r6_4 = *temp_r26;
     M2C_FIELD(temp_r6_4, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK *, void *), 0x1C)(temp_r26, 1, &sp10, temp_r6_4);
     var_r25 = arg0;
-    *((s32 *) &var_r24_2) = arg0;
+    var_r24_2 = arg0;
     var_r26_3 = 0;
     goto loop_22;
 block_19:
@@ -218,7 +218,7 @@ block_28:
     temp_r27_3 = fn_8019C1DC( (void *)(M2C_UNK)(temp_r26_2) );
     temp_r3_9 = fn_8019C1D4( (void *)(M2C_UNK)(temp_r26_2) );
     var_r4 = temp_r28_2 - M2C_FIELD(arg0, s32 *, 0x34);
-    if ((temp_r3_9 >= var_r4) != 0) {
+    if (temp_r3_9 >= var_r4) {
         goto block_30;
     }
     var_r4 = temp_r3_9;
@@ -249,7 +249,7 @@ block_35:
     if ((var_r28_2 >= var_r0_2) != 0) {
         goto block_37;
     }
-    *((s32 *) &var_r0_2) = var_r28_2;
+    var_r0_2 = var_r28_2;
 block_37:
     temp_r3_11 = M2C_FIELD(var_r23, void ***, 0xC);
     var_r28_2 = var_r0_2;

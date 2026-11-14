@@ -20,6 +20,8 @@ extern const f32 lbl_803877DC;
 
     extern M2C_UNK jumptable_80227928;
     extern M2C_UNK jumptable_80227958;
+extern f32 fn_8003C180();
+extern f32 fn_8015F068();
 void fn_80049B98(u32 arg0) {
     f32 temp_f0;
     f32 temp_f0_2;
@@ -54,12 +56,12 @@ void fn_80049B98(u32 arg0) {
     f32 temp_f3_2;
     f32 var_f1;
     f32 var_f1_2;
-    f32 var_f1_3;
     f32 var_f1_4;
+    f32 var_f1_3;
     s16 *var_r27;
     s16 *var_r27_2;
-    s16 temp_r3;
-    s16 temp_r3_2;
+    s32 temp_r3;
+    s32 temp_r3_2;
     s32 var_r28;
     s32 var_r28_2;
     u32 temp_r27;
@@ -72,8 +74,8 @@ void fn_80049B98(u32 arg0) {
     u32 var_r3;
     u8 temp_r0;
     void *temp_r26;
-    void *temp_r30;
     void *temp_r26_2;
+    void *temp_r30;
 
     temp_r30 = (void *) (arg0 + 0x40);
     if (((u8) M2C_FIELD(arg0, u8 *, 0xB0) >> 7U) & 1) {
@@ -135,7 +137,7 @@ void fn_80049B98(u32 arg0) {
             }
             temp_r26 = M2C_FIELD(var_r31, void **, 0x168);
             fn_8015D840();
-            if (var_r30 <= 0xAU) {
+            if ((var_r30 <= 0xAU) != 0) {
                 switch (*((u8 *)&jumptable_80227958 + var_r28)) { /* switch 2; unable to parse jump table */
                 case 0:                             /* switch 2 */
                     temp_f1 = lbl_803877AC * (lbl_803877B8 * M2C_FIELD(arg0, f32 *, 0x15C));

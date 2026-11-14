@@ -67,8 +67,8 @@ void fn_800A6738(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     s32 phi_r25;
     u32 phi_r3;
     f32 phi_f30;
-    s32 phi_r26;
     f32 phi_f31;
+    s32 phi_r26;
 
     u32 saved_reg_r26;
     phi_r26 = saved_reg_r26;

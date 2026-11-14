@@ -26,8 +26,8 @@ void fn_800F86BC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     temp_f0 = M2C_FIELD(arg4, f32 *, 0x234);
     var_f28 = temp_f0;
     if (lbl_80389BA8 == temp_f0) {
-        var_f29 = lbl_80389BA8;
-        var_r31 = 1U;
+  var_r31 = 1U;
+         var_f29 = lbl_80389BA8;
   arg_sp24 = M2C_FIELD(arg0, f32 *, 4);
          arg_sp20 = M2C_FIELD(arg0, f32 *, 0);
         arg_sp28 = M2C_FIELD(arg0, f32 *, 8);

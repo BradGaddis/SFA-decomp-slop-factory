@@ -14,6 +14,7 @@ extern "C" const f32 lbl_80388FE8;
 extern "C" u32 fn_800B44B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     u8 temp_r0;
     u8 temp_r0_2;
+    u32 b0;
     u8 temp_r3_2;
     void **temp_r9;
     u8 phi_r3;
@@ -26,8 +27,8 @@ extern "C" u32 fn_800B44B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     void *temp_r3;
     void *temp_r31;
     u8 *phi_r5;
-    void **phi_r9;
     u32 phi_r3_2;
+    void **phi_r9;
 
     temp_r31 = lbl_80386118;
     phi_r3_2 = arg0;

@@ -9,14 +9,14 @@ extern const f32 lbl_80389D40;
 extern const f64 lbl_80389D48;
 
 void fn_800FCD50(f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
-    M2C_UNK *var_r8;
-    f64 var_f1;
     s32 temp_r0;
-    u8 *temp_r8;
+    f64 var_f1;
+    M2C_UNK *var_r8;
+    s32 temp_r0_2;
     s32 temp_r0_3;
     s32 temp_r0_4;
     s32 var_ctr;
-    s32 temp_r0_2;
+    u8 *temp_r8;
     u8 *temp_r8_3;
     u8 *temp_r8_2;
 

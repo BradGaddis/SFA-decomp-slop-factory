@@ -198,7 +198,7 @@ extern f32 lbl_80385AF8;
 extern s32 lbl_80385AF4;
 extern f32 lbl_80385B08;
 extern f64 lbl_803871D8;
-extern u32 lbl_803871E0;
+extern s32 lbl_803871E0;
 extern u16 lbl_803871E4;
 extern f32 lbl_803871EC;
 extern const f32 lbl_803871F0;

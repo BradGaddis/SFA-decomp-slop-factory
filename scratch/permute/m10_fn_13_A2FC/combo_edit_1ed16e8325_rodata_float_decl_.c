@@ -32,8 +32,8 @@ s32 fn_13_A2FC(void *arg0, In *arg1)
 {
     u8 *base;
     Slot *e;
-    s16 n;
     s16 *cnt;
+    s16 n;
 
     base = lbl_13_bss_478;
     n = arg1->f02;

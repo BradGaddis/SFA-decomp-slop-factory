@@ -3,9 +3,9 @@
 extern f32 fn_80011CCC();                    /* extern */
 __declspec(section ".data") extern f32 lbl_17_rodata_10C;
 __declspec(section ".data") extern f32 lbl_17_rodata_12C;
-__declspec(section ".data") extern f32 lbl_17_rodata_14C;
-__declspec(section ".data") extern const f32 lbl_17_rodata_150;
-__declspec(section ".data") extern f32 lbl_17_rodata_C0;
+__declspec(section ".data") extern const f32 lbl_17_rodata_14C;
+__declspec(section ".data") extern f32 lbl_17_rodata_150;
+__declspec(section ".data") extern const f32 lbl_17_rodata_C0;
 __declspec(section ".data") extern f32 lbl_17_rodata_C8;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
@@ -90,8 +90,8 @@ block_14:
     M2C_FIELD(arg0, s32 *, 0x3C) = (s32) (M2C_FIELD(arg0, s32 *, 0x3C) - 1);
     return;
 block_15:
-    arg_sp4C = lbl_17_rodata_C0;
-    arg_sp48 = lbl_17_rodata_14C;
+  arg_sp48 = lbl_17_rodata_14C;
+     arg_sp4C = lbl_17_rodata_C0;
     arg_sp50 = lbl_17_rodata_C0;
     fn_800D335C((u32) &arg_sp18, (u32) &arg_sp40, (u32) arg0, 0x19U, (u32) &arg_sp48, 0U, 0U, 1U, lbl_17_rodata_10C);
     arg_sp10 = arg_sp40;

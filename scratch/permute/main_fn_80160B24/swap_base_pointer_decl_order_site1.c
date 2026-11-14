@@ -40,7 +40,7 @@ block_4:
     temp_r3_2 = M2C_FIELD(temp_r3, void **, 0xC);
     var_r26 = 0;
   var_r28 = temp_r3_2 + 0x20;
-     temp_r25 = M2C_FIELD(temp_r3_2, u16 *, 0xA);
+   temp_r25 = M2C_FIELD(temp_r3_2, u16 *, 0xA);
     goto loop_17;
 block_5:
     temp_r3_3 = M2C_FIELD(var_r28, void **, 0x24);

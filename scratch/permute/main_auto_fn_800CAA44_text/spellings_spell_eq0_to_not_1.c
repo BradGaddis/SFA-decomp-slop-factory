@@ -133,7 +133,7 @@ u32 fn_800CAA44(u32 arg0, f32 farg0) {
     sp70 = NULL;
     sp74 = -1U;
     if (arg0 != 0) {
-        var_r4 = arg0;
+        *((s32 *) &var_r4) = arg0;
     } else {
         var_r4 = (u32) &lbl_802D2700;
     }

@@ -54,8 +54,8 @@ void fn_800C44BC(u32 arg0) {
         return;
     default:                                        /* switch 1 */
     case 1:                                         /* switch 1 */
-        phi_r23 = 0;
-        phi_r24 = &lbl_8029A8B0;
+  phi_r24 = &lbl_8029A8B0;
+         phi_r23 = 0;
         phi_ctr = 4;
         do {
   temp_r8 = temp_r22 & ~0xFFFBFFFB;
@@ -174,7 +174,7 @@ void fn_800C44BC(u32 arg0) {
                         memcpy(temp_r18_2, phi_r19_2, 7);
                         return;
                     }
-                    if (temp_r3_2 > 0) {
+                    if ((temp_r3_2 > 0) != 0) {
                         memcpy(phi_r19_2, temp_r18_2, 7);
                     }
                 }

@@ -13,6 +13,7 @@ u32 fn_8018DB88(u32 arg0) {
     s32 var_r29;
     u32 var_r4;
     void *__restrict var_r4_2;
+    u32 b0;
 
     if ((s32) arg0 == -1) {
         var_r3 = &lbl_80328460;

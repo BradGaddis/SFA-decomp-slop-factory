@@ -57,8 +57,8 @@ void fn_80074E40(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 arg4)
     }
     temp_f4 = (*(f32 *)((u8 *)(arg0) + 0x0));
     temp_f3_2 = (*(f64 *)((u8 *)(arg0) + 0x8));
-  temp_f29 = lbl_8038812C * ((temp_f31_2 * var_f30) + ((temp_f0 * var_f8) + (temp_f13 * var_f2)));
-   var_f30_2 = (((temp_f4 * temp_f4) + (temp_f3_2 * temp_f3_2)) / lbl_80388130) - lbl_80388134;
+  var_f30_2 = (((temp_f4 * temp_f4) + (temp_f3_2 * temp_f3_2)) / lbl_80388130) - lbl_80388134;
+   temp_f29 = lbl_8038812C * ((temp_f31_2 * var_f30) + ((temp_f0 * var_f8) + (temp_f13 * var_f2)));
     temp_f2_2 = ((*(f64 *)((u8 *)(arg1) + 0x8)) * (*(f32 *)((u8 *)(lbl_80385190) + 0x4C))) + (((*(f32 *)((u8 *)(arg1) + 0x0)) * (*(f32 *)((u8 *)(lbl_80385190) + 0x44))) + ((*(f32 *)((u8 *)(arg1) + 0x4)) * (*(f32 *)((u8 *)(lbl_80385190) + 0x48))));
     if (var_f30_2 > lbl_80388110) {
         var_f30_2 = lbl_80388110;

@@ -287,8 +287,7 @@ u32 fn_8007FE88(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
             var_r3_3 = &lbl_8022BFD8;
             var_r4 = (u8 *)&lbl_802BF908 + 0x5C0;
             var_r5 = (u8 *)&lbl_802BF908 + 0x260;
-            var_ctr_2 = 0xC;
-            do {
+            for (var_ctr_2 = 0; var_ctr_2 < 0xC; var_ctr_2++) {
                 if ((s8) M2C_FIELD(var_r3_3, u8 *, 0) != 0) {
                     M2C_FIELD(var_r4, s16 *, 0) = (s16) M2C_FIELD(var_r4, s16 *, 0xD8);
                     M2C_FIELD(var_r5, f32 *, 0) = (f32) M2C_FIELD(var_r5, f32 *, 0x1B0);
@@ -321,8 +320,7 @@ u32 fn_8007FE88(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
                 var_r3_3 = (int *) (temp_r3_2 + 1 + 1);
                 var_r4 = temp_r4_5 + 6;
                 var_r5 = temp_r5_8 + 0xC;
-                var_ctr_2 -= 1;
-            } while (var_ctr_2 != 0);
+            }
         }
         if (((s8) M2C_FIELD(arg0, u8 *, 0x217) != 0) && ((s8) M2C_FIELD(arg0, u8 *, 0x1FC) == 0)) {
             temp_r5_9 = (u8 *)&lbl_802BF908 + 0x5C0;

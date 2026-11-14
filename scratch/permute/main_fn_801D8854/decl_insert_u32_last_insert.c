@@ -20,8 +20,9 @@ typedef struct Blk {
 } Blk;
 
 u32 fn_801D8854(u32 arg0, u32 arg1, u32 arg2, f64 *out) {
-    f64 d0;
     f64 d1;
+    f64 d0;
+    u32 b0;
     Blk *b;
     Ent *e;
     u32 total;
@@ -36,7 +37,6 @@ u32 fn_801D8854(u32 arg0, u32 arg1, u32 arg2, f64 *out) {
     s32 idx;
     s32 t;
     s32 idx2;
-    u32 b0;
 
     ((s32 *) out)[1] = -1;
     ((s32 *) out)[0] = -1;

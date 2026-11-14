@@ -6,7 +6,7 @@ __declspec(section ".data") extern const f32 lbl_11_rodata_918;
 __declspec(section ".data") extern const f32 lbl_11_rodata_92C;
 extern M2C_UNK lbl_802A2D20;
 
-s32 fn_11_B3CC(void *arg0, arg1 * void, s32 arg2) {
+s32 fn_11_B3CC(arg0 * void, void *arg1, s32 arg2) {
     u16 s0;
     s32 temp_ret;
     s8 var_r5;
@@ -42,6 +42,11 @@ s32 fn_11_B3CC(void *arg0, arg1 * void, s32 arg2) {
         return 0;
     }
     temp_r27 = (void *)(M2C_FIELD(arg0, s32 *, 0x160) + (M2C_FIELD(arg0, s32 *, 0x100) * 0x30));
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
+    /* add `extern f32 fn_801F6038(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_801F6038(M2C_FIELD(temp_r27, s32 *, 0x20), (s32) (u32) (u64) temp_ret);
     var_r4 = (u32) (u64) temp_ret_2;
     if ((s32) M2C_FIELD(temp_r30, s32 *, 0x128) == temp_ret_2) {

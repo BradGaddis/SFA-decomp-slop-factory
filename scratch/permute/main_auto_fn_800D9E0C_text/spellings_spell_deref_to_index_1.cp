@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 sp28;
 extern u32 sp24;
@@ -88,8 +90,8 @@ u32 fn_800D9E0C(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
         sp48 = temp_f5;
         sp4C = temp_f6;
         sp50 = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x30) + ((sp28 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x20)) + ((sp20 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0)) + (sp24 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x10))));
-  sp54 = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x34) + ((sp28 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x24)) + ((sp20 * M2C_FIELD(&lbl_802FA2B0, f32 *, 4)) + (sp24 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x14))));
-   sp58 = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x38) + ((sp28 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x28)) + ((sp20 * M2C_FIELD(&lbl_802FA2B0, f32 *, 8)) + (sp24 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x18))));
+  sp58 = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x38) + ((sp28 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x28)) + ((sp20 * M2C_FIELD(&lbl_802FA2B0, f32 *, 8)) + (sp24 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x18))));
+   sp54 = M2C_FIELD(&lbl_802FA2B0, f32 *, 0x34) + ((sp28 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x24)) + ((sp20 * M2C_FIELD(&lbl_802FA2B0, f32 *, 4)) + (sp24 * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x14))));
     } else {
         var_f0 = farg1 * ((f32) M2C_FIELD(lbl_803861D8, u16 *, 0x4E) / lbl_803894FC);
         temp_f5_2 = var_f0 - temp_f31;

@@ -307,8 +307,8 @@ block_46:
     if (!(temp_f2_4 > lbl_8038850C)) {
         goto block_48;
     }
-    temp_f0_6 = (f32) __frsqrte(temp_f2_4);
-    var_f23_2 = var_f23 * temp_f0_6;
+  var_f23_2 = var_f23 * temp_f0_6;
+     temp_f0_6 = (f32) __frsqrte(temp_f2_4);
     var_f25_2 = var_f25 * temp_f0_6;
     var_f27_2 = temp_f0_6 * var_f27;
     goto block_49;

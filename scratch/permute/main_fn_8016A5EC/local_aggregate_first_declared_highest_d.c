@@ -2,9 +2,9 @@
 
 typedef struct {
     u8 r;
-    u8 g;
-    u8 b;
     u8 a;
+    u8 b;
+    u8 g;
 } GXColor;
 
 extern const f32 lbl_8038ACD8;

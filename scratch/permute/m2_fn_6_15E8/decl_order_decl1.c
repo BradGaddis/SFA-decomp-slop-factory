@@ -50,8 +50,8 @@ void fn_6_15E8(void *arg0, f32 farg3, f32 farg4) {
     u32 temp_ret_8;
     u32 temp_ret_9;
     u32 var_r22;
-    u32 var_r24;
     u32 var_r4;
+    u32 var_r24;
     u8 *temp_r21;
     u8 *temp_r22_2;
     u8 temp_r0;
@@ -60,8 +60,8 @@ void fn_6_15E8(void *arg0, f32 farg3, f32 farg4) {
     u8 temp_r0_4;
     u8 temp_r7;
     u8 *var_r25;
-    u32 b0;
     u8 temp_r7_2;
+    u32 b0;
 
     M2C_FIELD((M2C_FIELD(M2C_FIELD(arg0, void **, 0x1D4), s32 *, 0x10) + (M2C_FIELD(arg0, s32 *, 0x98) * 0x10)), s8 *, 8) = 1;
     fn_800A7134((s32) &lbl_6_rodata_510, (s32) (u32) (u64) fn_80180218(0x2000U, lbl_6_rodata_588, lbl_6_rodata_58C, lbl_6_rodata_590, farg3, farg4), ((s32)0), ((s32)0));

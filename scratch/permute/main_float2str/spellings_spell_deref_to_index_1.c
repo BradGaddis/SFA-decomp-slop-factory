@@ -6,7 +6,7 @@ extern const f64 lbl_8038B108;
 
 u32 float2str_801F7F10(u8 *arg0, void arg1[0], u32 arg2, u32 arg3, f32 farg0) {
     u8 sp11;
-    u8 sp10;
+    volatile u8 sp10;
     s16 spE;
     u8 spC;
     s16 spA;

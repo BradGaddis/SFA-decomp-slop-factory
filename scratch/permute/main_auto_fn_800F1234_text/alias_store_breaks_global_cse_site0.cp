@@ -57,6 +57,8 @@ extern "C" u32 fn_800F1234(u32 arg0) {
     s32 phi_r28;
     s32 phi_r27;
     u8 *phi_r26;
+    *((s32 *) &temp_f27) = lbl_8038994C;
+    temp_f28 = lbl_80389990;
 
     fn_800D6DF4();
     if ((s8) lbl_80386280 == 0) {
@@ -86,14 +88,12 @@ extern "C" u32 fn_800F1234(u32 arg0) {
         fn_80184F1C(1U, 4U, 1U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */));
         fn_8018507C(1, 3, 0);
         temp_r3_2 = fn_80181854();
-        *((s32 *) &lbl_80386278) = temp_r3_2;
+        lbl_80386278 = temp_r3_2;
         DCFlushRange(&lbl_802D3BC0, temp_r3_2);
         lbl_8038627C = 0U;
     }
     M2C_FIELD(arg0, u32 *, 0x20) = fn_800F5414((u32) &lbl_80215610);
     M2C_FIELD(arg0, f32 *, 0x10) = (f32) lbl_80389940;
-    temp_f27 = lbl_8038994C;
-    temp_f28 = lbl_80389990;
     temp_f29 = lbl_80389948;
     temp_f30 = lbl_80389954;
     M2C_FIELD(arg0, f32 *, 0x18) = (f32) ((f32) fn_801F9500() / lbl_80389988);

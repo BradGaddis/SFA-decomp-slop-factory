@@ -10,7 +10,7 @@ __declspec(section ".data") extern f32 lbl_12_rodata_7C0;
 __declspec(section ".data") extern f32 lbl_12_rodata_7D0;
 __declspec(section ".data") extern f32 lbl_12_rodata_7D4;
 __declspec(section ".data") extern const f32 lbl_12_rodata_7D8;
-__declspec(section ".data") extern f32 lbl_12_rodata_7DC;
+__declspec(section ".data") extern const f32 lbl_12_rodata_7DC;
 __declspec(section ".data") extern f32 lbl_12_rodata_7E0;
 __declspec(section ".data") extern f32 lbl_12_rodata_7E4;
 __declspec(section ".data") extern f32 lbl_12_rodata_7E8;

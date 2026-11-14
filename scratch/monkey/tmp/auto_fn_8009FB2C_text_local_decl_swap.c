@@ -40,12 +40,12 @@ extern f32 lbl_80388AB8;
 extern f32 lbl_80388ABC;
 
 void fn_8009FB2C(u32 arg0) {
-    u8 sp9;
-    u8 sp8;
-    u32 t;
-    u32 *p;
     s32 r;
+    u8 sp8;
     u8 *g;
+    u32 *p;
+    u8 sp9;
+    u32 t;
     s8 v29;
     u32 a;
 

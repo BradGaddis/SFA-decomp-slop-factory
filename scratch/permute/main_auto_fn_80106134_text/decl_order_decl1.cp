@@ -25,12 +25,13 @@ extern "C" u32 fn_80106134(u32 arg0) {
     u8 temp_r0;
     u8 temp_r0_4;
     u8 temp_r7;
+    u32 b0;
     u8 var_r3;
     void *temp_r4_2;
     void *temp_r4_3;
     void *temp_r4_4;
-    void *temp_r6;
     void *temp_r4_5;
+    void *temp_r6;
 
     u32 saved_reg_f31;
     var_f31 = saved_reg_f31;

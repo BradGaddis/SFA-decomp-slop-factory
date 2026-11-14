@@ -3,14 +3,14 @@
 extern u32 fn_8011497C();                                  /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_12_data_980;
 __declspec(section ".data") extern s32 lbl_12_rodata_B10;
-__declspec(section ".data") extern f32 lbl_12_rodata_B1C;
+__declspec(section ".data") extern const f32 lbl_12_rodata_B1C;
 __declspec(section ".data") extern const f32 lbl_12_rodata_B20;
 __declspec(section ".data") extern f32 lbl_12_rodata_B24;
 __declspec(section ".data") extern const f32 lbl_12_rodata_B28;
 __declspec(section ".data") extern f32 lbl_12_rodata_B2C;
-__declspec(section ".data") extern const f32 lbl_12_rodata_B30;
-__declspec(section ".data") extern f32 lbl_12_rodata_B34;
-__declspec(section ".data") extern f32 lbl_12_rodata_B38;
+__declspec(section ".data") extern f32 lbl_12_rodata_B30;
+__declspec(section ".data") extern const f32 lbl_12_rodata_B34;
+__declspec(section ".data") extern const f32 lbl_12_rodata_B38;
 __declspec(section ".data") extern f32 lbl_12_rodata_B3C;
 __declspec(section ".data") extern f32 lbl_12_rodata_B40;
 __declspec(section ".data") extern f32 lbl_12_rodata_B44;
@@ -23,7 +23,7 @@ extern f32 lbl_80385B08;
 
 void fn_12_1BD54(u8 *arg0) {
     f32 __m2c_bw1;
-    u8 sp_frame[240] __attribute__((aligned(16)));
+    u8 sp_frame[248] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))

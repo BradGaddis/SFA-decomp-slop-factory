@@ -3,6 +3,30 @@
 
 
 
+
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -50,6 +74,7 @@ extern "C" u8 lbl_8_data_2978[];
 
 extern "C" void fn_8_519E8(S_fn_8_519E8_0 *arg0) {
     U_519E8 u;
+    u32 b0;
     u8 *tbl = lbl_8_data_2978;
     DST_519E8 *d = (DST_519E8 *) (tbl + 0xFC);
     u8 *t7 = arg0->f_020;
@@ -58,7 +83,6 @@ extern "C" void fn_8_519E8(S_fn_8_519E8_0 *arg0) {
     u8 *c = lbl_8021C890;
     u8 *slot = *(u8 **) (t7 + 0x20) + (*(s32 *) (t31 + 8) * 8);
     u8 *t6;
-    u32 b0;
 
     if (*(s8 *) lbl_8_bss_4C1 == 0) {
         d->f00 = *(s32 *) (tbl + 0xC0);

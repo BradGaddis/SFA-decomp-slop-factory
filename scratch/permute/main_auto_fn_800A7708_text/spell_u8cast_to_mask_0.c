@@ -15,7 +15,7 @@ extern f32 lbl_80386910;
 extern f32 lbl_80386914;
 extern f32 lbl_80386918;
 extern f32 lbl_8038691C;
-extern void *lbl_803869E0;
+extern void lbl_803869E0[];
 extern f32 lbl_80388E50;
 
 u32 fn_800A7708(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {

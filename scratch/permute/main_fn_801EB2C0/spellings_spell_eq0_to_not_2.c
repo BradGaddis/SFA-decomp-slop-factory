@@ -7,14 +7,14 @@ u32 fn_801EB2C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 temp_r3;
     s32 temp_ret;
     s32 var_r24;
-    s32 var_r27;
+    u8 var_r26;
     s32 var_r30;
-    u32 temp_r3_2;
+    s32 var_r27;
     u32 var_r28;
     u32 var_r29;
     u32 var_r4;
     u8 var_r25;
-    u8 var_r26;
+    u32 temp_r3_2;
 
     u32 saved_reg_r29;
     u32 saved_reg_r28;
@@ -27,7 +27,7 @@ u32 fn_801EB2C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     var_r30 = 0;
     var_r24 = 1;
     M2C_FIELD(arg1, M2C_UNK *, 0) = -1;
-        goto block_7;
+        goto loop_4;
 block_1:
     MWTRACE(1, (s32) &lbl_8021C458);
     var_r30 = TRKMessageSend((void *) arg0);
@@ -52,7 +52,7 @@ loop_4:
     var_r4 = 0x04C50000;
     var_r28 += 1;
     if (0x04C4B3ECU > var_r28) {
-        goto loop_4;
+        goto block_7;
     }
 block_7:
     if (temp_r3 == -1) {

@@ -7,7 +7,7 @@ __declspec(section ".data") extern const f32 lbl_4_rodata_130;
 extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802A2B60;
 
-s32 fn_4_3B60(s32 arg0, s32 arg1, void const *arg2, arg3 * void, s32 *arg4) {
+s32 fn_4_3B60(s32 arg0, s32 arg1, void const *arg2, void *arg3, s32 *arg4) {
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r0_3;
@@ -76,7 +76,7 @@ block_14:
     goto block_17;
 block_16:
     temp_r0 = (s8) *((u8 *)&lbl_4_bss_274 + arg0) * 0x10;
-    temp_r4_2 = (void *) (temp_r8 + temp_r0);
+    temp_r4_2 = (void *) (temp_r0 + temp_r8);
     M2C_FIELD(arg2, f32 *, 0) = (f32) M2C_FIELD(temp_r8 + temp_r0, M2C_UNK *, 0);
     M2C_FIELD(arg2, f32 *, 4) = (f32) M2C_FIELD(temp_r4_2, f32 *, 4);
     M2C_FIELD(arg2, f32 *, 8) = (f32) M2C_FIELD(temp_r4_2, f32 *, 8);

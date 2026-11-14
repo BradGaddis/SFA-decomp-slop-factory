@@ -10,6 +10,7 @@ extern const f32 lbl_803881A8;
 
 u32 fn_80077634(u32 arg0) {
     s8 temp_r4_3;
+    u32 b0;
     u32 *var_r4;
     u8 temp_r0;
     u8 temp_r0_2;
@@ -22,7 +23,6 @@ u32 fn_80077634(u32 arg0) {
     u8 temp_r4_2;
     void *__restrict temp_r3;
     u8 *temp_r5;
-    u32 b0;
     u32 b0;
 
     temp_r0 = M2C_FIELD(arg0, u8 *, 0x1FF);

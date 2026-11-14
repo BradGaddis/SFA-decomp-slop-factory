@@ -250,8 +250,8 @@ void fn_80102E94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
         temp_r24_2 = temp_r22 * 4;
         sp50 = &lbl_802A2D20;
         sp4C = temp_r24_2 + 0xB8;
-        temp_r5_2 = (u8 *)&lbl_802A2E54 + temp_r22;
-        sp48 = (u8 *)&lbl_802A2B60 + temp_r22 + 0x143;
+  sp48 = (u8 *)&lbl_802A2B60 + temp_r22 + 0x143;
+         temp_r5_2 = (u8 *)&lbl_802A2E54 + temp_r22;
         sp54 = &lbl_802D7E38;
         sp58 = &lbl_802D7E28;
 loop_179:

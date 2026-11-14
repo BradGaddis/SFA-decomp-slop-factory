@@ -1,12 +1,12 @@
 #include "types.h"
 
-extern "C" u8 *fn_8001DBB8(s32);
+u8 *fn_8001DBB8(s32);
 extern "C" void fn_80013160(f32 *, f32 *, u8 *);
-extern "C" void fn_800139B8(void *, void *, s32, void *);
-extern "C" void fn_800134B4(void *, void *, void *);
-extern "C" void fn_80011CCC(void *, void *);
-extern "C" void fn_800679D4(s32);
-extern "C" void fn_80067A14(s32);
+void fn_800139B8(void *, void *, s32, void *);
+void fn_800134B4(void *, void *, void *);
+void fn_80011CCC(void *, void *);
+void fn_800679D4(s32);
+void fn_80067A14(s32);
 __declspec(section ".data") extern M2C_UNK lbl_80234558;
 extern f32 lbl_80385B00;
 extern f32 lbl_80388780;
@@ -16,21 +16,23 @@ extern f32 lbl_8038878C;
 #define F(off, type) (*(type *)((u8 *)arg0 + (off)))
 
 void fn_80098028(u8 *arg0) {
-    M2C_UNK sp14;
+    u16 s0;
     f32 sp[3];
+    M2C_UNK sp14;
+    u32 b0;
     u8 *p;
     u8 *tbl;
     u8 *t;
     f32 f6;
     f32 t1;
-    s16 va;
     s16 vb;
+    s16 va;
 
     tbl = (u8 *)&lbl_80234558 + F(0xE0, s16) * 0x54;
     p = fn_8001DBB8(0);
     if (p != 0) {
         sp[0] = *(f32 *)(p + 0x13C) - F(0x15C, f32);
-        sp[1] = *(f32 *)(p + 0x140) - F(0x160, f32);
+        sp[1] = *(f32 *)((u8 *)p + 0x140) - F(0x160, f32);
         sp[2] = *(f32 *)(p + 0x144) - F(0x164, f32);
         fn_80013160(sp, sp, arg0 + 0x138);
         if (F(0xE4, s16) == 0 && (*(s16 *)(tbl + 0x4C) & 2) == 0) {
@@ -43,8 +45,8 @@ void fn_80098028(u8 *arg0) {
             }
         }
     }
-    f6 = F(0xEC, f32);
-    t = tbl + F(0xE4, s16) * 0xC;
+  t = tbl + F(0xE4, s16) * 0xC;
+     f6 = F(0xEC, f32);
     sp[0] = *(f32 *)(t + 4) - f6;
     sp[1] = *(f32 *)(t + 8) - F(0xF0, f32);
     sp[2] = *(f32 *)(t + 0xC) - F(0xF4, f32);

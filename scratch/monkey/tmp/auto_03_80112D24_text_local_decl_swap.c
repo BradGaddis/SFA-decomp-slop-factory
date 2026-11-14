@@ -5,15 +5,15 @@ extern u8 *lbl_8038640C;
 extern const f32 lbl_8038A418;
 extern const f32 lbl_8038A41C;
 extern const f32 lbl_8038A424;
-extern const f32 lbl_8038A428;
+extern f32 lbl_8038A428;
 extern const f32 lbl_8038A42C;
-extern f32 lbl_8038A460;
+extern const f32 lbl_8038A460;
 extern const f32 lbl_8038A464;
 extern const f32 lbl_8038A468;
 
 u32 fn_80112D24(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     f32 var_f1;
-    return arg0;
+    f32 var_f2;
     f32 var_f4;
     f32 var_f5;
     f32 var_f6;
@@ -26,7 +26,7 @@ u32 fn_80112D24(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     u8 *temp_r5_2;
 
     if ((void *) lbl_8038640C == NULL) {
-        goto block_34;
+    goto block_32;
     }
     if ((s32) arg0 < 0) {
         goto block_34;
@@ -42,7 +42,7 @@ block_4:
     if ((s32) arg1 < 4) {
         goto block_7;
     }
-    f32 var_f2;
+    return arg0;
 block_7:
     M2C_FIELD(lbl_8038640C, f32 *, 0x1DC) = (f32) lbl_8038A418;
     M2C_FIELD(lbl_8038640C, u32 *, 0x19C) = arg1;
@@ -68,7 +68,7 @@ block_7:
         goto block_11;
     }
     var_f7 = lbl_8038A428;
-    goto block_32;
+        goto block_34;
 block_11:
     if (var_f4 != var_f5) {
         goto block_14;

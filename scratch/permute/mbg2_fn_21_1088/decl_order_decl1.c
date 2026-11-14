@@ -79,8 +79,8 @@ u32 fn_21_1088(u32 arg0, s32 arg1, u32 arg2, u32 arg4, M2C_UNK arg_sp0) {
     u32 var_r29;
     u32 var_r4;
     u32 var_r4_2;
-    u32 var_r5_2;
     u32 var_r8_3;
+    u32 var_r5_2;
     u8 *temp_r28;
     u8 *temp_r3_3;
     u8 *temp_r4;
@@ -108,8 +108,8 @@ u32 fn_21_1088(u32 arg0, s32 arg1, u32 arg2, u32 arg4, M2C_UNK arg_sp0) {
     void *temp_r7_8;
     void *temp_r9_2;
     void *temp_r9_3;
-    void *temp_r9_5;
     void *temp_r9_4;
+    void *temp_r9_5;
 
     if (arg0 & 0x1F) {
         goto block_6;
@@ -444,7 +444,7 @@ loop_34:
     goto block_37;
 block_36:
     temp_r3_3 = &temp_r28[var_r29 >> 1U];
-    var_r6 = (M2C_FIELD(temp_r3_3, u8 *, 0) & ~0xFF00) | ((M2C_FIELD(temp_r3_3, u8 *, 8) << 8) & 0xFF00);
+    var_r6 = ((M2C_FIELD(temp_r3_3, u8 *, 8) << 8) & 0xFF00) | (M2C_FIELD(temp_r3_3, u8 *, 0) & ~0xFF00);
 block_37:
     var_r5_2 = 0x8080;
     var_r7_2 = 0;

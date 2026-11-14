@@ -10,6 +10,7 @@ __declspec(section ".data") extern M2C_UNK lbl_803657A0;
 u32 fn_801ADCF0(u32 arg0, u32 arg1) {
     s32 *var_r30;
     u8 *var_p;
+    s32 var_i;
     u8 *cb = (u8 *)&lbl_80219D10;
     s32 temp_r3;
     s32 var_ctr;
@@ -20,16 +21,11 @@ u32 fn_801ADCF0(u32 arg0, u32 arg1) {
 
     var_p = (u8 *)&lbl_803657A0 + 0x18;
     var_ctr = M2C_FIELD(&lbl_803657A0, s32 *, 4);
-    if (var_ctr > 0) {
-        for (;;) {
-            if (*(s32 *)var_p == 0) {
-                goto block_4;
-            }
-            var_p += 0x78;
-            if (--var_ctr == 0) {
-                break;
-            }
+    for (var_i = 0; var_i < var_ctr; var_i++) {
+        if (*(s32 *)var_p == 0) {
+            goto block_4;
         }
+        var_p += 0x78;
     }
     var_p = NULL;
 block_4:

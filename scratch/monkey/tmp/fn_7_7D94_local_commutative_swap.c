@@ -29,7 +29,7 @@ s32 fn_7_7D94(s32 arg0) {
     u32 temp_r3_3;
     u32 temp_r3_4;
     u8 temp_r0;
-    temp_r28 * void;
+    void *temp_r28;
     void *temp_r30;
     u32 phi_r27;
     u32 phi_r26;
@@ -45,9 +45,9 @@ s32 fn_7_7D94(s32 arg0) {
                 temp_r31 = M2C_FIELD(temp_r30, s32 *, 0x48);
                 fn_8009F818(temp_r31, 0);
                 temp_r3 = fn_8009F84C();
-                M2C_FIELD(temp_r30, u32 *, 0x2D8) = fn_8015FFD4(temp_r3 * 4);
-                phi_r27 = 0U;
-                phi_r26 = 0U;
+                M2C_FIELD(temp_r30, u32 *, 0x2D8) = fn_8015FFD4(4 * temp_r3);
+  phi_r26 = 0U;
+                 phi_r27 = 0U;
 loop_6:
                 if (phi_r27 < temp_r3) {
                     *(M2C_FIELD(temp_r30, u8 ***, 0x2D8) + phi_r26) = (unsigned char *) ((s8) M2C_FIELD(temp_r30, u8 *, 0x22E) + 0x10010000);

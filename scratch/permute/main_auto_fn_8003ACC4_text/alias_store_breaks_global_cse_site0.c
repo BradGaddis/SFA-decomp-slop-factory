@@ -12,7 +12,7 @@ extern f32 fn_80061F84(u32 a, void *b, void *c, u32 d, u32 e, f32 f, f32 g);
 extern u8 *fn_8003C9F8(u8 *p);
 
 u32 fn_8003ACC4(u32 arg0, f32 farg0) {
-    u8 sp_frame[96] __attribute__((aligned(16)));
+    u8 sp_frame[92] __attribute__((aligned(16)));
 #define arg_sp10 (*(M2C_UNK *)(sp_frame + 0x30))
 #define arg_sp20 (*(f32 *)(sp_frame + 0x20))
 #define arg_sp24 (*(f32 *)(sp_frame + 0x24))
@@ -21,7 +21,7 @@ u32 fn_8003ACC4(u32 arg0, f32 farg0) {
 
     f32 temp_f1;
     u8 *var_r30;
-    f32 var_f31;
+    f32 __attribute__((aligned(16))) var_f31;
     f64 var_f0;
     s32 var_r0;
     s32 var_r28;
@@ -35,8 +35,8 @@ u32 fn_8003ACC4(u32 arg0, f32 farg0) {
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x154) == 0) {
         return 0U;
     }
-    *((s32 *) &var_f31) = farg0;
-    temp_r29 = M2C_FIELD(M2C_FIELD(&lbl_802A2B60, void **, 0x188), u16 *, 8);
+  temp_r29 = M2C_FIELD(M2C_FIELD(&lbl_802A2B60, void **, 0x188), u16 *, 8);
+     *((s32 *) &var_f31) = farg0;
     var_r31 = M2C_FIELD(M2C_FIELD(&lbl_802A2B60, void **, 0x188), void **, 0x18);
     var_r30 = NULL;
     for (var_r28 = 0; var_r28 < (s32) temp_r29; var_r28++) {

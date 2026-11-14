@@ -20,10 +20,10 @@ extern M2C_UNK lbl_80386170;
 
 void fn_11_9AB8(u8 *arg0) {
     f32 __m2c_bw1;
-    f32 __m2c_bw2;
     f32 __m2c_bw3;
+    f32 __m2c_bw2;
     u32 b0;
-    u8 sp_frame[56] __attribute__((aligned(16)));
+    u8 sp_frame[52] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))

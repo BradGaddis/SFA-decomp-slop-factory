@@ -102,12 +102,11 @@ loop_9:
     if ((s32) var_r3 > (s32) ((s32)0)) {
         return -1U;
     }
-    return var_r3;
 }
 
 u32 fn_8001EDAC(u32 arg0) {
 
-    var_r3 = arg0;
+    *((s32 *) &var_r3) = arg0;
     if (((s32) var_r3 < 0) || ((s32) var_r3 >= 0x3B)) {
         var_r3 = 0;
     }
@@ -116,7 +115,7 @@ u32 fn_8001EDAC(u32 arg0) {
 
 u32 fn_8001EDD4(u32 arg0) {
 
-    var_r3 = arg0;
+    *((s32 *) &var_r3) = arg0;
     if (((s32) var_r3 < 0) || ((s32) var_r3 >= 0x3B)) {
         var_r3 = 0;
     }

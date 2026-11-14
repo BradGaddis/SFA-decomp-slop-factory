@@ -4,14 +4,14 @@ u32 fn_800D1834(u32 **, s32 *, M2C_UNK, u32 *);     /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_80227558;
 extern const s32 lbl_80387750;
 extern const f32 lbl_8038775C;
-extern f32 lbl_80387764;
-extern volatile f32 lbl_8038776C;
+extern volatile f32 lbl_80387764;
+extern f32 lbl_8038776C;
 extern const f32 lbl_80387798;
 
 extern M2C_UNK unkspF;
 u32 fn_800490CC(u32 arg0) {
-    M2C_UNK sp28;
     u32 sp24;
+    M2C_UNK sp28;
     u32 *sp20;
     void *var_r6;
     s32 var_ctr_2;

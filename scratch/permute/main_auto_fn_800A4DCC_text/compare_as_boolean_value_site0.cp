@@ -10,7 +10,7 @@ extern "C" f32 lbl_80385B08;
 extern "C" const f32 lbl_80388C38;
 extern "C" f32 lbl_80388C44;
 
-    extern M2C_UNK jumptable_80248C40;
+    extern M2C_UNK __attribute__((aligned(16))) jumptable_80248C40;
 extern "C" u32 fn_800A4DCC(u32 arg0) {
     f32 temp_f1;
     f32 temp_f1_2;

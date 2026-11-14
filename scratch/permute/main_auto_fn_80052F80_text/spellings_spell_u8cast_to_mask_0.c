@@ -2,7 +2,7 @@
 
 extern f32 lbl_80385B08;
 extern const f32 lbl_80387918;
-extern f32 lbl_80387934;
+extern const f32 lbl_80387934;
 extern f32 lbl_80387948;
 extern f32 lbl_80387954;
 extern const f32 lbl_8038796C;

@@ -41,9 +41,9 @@ void fn_8001E508(u32 arg3, u32 arg4, u32 arg5) {
     u8 *temp_r8_2;
 
     u8 *sp8;
-    temp_r3 = fn_8001ED0C(1U, (u32) M2C_FIELD(lbl_802A2E40, u8 *, 0), (u32) M2C_FIELD(lbl_802A2E40, u8 *, 6), arg3, arg4, arg5);
-    var_r28 = temp_r3;
-    if (var_r28 < 0) {
+  var_r28 = temp_r3;
+   temp_r3 = fn_8001ED0C(1U, (u32) M2C_FIELD(lbl_802A2E40, u8 *, 0), (u32) M2C_FIELD(lbl_802A2E40, u8 *, 6), arg3, arg4, arg5);
+    if (0 > var_r28) {
         var_r28 = -1U;
     } else {
         temp_r29 = fn_8001ECC4(temp_r3, 0U);
@@ -56,7 +56,7 @@ void fn_8001E508(u32 arg3, u32 arg4, u32 arg5) {
         if ((s32) !temp_r3_2) {
             var_r0 &= 0xFFFFFFFD;
         }
-        if ((s32) (temp_r29 == 0)) {
+        if ((s32) !temp_r29) {
             var_r0 &= 0xFFFFFFFE;
         }
         if (var_r0 == 0) {

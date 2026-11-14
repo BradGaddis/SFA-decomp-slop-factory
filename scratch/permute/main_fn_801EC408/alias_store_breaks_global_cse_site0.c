@@ -1,11 +1,12 @@
 #include "types.h"
+extern u32 sp10;
 
 extern M2C_UNK gTRKExceptionStatus_8029840C;
 __declspec(section ".data") extern M2C_UNK lbl_8021C510;
 __declspec(section ".data") extern M2C_UNK lbl_8021C538;
 __declspec(section ".data") extern M2C_UNK lbl_80383F4C;
 
-u32 fn_801EC408(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+u32 fn_801EC408(u32 arg0, u32 arg1, u32 arg2, u32 *arg3, u32 arg4) {
     s32 spE8;
     s32 spE4;
     s32 spE0;
@@ -69,7 +70,6 @@ u32 fn_801EC408(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 var_r3;
     u32 var_r27;
 
-    u8 *sp10;
     *((s32 *) &var_r27) = arg0;
     if (arg1 <= 0x1FU) {
         goto block_2;
@@ -129,12 +129,12 @@ block_2:
     TRK_flush_cache((s32) &sp74, 0x28);
     ((M2C_UNK (*)(s32 *, M2C_UNK *)) &sp74)(&sp8, &lbl_80383F4C);
     var_r30 = var_r27 << 0x15;
-    M2C_FIELD(arg3, M2C_UNK *, 0) = 0;
+    *arg3 = 0;
     var_r3 = 0;
     goto loop_11;
 block_3:
-    temp_cr0_eq = (s32) !arg4;
-    if (temp_cr0_eq) {
+    temp_cr0_eq = (s32) arg4 == 0;
+    if (temp_cr0_eq != 0) {
         goto block_7;
     }
     var_r0 = var_r30 | 0xE0030000;
@@ -184,9 +184,9 @@ block_9:
 block_10:
     var_r30 += 0x200000;
     var_r27 += 1;
-    M2C_FIELD(arg3, u8 ***, 0) = (unsigned char **) ((s32) (M2C_FIELD(arg3, M2C_UNK *, 0) + 8));
+    *arg3 = (s32) (*arg3 + 8);
 loop_11:
-    if ((var_r27 > arg1) != 0) {
+    if (var_r27 > arg1) {
         goto block_13;
     }
     if (var_r3 == 0) {
@@ -197,7 +197,7 @@ block_13:
         goto block_15;
     }
     var_r3 = 0x702;
-    M2C_FIELD(arg3, M2C_UNK *, 0) = 0;
+    *arg3 = 0;
 block_15:
     M2C_FIELD(&gTRKExceptionStatus_8029840C, s32 *, 0) = sp14;
     M2C_FIELD(&gTRKExceptionStatus_8029840C, s32 *, 4) = sp18;

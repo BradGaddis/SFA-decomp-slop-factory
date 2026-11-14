@@ -40,9 +40,9 @@ void fn_801F042C(s32 arg0, s32 arg1, s32 arg2) {
     s32 sp2AC;
     s32 sp298;
     M2C_UNK sp18;
-    sp29C * void;
+    void *sp29C;
     u32 sp0;
-    void *sp2A4;
+    sp2A4 * void;
     s32 sp10;
     s32 spC;
     s32 sp8;

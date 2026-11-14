@@ -24,7 +24,7 @@ s32 fn_11_1EA9C(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s
     f32 __m2c_bw1;
     f32 __m2c_bw3;
     f32 __m2c_bw2;
-    u8 sp_frame[68] __attribute__((aligned(16)));
+    u8 sp_frame[76] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))

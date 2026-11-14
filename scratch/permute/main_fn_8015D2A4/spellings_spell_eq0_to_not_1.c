@@ -85,8 +85,8 @@ block_23:
 block_24:
     temp_f30 = -var_f1;
     temp_f31 = M2C_FIELD(&lbl_802FA0B0, f32 *, 0x10);
-  temp_f10 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x18) * var_f7) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x28) * var_f1);
-   temp_f7 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x1C) * var_f7) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x2C) * var_f1);
+  temp_f7 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x1C) * var_f7) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x2C) * var_f1);
+   temp_f10 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x18) * var_f7) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x28) * var_f1);
     M2C_FIELD(&lbl_802FA0B0, f32 *, 0x10) = (f32) ((temp_f31 * var_f7) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x20) * var_f1));
     temp_f2 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x14) * temp_f30) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x24) * var_f7);
     M2C_FIELD(&lbl_802FA0B0, f32 *, 0x14) = (f32) ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0x14) * var_f7) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x24) * var_f1));

@@ -37,9 +37,9 @@ extern "C" u32 fn_8005F634(u32 *arg0, u32 *arg1, u32 *arg2, u32 arg3, u32 arg4, 
     s32 temp_r0;
     s32 temp_r3;
     s32 temp_r4;
+    s32 var_r0;
     s32 temp_r5;
     void *temp_r7;
-    s32 var_r0;
 
     temp_f4 = M2C_FIELD(lbl_80385D9C, f32 *, 0);
     temp_f5 = M2C_FIELD(lbl_80385D9C, f32 *, 4);

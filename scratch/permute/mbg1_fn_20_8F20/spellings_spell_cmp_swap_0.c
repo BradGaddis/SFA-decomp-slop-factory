@@ -1,78 +1,133 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
-typedef struct {
-    u8 pad0;
-    s16 buf84AC[1]; /* 0x84AC */
-    u8 pad1[0x84CC - 0x84AE];
-    f32 f84CC; /* 0x84CC */
-    s8 f84D0;  /* 0x84D0 */
-    u8 pad2[3];
-    f32 f84D4; /* 0x84D4 */
-} State;
+__declspec(section ".data") static f32 poolLadder1(s32 n) {
+    f32 v = (f32) n;
+    v = v * 32768.0f;
+    v = v * 0.5f;
+    v = v * 1000.875f;
+    return v;
+}
+__declspec(section ".data") static f32 poolLadder2(f32 n) {
+    f32 v = n;
+    v = v * 0.0625f;
+    v = v * 0.125f;
+    v = v * 0.00390625f;
+    if (v > 1.0f) {
+        v = v - 1.0f;
+    }
+    v = v * -0.06410299986600876f;
+    return v;
+}
+__declspec(section ".data") static f32 poolLadder3(f64 n) {
+    f64 d = n;
+    d = d * -0.064103;
+    return (f32) d;
+}
+__declspec(section ".data") static f32 poolLadder4(f32 n) {
+    f32 v = n;
+    v = v * 4096.0f;
+    v = v * 16.0f;
+    v = v * 0.9994586110115051f;
+    v = v * 127.0f;
+    v = v * -127.0f;
+    v = v * 0.25f;
+    v = v * 216.0f;
+    v = v * 262144.0f;
+    v = v * 500.4375f;
+    v = v * 1024.0f;
+    v = v * 0.0009765625f;
+    return v;
+}
+__declspec(section ".data") static f32 poolLadder5(f64 n) {
+    f64 d = n;
+    d = d * 4503599627370496.0;
+    return (f32) d;
+}
+__declspec(section ".data") static f32 poolLadder6(f32 n) {
+    f32 v = n;
+    if (v < 0.0f) {
+        v = -v;
+    }
+    v = v * 1680.0f;
+    v = v * 5.0f;
+    return v;
+}
+__declspec(section ".data") static f32 poolLadder7(f64 n) {
+    f64 d = n;
+    d = d * 2.5;
+    return (f32) d;
+}
+__declspec(section ".data") static f32 poolLadder8(f32 n) {
+    f32 v = n;
+    v = v * 2.5f;
+    return v;
+}
+
 
 extern u8 lbl_20_bss_18[];
-extern u8 lbl_20_data_B388[];
+extern u8 *lbl_20_data_B388;
 extern u8 lbl_20_rodata_E8[];
 
 extern s32 OSDisableInterrupts(void);
 extern void OSRestoreInterrupts(s32);
+extern void fn_20_8D00(s32, s16 *);
 extern void fn_20_8A00(void);
-extern void fn_20_8D00(s32, void *);
 
-void fn_20_8F20(u16 arg0) {
-    State *s = (State *) lbl_20_bss_18;
-    u8 *g = lbl_20_bss_18;
-    u8 *d = lbl_20_data_B388;
-    u8 *r = lbl_20_rodata_E8;
-    s16 *src = s->buf84AC;
-    s32 v4ac;
-    f32 v;
-    f32 sum;
-    s32 n;
+void fn_20_8F20(u16 a) {
+    u8 *bss;
+    u8 *rod;
+    u8 *hi;
+    u8 *dat;
+    s32 count;
+    s32 frames;
     u32 i;
     s32 irq;
 
-    if (arg0 == 0) {
-        if (s->f84D0 == 0) {
-            s->f84D0 = 1;
-            s->f84CC = *(f32 *) (r + 0x70);
+    bss = lbl_20_bss_18;
+    rod = lbl_20_rodata_E8;
+    dat = lbl_20_data_B388;
+    hi = lbl_20_bss_18 + 0x10000;
+    if (a == 0) {
+        if (*(s8 *) (hi - 0x7B30) == 0) {
+            *(s8 *) (hi - 0x7B30) = 1;
+            *(f32 *) (hi - 0x7B34) = 0.0f;
         }
         irq = OSDisableInterrupts();
-        v4ac = *(s32 *) (d + 0x4AC);
-        if (0x460 > v4ac) {
-            v = ((*(f32 *) (r + 0x78) * (f32) (u32) (0x460 - v4ac)) + *(f32 *) (r + 0x74)) / *(f32 *) (r + 0x74) * (f32) *(s32 *) (d + 0x3B4);
-            s->f84D4 = v;
-            if (v > *(f64 *) (r + 0x80)) {
-                s->f84D4 = *(f32 *) (r + 0x88);
+        count = *(s32 *) (dat + 0x4AC);
+        if (0x460 > count) {
+            f32 v = (5.0f * (f32) (0x460 - count) + 1680.0f) / 1680.0f
+                * (f32) * (u32 *) (dat + 0x3B4);
+            *(f32 *) (hi - 0x7B2C) = v;
+            if (v > 2.5) {
+                *(f32 *) (hi - 0x7B2C) = 2.5f;
             }
-        } else if (v4ac > 0x690) {
-            s->f84D4 = (f32) *(s32 *) (d + 0x3B4) * (*(f32 *) (r + 0x74) / (f32) (u32) ((v4ac - 0x690) * 5 + 0x690));
+        } else if (count > 0x690) {
+            *(f32 *) (hi - 0x7B2C) = (f32) * (u32 *) (dat + 0x3B4)
+                * (1680.0f / (f32) ((count - 0x690) * 5 + 0x690));
         } else {
-            s->f84D4 = (f32) *(s32 *) (d + 0x3B4);
+            *(f32 *) (hi - 0x7B2C) = (f32) * (u32 *) (dat + 0x3B4);
         }
-        sum = s->f84CC + s->f84D4;
-        s->f84CC = sum;
-        n = (s32) sum;
-        s->f84CC = sum - (f32) (u32) n;
-        fn_20_8D00(n, src);
-        if (n != 0) {
-            for (i = 0; i < (u32) n; i++) {
-                s32 w;
-                if (*(s32 *) (d + 0x4AC) == 0x2000) {
+        *(f32 *) (hi - 0x7B34) = *(f32 *) (hi - 0x7B34) + *(f32 *) (hi - 0x7B2C);
+        frames = (s32) * (f32 *) (hi - 0x7B34);
+        *(f32 *) (hi - 0x7B34) = *(f32 *) (hi - 0x7B34) - (f32) frames;
+        fn_20_8D00(frames, (s16 *) (hi - 0x7B54));
+        if (frames != 0) {
+            s16 *src = (s16 *) (hi - 0x7B54);
+            s16 *ring = (s16 *) (bss + 0x44A8);
+            for (i = 0; i < frames; i++) {
+                if (*(s32 *) (dat + 0x4AC) == 0x2000) {
                     break;
                 }
-                w = *(s32 *) (d + 0x4A8);
-                ((s16 *) (g + 0x44A8))[w] = src[i];
-                *(s32 *) (d + 0x4A8) = w + 1;
-                if (w + 1 == 0x2000) {
-                    *(s32 *) (d + 0x4A8) = 0;
+                ring[*(u32 *) (dat + 0x4A8)] = src[i];
+                *(u32 *) (dat + 0x4A8) += 1;
+                if (*(s32 *) (dat + 0x4A8) == 0x2000) {
+                    *(u32 *) (dat + 0x4A8) = 0;
                 }
-                *(s32 *) (d + 0x4AC) = *(s32 *) (d + 0x4AC) + 1;
+                *(s32 *) (dat + 0x4AC) += 1;
             }
         }
         OSRestoreInterrupts(irq);
-    } else {
-        fn_20_8A00();
+        return;
     }
+    fn_20_8A00();
 }

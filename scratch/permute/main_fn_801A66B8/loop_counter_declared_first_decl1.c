@@ -17,8 +17,8 @@ u32 fn_801A66B8(u32 arg0) {
     u32 temp_r6;
     u32 temp_r6_2;
     u32 temp_r6_3;
-    u32 temp_r7;
     u32 temp_r8_2;
+    u32 temp_r7;
     void *temp_r3_2;
     u32 temp_r7_3;
     u32 temp_r8_3;
@@ -31,8 +31,8 @@ u32 fn_801A66B8(u32 arg0) {
     u32 temp_r8;
     void *temp_r4;
     void *temp_r7_2;
-    void *temp_r9;
     void *temp_r7_4;
+    void *temp_r9;
 
   temp_r3 = (u32) lbl_80358C08 >> 0x1FU;
    temp_r0 = (lbl_80358C08 << 0x1C) - temp_r3;
@@ -84,7 +84,7 @@ u32 fn_801A66B8(u32 arg0) {
         M2C_FIELD(arg0, s32 *, 0x20) = (s32) (fn_801A18BC(M2C_FIELD(arg0, void **, 4)) - M2C_FIELD(arg0, s32 *, 0x14));
         if (((void **) M2C_FIELD(arg0, void ***, 8) != NULL) && ((s8) M2C_FIELD(arg0, u8 *, 2) == 0)) {
         if ((s32) lbl_80358D2C == 1) {
-        fn_801A5F40(M2C_FIELD(arg0, s32 *, 0x24), M2C_FIELD(arg0, s32 *, 0x28), M2C_ERROR(/* Read from unset register $r5 */));
+        fn_801A5F40(M2C_FIELD(arg0, s32 *, 0x24), M2C_FIELD(arg0, s32 *, 0x28));
         }
         temp_r3_3 = M2C_FIELD(arg0, void ***, 8);
         M2C_FIELD(arg0, void ***, 8) = NULL;

@@ -1,4 +1,6 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 sp6C;
 extern u32 sp68;
@@ -9,7 +11,7 @@ extern u32 sp30;
 
 __declspec(section ".data") extern M2C_UNK lbl_8022C4B8;
 extern const f32 lbl_8038839C;
-extern f32 lbl_803883A0;
+extern volatile f32 lbl_803883A0;
 extern f32 lbl_803883A4;
 extern const f32 lbl_803883A8;
 

@@ -41,7 +41,7 @@ void fn_800CDEF4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32
     u8 sp_frame[16] __attribute__((aligned(16)));
 
 
-    f32 spE4;
+    f32 __attribute__((aligned(16))) spE4;
     f32 spE0;
     f32 spDC;
     f32 spD8;
@@ -349,7 +349,8 @@ block_35:
     if (var_r27 != 0x16E) {
         if (var_r27 < 0x16E) {
             switch (var_r27) {                      /* irregular */
-            default:
+            case 0:
+    default:
                 var_f2 = (f32) lbl_80389398;
                 var_f1 = (f32) lbl_803854E8;
                 var_r26 = (s8) ((var_f1 / lbl_80389438) * var_f4);

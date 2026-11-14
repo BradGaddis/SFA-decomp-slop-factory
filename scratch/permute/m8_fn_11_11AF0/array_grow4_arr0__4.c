@@ -41,9 +41,9 @@ extern void *lbl_80386450;
 void fn_11_11AF0(u8 *arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
-    f32 __m2c_bw3;
     f32 __m2c_bw4;
     f32 __m2c_bw5;
+    f32 __m2c_bw3;
     u8 sp_frame[132] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))

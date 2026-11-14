@@ -29,8 +29,8 @@ u32 fn_8016625C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     }
     temp_r0_2 = M2C_FIELD(var_r3, u16 *, 0xA);
     var_r31 = (unsigned int) ((unsigned char *) (0));
-    var_r30 = (unsigned char *) (var_r3 + 0x20);
-    *((s32 *) &var_r3_2) = temp_r0_2;
+  *((s32 *) &var_r3_2) = temp_r0_2;
+     var_r30 = (unsigned char *) (var_r3 + 0x20);
     if (temp_r0_2 > 0U) {
         temp_r0_3 = temp_r0_2 >> 2U;
         var_ctr = temp_r0_3;

@@ -79,8 +79,8 @@ u32 fn_8015E050(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, 4) = (s32) saved_reg_lr;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -4) = (s32) saved_reg_r31;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -8) = (s32) saved_reg_r30;
-    temp_ret = fn_8015E350((u32) &sp20, (u32) &sp10, M2C_BITWISE(f32, fn_8015D25C(farg0)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
-    *((s32 *) &var_r3) = temp_ret;
+  *((s32 *) &var_r3) = temp_ret;
+     temp_ret = fn_8015E350((u32) &sp20, (u32) &sp10, M2C_BITWISE(f32, fn_8015D25C(farg0)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
     if (lbl_8038AB5C != M2C_BITWISE(f32, temp_ret)) {
         *((s32 *) &sp60) = lbl_8038AB5C;
         var_r3_2 = &sp60;

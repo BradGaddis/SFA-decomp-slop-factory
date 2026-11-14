@@ -1,3 +1,7 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 lbl_80385AA8;
@@ -71,10 +75,10 @@ block_6:
     if (temp_r3_2 == 0x7F800000) {
         goto block_10;
     }
-    if (temp_r3_2 >= 0x7F800000) {
+    if (0x7F800000 <= temp_r3_2) {
         goto block_16;
     }
-    if (temp_r3_2 == 0) {
+    if (!temp_r3_2) {
         goto block_13;
     }
     goto block_16;

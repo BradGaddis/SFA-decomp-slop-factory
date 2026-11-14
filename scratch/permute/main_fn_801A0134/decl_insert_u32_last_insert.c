@@ -15,6 +15,7 @@ u32 fn_801A0134(u32 arg0) {
     s32 var_r19_3;
     s32 var_r20;
     s32 var_r25_2;
+    u32 b0;
     u32 *var_r21_2;
     u32 *var_r22;
     u32 temp_r3_4;
@@ -36,7 +37,6 @@ u32 fn_801A0134(u32 arg0) {
     void *temp_r6;
     void *temp_r6_2;
     void *temp_r7;
-    u32 b0;
 
     u8 *spC;
     var_r31 = 0;
@@ -45,8 +45,8 @@ u32 fn_801A0134(u32 arg0) {
 loop_1:
     temp_r5 = *temp_r30;
     if (((s32) (M2C_FIELD(temp_r5, s32 (**)(void **, M2C_UNK, void *), 0x24)(temp_r30, 0, temp_r5) / 18) / (s32) M2C_FIELD(arg0, s32 *, 0x58)) > 0) {
-        temp_r4 = M2C_FIELD(arg0, s32 *, 0x44);
-        var_r20 = M2C_FIELD(arg0, s32 *, 0x3C) - M2C_FIELD(arg0, s32 *, 0x30);
+  var_r20 = M2C_FIELD(arg0, s32 *, 0x3C) - M2C_FIELD(arg0, s32 *, 0x30);
+         temp_r4 = M2C_FIELD(arg0, s32 *, 0x44);
         sp10 = arg0 + 0x90;
         sp14 = arg0 + 0xD0;
         if (temp_r4 < var_r20) {

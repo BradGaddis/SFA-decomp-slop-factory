@@ -465,13 +465,13 @@ extern "C" void fn_8_1778(S_fn_8_1778_0 *arg0, S_fn_8_1778_1 *arg1) {
     s32 sp1C;
     s32 sp18;
     s32 sp14;
-    s32 sp10;
     s32 spC;
+    s32 sp10;
     u8 *sp8;
     u8 *temp_r16;
     u8 *temp_r3;
-    u8 *temp_r3_3;
     u8 *temp_r3_2;
+    u8 *temp_r3_3;
 
     sp8 = lbl_8_bss_0;
     if ((s8) *lbl_8_bss_0 == 0) {

@@ -5,9 +5,9 @@ extern u8 *lbl_80385D68;
 
 void fn_80057218(void *arg0, void **arg1) {
     u8 *p;
-    u8 *q;
     s32 type;
     u32 phi;
+    u8 *q;
 
     p = (u8 *) *arg1;
     if (p == NULL) {

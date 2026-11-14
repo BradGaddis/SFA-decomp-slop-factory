@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_11_3B74C();                   /* extern */
@@ -13,6 +12,7 @@ extern M2C_UNK lbl_802B2900;
 extern u8 lbl_80385C90;
 
 void fn_18_1E8(void * __restrict arg0) {
+    u16 s0;
     void *self = arg0;
     f32 temp_f1;
     f32 temp_f1_2;

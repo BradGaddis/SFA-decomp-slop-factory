@@ -50,7 +50,7 @@ void fn_13_2B50(u8 const * __restrict arg0) {
         return;
     }
     temp_r4 = self + 0x100;
-    fn_800208FC((u32) self, (u32) temp_r4, (u32) temp_r4, (u32) &sp8, temp_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+    fn_800208FC((u32) self, (u32) temp_r4, (u32) temp_r4, (u32) &sp8, temp_f1);
     M2C_FIELD(self, f32 *, 0x16C) = (f32) (M2C_FIELD(self, f32 *, 0x16C) - lbl_80385B08);
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
     phi_r30 = 0;

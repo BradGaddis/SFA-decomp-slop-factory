@@ -1,17 +1,30 @@
 #include "types.h"
 
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+extern "C" M2C_UNK fn_8017B684(M2C_UNK, void *, void *, void *);
+
 __declspec(section ".data") extern M2C_UNK lbl_8022BA58;
 __declspec(section ".data") extern M2C_UNK lbl_802BD430;
-extern const f64 lbl_80388100;
-extern const f32 lbl_80388108;
-extern const f32 lbl_80388110;
-extern f32 lbl_8038812C;
-extern f64 lbl_80388160;
+extern "C" const f64 lbl_80388100;
+extern "C" const f32 lbl_80388108;
+extern "C" const f32 lbl_80388110;
+extern "C" f32 lbl_8038812C;
+extern "C" f64 lbl_80388160;
 
-u32 fn_80077084(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
+extern "C" u32 fn_80077084(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     M2C_UNK sp8;
-    var_r3 * M2C_UNK;
-    M2C_UNK *var_r4;
+    M2C_UNK *var_r3;
+    var_r4 * M2C_UNK;
     f32 temp_f0;
     f32 temp_f0_2;
     f32 temp_f1;
@@ -65,7 +78,7 @@ u32 fn_80077084(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
     M2C_FIELD(&lbl_802BD430, s16 *, 0x472) = (s16) M2C_FIELD(&lbl_8022BA58, s16 *, 0x32);
     M2C_FIELD(&lbl_802BD430, s16 *, 0x474) = (s16) M2C_FIELD(&lbl_8022BA58, s16 *, 0x34);
     M2C_FIELD(&lbl_802BD430, f32 *, 0x478) = (f32) M2C_FIELD(&lbl_8022BA58, f32 *, 0x38);
-    fn_8017B684(0x100010EE, (u8 *)&lbl_802BD430 + 0x438, (u8 *)&lbl_802BD430 + 0x43C, &sp8);
+    fn_8017B684(0x100010EE,(void *)((void *)((u8 *)&lbl_802BD430 + 0x438)),(void *)((void *)((u8 *)&lbl_802BD430 + 0x43C)),(void *)((void *)(&sp8)));
     var_r3 = &lbl_802BD430;
     var_r4 = &lbl_802BD430;
     for (var_ctr = 0; var_ctr < 4; var_ctr++) {

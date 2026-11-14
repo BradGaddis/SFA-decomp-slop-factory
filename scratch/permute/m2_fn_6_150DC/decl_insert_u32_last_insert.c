@@ -14,6 +14,7 @@ __declspec(section ".data") extern M2C_UNK lbl_6_rodata_CFC;
 
 void fn_6_150DC(void const *__restrict arg0, s32 arg2, s32 arg3) {
     M2C_UNK sp8;
+    u32 b0;
     f32 *var_r3;
     u8 temp_r0;
     f32 temp_f26;
@@ -28,7 +29,6 @@ void fn_6_150DC(void const *__restrict arg0, s32 arg2, s32 arg3) {
     s32 var_r25;
     f32 temp_f25;
     u32 var_r4;
-    u32 b0;
 
     fn_800A7134((s32) arg0, (s32) &lbl_6_rodata_A00, arg2, arg3);
     fn_800A7134((s32) &lbl_6_rodata_A00, (s32) (u32) fn_6_C1B8(0, 9, 0x280, &lbl_6_rodata_A18), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));

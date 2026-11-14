@@ -28,9 +28,9 @@ extern "C" u32 fn_801201FC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 sp20;
     s16 sp8;
     u32 temp_r3;
+    u32 var_r3;
     u32 temp_ret;
     void *temp_r30;
-    u32 var_r3;
 
     if ((s8) arg3 > 1) {
         return 0U;

@@ -137,18 +137,18 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
                     var_r4_3 = (float *) (temp_r3 + 0x40);
                 }
                 temp_f2 = (f32) temp_f3;
-                var_f1_2 = lbl_803895A8;
+                *((s32 *) &var_f1_2) = lbl_803895A8;
                 sp88 = *var_r4_3;
                 sp8C = temp_f3;
                 sp90 = M2C_FIELD(var_r4, f32 *, 8);
                 if (temp_f2 < var_f1_2) {
 
                 } else {
-                    var_f1_2 = lbl_80389684;
+                    *((s32 *) &var_f1_2) = lbl_80389684;
                     if (temp_f2 > var_f1_2) {
 
                     } else {
-                        var_f1_2 = temp_f2;
+                        *((s32 *) &var_f1_2) = temp_f2;
                     }
                 }
                 temp_f1 = (sp88 * sp88) + (sp90 * sp90);

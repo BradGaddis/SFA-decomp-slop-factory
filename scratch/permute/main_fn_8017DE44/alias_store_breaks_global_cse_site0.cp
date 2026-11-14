@@ -2,6 +2,22 @@
 
 
 
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_8017C340(void *);
@@ -38,7 +54,7 @@ extern "C" u32 fn_8017DE44(u32 arg0, u32 arg1) {
     void *temp_r3_2;
     void *var_r30;
 
-    temp_r3 = (void *) (fn_8017C340(M2C_FIELD(arg0, u8 **, 0xC) + 0x70));
+    temp_r3 = (void *) (fn_8017C340((void *)((void *)((void *)((void *)(M2C_FIELD(arg0, u8 **, 0xC) + 0x70))))));
     *((s32 *) &var_r30) = temp_r3;
     if (temp_r3 == NULL) {
         var_r30 = (void *) (arg0 + 0x4C);

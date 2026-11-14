@@ -28,11 +28,12 @@ s32 fn_801E3A80(void *arg0) {
     s32 phi_r26;
     s32 phi_r25;
     s32 phi_r5_2;
+    u32 b0;
 
     temp_r5 = M2C_FIELD(arg0, s32 *, 0x14);
     temp_r4 = M2C_FIELD(arg0, s32 *, 0);
-    temp_r0 = M2C_FIELD(arg0, s32 *, 4);
-    phi_r5_2 = temp_r5;
+  phi_r5_2 = temp_r5;
+     temp_r0 = M2C_FIELD(arg0, s32 *, 4);
     if (0 >= temp_r5) {
         phi_r5_2 = 1;
     }

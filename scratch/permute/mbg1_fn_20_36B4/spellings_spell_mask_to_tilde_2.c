@@ -69,7 +69,7 @@ block_8:
     goto block_11;
 block_10:
     var_r17 = M2C_FIELD(((4 * temp_r10) & 0x3E0) + (temp_r27 + (var_r4 & ~0xFFFFFFE0)), M2C_UNK *, 0);
-    var_r22 = ((var_r22 * 0x10) & ~3) | (((s32) M2C_FIELD(((temp_r10 >> 2U) & 0x38) + (temp_r27 + ((var_r24 >> 5U) & 7) + 0x3C0), M2C_UNK *, 0) >> ((var_r4 & 2) | ((temp_r10 >> 2U) & 4))) & 3);
+    var_r22 = ((var_r22 * 0x10) & ~3) | (((s32) M2C_FIELD(((temp_r10 >> 2U) & 0x38) + (temp_r27 + ((var_r24 >> 5U) & 7) + 0x3C0), M2C_UNK *, 0) >> ((2 & var_r4) | ((temp_r10 >> 2U) & 4))) & 3);
 block_11:
     temp_r27_2 = var_r25 & 1;
     temp_r20 = *(var_r21 + (((var_r17 >> 6U) & 3 & ~4) | (((u8) M2C_FIELD(var_r30, u8 *, 0xAB8) >> 2U) & 4)));

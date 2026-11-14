@@ -22,7 +22,7 @@ u32 fn_12_1D7C8(s32 arg0, void *arg1, void *arg2, u8 *arg3, f32 farg0, f32 farg1
     u8 *phi_r31;
     f32 temp_f1;
     f32 temp_f27;
-    f32 temp_f28;
+    u8 *phi_r30;
     f32 temp_f29;
     f32 temp_f31;
     s32 temp_r22;
@@ -38,7 +38,7 @@ u32 fn_12_1D7C8(s32 arg0, void *arg1, void *arg2, u8 *arg3, f32 farg0, f32 farg1
     u8 *phi_r26;
     s32 temp_r3_3;
     M2C_UNK sp8;
-    u8 *phi_r30;
+    f32 temp_f28;
     u8 *phi_r29;
     s32 phi_r22;
     s32 phi_r23;

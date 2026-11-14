@@ -106,8 +106,8 @@ block_7:
     arg_sp38 = arg3;
     arg_sp18 -= lbl_8038741C + farg0;
 loop_8:
-  temp_f1 = fn_8015EFD0((s32) arg_sp38);
-     temp_f28 = fn_8015F068((s32) arg_sp38);
+  temp_f28 = fn_8015F068((s32) arg_sp38);
+   temp_f1 = fn_8015EFD0((s32) arg_sp38);
     arg_sp10 = -((temp_f28 * temp_f30) - ((temp_f1 * temp_f31) + (f32) (s16) arg0));
     arg_sp14 = (temp_f1 * temp_f30) + ((temp_f28 * temp_f31) + (f32) (s16) arg1);
     fn_8016F89C((u32) &arg_sp10);

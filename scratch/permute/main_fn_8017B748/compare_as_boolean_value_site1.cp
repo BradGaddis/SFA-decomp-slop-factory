@@ -1,9 +1,36 @@
 #include "types.h"
 
-extern s32 lbl_80386AA0;
-extern void *lbl_80386AA4;
 
-u32 fn_8017B748(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+typedef struct {
+    u8 pad_00[0x8];
+    u32 f08;
+    u8 pad_0C[0x16];
+    u16 f22;
+    u8 pad_24[0xC];
+    u32 f30;
+} CObj;
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+extern "C" M2C_UNK fn_8017C340(M2C_UNK);
+extern "C" M2C_UNK fn_8017C434(M2C_UNK);
+extern "C" M2C_UNK fn_8017D7F8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+extern "C" M2C_UNK fn_8017DD58(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+extern "C" M2C_UNK fn_8017E0C0(M2C_UNK, M2C_UNK, M2C_UNK);
+
+extern "C" s32 lbl_80386AA0;
+extern "C" void *lbl_80386AA4;
+
+extern "C" u32 fn_8017B748(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 spC;
     s32 sp8;
     u32 temp_r3;
@@ -33,7 +60,7 @@ u32 fn_8017B748(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     if (arg0 < 0x10000000U) {
         phi_r3 = arg0 + lbl_80386AA0;
     }
-    temp_r29 = lbl_80386AA4;
+    temp_r29 = (unsigned char *) (lbl_80386AA4);
     if ((phi_r3 >= -0x10U) != 0) {
         temp_r3 = fn_8017C434(M2C_FIELD(temp_r29, s32 *, 0x10) + 0x90);
         phi_r3_2 = temp_r3;
@@ -121,13 +148,13 @@ u32 fn_8017B748(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     sp8 = phi_r3_4;
     spC = phi_r0;
     temp_r3_3 = (void *) (fn_8017D7F8((u32) lbl_80386AA4, phi_r3, phi_r27, -1U, arg1, arg2, 0U, 0U));
-    M2C_FIELD(temp_r3_3, u32 *, 8) = arg3;
+    ((CObj *)(temp_r3_3))->f08 = arg3;
     if ((u32) (phi_r29 + 0x10000) != 0xFFFF) {
-        M2C_FIELD(temp_r3_3, s32 *, 0x30) = phi_r29;
+        ((CObj *)(temp_r3_3))->f30 = phi_r29;
     }
-    M2C_FIELD(temp_r3_3, s16 *, 0x22) = (s16) ((arg3 >> 0x10U) & 1);
+    ((CObj *)(temp_r3_3))->f22 = (s16) ((arg3 >> 0x10U) & 1);
     if (((u32) (arg3 - 5) <= 1U) || (arg3 == 7)) {
-        temp_r23 = lbl_80386AA4;
+        temp_r23 = (unsigned char *) (lbl_80386AA4);
         temp_r3_4 = (void **) (fn_8017C340(M2C_FIELD(temp_r23, s32 *, 0xC) + 0x70));
         phi_r3_5 = temp_r3_4;
         if (temp_r3_4 == NULL) {

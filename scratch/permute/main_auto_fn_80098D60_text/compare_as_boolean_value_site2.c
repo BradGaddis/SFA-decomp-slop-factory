@@ -499,7 +499,7 @@ block_62:
     if ((var_r29_2 <= 0) != 0) {
         goto block_72;
     }
-    fn_80022D38(arg0 + 0x80, (s32) (u8) var_r29_2);
+    fn_80022D38(arg0 + 0x80, (s32) (var_r29_2 & 0xFF));
     lbl_80385F94 = 0;
     goto block_72;
 block_64:

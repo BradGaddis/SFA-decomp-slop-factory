@@ -1,3 +1,8 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 typedef struct S_fn_6_4084_0 {
@@ -96,8 +101,8 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
     s8 var_r4;
     s8 var_r4_2;
     u32 temp_r0_3;
-    u32 temp_r3_11;
     u32 temp_r3_8;
+    u32 temp_r3_11;
     u8 *temp_r3_13;
     u8 *temp_r3_14;
     u8 *temp_r3_15;
@@ -160,8 +165,8 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
     void *temp_ret_5;
     void *temp_ret_6;
     void *temp_ret_7;
-    void *temp_ret_9;
     void *temp_ret_8;
+    void *temp_ret_9;
 
     temp_f1 = (*arg0).f_060;
     if (temp_f1 == lbl_6_rodata_514) {
@@ -207,7 +212,7 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
             arg0->f_13F = 0;
             arg0->f_141 = 0;
             arg0->f_13C = 0x30;
-            fn_8001CC8C((s32) (lbl_6_bss_0 + 0x264), 0);
+            fn_8001CC8C((s32) (lbl_6_bss_0 + 0x264));
         }
         break;
     case 0x2F:                                      /* switch 1 */
@@ -216,8 +221,8 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
         }
         break;
     case 0x30:                                      /* switch 1 */
-  temp_ret = fn_800A0984((s32) (s8) arg0->f_13D, 0x100);
-   temp_r3_4 = temp_ret;
+  temp_r3_4 = temp_ret;
+   temp_ret = fn_800A0984((s32) (s8) arg0->f_13D, 0x100);
         if (temp_r3_4 != NULL) {
             M2C_FIELD(M2C_FIELD(lbl_6_bss_0, void **, 0x260), s32 *, 0xB0) = 0;
         }

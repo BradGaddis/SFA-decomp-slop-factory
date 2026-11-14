@@ -29,9 +29,9 @@ extern "C" u32 fn_8001F1BC(u32 arg0, u32 arg1) {
 
     lbl_80385CA8 = (s8) arg0;
     lbl_80385CA9 = (s8) arg1;
+        var_r29 = &lbl_80209F98;
     memset(&lbl_802A3050, 0, 0x1A68);
     if ((arg0 & 0xFF) == 1) {
-        var_r29 = &lbl_80209F98;
         var_r0 = 0;
         var_r3 = 0x27;
     } else if ((u8) arg1 != 1) {

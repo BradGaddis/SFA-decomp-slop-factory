@@ -12,8 +12,8 @@ u32 fn_8015FADC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     f32 sp18;
     f32 sp14;
     f32 sp10;
-    f32 spC;
     f32 sp8;
+    f32 spC;
     f32 *temp_r11;
     f32 *temp_r11_2;
     f32 *temp_r11_3;

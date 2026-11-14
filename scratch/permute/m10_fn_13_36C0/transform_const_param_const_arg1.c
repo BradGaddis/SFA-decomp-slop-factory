@@ -17,7 +17,7 @@ extern M2C_UNK lbl_802A3050;
 extern M2C_UNK lbl_802B2900;
 
 u32 fn_13_36C0(s32 arg0, void const *arg1) {
-    u8 sp_frame[64] __attribute__((aligned(16)));
+    u8 sp_frame[68] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
@@ -29,10 +29,10 @@ u32 fn_13_36C0(s32 arg0, void const *arg1) {
 #define arg_sp30 (*(s32 *)(sp_frame + 0x10))
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))
 
-    M2C_UNK *var_r28;
-    f32 temp_f30;
-    u32 temp_ret;
     s16 temp_r4;
+    f32 __attribute__((aligned(16))) temp_f30;
+    u32 temp_ret;
+    M2C_UNK *var_r28;
     s32 temp_r29;
     s32 var_r27;
     u32 *var_r5;

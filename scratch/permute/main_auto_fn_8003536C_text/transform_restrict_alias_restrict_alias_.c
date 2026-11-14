@@ -21,6 +21,7 @@ u32 fn_8003536C(u32 arg0, u8 * __restrict arg1, u32 arg2, f32 farg0) {
     u32 temp_r3;
     u32 var_r0;
     u8 temp_r0;
+    u32 b0;
     void *temp_r28;
     void *temp_r4;
     void *temp_r4_2;

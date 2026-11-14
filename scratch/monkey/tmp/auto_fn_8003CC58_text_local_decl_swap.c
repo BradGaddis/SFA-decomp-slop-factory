@@ -25,7 +25,7 @@ u32 fn_8003CC58(u32 arg0, u32 arg1) {
     var_r3 = arg0;
     var_r29 = var_r3;
     if (var_r29 == 0) {
-        goto block_30;
+        goto block_33;
     }
     temp_r31 = M2C_FIELD(var_r29, u8 *, 0xD);
 loop_2:
@@ -98,7 +98,7 @@ block_21:
     }
     var_r3 = var_r29;
     if (var_r29 == 0) {
-        goto block_33;
+        goto block_30;
     }
     if ((u16) M2C_FIELD(var_r29, u16 *, 8) == 0) {
         goto block_30;
@@ -120,7 +120,7 @@ loop_28:
         goto block_30;
     }
     if ((s32) temp_r28_2 < (s32) M2C_FIELD(var_r29_2, u8 *, 0xD)) {
-        goto block_25;
+    return var_r3;
     }
 block_30:
     var_r29 = var_r3;
@@ -133,5 +133,5 @@ block_31:
         goto loop_2;
     }
 block_33:
-    return var_r3;
+        goto block_25;
 }

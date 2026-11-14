@@ -105,11 +105,11 @@ u32 fn_8004FF28(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
     var_f31 = M2C_BITWISE(f32, temp_ret);
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
     if (var_f31 == lbl_8038780C) {
-        temp_f8 = M2C_FIELD(arg1, f32 *, 0);
-        temp_f5 = M2C_FIELD(arg1, f32 *, 4);
+  temp_f5 = M2C_FIELD(arg1, f32 *, 4);
+         temp_f8 = M2C_FIELD(arg1, f32 *, 0);
         temp_f6 = M2C_FIELD(arg1, f32 *, 8);
         temp_f30 = -((temp_f6 * sp154) - ((-temp_f8 * sp14C) - (temp_f5 * sp150)));
-        temp_f3 = (lbl_80387814 * sp14C * temp_f30) + temp_f8;
+        temp_f3 = (lbl_80387814 * (sp14C * temp_f30)) + temp_f8;
         temp_f2 = (lbl_80387814 * sp150 * temp_f30) + temp_f5;
         temp_f1 = (lbl_80387814 * sp154 * temp_f30) + temp_f6;
         sp9C = temp_f3;
@@ -117,8 +117,8 @@ u32 fn_8004FF28(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
         *((s32 *) &spA4) = temp_f1;
         if ((var_f31 > lbl_8038780C) != 0) {
             if (M2C_FIELD(arg0, f32 *, 0x110) > lbl_8038780C) {
-                temp_f1_2 = M2C_BITWISE(f32, fn_8003C370(lbl_8038780C, lbl_80387810, lbl_8038782C, lbl_8038782C, var_f31));
-                var_f31 = temp_f1_2;
+  var_f31 = temp_f1_2;
+                 temp_f1_2 = M2C_BITWISE(f32, fn_8003C370(lbl_8038780C, lbl_80387810, lbl_8038782C, lbl_8038782C, var_f31));
                 var_r4 = (u32) (u64) fn_8015E8A8(M2C_BITWISE(f32, fn_8015E8DC(temp_f1_2, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */))), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
             } else {
                 temp_f4 = temp_f2 * var_f31;
@@ -169,7 +169,7 @@ u32 fn_8004FF28(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
                     M2C_FIELD(arg0, f32 *, 0x2E4) = (f32) lbl_80387908;
                     M2C_FIELD(arg0, f32 *, 0x2D8) = sp54;
                     M2C_FIELD(arg0, f32 *, 0x2DC) = sp58;
-                    M2C_FIELD(arg0, f32 *, 0x2E0) = sp5C;
+                    if (M2C_FIELD(arg0, f32 *, 0x2DC)) M2C_FIELD(arg0, f32 *, 0x2E0) = sp5C;
                     if ((u8) M2C_FIELD(arg0, u8 *, 0x334) > 2U) {
                         M2C_FIELD(arg0, u8 *, 0x334) = 2U;
                     }

@@ -17,6 +17,8 @@ extern s32 lbl_80385AFC;
 extern f32 lbl_80385B00;
 extern u8 lbl_80385C90;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_11_2B964(u8 *arg0) {
     s32 sp9C;
     s32 sp98;
@@ -118,12 +120,12 @@ void fn_11_2B964(u8 *arg0) {
             } else {
                 phi_f0_2 = (f64) temp_f1_2 * __frsqrte(temp_f1_2);
             }
-            phi_r0 = fn_8015F1BC((f32) phi_f0_2, temp_f2_2, M2C_ERROR(/* Read from unset register $f3 */));
+            phi_r0 = fn_8015F1BC((f32) phi_f0_2, temp_f2_2);
         }
         temp_r0 = 0x8000 - phi_r0;
         temp_f18 = temp_f28 * fn_8015F068((s32) temp_r0);
-        temp_r23 = fn_8015F1BC(-temp_f18, (temp_f28 * fn_8015EFD0((s32) temp_r0)) + temp_f29, M2C_ERROR(/* Read from unset register $f3 */));
-        temp_r22 = fn_8015F1BC(temp_f30 * (f32) phi_r28, temp_f19, M2C_ERROR(/* Read from unset register $f3 */));
+        temp_r23 = fn_8015F1BC(-temp_f18, (temp_f28 * fn_8015EFD0((s32) temp_r0)) + temp_f29);
+        temp_r22 = fn_8015F1BC(temp_f30 * (f32) phi_r28, temp_f19);
         sp8 = temp_f23 - M2C_FIELD(phi_r29, f32 *, 0x284);
         spC = phi_f22 - M2C_FIELD(phi_r29, f32 *, 0x288);
         sp10 = temp_f21 - M2C_FIELD(phi_r29, f32 *, 0x28C);
@@ -135,9 +137,9 @@ void fn_11_2B964(u8 *arg0) {
         } else {
             phi_f1 = (f64) temp_f1_3 * __frsqrte(temp_f1_3);
         }
-        temp_r24 = fn_8015F1BC(-spC, (f32) phi_f1, M2C_ERROR(/* Read from unset register $f3 */)) + temp_r23;
+        temp_r24 = fn_8015F1BC(-spC, (f32) phi_f1) + temp_r23;
         phi_r24 = temp_r24;
-        phi_r5 = fn_8015F1BC(sp8, sp10, M2C_ERROR(/* Read from unset register $f3 */)) + temp_r22;
+        phi_r5 = fn_8015F1BC(sp8, sp10) + temp_r22;
         if ((M2C_FIELD(arg0, s16 *, 0x232) <= 0) && ((u8) lbl_80385C90 != 0)) {
             phi_r24 = 0x400;
             phi_r5 = 0;

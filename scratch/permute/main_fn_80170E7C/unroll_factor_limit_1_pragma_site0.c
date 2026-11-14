@@ -1,6 +1,7 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
+extern f32 fn_8016F410();
 M2C_UNK fn_801818A4();                              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802FA0B0;
 __declspec(section ".data") extern M2C_UNK lbl_802FA1F0;
@@ -14,9 +15,10 @@ extern const f32 lbl_8038AD44;
 extern const f32 lbl_8038AD54;
 
 u32 fn_80170E7C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
+    u16 s0;
     s32 sp94;
-    s32 sp90;
     s32 sp8C;
+    s32 sp90;
     M2C_UNK *sp88;
     u32 sp84;
     u32 sp80;
@@ -144,6 +146,7 @@ block_11:
     var_f27 = temp_f2 * (temp_f6 + M2C_FIELD(arg0, f32 *, 0x1C));
 block_12:
     fn_8016F2BC(M2C_FIELD(arg0, u32 *, 0x40));
+    /* add `extern f32 fn_8017F550(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r31 = fn_8017F550(0, (s32) M2C_FIELD(arg0, u32 *, 0x44), sp74, sp70);
     fn_8017B684(M2C_FIELD(arg0, u32 *, 0x44), 0U, 0U, (u32) &sp6C);
     if ((s32) temp_r31 == 0xD) {

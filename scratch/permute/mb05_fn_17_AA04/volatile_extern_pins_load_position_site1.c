@@ -14,7 +14,7 @@ extern volatile f32 lbl_80385B08;
 
 void fn_17_AA04(u8 * __restrict arg0) {
     u8 *self = arg0;
-    u8 sp_frame[48] __attribute__((aligned(16)));
+    u8 sp_frame[52] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp18 (*(f32 *)(sp_frame - 0x8))
@@ -79,9 +79,9 @@ block_13:
     }
     M2C_FIELD(self, s32 *, 0x12C) = (s32) M2C_FIELD((temp_r5 + (temp_r4 * 4)), s32 *, 0x1BC);
     fn_8015D214(M2C_FIELD(self, s32 *, 0x12C) + 0x40);
-    temp_ret = fn_8015D974(fn_80011CCC(&arg_sp30, M2C_FIELD(self, s32 *, 0x12C) + 0x318), M2C_ERROR(/* Read from unset register $f2 */));
-    __m2c_bw1 = (fn_8015E050(temp_ret, (u32) (u64) temp_ret, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), (*( f32 *)(void *)&(temp_ret)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */)));
-    fn_8015D974((*( f32 *)(void *)&__m2c_bw1), M2C_ERROR(/* Read from unset register $f2 */));
+    temp_ret = fn_8015D974(fn_80011CCC(&arg_sp30, M2C_FIELD(self, s32 *, 0x12C) + 0x318));
+    __m2c_bw1 = (fn_8015E050(temp_ret, (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret))));
+    fn_8015D974((*( f32 *)(void *)&__m2c_bw1));
     fn_8015D25C(self + 0x130);
     M2C_FIELD(self, f32 *, 0x88) = (f32) lbl_17_rodata_C0;
     M2C_FIELD(self, f32 *, 0x84) = (f32) lbl_17_rodata_C0;
@@ -130,7 +130,7 @@ block_20:
     return;
 block_22:
     fn_8015D214((s32) (self + 0x40));
-    fn_8015D2A4((u32) ((s32) -(lbl_80385AFC << 0xA) >> 8), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+    fn_8015D2A4((u32) ((s32) -(lbl_80385AFC << 0xA) >> 8));
     fn_8015D25C(self + 0x40);
     M2C_FIELD(self, f32 *, 0x70) = (f32) (M2C_FIELD(self, f32 *, 0x70) + M2C_FIELD(self, f32 *, 0x11C));
     M2C_FIELD(self, f32 *, 0x74) = (f32) (M2C_FIELD(self, f32 *, 0x74) + M2C_FIELD(self, f32 *, 0x120));

@@ -9,7 +9,7 @@
 extern "C" void fn_80094B80(u32, s32, s32, f32);
 extern "C" void fn_80094D18(u32, s32);
 
-__declspec(section ".data") extern M2C_UNK lbl_8022C1E0;
+__declspec(section ".data") extern u8 lbl_8022C1E0[];
 extern Elem51344 lbl_802A2B60[];
 extern "C" const f32 lbl_803882D4;
 extern "C" const f32 lbl_803882D8;

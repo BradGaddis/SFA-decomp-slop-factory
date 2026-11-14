@@ -76,7 +76,7 @@ extern "C" void fn_800110F0(u32 arg0) {
             /* fallthrough */
         case 1:
             fn_8001A24C((u32) var_r3, ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-            if ((fn_8001A128() <= 0) && (temp_f1 = M2C_FIELD(arg0, f32 *, 0x64) - lbl_80386C50, M2C_FIELD(arg0, f32 *, 0x64) = temp_f1, ((s32)0), (lbl_80386C48 == temp_f1))) {
+            if ((fn_8001A128() <= 0) && (temp_f1 = M2C_FIELD(arg0, f32 *, 0x64) - lbl_80386C50, M2C_FIELD(arg0, f32 *, 0x64) = temp_f1, ((s32)0), (temp_f1 == lbl_80386C48))) {
                 fn_8017AF20((u32) M2C_FIELD(arg0, s32 *, 0x7C), 0U, 0U, 0xFFU);
                 M2C_FIELD(arg0, f32 *, 0x60) = (f32) lbl_80386C58;
                 M2C_FIELD(arg0, f32 *, 0x64) = (f32) lbl_80386C58;

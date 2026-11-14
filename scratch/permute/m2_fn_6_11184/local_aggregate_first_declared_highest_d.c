@@ -25,10 +25,10 @@ extern void fn_801FA8E4(u8 *, s32);
 
 void fn_6_11184(u8 *o)
 {
-    u8 *q;
-    u8 t;
-    s32 mode;
     s32 n;
+    u8 t;
+    u8 *q;
+    s32 mode;
 
     q = (u8 *)fn_8001CAB4(SB(o, 0x2fd));
     B(lbl_80385C90, 1) = B(lbl_802995E0, 0x1d);

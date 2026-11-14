@@ -56,15 +56,15 @@ extern "C" void fn_8_3E9E0(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2
     s32 phi_r3_2;
     s32 phi_r7;
     M2C_UNK *phi_r8;
-    M2C_UNK *phi_r4;
+    phi_r4 * M2C_UNK;
     void *phi_r6_2;
     u8 *phi_r6_3;
     u8 *phi_r5;
     u32 phi_ctr_2;
-    s32 phi_r5_2;
     M2C_UNK **phi_r7_2;
-    s32 phi_r8_2;
     s32 phi_r6_4;
+    s32 phi_r8_2;
+    s32 phi_r5_2;
 
     if (arg1 > (u32) M2C_FIELD(arg0, u32 *, 0)) {
         phi_ctr = lbl_8_bss_34;
@@ -87,7 +87,7 @@ loop_4:
                 phi_ctr = temp_ctr;
                 phi_r6 = temp_r6;
                 phi_r7_2 += 4;
-                phi_r6_4 = temp_r6;
+                *((s32 *) &phi_r6_4) = temp_r6;
                 phi_r8_2 += 1;
             } while (temp_ctr != 0U);
         }
@@ -229,8 +229,8 @@ block_40:
             temp_r3_3 = sp10;
             sp10 = M2C_FIELD(arg0, void **, 8);
             M2C_FIELD(arg0, void **, 8) = temp_r3_3;
-  spC = M2C_FIELD(arg0, s32 *, 4);
-             temp_r3_4 = spC;
+  temp_r3_4 = spC;
+   spC = M2C_FIELD(arg0, s32 *, 4);
             M2C_FIELD(arg0, s32 *, 4) = temp_r3_4;
         }
         fn_8_87C0(&sp8, -1);

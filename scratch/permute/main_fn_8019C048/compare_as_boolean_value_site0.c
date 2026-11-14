@@ -36,7 +36,7 @@ void fn_8019C048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     temp_r5 = (s32) M2C_FIELD(arg0, s32 *, 0x4C) / (s32) M2C_FIELD(arg0, s32 *, 0x50);
     *((s32 *) &phi_r12) = temp_r12;
     *((s32 *) &phi_r5) = temp_r5;
-    phi_r5_2 = temp_r5;
+    *((s32 *) &phi_r5_2) = temp_r5;
     phi_r31 = temp_r31;
     phi_r5_3 = temp_r5;
     if ((temp_r11 < temp_r31) && ((s32) ((temp_r30 + (temp_r31 * temp_r29)) - temp_r4) < temp_r9)) {

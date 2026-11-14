@@ -3,6 +3,7 @@
 u32 fn_801DCFD4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     u16 s0;
     s32 temp_r0;
+    u32 b0;
     void *var_r3;
     s32 var_ctr;
     s32 var_r0;

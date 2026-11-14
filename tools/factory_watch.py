@@ -1,10 +1,22 @@
 #!/usr/bin/env python3
-"""Live terminal dashboard for both factories.
+"""Live terminal dashboard for all three factories.
 
 The watcher is READ-ONLY: it opens the project database with `mode=ro`, never
 claims a unit, never writes a row, and never starts a build or an install.  It
-shows the two factories and their active work tables; `Enter` expands the
-selected row of the focused table into that unit's body and diff, in place.
+shows the candidate factory, the monkey factory and the smart-loop companion,
+each with its own work table; `Enter` expands the selected row of the focused
+table into that unit's body and diff, in place.
+
+KEYS
+    q                 quit                       p        pause/resume sampling
+    Tab / 1 / 2 / 3   focus factory/monkey/smart  w        collapse the FOCUSED work
+                                                     table
+    W                 collapse all three work tables at once
+    ↑/↓ j/k           move the selection         Enter    expand the focused row
+    PgUp/PgDn wheel   scroll (the wheel never moves the selection)
+                                                 Esc      close details / unpin
+    d diff   s score   c 100%   n near   a accept   e events   m smart block
+                                                     r        refresh now
 
     python3 tools/factory_watch.py
     python3 tools/factory_watch.py --interval 1
@@ -37,6 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "scratch" / "data" / "project.db"
 FACTORY_LOCK = ROOT / "build" / "scratch" / "queue" / "factory.loop.lock"
 MONKEY_LOCK = ROOT / "build" / "scratch" / "queue" / "monkey.lock"
+SMART_LOCK = ROOT / "build" / "scratch" / "queue" / "smart_loop.lock"
 ACTIVE_WINDOW = 300.0
 EVENT_WINDOW = 3600.0
 
@@ -614,6 +627,87 @@ def _events(con, now: float, limit: int = 40) -> list[dict]:
     return out[:max(1, limit)]
 
 
+def _smart(con, now: float, limit: int = 8) -> dict:
+    """The companion loop's own state: heartbeat, latest run, recent decisions, gate.
+
+    Read-only and tolerant: the smart loop is a separate process that may not exist yet,
+    and a watcher that crashes because a companion has never run is a worse watcher.  The
+    tables are created by `loop_state.ensure`, so absence means "never run", not "error".
+    """
+    out: dict = {"alive": False, "pid": None, "phase": None, "run_id": None,
+                 "age_s": None, "note": "", "run": None, "results": [],
+                 "totals": {}, "state": {}, "gate": [], "policy": None}
+    try:
+        beat = con.execute("SELECT * FROM smart_loop_heartbeat ORDER BY ts DESC LIMIT 1"
+                           ).fetchone()
+    except sqlite3.Error:
+        return out
+    beat = dict(beat) if beat else {}
+    pid = _lock_pid(SMART_LOCK) or beat.get("pid")
+    out.update({"pid": pid, "phase": beat.get("phase"), "run_id": beat.get("run_id"),
+                "age_s": _ago(beat.get("ts"), now), "note": beat.get("note") or "",
+                "alive": _pid_alive(pid)})
+    try:
+        run = con.execute("SELECT * FROM smart_loop_run ORDER BY ts DESC LIMIT 1").fetchone()
+        out["run"] = dict(run) if run else None
+        out["policy"] = (out["run"] or {}).get("policy")
+    except sqlite3.Error:
+        pass
+    try:
+        # Live work, same 5-minute window as the other two tables.  A companion that
+        # renders no rows while it is running cannot be told from a hung one.
+        rows = [dict(r) for r in con.execute(
+            "SELECT unit, slice, stage, note, tuple, cost_s, ts FROM smart_loop_progress "
+            "WHERE ts>=? ORDER BY ts DESC LIMIT 200", (now - ACTIVE_WINDOW,))]
+        seen = set()
+        out["active"] = []
+        for row in rows:
+            if row["unit"] in seen or row.get("stage") in ("published", "done",
+                                                          "skipped"):
+                continue
+            seen.add(row["unit"])
+            tup = _tuple(row.get("tuple"))
+            tup = (tup + [None, None, None, None])[:4] if tup else [None] * 4
+            out["active"].append({"unit": row["unit"], "slice": row.get("slice") or "",
+                                  "stage": row.get("stage") or "-",
+                                  "strategy": row.get("note") or "",
+                                  "ts": row.get("ts"), "tuple": row.get("tuple"),
+                                  "size_equal": tup[0], "multiset_equal": tup[1],
+                                  "seq_exact": tup[2], "folded_exact": tup[3]})
+        out["active"].sort(key=lambda r: (r.get("unit") or ""))
+    except sqlite3.Error:
+        out["active"] = []
+    try:
+        out["results"] = [dict(r) for r in con.execute(
+            "SELECT unit, slice, published, exact, adopted, superseded, cost_s, "
+            "parent_tuple, child_tuple, reason, ts FROM smart_loop_result "
+            "ORDER BY ts DESC LIMIT ?", (max(1, limit),))]
+        t = con.execute(
+            "SELECT COUNT(*), COALESCE(SUM(published),0), COALESCE(SUM(adopted),0), "
+            "COALESCE(SUM(superseded),0) FROM smart_loop_result").fetchone()
+        out["totals"] = {"decisions": int(t[0] or 0), "published": int(t[1] or 0),
+                         "adopted": int(t[2] or 0), "superseded": int(t[3] or 0)}
+    except sqlite3.Error:
+        pass
+    try:
+        st = con.execute(
+            "SELECT COUNT(*), COALESCE(SUM(parked),0), COALESCE(SUM(lane<>''),0) "
+            "FROM smart_loop_unit_state").fetchone()
+        out["state"] = {"units": int(st[0] or 0), "parked": int(st[1] or 0),
+                        "lane_held": int(st[2] or 0)}
+    except sqlite3.Error:
+        pass
+    try:
+        # The gate is stored one row per test at the latest timestamp; older rows are
+        # history, and mixing them in would show a superseded verdict beside a current one.
+        out["gate"] = [dict(r) for r in con.execute(
+            "SELECT bucket, value, note FROM loop_backtest WHERE study='gate' "
+            "AND ts=(SELECT MAX(ts) FROM loop_backtest WHERE study='gate')")]
+    except sqlite3.Error:
+        pass
+    return out
+
+
 def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = None,
                   pending_limit: int = 10, event_limit: int = 40,
                   path: Path | None = None) -> dict:
@@ -654,6 +748,14 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
             con, "SELECT state, COUNT(*) n FROM monkey_queue GROUP BY state")}
         claims = _one(con, "SELECT COUNT(*) n FROM lane_claim WHERE expires_at>?",
                       (now,))["n"]
+        smart_state = _smart(con, now)
+        # The smart rows carry no tuple of their own until the search returns, so borrow
+        # the unit's best stored body for the CORRECT column: "how good is this unit".
+        smart_best = _correctness(con, [r.get("unit") for r in smart_state.get("active") or []])
+        smart_sizes = _unit_sizes(con, [r.get("unit") for r in smart_state.get("active") or []])
+        for row in smart_state.get("active") or []:
+            row["correctness"] = smart_best.get(row.get("unit"))
+            row["unit_bytes"] = smart_sizes.get(row.get("unit"))
         db_size = DB.stat().st_size if DB.is_file() else 0
         wal = DB.with_name(DB.name + "-wal")
         return {
@@ -675,13 +777,20 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
                 "run_id": (mbeat or {}).get("run_id"),
                 "note": (mbeat or {}).get("note"),
             },
-            "active": {"factory": factory_active, "monkey": monkey_active},
-            "selected": {"factory": factory_sel, "monkey": monkey_sel},
+            "active": {"factory": factory_active, "monkey": monkey_active,
+                       "smart": (smart_state or {}).get("active") or []},
+            # The smart table has no detail panel, but it still needs a cursor: without
+            # a selected row the table shows no ▶ and the user cannot tell it is focused.
+            "selected": {"factory": factory_sel, "monkey": monkey_sel,
+                         "smart": ({"unit": (smart_state.get("active") or [{}])[0]
+                                    .get("unit")}
+                                   if (smart_state.get("active") or []) else None)},
             "acceptance": _acceptance(con, now, pending_limit),
             "completed": _completed(con, now),
             "near_misses": _near_misses(con, now),
             "scoreboard": _scoreboard(con, now),
             "events": _events(con, now, event_limit),
+            "smart": smart_state,
             "queue": queue, "claims": claims,
             "db": {"path": str(DB), "bytes": db_size,
                    "wal_bytes": wal.stat().st_size if wal.is_file() else 0},
@@ -863,7 +972,15 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     show_events = bool(show.get("events", show_events))
     show_accept = bool(show.get("accept", show_accept))
     show_score = bool(show.get("score", show_score))
-    show_active = bool(show.get("active", True))
+    # Three worker tables, collapsible INDEPENDENTLY.  `active` is kept as the legacy
+    # key so an older caller's toggle still means "show all three".
+    legacy_active = bool(show.get("active", True))
+    show_work = {
+        "factory": bool(show.get("factory_work", legacy_active)),
+        "monkey": bool(show.get("monkey_work", legacy_active)),
+        "smart": bool(show.get("smart_work", legacy_active)),
+    }
+    show_smart = bool(show.get("smart", True))
     show_complete = bool(show.get("complete", True))
     show_near = bool(show.get("near", True))
     f, m = snap["factory"], snap["monkey"]
@@ -889,6 +1006,46 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                   head_rows, [9, 7, 8, 7, 28, 60], inner_w,
                   ["ok" if f.get("alive") else "err",
                    "ok" if m.get("alive") else "err"])
+    smart = snap.get("smart") or {}
+    if show_smart:
+        st = smart.get("state") or {}
+        tot = smart.get("totals") or {}
+        gate = smart.get("gate") or []
+        # One compact token per gate: `A=0.191` passes, `B!0.497` fails, `I~0.44` for
+        # the inconclusive install-count test.  The number is the measured ratio, because
+        # a bare pass/fail hides how close GATE B actually is.
+        def _gate_token(g: dict) -> str:
+            name = str(g.get("bucket") or "?")
+            letter = name.split(":")[0][:1].upper() or "?"
+            tail = name.split(":")[-1]
+            mark = {"pass": "", "proven": "", "inconclusive": "~"}.get(tail, "!")
+            try:
+                return f"{letter}{mark}{float(g.get('value') or 0):.3g}"
+            except (TypeError, ValueError):
+                return f"{letter}{mark}?"
+        gate_txt = "  ".join(_gate_token(g) for g in gate) or "-"
+        age = smart.get("age_s")
+        srun = smart.get("run") or {}
+        out += _table(
+            "SMART LOOP  (companion: finds bodies, never installs)",
+            ["WHO", "STATE", "PID", "BEAT", "RUN/POLICY", "DECISIONS", "PUBLISHED",
+             "ADOPTED", "PARKED", "GATE"],
+            [["smart", "RUN" if smart.get("alive") else "STOP",
+              str(smart.get("pid") or "-"),
+              f"{age if age is not None else '?'}s",
+              f"run {smart.get('run_id') or '-'} {srun.get('policy') or '-'}",
+              str(tot.get("decisions") or 0),
+              f"{tot.get('published') or 0}",
+              str(tot.get("adopted") or 0),
+              f"{st.get('parked') or 0}/{st.get('units') or 0}",
+              gate_txt]],
+            [7, 6, 8, 7, 18, 10, 10, 8, 10, 26], inner_w,
+            ["ok" if smart.get("alive") else "dim"], "no smart loop row")
+    else:
+        out += _panel("SMART LOOP [collapsed]",
+                      [(f"{(smart.get('totals') or {}).get('published', 0)} published, "
+                        f"{(smart.get('totals') or {}).get('adopted', 0)} adopted; "
+                        f"press m to show", "dim")], inner_w)
     if show_score:
         srows, sstyles = _score_rows(score)
         out += _table("SCOREBOARD", ["METRIC", "VALUE", "BAR", "MATCHED / Δ"],
@@ -925,57 +1082,63 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
         out += _panel("100% BODIES [collapsed]",
                       [(f"{len(done_rows)} exact body(s) waiting; press c to show",
                         "dim")], inner_w)
-    if show_active:
-        def work_table(kind: str, label: str, available: int) -> list:
-            rows = []
-            styles = []
-            selected = (snap.get("selected") or {}).get(kind) or {}
-            selunit = selected.get("unit")
-            active = (snap.get("active") or {}).get(kind) or []
-            names = [row.get("unit") for row in active]
-            idx = names.index(selunit) if selunit in names else 0
-            cap = 8
-            start = max(0, min(max(0, len(active) - cap), idx - cap // 2))
-            for row in active[start:start + cap]:
-                unit = row.get("unit") or "?"
-                age = _ago(row.get("ts"), now)
-                fold = row.get("correctness")
-                size = row.get("unit_bytes")
-                rows.append([
-                    "▶" if unit == selunit else " ",
-                    unit,
-                    f"{size:,}" if size is not None else "?",
-                    f"{fold:5.1f}%" if fold is not None else "    ?",
-                    row.get("stage") or "-",
-                    f"{age if age is not None else '?'}s",
-                    _fmt_tuple([row.get("size_equal"), row.get("multiset_equal"),
-                                row.get("seq_exact"), row.get("folded_exact")]),
-                ])
-                styles.append("sel" if unit == selunit else "normal")
-            title = (f"{label}  {idx + 1}/{len(active)}"
-                     f"{'  <FOCUS>' if focus == kind else ''}")
-            detail = None
-            detail_after = None
-            if expanded == kind and selunit:
-                selected_detail = (snap.get("selected") or {}).get(kind)
-                if selected_detail and selected_detail.get("unit") == selunit:
-                    detail = _detail_rows(selected_detail, now, show_diff)
-                    if start <= idx < start + len(rows):
-                        detail_after = idx - start
-            return _table(title, ["", "UNIT", "BYTES", "CORRECT", "STAGE", "AGE",
-                                  "TUPLE"],
-                          rows, [1, 28, 8, 8, 10, 7, 24], available, styles,
-                          "no active unit", detail_after=detail_after, detail=detail)
-        # Keep the two tables stacked: a side-by-side row cannot carry two
-        # different curses attributes, so a selected factory row highlighted the
-        # monkey table too.  Stacked tables have truly independent selection bars.
-        out += work_table("factory", "FACTORY WORK", inner_w)
-        out += work_table("monkey", "MONKEY WORK", inner_w)
-    else:
-        out += _panel("ACTIVE WORK [collapsed]",
-                      [(f"{len((snap.get('active') or {}).get('factory') or [])} factory, "
-                        f"{len((snap.get('active') or {}).get('monkey') or [])} monkey; "
-                        f"press w to show", "dim")], inner_w)
+    def work_table(kind: str, label: str, available: int) -> list:
+        rows = []
+        styles = []
+        selected = (snap.get("selected") or {}).get(kind) or {}
+        selunit = selected.get("unit")
+        active = (snap.get("active") or {}).get(kind) or []
+        names = [row.get("unit") for row in active]
+        idx = names.index(selunit) if selunit in names else 0
+        cap = 8
+        start = max(0, min(max(0, len(active) - cap), idx - cap // 2))
+        for row in active[start:start + cap]:
+            unit = row.get("unit") or "?"
+            age = _ago(row.get("ts"), now)
+            fold = row.get("correctness")
+            size = row.get("unit_bytes")
+            stage_txt = str(row.get("stage") or "-")
+            if kind == "smart":
+                # The smart loop's rows are decisions, not ladder stages: which budget
+                # slice bought this unit matters more than the stage name.
+                stage_txt = f"{stage_txt}/{row.get('slice') or '-'}"
+            rows.append([
+                "▶" if unit == selunit else " ",
+                unit,
+                f"{size:,}" if size is not None else "?",
+                f"{fold:5.1f}%" if fold is not None else "    ?",
+                stage_txt,
+                f"{age if age is not None else '?'}s",
+                _fmt_tuple([row.get("size_equal"), row.get("multiset_equal"),
+                            row.get("seq_exact"), row.get("folded_exact")]),
+            ])
+            styles.append("sel" if unit == selunit else "normal")
+        title = (f"{label}  {idx + 1}/{len(active)}"
+                 f"{'  <FOCUS>' if focus == kind else ''}")
+        detail = None
+        detail_after = None
+        if expanded == kind and selunit:
+            selected_detail = (snap.get("selected") or {}).get(kind)
+            if selected_detail and selected_detail.get("unit") == selunit:
+                detail = _detail_rows(selected_detail, now, show_diff)
+                if start <= idx < start + len(rows):
+                    detail_after = idx - start
+        return _table(title, ["", "UNIT", "BYTES", "CORRECT", "STAGE", "AGE",
+                              "TUPLE"],
+                      rows, [1, 28, 8, 8, 10, 7, 24], available, styles,
+                      "no active unit", detail_after=detail_after, detail=detail)
+    # Stacked, not side by side: one curses row can carry only one attribute, so a
+    # selected factory row used to highlight the monkey table's row too.  Each table now
+    # collapses on its own (`w` on the focused table, `W` for all three).
+    work_counts = {k: len((snap.get("active") or {}).get(k) or []) for k in show_work}
+    for kind, label in (("factory", "FACTORY WORK"), ("monkey", "MONKEY WORK"),
+                        ("smart", "SMART WORK")):
+        if show_work[kind]:
+            out += work_table(kind, label, inner_w)
+        else:
+            out += _panel(f"{label} [collapsed]",
+                          [(f"{work_counts[kind]} unit(s); press w on this table's "
+                            f"focus (or W for all) to show", "dim")], inner_w)
     if not show_accept:
         out += _panel("ACCEPTANCE [collapsed]",
                       [(f"accepted {acc.get('accepted', 0)}  adopted {acc.get('adopted', 0)}  "
@@ -998,6 +1161,26 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
         out += _table("ACCEPTANCE",
                       ["STATE", "UNIT", "TUPLE", "AGE", "FACTORY/BEST"],
                       arows, [8, 36, 30, 8, 40], inner_w, astyles, "nothing pending")
+    if show_smart:
+        srows = []
+        sstyles = []
+        for row in (smart.get("results") or [])[:8]:
+            verdict = ("PUBLISHED" if row.get("published") else
+                       "adopted" if row.get("adopted") else
+                       "superseded" if row.get("superseded") else
+                       (row.get("reason") or "-"))
+            srows.append([str(row.get("unit") or "?"),
+                          str(row.get("slice") or "-"),
+                          _fmt_tuple(row.get("parent_tuple")),
+                          _fmt_tuple(row.get("child_tuple")),
+                          f"{_f(row.get('cost_s')):.0f}s",
+                          verdict[:24]])
+            sstyles.append("ok" if row.get("published") or row.get("adopted") else "dim")
+        out += _table(f"SMART LOOP RECENT  ({len(srows)} of "
+                      f"{(smart.get('totals') or {}).get('decisions', 0)})",
+                      ["UNIT", "SLICE", "PARENT", "CHILD", "COST", "VERDICT"],
+                      srows, [40, 9, 26, 26, 7, 24], inner_w, sstyles,
+                      "no smart-loop decision yet")
     if not show_events:
         out += _panel("EVENT FEED [collapsed]",
                       [(f"{len(events)} recent event(s); press e to show", "dim")], inner_w)
@@ -1029,9 +1212,10 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
         out += _panel("NEAR MISSES [collapsed]",
                       [(f"{len(near_rows)} folded >90 body(s); press n to show",
                         "dim")], inner_w)
-    out.append(("q quit  p pause  Tab focus  ↑/↓ j/k select  Enter details  "
-                "PgUp/PgDn scroll  d diff  s score  w work  c 100%  n near  "
-                "a accept  e events  r refresh  Esc close/unpin",
+    out.append(("q quit  p pause  Tab/1-2-3 focus  ↑/↓ j/k select  Enter details  "
+                "PgUp/PgDn scroll  w work(focus)  W work(all)  d diff  s score  "
+                "c 100%  n near  a accept  e events  m smart  r refresh  "
+                "Esc close/unpin",
                 "dim"))
     return out
 
@@ -1053,6 +1237,22 @@ def render(snap: dict, width: int = 180, height: int = 50,
     return clipped
 
 
+def _wheel_delta(bstate: int) -> int:
+    """-1 for wheel up, +1 for wheel down, 0 for anything else.
+
+    Curses reports the wheel as BUTTON4/BUTTON5 and terminals disagree on whether that is
+    a press, a release, or both, so all four flags count.  Kept as a pure function because
+    a mouse event cannot be exercised from a self-test without a TTY.
+    """
+    if not bstate:
+        return 0
+    for flag, delta in (("BUTTON4_PRESSED", -1), ("BUTTON4_RELEASED", -1),
+                        ("BUTTON5_PRESSED", 1), ("BUTTON5_RELEASED", 1)):
+        if bstate & getattr(curses, flag, 0):
+            return delta
+    return 0
+
+
 def _curses_main(stdscr, args) -> int:
     curses.curs_set(0)
     stdscr.keypad(True)
@@ -1068,14 +1268,23 @@ def _curses_main(stdscr, args) -> int:
         curses.init_pair(3, curses.COLOR_YELLOW, -1)
         curses.init_pair(4, curses.COLOR_RED, -1)
         curses.init_pair(5, curses.COLOR_WHITE, -1)
+    # The wheel scrolls the WINDOW, never the selection: scrolling past a unit must not
+    # change which row Enter would expand.  Reporting is best-effort - a terminal without
+    # mouse support ignores the mask and every other key keeps working.
+    try:
+        curses.mousemask(curses.ALL_MOUSE_EVENTS)
+        curses.mouseinterval(0)
+    except curses.error:
+        pass
     attrs = _attrs(args.no_color)
     focus = "factory"
-    pins = {"factory": args.factory_unit, "monkey": args.monkey_unit}
+    pins = {"factory": args.factory_unit, "monkey": args.monkey_unit, "smart": None}
     paused = False
     show_diff = True
     expanded: str | None = None
-    shown = {"score": True, "active": True, "accept": True, "events": True,
-             "complete": True, "near": True}
+    shown = {"score": True, "factory_work": True, "monkey_work": True,
+             "smart_work": True, "accept": True, "events": True,
+             "complete": True, "near": True, "smart": True}
     snap = None
     last = 0.0
     scroll = 0
@@ -1135,6 +1344,16 @@ def _curses_main(stdscr, args) -> int:
                 key = curses.KEY_UP
             elif seq[-2:] in ([ord("["), ord("B")], [ord("O"), ord("B")]):
                 key = curses.KEY_DOWN
+        if key == curses.KEY_MOUSE:
+            try:
+                _mid, _mx, _my, _mz, bstate = curses.getmouse()
+            except curses.error:
+                bstate = 0
+            delta = _wheel_delta(bstate)
+            if delta:
+                step = max(1, height // 6)
+                scroll = max(0, min(scroll + delta * step, max(0, total - height)))
+            key = -1
         if key == ord("j"):
             key = curses.KEY_DOWN
         elif key == ord("k"):
@@ -1146,14 +1365,18 @@ def _curses_main(stdscr, args) -> int:
             last = 0.0
         elif key in (ord("r"), ord("R")):
             last = 0.0
-        elif key == 9:  # Tab
-            focus = "monkey" if focus == "factory" else "factory"
+        elif key == 9:  # Tab cycles all three worker tables
+            focus = {"factory": "monkey", "monkey": "smart",
+                     "smart": "factory"}[focus]
             last = 0.0
         elif key in (ord("1"),):
             focus = "factory"
             last = 0.0
         elif key in (ord("2"),):
             focus = "monkey"
+            last = 0.0
+        elif key in (ord("3"),):
+            focus = "smart"
             last = 0.0
         elif key in (ord("d"), ord("D")):
             show_diff = not show_diff
@@ -1163,15 +1386,24 @@ def _curses_main(stdscr, args) -> int:
             shown["events"] = not shown["events"]
         elif key in (ord("s"), ord("S")):
             shown["score"] = not shown["score"]
-        elif key in (ord("w"), ord("W")):
-            shown["active"] = not shown["active"]
+        elif key in (ord("w"),):
+            # Collapse the table you are looking at; `W` collapses all three.
+            shown[f"{focus}_work"] = not shown.get(f"{focus}_work", True)
+        elif key in (ord("W"),):
+            target = not all(shown.get(f"{k}_work", True)
+                             for k in ("factory", "monkey", "smart"))
+            for kind in ("factory", "monkey", "smart"):
+                shown[f"{kind}_work"] = target
         elif key in (ord("c"), ord("C")):
             shown["complete"] = not shown["complete"]
         elif key in (ord("n"), ord("N")):
             shown["near"] = not shown["near"]
+        elif key in (ord("m"), ord("M")):
+            shown["smart"] = not shown["smart"]
         elif key in (curses.KEY_ENTER, 10, 13):
-            shown["active"] = True
-            expanded = _toggle_expanded(expanded, focus)
+            if focus in ("factory", "monkey"):
+                shown[f"{focus}_work"] = True
+                expanded = _toggle_expanded(expanded, focus)
             last = 0.0
         elif key == 27:  # Esc closes the expanded row first, then unpins
             if expanded:
@@ -1213,7 +1445,7 @@ def self_test() -> int:
     failures = []
     try:
         snap = read_snapshot(event_limit=5, pending_limit=3)
-        for key in ("factory", "monkey", "active", "selected", "acceptance",
+        for key in ("factory", "monkey", "smart", "active", "selected", "acceptance",
                     "scoreboard", "events", "queue", "claims", "db"):
             if key not in snap:
                 failures.append(f"snapshot missing {key}")
@@ -1222,10 +1454,19 @@ def self_test() -> int:
             failures.append(f"render returned {len(lines)} lines, want 40")
         if not any("FACTORIES" in text for text, _ in lines):
             failures.append("render has no FACTORIES header")
+        if not any("SMART LOOP" in text for text, _ in lines):
+            failures.append("render has no SMART LOOP header")
         if not isinstance(snap["acceptance"].get("pending"), int):
             failures.append("acceptance pending is not an integer")
         if not isinstance(snap["events"], list):
             failures.append("events is not a list")
+        wheel = ((curses.BUTTON4_PRESSED, -1), (curses.BUTTON4_RELEASED, -1),
+                 (curses.BUTTON5_PRESSED, 1), (curses.BUTTON5_RELEASED, 1),
+                 (curses.BUTTON1_PRESSED, 0), (0, 0))
+        for bstate, want in wheel:
+            got = _wheel_delta(bstate)
+            if got != want:
+                failures.append(f"wheel {bstate} -> {got}, want {want}")
     except Exception as exc:  # noqa: BLE001
         failures.append(f"{type(exc).__name__}: {exc}")
     print(json.dumps({"self_test": "fail" if failures else "ok",

@@ -5,6 +5,7 @@ extern volatile s32 lbl_80386AA4;
 extern s32 lbl_80386AA8;
 
 u32 fn_8017B180(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+    u16 s0;
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r0_3;
@@ -18,8 +19,8 @@ u32 fn_8017B180(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r0;
     s32 var_r24;
     s32 var_r27;
-    s32 var_r3;
     u32 temp_r3_3;
+    s32 var_r3;
     u8 *var_r26;
     u32 var_r25;
     u32 var_r3_2;

@@ -37,12 +37,12 @@ u32 fn_80199A20(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 block_4:
     temp_r0 = M2C_FIELD(temp_r31, s32 *, 0x4C);
     if (temp_r0 >= var_r3_2) {
-        goto block_6;
+        goto block_14;
     }
     var_r3_2 = temp_r0;
 block_6:
     if ((s8) M2C_FIELD(temp_r31, u8 *, 0xE) != 2) {
-        goto block_14;
+        goto block_6;
     }
     var_r8 = 0;
     if (var_r3_2 <= 0) {
@@ -50,7 +50,7 @@ block_6:
     }
     temp_r10 = var_r3_2 - 8;
     if (var_r3_2 <= 8) {
-        goto block_11;
+        goto block_20;
     }
     var_ctr = (u32) (temp_r10 + 7) >> 3U;
     if (temp_r10 <= 0) {
@@ -81,7 +81,7 @@ loop_10:
 block_11:
     var_ctr_2 = var_r3_2 - var_r8;
     if (var_r8 >= var_r3_2) {
-        goto block_20;
+        goto block_11;
     }
 loop_12:
     M2C_ERROR(/* unknown instruction: sthbrx $r4, $zero, $r6 */);

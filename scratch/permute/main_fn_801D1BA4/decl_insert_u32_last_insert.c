@@ -13,10 +13,10 @@ u32 fn_801D1BA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 temp_r7;
     u32 temp_r0;
     u32 temp_r3;
+    u32 b0;
     u8 *temp_r31;
     void *temp_r4_2;
     u8 *temp_r5_3;
-    u32 b0;
 
     temp_r31 = M2C_FIELD(arg0, void **, 0x1FB8);
     temp_r0 = M2C_FIELD(temp_r31, u32 *, 0x168);

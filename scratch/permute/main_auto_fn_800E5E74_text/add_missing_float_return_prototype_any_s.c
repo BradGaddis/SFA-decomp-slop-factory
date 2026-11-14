@@ -111,7 +111,7 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
         temp_f29 = lbl_8038965C * temp_f27;
         M2C_FIELD(arg0, f32 *, 0x5C) = (f32) (((temp_f27 + (((temp_f29 - temp_f27) * (f32) fn_801F9500()) / lbl_803895B4)) - M2C_FIELD(arg0, f32 *, 0x58)) / M2C_FIELD(arg0, f32 *, 0x60));
     }
-    var_r31 = arg0;
+    *((s32 *) &var_r31) = arg0;
     var_r30 = 0;
     M2C_FIELD(arg0, f32 *, 0x58) = (f32) ((M2C_FIELD(arg0, f32 *, 0x5C) * lbl_80385B08) + M2C_FIELD(arg0, f32 *, 0x58));
     do {
@@ -144,11 +144,11 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
                 if (temp_f2 < var_f1_2) {
 
                 } else {
-                    var_f1_2 = lbl_80389684;
+                    *((s32 *) &var_f1_2) = lbl_80389684;
                     if (temp_f2 > var_f1_2) {
 
                     } else {
-                        var_f1_2 = temp_f2;
+                        *((s32 *) &var_f1_2) = temp_f2;
                     }
                 }
                 temp_f1 = (sp88 * sp88) + (sp90 * sp90);
@@ -169,6 +169,7 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
                 temp_f26 = temp_f29_2 / lbl_803895B4;
                 temp_f27_2 = temp_f26 * (f32) fn_801F9500();
                 temp_f28 = (lbl_803896CC * (f32) fn_801F9500()) + sp8C;
+                /* add `extern f32 fn_801F9500(s32);` at file scope if retail shows a bare `bl` with no conversion */
                 temp_r3_3 = fn_801F9500();
                 *((s32 *) &sp80) = temp_f28;
                 sp84 = temp_f27_2;
@@ -260,7 +261,6 @@ loop_37:
                     }
                     fn_800E925C((u32) var_r3, temp_f1_2, ((s32)0), ((s32)0), ((s32)0));
                 }
-                /* add `extern f32 fn_801F9500(s32);` at file scope if retail shows a bare `bl` with no conversion */
                 temp_ret_3 = fn_801F9500();
                 var_f1 = M2C_BITWISE(f32, temp_ret_3);
             } while (!(temp_ret_3 & 3));

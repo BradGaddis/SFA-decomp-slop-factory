@@ -320,7 +320,7 @@ void fn_15_AE8(void * __restrict arg0) {
             break;
         case 2:                                     /* switch 2 */
             M2C_FIELD(self, s8 *, 0x12A) = 0;
-            if ((s16) M2C_FIELD(self, s16 *, 0xF8) == 0) {
+            if (M2C_FIELD(self, s16 *, 0xF8) == 0) {
                 if ((s32) M2C_FIELD(self, s32 *, 0xC4) == 0) {
                     M2C_FIELD(self, s32 *, 0xC4) = 0x8009;
                     M2C_FIELD(self, s16 *, 0xF8) = (s16) (M2C_FIELD(self, s16 *, 0xF8) + 1);

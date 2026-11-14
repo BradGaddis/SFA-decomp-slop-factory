@@ -198,7 +198,7 @@ block_18:
     M2C_FIELD(arg0, s32 *, 0xA0) = 0;
 block_19:
     var_r28 = 0;
-    temp_r5 = (void *) (M2C_FIELD(arg0, s32 *, 0x28) + (M2C_FIELD(arg0, s32 *, 0xA0) * 8));
+    temp_r5 = (void *)(M2C_FIELD(arg0, s32 *, 0x28) + (M2C_FIELD(arg0, s32 *, 0xA0) * 8));
     sp28 = M2C_FIELD(temp_r5, s32 *, 4);
     M2C_FIELD(arg0, s32 **, 0xB8) = (s32 *) (*M2C_FIELD(arg0, s32 **, 0x20) + M2C_FIELD(temp_r5, s32 *, 0));
     goto loop_23;

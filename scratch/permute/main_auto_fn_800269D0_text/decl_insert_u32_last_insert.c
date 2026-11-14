@@ -20,6 +20,7 @@ u32 fn_800269D0(u32 arg0) {
     f32 sp14;
     s32 temp_r31;
     M2C_UNK sp8;
+    u32 b0;
     M2C_UNK *var_r3;
     f32 temp_f1;
     s32 sp10;
@@ -30,7 +31,6 @@ u32 fn_800269D0(u32 arg0) {
     u32 temp_ret;
     void *temp_r28_2;
     void *temp_r3;
-    u32 b0;
 
     temp_r28 = M2C_FIELD(arg0, u16 *, 0x138);
     M2C_FIELD(arg0, f32 *, 0x150) = (f32) lbl_803870B8;

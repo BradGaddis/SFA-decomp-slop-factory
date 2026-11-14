@@ -15,7 +15,7 @@ extern M2C_UNK lbl_802A3050;
 s32 fn_16_1F1C(u8 const *arg0, u8 *arg1, u8 *arg2) {
     s32 sp24;
     s32 sp20[2];
-    u8 sp18[12] __attribute__((aligned(8)));
+    u8 sp18[16] __attribute__((aligned(8)));
     M2C_UNK sp10;
     s32 spC;
     s32 sp8;

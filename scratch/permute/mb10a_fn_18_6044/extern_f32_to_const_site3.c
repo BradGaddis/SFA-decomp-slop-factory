@@ -76,7 +76,7 @@ void fn_18_6044(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
         case 1:                                     /* switch 2 */
             sp28 = -0x800;
             sp2C = 0;
-            sp30 = lbl_18_rodata_12C;
+            *((s32 *) &sp30) = lbl_18_rodata_12C;
             fn_8003C754(self + 0x90, &sp28);
             M2C_FIELD(self, f32 *, 0x94) = (f32) lbl_18_rodata_114;
             sp28 = -0x2000;

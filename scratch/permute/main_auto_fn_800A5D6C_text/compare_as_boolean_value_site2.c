@@ -1,16 +1,17 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_80248BB0;
 __declspec(section ".data") extern M2C_UNK lbl_802D1650;
 extern s32 lbl_80386020;
 extern u8 lbl_80386024;
-extern const f32 lbl_80388C20;
-extern const f32 lbl_80388C38;
-extern const f32 lbl_80388C44;
+extern volatile f32 lbl_80388C20;
+extern f32 lbl_80388C38;
+extern f32 lbl_80388C44;
 extern f32 lbl_80388C48;
 extern f32 lbl_80388C98;
-extern const f32 lbl_80388DD0;
-extern const f32 lbl_80388DE8;
+extern f32 lbl_80388DD0;
+extern f32 lbl_80388DE8;
 
 void fn_800A5D6C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     u8 sp_frame[800] __attribute__((aligned(16)));
@@ -42,12 +43,12 @@ void fn_800A5D6C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
 #define arg_sp17C (*(f32 *)(sp_frame + 0x15C))
 #define arg_sp180 (*(M2C_UNK *)(sp_frame + 0x160))
 
-    M2C_UNK *var_r19_3;
-    M2C_UNK *var_r19_4;
-    M2C_UNK *var_r20;
-    M2C_UNK *var_r29;
-    M2C_UNK *var_r29_2;
-    M2C_UNK *var_r5;
+    u8 *var_r19_3;
+    u8 *var_r19_4;
+    u8 *var_r20;
+    u8 *var_r29;
+    u8 *var_r29_2;
+    u8 *var_r5;
     f32 *var_r19;
     f32 *var_r20_2;
     f32 *var_r20_3;
@@ -101,11 +102,11 @@ void fn_800A5D6C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
 block_2:
     fn_8015CDF8();
     var_r30 = &arg_sp120;
-    var_r29 = &arg_spA0;
+    var_r29 = (u8 *)(&arg_spA0);
     temp_f28 = lbl_80388DD0;
     var_r23 = arg0;
     var_r21 = var_r30;
-    var_r20 = var_r29;
+    var_r20 = (u8 *)(var_r29);
     var_r19 = &arg_sp20;
     var_r18 = 0;
 loop_3:
@@ -114,7 +115,7 @@ loop_3:
     M2C_FIELD(var_r21, f32 *, 8) = (f32) M2C_FIELD(var_r23, f32 *, 8);
     fn_8015E974(var_r20, var_r21);
     temp_f4 = M2C_FIELD(var_r20, f32 *, 8);
-    if (temp_f4 > temp_f28) {
+    if (temp_f28 < temp_f4) {
         goto block_55;
     }
     var_r18 += 1;
@@ -138,10 +139,9 @@ loop_6:
     var_r20_2 += 0xC;
     var_r19_2 += 0xC;
     if ((var_r18_2 < 4) != 0) {
-        goto loop_6;
     }
     var_r21_2 = &arg_sp150;
-    var_r19_3 = &arg_spE0;
+    var_r19_3 = (u8 *)(&arg_spE0);
     var_r20_3 = &arg_sp30;
     temp_f31 = (arg_sp150 + arg_sp174) * lbl_80388C48;
     temp_f30 = (arg_sp154 + arg_sp178) * lbl_80388C48;
@@ -221,7 +221,7 @@ block_26:
     fn_8015E904(&arg_sp10, &arg_sp10);
     temp_f29_2 = lbl_80388C44 - arg_sp18;
     fn_8015CE2C();
-    var_r19_4 = &arg_sp40;
+    var_r19_4 = (u8 *)(&arg_sp40);
     var_r20_4 = 0;
 loop_27:
     fn_8015EA1C(var_r19_4, var_r30, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
@@ -234,15 +234,15 @@ loop_27:
     if (var_r20_4 < 8) {
         goto loop_27;
     }
-    var_r29_2 = &arg_sp180;
-    var_r5 = var_r29_2;
+    var_r29_2 = (u8 *)(&arg_sp180);
+    var_r5 = (u8 *)(var_r29_2);
     var_r6 = (float *) ((u8 *)&lbl_80248BB0 + 0x60);
     var_r7 = (float *) ((u8 *)&lbl_80248BB0 + 0x78);
     var_r3 = (u8 *)&lbl_80248BB0 + 0x30 + (var_r28 * 6);
     var_r8 = 0;
     var_ctr = 8;
 loop_29:
-    if (var_r28 == 0) {
+    if (!var_r28) {
         goto block_31;
     }
     if (var_r28 != 2) {

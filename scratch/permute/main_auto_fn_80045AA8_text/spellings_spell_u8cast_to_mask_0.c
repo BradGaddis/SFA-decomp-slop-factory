@@ -8,8 +8,8 @@ extern f32 lbl_803876D0;
 
 u32 fn_80045AA8(u32 arg0, u32 arg1) {
     s32 sp7C;
-    s32 sp78;
     s32 sp74;
+    s32 sp78;
     s32 sp70;
     s32 sp6C;
     s32 sp68;
@@ -75,7 +75,7 @@ block_8:
     fn_800D2EF8(&sp18, var_r3 + 0x40);
     sp20 = sp8;
     sp24 = spC;
-    fn_800D32DC(&sp20, 0, sp8, M2C_ERROR(/* Read from unset register $r6 */));
+    fn_800D32DC(&sp20, 0, sp8);
     sp28 = sp8;
     sp2C = spC;
     fn_800D245C(&sp28);
@@ -85,7 +85,7 @@ block_8:
     fn_800D2EF8(&sp38, var_r3 + 0x40);
     sp40 = sp8;
     sp44 = spC;
-    fn_800D32DC(&sp40, 0, sp8, M2C_ERROR(/* Read from unset register $r6 */));
+    fn_800D32DC(&sp40, 0, sp8);
     sp48 = sp8;
     sp4C = spC;
     fn_800D245C(&sp48);
@@ -95,12 +95,12 @@ block_8:
     fn_800D2EF8(&sp58, var_r3 + 0x40);
     sp60 = sp8;
     sp64 = spC;
-    fn_800D32DC(&sp60, 0, sp8, M2C_ERROR(/* Read from unset register $r6 */));
+    fn_800D32DC(&sp60, 0, sp8);
     temp_r3 = M2C_FIELD(var_r3, u8 *, 0xE6);
     if (temp_r3 >= 4U) {
         goto block_10;
     }
-    fn_80091A44((u32) temp_r3, 0x10DU, 0U, 0U, 0U, lbl_803876AC, lbl_803876A8, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
+    fn_80091A44((u32) temp_r3, 0x10DU, 0U, 0U, 0U, lbl_803876AC, lbl_803876A8);
 block_10:
     fn_80020DB4(var_r3 + 0x104, var_r3, lbl_803876D0);
 block_11:

@@ -78,7 +78,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     f32 temp_f5_2;
     f32 temp_f5_3;
     f32 temp_f6;
-    f32 temp_f6_2;
+    s32 var_ctr;
     f32 temp_f25;
     f32 temp_f8_2;
     f32 temp_f9;
@@ -115,7 +115,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     s32 temp_r16_2;
     s32 temp_r16_3;
     s32 temp_r20;
-    s32 var_ctr;
+    f32 temp_f6_2;
     s32 var_r16;
     u32 var_r30;
     void *temp_r12;
@@ -130,8 +130,8 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     u32 sp10;
     u32 sp18;
     u32 sp1C;
-    var_f1 = farg0;
-    temp_f29 = var_f1;
+  temp_f29 = var_f1;
+     var_f1 = farg0;
     lbl_80385D84 = -1;
     sp8 = arg2;
     var_r29 = -1;

@@ -19,8 +19,8 @@ extern const f32 lbl_803885E8;
 
 u32 fn_800921F4(u32 arg0) {
     u8 *var_r4;
-    u32 temp_r3;
     u16 temp_r3_2;
+    u32 temp_r3;
     s32 var_ctr;
 
     temp_r3 = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x400U);

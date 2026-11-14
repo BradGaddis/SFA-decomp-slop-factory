@@ -5,8 +5,8 @@ __declspec(section ".data") extern M2C_UNK lbl_8021C500;
 u32 fn_801ED148(u32 arg0, u32 arg1, u32 arg2) {
     u32 *temp_r28;
     u32 temp_r27;
-    u32 temp_r30_2;
     u32 temp_r30;
+    u32 temp_r30_2;
     u32 temp_r3;
     u32 temp_r3_2;
     u32 var_r5;

@@ -59,8 +59,8 @@ u32 fn_8011A198(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     }
     return var_r3;
 block_3:
-    sp3C = M2C_FIELD(&lbl_80215A98, f32 *, 0);
-    sp40 = M2C_FIELD(&lbl_80215A98, f32 *, 4);
+  sp40 = M2C_FIELD(&lbl_80215A98, f32 *, 4);
+     sp3C = M2C_FIELD(&lbl_80215A98, f32 *, 0);
     sp44 = M2C_FIELD(&lbl_80215A98, f32 *, 8);
     sp3C = M2C_FIELD(temp_r31, f32 *, 0x80);
     temp_f3 = M2C_FIELD(lbl_80385190, f32 *, 4);

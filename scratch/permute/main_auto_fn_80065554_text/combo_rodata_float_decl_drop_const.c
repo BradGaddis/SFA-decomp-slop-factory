@@ -27,10 +27,10 @@ u32 fn_80065554(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     void *temp_r5_3;
 
     f32 __m2c_bw1;
-    var_f1 = farg0;
-    temp_f30 = var_f1;
+  var_f1 = farg0;
+   temp_f30 = var_f1;
   var_f31 = lbl_80387DB4;
-     lbl_80385D84 = -1U;
+   lbl_80385D84 = -1U;
     lbl_80385D88 = -1;
     lbl_80385D8C = -1U;
     if (arg0 < 0) {

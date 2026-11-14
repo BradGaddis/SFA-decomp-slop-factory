@@ -29,10 +29,10 @@ u32 fn_13_36C0(s32 arg0, void *arg1) {
 #define arg_sp30 (*(s32 *)(sp_frame + 0x10))
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))
 
-    M2C_UNK *var_r28;
+    s16 temp_r4;
     f32 temp_f30;
     u32 temp_ret;
-    s16 temp_r4;
+    M2C_UNK *var_r28;
     s32 temp_r29;
     s32 var_r27;
     var_r5 * u32;

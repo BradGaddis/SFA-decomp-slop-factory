@@ -4,7 +4,7 @@ extern M2C_UNK fn_11_35DFC();                    /* extern */
 extern f32 fn_11_38D38();                      /* extern */
 extern s32 fn_11_3A0F0();                     /* extern */
 extern s32 fn_11_416B8();                     /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_1658;
+__declspec(section ".data") extern const f32 lbl_11_rodata_1658;
 extern M2C_UNK lbl_802A2B50;
 extern s32 lbl_80385AFC;
 extern f32 lbl_80385B08;
@@ -64,7 +64,7 @@ void fn_11_41168(u8 *arg0) {
                 return;
             }
         }
-        if ((s16) M2C_FIELD(arg0, s16 *, 0x10E) != 0) {
+        if (M2C_FIELD(arg0, s16 *, 0x10E) != 0) {
             M2C_FIELD(arg0, s16 *, 0x10C) = 0;
             M2C_FIELD(arg0, void **, 0x108) = (void *) (M2C_FIELD(arg0, s32 *, 0x104) + (M2C_FIELD(arg0, s16 *, 0x10E) << 5));
             return;

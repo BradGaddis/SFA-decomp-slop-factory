@@ -20,6 +20,8 @@ extern volatile f32 lbl_80385AA8;
 extern s32 lbl_80385AFC;
 extern M2C_UNK lbl_80386170;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_17_8C10(u8 * __restrict arg0) {
     u8 *self = arg0;
     u8 sp_frame[196] __attribute__((aligned(16)));
@@ -82,14 +84,14 @@ void fn_17_8C10(u8 * __restrict arg0) {
     }
     fn_8003D75C(self);
     fn_800148BC(fn_80011CCC(&arg_spA0, self + 0x1C8), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
-    if ((s16) M2C_FIELD(self, s16 *, 0xDE) <= 0) {
+    if (M2C_FIELD(self, s16 *, 0xDE) <= 0) {
         goto block_11;
     }
     if (!(M2C_FIELD(self, f32 *, 0x384) > lbl_17_rodata_C0)) {
         goto block_6;
     }
-    arg_sp88 = M2C_FIELD(&lbl_17_rodata_70, s32 *, 0);
-    arg_sp8C = M2C_FIELD(&lbl_17_rodata_70, s32 *, 4);
+  arg_sp8C = M2C_FIELD(&lbl_17_rodata_70, s32 *, 4);
+   arg_sp88 = M2C_FIELD(&lbl_17_rodata_70, s32 *, 0);
     arg_sp90 = M2C_FIELD(&lbl_17_rodata_70, s32 *, 8);
     fn_80015884(&arg_sp94, &arg_sp88, self + 0x3A0);
     memset(&lbl_17_bss_270, 0, 0x2C);
@@ -172,7 +174,7 @@ block_16:
     if ((u8) M2C_FIELD(M2C_FIELD(self, void **, 0x37C), u8 *, 0x2D0) == 0) {
         goto block_36;
     }
-    if ((s16) M2C_FIELD(self, s16 *, 0xDE) <= 0) {
+    if (M2C_FIELD(self, s16 *, 0xDE) <= 0) {
         goto block_36;
     }
     var_f2 = (temp_f30 * temp_f30) + (temp_f31 * temp_f31);

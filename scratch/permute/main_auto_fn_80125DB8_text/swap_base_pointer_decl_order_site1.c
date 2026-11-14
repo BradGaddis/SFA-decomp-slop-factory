@@ -80,8 +80,8 @@ block_12:
     if (!(temp_f31 < (*( f32 *)(void *)&__m2c_bw2))) {
         goto block_15;
     }
-  temp_r3 = (unsigned char *) (arg0 + 0x110);
-     temp_f3 = M2C_FIELD(arg0, f32 *, 0x110);
+  temp_f3 = M2C_FIELD(arg0, f32 *, 0x110);
+   temp_r3 = (unsigned char *) (arg0 + 0x110);
     M2C_FIELD(arg0, f32 *, 0x110) = (f32) ((lbl_8038A8E0 * lbl_80385B08 * (M2C_FIELD(arg0, f32 *, 0x150) - temp_f3)) + temp_f3);
     temp_f3_2 = M2C_FIELD(arg0, f32 *, 0x114);
     M2C_FIELD(arg0, f32 *, 0x114) = (f32) ((lbl_8038A8E0 * lbl_80385B08 * (M2C_FIELD(arg0, f32 *, 0x154) - temp_f3_2)) + temp_f3_2);

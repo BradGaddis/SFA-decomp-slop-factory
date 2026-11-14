@@ -160,8 +160,8 @@ block_12:
     var_r7 = lbl_8_bss_28;
     goto loop_25;
 block_14:
-    temp_r6_2 = M2C_FIELD(var_r7, s32 *, 8);
-    temp_r5 = (((temp_r6_2 + 0xF) & 0xFFFFFFF0) + 0x10) - temp_r10;
+  temp_r5 = (((temp_r6_2 + 0xF) & 0xFFFFFFF0) + 0x10) - temp_r10;
+     temp_r6_2 = M2C_FIELD(var_r7, s32 *, 8);
     if (temp_r5 != 0U) {
         goto block_22;
     }

@@ -1,10 +1,11 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
-__declspec(section ".data") extern u8 lbl_8036C160[];
-__declspec(section ".data") extern u8 lbl_8036C164[];
+__declspec(section ".data") extern u8 *lbl_8036C160;
+__declspec(section ".data") extern u8 *lbl_8036C164;
 
 u32 fn_801B30A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
+    u16 s0;
     M2C_UNK sp10;
     M2C_UNK sp8;
     s16 var_r9_2;

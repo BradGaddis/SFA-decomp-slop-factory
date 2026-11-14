@@ -13,7 +13,7 @@ extern const f32 lbl_80387010;
 extern const f32 lbl_80387014;
 extern const f32 lbl_80387020;
 extern const f32 lbl_8038702C;
-extern f32 lbl_80387048;
+extern const f32 lbl_80387048;
 extern f32 lbl_8038704C;
 extern f32 lbl_80387050;
 extern const f32 lbl_80387054;
@@ -29,13 +29,13 @@ u32 fn_80023498(u32 arg0) {
 
     M2C_UNK *var_r3;
     f32 temp_f1;
-    s16 temp_r4;
+    s16 __attribute__((aligned(16))) temp_r4;
     u8 temp_r3;
     u8 temp_r3_2;
 
     M2C_FIELD(arg0, s32 *, 0x94) = (s32) (M2C_FIELD(arg0, s32 *, 0x94) + (s32) ((lbl_80387020 * (lbl_80387014 * lbl_80385B08)) / lbl_80387010));
     M2C_FIELD(arg0, s32 *, 0x90) = 0;
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x16C) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x16C) > 0) {
         if ((u16) M2C_FIELD(arg0, u16 *, 0x168) == 0x12) {
             fn_80026670(M2C_FIELD(arg0, u32 *, 0x10), arg0 + 0x80, 0x17U, (u32) M2C_FIELD(arg0, u8 *, 0x170));
         }
@@ -95,7 +95,7 @@ block_15:
         temp_r4 = M2C_FIELD(arg0, s16 *, 0x16A);
         if ((temp_r4 >= 0) && (temp_r4 < 0x80)) {
             var_r3 = &lbl_802A6500;
-            *((u8 *)&lbl_802A6500 + temp_r4) = 0x14;
+            *((u8 *)&temp_r4 + lbl_802A6500) = 0x14;
         }
     }
     return (u32) var_r3;

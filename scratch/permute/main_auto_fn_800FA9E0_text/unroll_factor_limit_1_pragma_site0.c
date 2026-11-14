@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 typedef unsigned int size_t;
@@ -87,9 +88,9 @@ void fn_800FA9E0(double param_1,u32 *param_2,float *param_3,float *param_4,float
     dVar17 = 1.0 / SQRT(dVar20);
     dVar19 = *(double *)(u8 *)&lbl_80389C20;
     dVar18 = *(double *)(u8 *)&lbl_80389C28;
-    dVar17 = dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18);
-  dVar20 = (double)(float)(dVar20 * dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18));
-     dVar17 = dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18);
+    dVar17 = dVar19 * dVar17 * -(dVar20 * (dVar17 * dVar17) - dVar18);
+  dVar17 = dVar19 * dVar17 * -(dVar20 * (dVar17 * dVar17) - dVar18);
+   dVar20 = (double)(float)(dVar20 * dVar19 * dVar17 * -(dVar20 * (dVar17 * dVar17) - dVar18));
   }
   else if (dVar20 < (double)*(float *)(u8 *)&lbl_80389BE4) {
     dVar20 = (double)lbl_80385AA8;

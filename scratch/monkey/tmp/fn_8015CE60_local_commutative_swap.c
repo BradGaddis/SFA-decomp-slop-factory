@@ -101,9 +101,9 @@ void fn_8015CE60(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     arg_sp40 = (temp_f11_2 * temp_f21) + ((temp_f0_2 * temp_f22) + ((temp_f16 * temp_f23) + (temp_f0 * temp_f24)));
     arg_sp10 = (temp_f11_2 * temp_f13) + ((temp_f0_2 * temp_f12_2) + ((temp_f16 * temp_f29) + (temp_f0 * temp_f9)));
     arg_sp14 = (temp_f29_2 * temp_f13) + ((temp_f1 * temp_f12_2) + ((temp_f2 * temp_f29) + (temp_f11 * temp_f9)));
-    arg_sp24 = (temp_f29_2 * temp_f30) + ((temp_f1 * temp_f31) + ((temp_f2 * temp_f10) + (temp_f11 * temp_f12)));
-    arg_sp34 = (temp_f29_2 * temp_f25) + ((temp_f1 * temp_f26) + ((temp_f2 * temp_f27) + (temp_f11 * temp_f28)));
-    arg_sp44 = (temp_f29_2 * temp_f21) + ((temp_f1 * temp_f22) + ((temp_f23 * temp_f2) + (temp_f11 * temp_f24)));
+  arg_sp34 = (temp_f29_2 * temp_f25) + ((temp_f26 * temp_f1) + ((temp_f2 * temp_f27) + (temp_f11 * temp_f28)));
+     arg_sp24 = (temp_f29_2 * temp_f30) + ((temp_f1 * temp_f31) + ((temp_f2 * temp_f10) + (temp_f11 * temp_f12)));
+    arg_sp44 = (temp_f29_2 * temp_f21) + ((temp_f1 * temp_f22) + ((temp_f2 * temp_f23) + (temp_f11 * temp_f24)));
     arg_sp18 = (temp_f19 * temp_f13) + ((temp_f20 * temp_f12_2) + (f32) arg_sp50);
     arg_sp28 = (temp_f19 * temp_f30) + ((temp_f20 * temp_f31) + (f32)(u32) unksp58);
     arg_sp38 = (temp_f19 * temp_f25) + ((temp_f20 * temp_f26) + (f32)(u32) unksp60);

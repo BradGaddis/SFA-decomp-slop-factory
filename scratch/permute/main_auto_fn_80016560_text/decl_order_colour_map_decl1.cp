@@ -17,12 +17,12 @@ extern "C" u32 fn_80016560(u32 arg0, u32 arg1, u32 arg2) {
     s16 temp_r3;
     s16 temp_r4;
     s16 temp_r6;
-    s32 var_r0;
     s32 var_r7;
+    s32 var_r0;
     s16 *temp_r27;
     s16 *temp_r28;
-    u8 *base;
     s16 *temp_r31;
+    u8 *base;
 
     base = (u8 *)&lbl_80299748;
     var_r7 = 0;

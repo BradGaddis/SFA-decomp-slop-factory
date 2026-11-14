@@ -7,10 +7,10 @@ __declspec(section ".data") extern M2C_UNK lbl_802D7DF8;
 extern f32 lbl_80385B08;
 extern volatile s32 lbl_80385B14;
 extern const f32 lbl_80389FE8;
-extern f32 lbl_80389FF0;
-extern f32 lbl_80389FF4;
+extern const f32 lbl_80389FF0;
+extern const f32 lbl_80389FF4;
 extern f32 lbl_80389FF8;
-extern f32 lbl_80389FFC;
+extern const f32 lbl_80389FFC;
 extern const f32 lbl_8038A000;
 
 u32 fn_801084CC(u32 arg0) {
@@ -87,7 +87,7 @@ u32 fn_801084CC(u32 arg0) {
                         M2C_FIELD(arg0, f32 *, 0x48) = (f32) lbl_8038A000;
                         M2C_FIELD(arg0, s32 *, 0x68) = (s32) (fn_8015F1BC(M2C_FIELD(phi_r27, f32 *, 0x64), M2C_FIELD(phi_r27, f32 *, 0x60), temp_f3) + 0x6000);
                         M2C_FIELD(arg0, f32 *, 0x70) = (f32) M2C_FIELD(phi_r26, f32 *, 0);
-                        M2C_FIELD(arg0, f32 *, 0x74) = (f32) M2C_FIELD(phi_r26, f32 *, 4);
+                        if (M2C_FIELD(arg0, f32 *, 0x70)) M2C_FIELD(arg0, f32 *, 0x74) = (f32) M2C_FIELD(phi_r26, f32 *, 4);
                         M2C_FIELD(arg0, f32 *, 0x78) = (f32) M2C_FIELD(phi_r26, f32 *, 8);
                         M2C_FIELD(arg0, f32 *, 0x7C) = (f32) M2C_FIELD(phi_r26, f32 *, 0xC);
                         M2C_FIELD(arg0, f32 *, 0x7C) = (f32) (M2C_FIELD(arg0, f32 *, 0x7C) * phi_f31);

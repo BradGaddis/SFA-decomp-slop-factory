@@ -1,5 +1,14 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
@@ -52,7 +61,7 @@ extern "C" f32 fn_80076554(u32 arg0, f32 x, f32 y) {
     case 4:
         return lbl_80388150;
     case 8:
-        return fn_80074BDC((void *)((void *) arg0),x);
+        return fn_80074BDC((void *)((void *)((void *)((void *) arg0))),x);
     case 7:
         break;
     default:
@@ -68,13 +77,13 @@ extern "C" f32 fn_80076554(u32 arg0, f32 x, f32 y) {
     q = (f32) id / (f32) g->h432;
     frac = q - (f32) (s32) q;
     ang = g->f0 * frac;
-    ang = fn_80074BDC((void *)(&sp10),ang);
+    ang = fn_80074BDC((void *)((void *)((void *)(&sp10))),ang);
     len = len * g->f484;
     ang = (g->f480 - g->f14) * __fres(len * len + lbl_80388110) + ang;
     sp8 = 0;
     *((s32 *) &spA) = id;
     spC = 0;
-    fn_8001295C((void *)(&sp1C),(void *)(&sp8),0);
-    fn_800131C4((void *)((void *) arg0),(void *)(&sp10),(void *)(&sp1C));
+    fn_8001295C((void *)((void *)((void *)(&sp1C))),(void *)((void *)((void *)(&sp8))),0);
+    fn_800131C4((void *)((void *)((void *)((void *) arg0))),(void *)((void *)((void *)(&sp10))),(void *)((void *)((void *)(&sp1C))));
     return ang;
 }

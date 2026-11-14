@@ -49,10 +49,10 @@ loop_2:
         temp_f1 = temp_f9 * temp_f9;
         temp_f0 = temp_f8 * var_f28;
         temp_f1_2 = temp_f1 * temp_f9;
-        temp_f2 = temp_f9 * temp_f31 * temp_f8;
+        temp_f2 = temp_f31 * temp_f9 * temp_f8;
         temp_f8_2 = temp_f31 * temp_f1 * var_f28;
         arg_sp30 = (temp_f0 * M2C_FIELD(arg3, f32 *, 0)) + ((M2C_FIELD(arg2, f32 *, 0) * temp_f2) + ((temp_f1_2 * M2C_FIELD(arg0, f32 *, 0)) + (M2C_FIELD(arg1, f32 *, 0) * temp_f8_2)));
-        arg_sp34 = (temp_f0 * M2C_FIELD(arg3, f32 *, 4)) + ((M2C_FIELD(arg2, f32 *, 4) * temp_f2) + ((temp_f1_2 * M2C_FIELD(arg0, f32 *, 4)) + (M2C_FIELD(arg1, f32 *, 4) * temp_f8_2)));
+        arg_sp34 = (temp_f0 * M2C_FIELD(arg3, f32 *, 4)) + ((M2C_FIELD(arg2, f32 *, 4) * temp_f2) + ((M2C_FIELD * temp_f1_2(arg0, f32 *, 4)) + (M2C_FIELD(arg1, f32 *, 4) * temp_f8_2)));
         arg_sp38 = (temp_f0 * M2C_FIELD(arg3, f32 *, 8)) + ((M2C_FIELD(arg2, f32 *, 8) * temp_f2) + ((temp_f1_2 * M2C_FIELD(arg0, f32 *, 8)) + (M2C_FIELD(arg1, f32 *, 8) * temp_f8_2)));
         fn_8015E8A8(&arg_sp10, &arg_sp30, &arg_sp20);
         fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));

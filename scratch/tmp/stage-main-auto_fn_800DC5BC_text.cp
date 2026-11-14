@@ -42,8 +42,8 @@ extern "C" u32 fn_800DC5BC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3)
     M2C_UNK ********var_r9_2;
     M2C_UNK *var_r26;
     M2C_UNK *var_r26_2;
-    M2C_UNK *var_r27;
     M2C_UNK *var_r27_2;
+    M2C_UNK *var_r27;
     M2C_UNK *var_r28;
     M2C_UNK *var_r7;
     M2C_UNK *var_r9;
@@ -324,7 +324,7 @@ loop_14:
                         if (temp_f6 != lbl_803894F0) {
                             M2C_FIELD(var_r28, f32 *, 0) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0) * M2C_FIELD(var_r28, f32 *, 0)) + (M2C_FIELD(&lbl_802FA270, f32 *, 0x20) * temp_f3)) / temp_f6);
                             M2C_FIELD(var_r28, f32 *, 4) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x14) * M2C_FIELD(var_r28, f32 *, 4)) + (M2C_FIELD(&lbl_802FA270, f32 *, 0x24) * temp_f3)) / temp_f6);
-                            M2C_FIELD(var_r28, f32 *, 8) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x28) * temp_f3) + M2C_FIELD(&lbl_802FA270, f32 *, 0x38)) / temp_f6);
+                            if (M2C_FIELD(var_r28, f32 *, 4)) M2C_FIELD(var_r28, f32 *, 8) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x28) * temp_f3) + M2C_FIELD(&lbl_802FA270, f32 *, 0x38)) / temp_f6);
                         } else {
                             M2C_FIELD(var_r28, f32 *, 0) = (f32) lbl_803894F0;
                             M2C_FIELD(var_r28, f32 *, 4) = (f32) lbl_803894F0;
@@ -351,7 +351,7 @@ loop_24:
             }
         }
         temp_r0_2 = var_r30 * 0xC;
-        *(&unksp55C + temp_r0_2) = *(&temp_r0_2 + unksp550);
+        *(&unksp55C + temp_r0_2) = *(&unksp550 + temp_r0_2);
         *(&unksp560 + temp_r0_2) = *(&unksp554 + temp_r0_2);
         *(&unksp564 + temp_r0_2) = *(&unksp558 + temp_r0_2);
         temp_r8 = M2C_FIELD(lbl_803861E0, void **, 0x64);
@@ -424,7 +424,7 @@ loop_24:
         unkspBC = temp_f9_4;
         unkspA4 = temp_f7;
         temp_f3_3 = (f32) temp_f5;
-        *((s32 *) &unksp98) = temp_f5;
+        unksp98 = temp_f5;
         temp_f5_2 = (f32) temp_f7 * lbl_803894F0;
         unkspC8 = (f32) temp_f9_4 * lbl_803894F0;
         unkspB0 = temp_f5_2;

@@ -35,7 +35,7 @@ u32 fn_8011C034(u32 arg0, f32 farg0) {
         goto block_9;
     }
     temp_r3 = M2C_FIELD(arg0, s32 *, 0x34);
-    if (temp_r3 < 0) {
+    if ((temp_r3 < 0) != 0) {
         goto block_3;
     }
     fn_800679D4((u32) temp_r3);
@@ -45,7 +45,7 @@ block_3:
     goto loop_7;
 block_4:
     temp_r3_2 = M2C_FIELD(var_r30, s32 *, 0x1C0);
-    if ((temp_r3_2 < 0) != 0) {
+    if ((0 > temp_r3_2) != 0) {
         goto block_6;
     }
     fn_800679D4((u32) temp_r3_2);
@@ -69,7 +69,7 @@ block_11:
     goto loop_15;
 block_12:
     var_r3 = M2C_FIELD(var_r30_2, s32 *, 0x1C0);
-    if (var_r3 < 0) {
+    if ((var_r3 < 0) != 0) {
         goto block_14;
     }
     var_r3 = fn_80067A14((u32) var_r3);

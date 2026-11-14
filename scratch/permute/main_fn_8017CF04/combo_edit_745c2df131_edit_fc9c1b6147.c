@@ -54,7 +54,7 @@ u32 fn_8017CF04(u32 arg0) {
 loop_6:
     M2C_FIELD(var_r31, s32 *, 0) -= temp_r4;
     M2C_FIELD(var_r31, s32 *, 8) = (s32) (M2C_FIELD(var_r31, s32 *, 8) - temp_r4);
-    M2C_FIELD(var_r31, s32 *, 0x10) = (s32) (M2C_FIELD(var_r31, s32 *, 0x10) - temp_r4);
+    if (M2C_FIELD(var_r31, s32 *, 8)) M2C_FIELD(var_r31, s32 *, 0x10) = (s32) (M2C_FIELD(var_r31, s32 *, 0x10) - temp_r4);
     M2C_FIELD(var_r31, s32 *, 0x18) = (s32) (M2C_FIELD(var_r31, s32 *, 0x18) - temp_r4);
     M2C_FIELD(var_r31, s32 *, 0x20) = (s32) (M2C_FIELD(var_r31, s32 *, 0x20) - temp_r4);
     M2C_FIELD(var_r31, s32 *, 0x28) = (s32) (M2C_FIELD(var_r31, s32 *, 0x28) - temp_r4);

@@ -51,12 +51,12 @@ u32 fn_800F3A9C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
             return temp_r3;
         }
         if ((u32) lbl_80385698 != 0U) {
-            temp_f30 = lbl_80389A14;
-            temp_f29 = lbl_80389AA4;
+  temp_f29 = lbl_80389AA4;
+             temp_f30 = lbl_80389A14;
             temp_f28 = lbl_80389A38;
             M2C_FIELD(arg0, f32 *, 0x28) = (f32) (M2C_FIELD(arg0, f32 *, 0x28) + temp_f31);
-            temp_f27 = lbl_80389AA8;
-            temp_f26 = lbl_80389A68;
+  temp_f26 = lbl_80389A68;
+             temp_f27 = lbl_80389AA8;
 loop_8:
   temp_f1 = M2C_FIELD(arg0, f32 *, 0x2C);
              temp_f2 = M2C_FIELD(arg0, f32 *, 0x28);

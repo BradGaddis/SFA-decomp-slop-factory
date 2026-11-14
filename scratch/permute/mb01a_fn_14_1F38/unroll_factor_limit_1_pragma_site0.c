@@ -61,12 +61,12 @@ void fn_14_1F38(u8 *arg0) {
 #define arg_spC8 (*(f32 *)(sp_frame + 0xA8))
 
     f32 temp_f1;
-    f32 temp_f1_2;
-    f32 temp_f1_3;
-    f32 temp_f1_4;
+    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_3;
+    f32 __attribute__((aligned(16))) temp_f1_4;
     f32 temp_f27;
-    f32 temp_f27_2;
     f32 temp_f28;
+    f32 temp_f27_2;
     f32 temp_f29;
     f32 temp_f29_2;
     f32 temp_f30;

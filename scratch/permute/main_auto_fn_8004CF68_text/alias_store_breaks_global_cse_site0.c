@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_80047C18(u32, M2C_UNK);                  /* extern */
@@ -8,15 +9,15 @@ extern volatile f32 lbl_8038780C;
 extern const f32 lbl_80387814;
 extern volatile f32 lbl_8038781C;
 extern const f32 lbl_80387830;
-extern volatile f32 lbl_80387838;
+extern const f32 lbl_80387838;
 extern const f32 lbl_8038783C;
 extern const f32 lbl_80387848;
 extern const f32 lbl_8038784C;
-extern f32 lbl_80387850;
+extern const f32 lbl_80387850;
 extern f32 lbl_80387854;
 extern const f32 lbl_8038786C;
 extern const f32 lbl_80387888;
-extern f32 lbl_8038788C;
+extern const f32 lbl_8038788C;
 extern const f32 lbl_803878A0;
 extern const f32 lbl_803878B4;
 extern const f32 lbl_803878B8;

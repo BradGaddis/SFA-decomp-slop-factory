@@ -34,7 +34,9 @@ extern "C" const f32 lbl_8038A20C;
 
 extern "C" void fn_8010B99C(u32 arg0) {
     u16 s0;
-    f32 temp_f0;
+    u32 b0;
+    u32 b0;
+    f32 __attribute__((aligned(16))) temp_f0;
     s32 temp_r0;
     f32 temp_ret;
     f32 temp_f1;
@@ -43,7 +45,6 @@ extern "C" void fn_8010B99C(u32 arg0) {
     s32 temp_r0_4;
     s32 temp_r0_6;
     s32 temp_r0_5;
-    u32 b0;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x90);
     switch (temp_r0) {                              /* switch 1; irregular */

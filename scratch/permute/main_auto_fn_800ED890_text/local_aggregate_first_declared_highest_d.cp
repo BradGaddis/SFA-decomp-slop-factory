@@ -18,11 +18,11 @@ extern const f32 lbl_803898C8;
 
 extern void *memcpy(...);
 void fn_800ED890(void *arg0) {
-    f32 temp_f0;
+    f32 __attribute__((aligned(16))) temp_f0;
     M2C_UNK sp4;
-    M2C_UNK *var_r30;
-    M2C_UNK sp8;
     f32 temp_f0_2;
+    M2C_UNK sp8;
+    M2C_UNK *var_r30;
     f32 temp_f29;
     f32 temp_f2;
     f32 temp_f30;
@@ -32,8 +32,8 @@ void fn_800ED890(void *arg0) {
     u8 *temp_r3;
     void *temp_r3_2;
     u8 *temp_r4;
-    u8 *temp_r4_3;
     void *temp_r4_2;
+    u8 *temp_r4_3;
 
     if ((void *) lbl_80385B10 != NULL) {
         temp_r3 = (unsigned char *) (M2C_FIELD(arg0, void **, 4));

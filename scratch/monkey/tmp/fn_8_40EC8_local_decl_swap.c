@@ -18,8 +18,8 @@ void fn_8_40EC8(M2C_UNK **arg0, s32 *arg1, M2C_UNK ***arg2, s32 *arg3, f32 farg0
     s32 sp8;
     M2C_UNK **temp_r4;
     M2C_UNK **temp_r4_3;
-    M2C_UNK *temp_r4_2;
     M2C_UNK *temp_r5_2;
+    M2C_UNK *temp_r4_2;
     M2C_UNK *var_r4;
     M2C_UNK *var_r6;
     M2C_UNK *var_r7;
@@ -28,7 +28,7 @@ void fn_8_40EC8(M2C_UNK **arg0, s32 *arg1, M2C_UNK ***arg2, s32 *arg3, f32 farg0
     s32 var_r3;
     s32 var_r6_2;
     u32 temp_r0;
-        goto block_38;
+    u32 temp_r0_2;
     u32 temp_r7;
     u32 temp_r5;
 
@@ -126,8 +126,8 @@ block_26:
     var_r6 = NULL;
     goto block_36;
 block_28:
-    temp_r7 = lbl_8_bss_1C - temp_r0_2;
-    lbl_8_bss_1C = temp_r7;
+  lbl_8_bss_1C = temp_r7;
+   temp_r7 = lbl_8_bss_1C - temp_r0_2;
     lbl_8_bss_18 += temp_r0_2;
     if (temp_r7 >= (u32) lbl_8_bss_20) {
         goto block_30;
@@ -156,7 +156,7 @@ block_36:
     sp8 = (int) (arg1 + 4);
     spC = var_r6;
     if ((var_r6 + 8) == NULL) {
-    u32 temp_r0_2;
+        goto block_38;
     }
     M2C_FIELD(var_r6, s32 *, 8) = (s32) *arg3;
 block_38:

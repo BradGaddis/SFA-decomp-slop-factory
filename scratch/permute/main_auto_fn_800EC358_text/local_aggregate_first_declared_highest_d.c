@@ -19,14 +19,14 @@ void fn_800EC358(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp4C;
     f32 sp48;
     f32 sp44;
+    f32 sp38;
     s32 sp40;
     f32 sp3C;
-    f32 sp38;
     u8 *unksp57;
-    u8 *unksp35;
-    u8 *unksp36;
     u8 *unksp53;
     u8 *unksp37;
+    u8 *unksp36;
+    u8 *unksp35;
     s32 sp34;                                       /* compiler-managed */
     f32 sp30;
     f32 sp2C;

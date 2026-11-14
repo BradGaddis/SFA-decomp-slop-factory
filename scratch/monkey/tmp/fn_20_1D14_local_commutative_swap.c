@@ -17,7 +17,7 @@ typedef struct {
 } Obj;
 extern u8 lbl_20_data_A260[];
 
-s32 fn_20_1D14(s32 arg0, self * Obj) {
+s32 fn_20_1D14(s32 arg0, Obj *self) {
     s32 result = 0;
     s32 flag = 0;
     u8 idx = self->f1364;
@@ -26,7 +26,7 @@ s32 fn_20_1D14(s32 arg0, self * Obj) {
     if (idx >= 1) {
         result = 0x969;
     } else {
-        TblEntry *e = (TblEntry *)((u8 *)lbl_20_data_A260 + idx * 0x14);
+        TblEntry *e = (TblEntry *)((u8 *)idx + lbl_20_data_A260 * 0x14);
         (*self).q = (*e).q;
         if (e->q.a == 0) {
             result = 0x969;

@@ -3,8 +3,9 @@
 __declspec(section ".data") extern M2C_UNK lbl_802B2980;
 
 u32 fn_8003B000(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, M2C_UNK arg_sp8) {
-    u8 sp174;
+    u16 s0;
     u8 sp74;
+    u8 sp174;
     u32 *sp70;
     M2C_UNK *sp6C;
     s32 sp68;
@@ -30,8 +31,8 @@ u32 fn_8003B000(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     u8 *var_r30;
     u8 *var_r4;
     u8 *var_r4_2;
-    u8 temp_r3_2;
     u8 temp_r3;
+    u8 temp_r3_2;
 
     __typeof__(fn_8009F630(M2C_FIELD(&lbl_802B2980, s32 *, 4), M2C_FIELD(&lbl_802B2980, s32 *, 8))) __m2c_bw1;
     __typeof__(fn_8015F49C(M2C_FIELD(&lbl_802B2980, s32 *, 4), M2C_FIELD(&lbl_802B2980, s32 *, 8))) __m2c_bw2;

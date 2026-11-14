@@ -16,17 +16,17 @@ extern const f32 lbl_8038B034;
 
 u32 fn_8018DEB4(s32 arg0, u32 arg1, u32 arg2) {
     u8 *var_r22;
-    u8 *var_r30;
-    s32 var_r23;
     s32 temp_r29;
+    s32 var_r23;
+    u8 *var_r30;
     s32 temp_r25;
     s32 temp_r24;
     s32 temp_r3;
     u8 *temp_r31;
     u8 *temp_r4;
     u8 *temp_r6;
-    u8 *temp_r29_3;
     u32 *temp_r29_2;
+    u8 *temp_r29_3;
 
     temp_r31 = (u8 *) &lbl_80328460;
     if (arg0 >= lbl_80386B30) {

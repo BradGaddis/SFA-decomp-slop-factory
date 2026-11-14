@@ -46,8 +46,8 @@ u32 fn_800490CC(u32 arg0) {
     u8 var_r4;
     void *temp_r4;
     u32 *temp_r6_4;
-    u8 *var_r9;
     u32 var_r10;
+    u8 *var_r9;
 
     var_r3 = arg0;
     temp_r4 = M2C_FIELD(var_r3, void **, 0x10);

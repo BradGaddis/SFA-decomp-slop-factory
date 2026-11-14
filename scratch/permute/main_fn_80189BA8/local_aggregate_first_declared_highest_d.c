@@ -5,22 +5,22 @@ __declspec(section ".data") extern M2C_UNK lbl_802FCF48;
 
 u32 fn_80189BA8(u32 arg0) {
     s32 *temp_r27;
-    s32 temp_ctr;
-    s32 phi_ctr;
     void *temp_r26;
+    s32 phi_ctr;
+    s32 temp_ctr;
     u8 *temp_r6;
     u8 *temp_r6_2;
     M2C_UNK *phi_r29;
     u8 *temp_r7;
     u8 *temp_r7_2;
-    u8 *temp_r7_3;
+    u32 phi_r4;
     s32 *phi_r28;
     u8 *temp_r6_3;
     u8 phi_r27;
-    u32 phi_r4;
+    u8 *temp_r7_3;
     u8 *phi_r7;
-    M2C_UNK *phi_r6;
     s32 temp_r27_2;
+    M2C_UNK *phi_r6;
 
     temp_r27 = (int *) (fn_80190A48());
     temp_r26 = (void *) (fn_80190A54());

@@ -112,8 +112,8 @@ loop_24:
                 } else {
                     var_r3_3 = M2C_FIELD(var_r29, void **, 0x84);
                 }
-  spC = M2C_FIELD(var_r3_3, f32 *, 4);
-                 sp8 = M2C_FIELD(var_r3_3, f32 *, 0);
+  sp8 = M2C_FIELD(var_r3_3, f32 *, 0);
+   spC = M2C_FIELD(var_r3_3, f32 *, 4);
                 sp10 = M2C_FIELD(var_r3_3, f32 *, 8);
                 temp_r3_3 = M2C_FIELD(arg0, void **, 4);
                 temp_r0_2 = M2C_FIELD(M2C_FIELD(temp_r3_3, void **, 0x6C), u8 *, 7);

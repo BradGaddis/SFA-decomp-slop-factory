@@ -23,7 +23,7 @@ extern s32 lbl_80386990;
 extern s32 lbl_80386994;
 extern void *__restrict lbl_803869E0;
 extern void *__restrict lbl_80386AF0;
-extern f32 lbl_8038AD88;
+extern volatile f32 lbl_8038AD88;
 extern f32 lbl_8038AD8C;
 extern f32 lbl_8038AD90;
 

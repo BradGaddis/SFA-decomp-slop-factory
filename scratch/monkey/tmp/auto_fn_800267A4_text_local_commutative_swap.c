@@ -16,12 +16,12 @@ void fn_800267A4(u32 arg0) {
 
     u32 *var_r3;
     u32 *var_r4;
-    u32 *var_r4_2;
+    var_r4_2 * u32;
     u32 temp_r3;
     u32 temp_ret;
     u32 temp_ret_2;
     u32 temp_ret_3;
-    temp_r3_2 * u8;
+    u8 *temp_r3_2;
     u8 *temp_r3_3;
 
     __typeof__(fn_8015ECE4(((s32)0), ((s32)0), ((s32)0), ((s32)0))) __m2c_bw1;

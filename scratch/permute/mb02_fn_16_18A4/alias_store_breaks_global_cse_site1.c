@@ -37,7 +37,7 @@ void fn_16_18A4(u8 const *arg0) {
     } else {
         var_r30 = NULL;
     }
-    if ((var_r30 != NULL) && ((s32) M2C_FIELD(var_r30, s32 *, 0x34) == 2) && !(M2C_FIELD(var_r30, f32 *, 0x39C) < M2C_FIELD(&lbl_16_data_0, f32 *, 0x234)) && ((s16) M2C_FIELD(var_r30, s16 *, 0xDE) > 0)) {
+    if ((var_r30 != NULL) && ((s32) M2C_FIELD(var_r30, s32 *, 0x34) == 2) && !(M2C_FIELD(var_r30, f32 *, 0x39C) < M2C_FIELD(&lbl_16_data_0, f32 *, 0x234)) && (M2C_FIELD(var_r30, s16 *, 0xDE) > 0)) {
         if ((s32) M2C_FIELD(arg0, s32 *, 0xC8) <= 0) {
             if ((s8) M2C_FIELD(var_r30, u8 *, 0x33D) != 0) {
                 M2C_FIELD(arg0, f32 *, 0xC0) = (f32) (M2C_FIELD(arg0, f32 *, 0xC0) - lbl_80385B08);
@@ -50,8 +50,8 @@ void fn_16_18A4(u8 const *arg0) {
             } else {
                 var_r28 = 0;
                 M2C_FIELD(arg0, s32 *, 0xC8) = 0x14;
-                *((s32 *) &temp_f31) = lbl_16_rodata_2A4;
-                var_r30_2 = 0U;
+  var_r30_2 = 0U;
+                 *((s32 *) &temp_f31) = lbl_16_rodata_2A4;
                 var_r27 = (u8 *)&lbl_16_data_0 + 0x3F4;
                 do {
                     ((s32)0);

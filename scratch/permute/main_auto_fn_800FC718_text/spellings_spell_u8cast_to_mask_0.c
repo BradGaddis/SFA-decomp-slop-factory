@@ -56,7 +56,7 @@ u32 fn_800FC718(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
             if ((var_f4 > lbl_80389C54) && (var_f4 < lbl_80389C98)) {
                 *((s32 *) &var_f4) = lbl_80389C98;
             }
-            sp8 = lbl_80389C98;
+            *((s32 *) &sp8) = lbl_80389C98;
             temp_r0 = lbl_80385B14 * 4;
             spC = lbl_80389C54;
             sp10 = lbl_80389C54;

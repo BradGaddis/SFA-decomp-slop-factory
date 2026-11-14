@@ -4,8 +4,8 @@
 u32 fn_801D027C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 var_r0;
     s32 temp_r0_2;
-    s32 temp_r23;
     s32 temp_r4_3;
+    s32 temp_r23;
     void *temp_r5;
     M2C_UNK sp20;
     u32 temp_r22_2;
@@ -38,8 +38,8 @@ u32 fn_801D027C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 *temp_r30;
     u32 temp_r22;
     s32 *temp_r4_2;
-    s32 sp10;
     s32 var_r0_4;
+    s32 sp10;
 
     u8 *sp28;
     u8 *sp2C;
@@ -48,8 +48,8 @@ u32 fn_801D027C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     var_r31 = 0;
     M2C_FIELD(arg3, M2C_UNK *, 0) = 0;
     M2C_FIELD(arg4, M2C_UNK *, 0) = 0;
-    temp_r30 = M2C_FIELD(arg0, s32 **, 0x1F74);
-    temp_r21 = M2C_FIELD(arg0, s32 *, 0x1F7C);
+  temp_r21 = M2C_FIELD(arg0, s32 *, 0x1F7C);
+     temp_r30 = M2C_FIELD(arg0, s32 **, 0x1F74);
     temp_r23 = M2C_FIELD(temp_r30, s32 *, 0);
     if ((s32) var_r27 < 4) {
         goto block_7;

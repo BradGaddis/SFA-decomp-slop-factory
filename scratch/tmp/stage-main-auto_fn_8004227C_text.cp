@@ -12,9 +12,9 @@ extern "C" const f32 lbl_80387620;
 extern "C" const f32 lbl_80387624;
 
 extern "C" void fn_8004227C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
-    void *__restrict temp_r4;
+    __restrict * void temp_r4;
     void *__restrict temp_r4_3;
-    __restrict * void temp_r4_2;
+    void *__restrict temp_r4_2;
 
     if ((s32) arg1 == 1) {
         goto block_16;

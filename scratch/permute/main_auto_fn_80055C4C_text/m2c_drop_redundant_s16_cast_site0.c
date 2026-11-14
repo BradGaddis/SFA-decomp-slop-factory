@@ -13,6 +13,11 @@ extern const f32 lbl_80387A14;
 extern const f32 lbl_80387A18;
 extern f32 lbl_80387A1C;
 
+extern f32 fn_8003C92C();
+extern f32 fn_800469A8();
+extern f32 fn_8015ECE4();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_80055C4C(u32 arg0) {
     f32 sp18;
     f32 sp14;
@@ -63,8 +68,8 @@ u32 fn_80055C4C(u32 arg0) {
     void *__restrict var_r27;
     void *__restrict var_r28;
 
-    temp_r3 = M2C_FIELD(arg0, void **, 0x338);
-    temp_r31 = temp_r3 + 0xF0;
+  temp_r31 = temp_r3 + 0xF0;
+     temp_r3 = M2C_FIELD(arg0, void **, 0x338);
     if ((u8) M2C_FIELD(temp_r3, u8 *, 0x161) != 0) {
         temp_r0 = M2C_FIELD(temp_r31, u8 *, 0x72);
         switch ((s32) temp_r0) {                    /* switch 1; irregular */
@@ -144,7 +149,7 @@ u32 fn_80055C4C(u32 arg0) {
                         var_r28 = NULL;
                         temp_f28 = temp_f0 * temp_f0;
                         var_r26 = 0;
-                        var_f30 = var_f31;
+                        *((s32 *) &var_f30) = var_f31;
                         var_r25 = 0;
                         var_r27 = NULL;
                         do {

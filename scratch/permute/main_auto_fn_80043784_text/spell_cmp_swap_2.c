@@ -88,7 +88,7 @@ u32 fn_80043784(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         } else {
             var_f0_2 = temp_f2;
         }
-        if (var_f0_2 > var_f7) {
+        if (var_f7 < var_f0_2) {
 
         } else if (temp_f5_2 > temp_f2) {
             var_f7 = temp_f5_2;

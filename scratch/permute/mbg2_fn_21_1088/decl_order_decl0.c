@@ -444,7 +444,7 @@ loop_34:
     goto block_37;
 block_36:
     temp_r3_3 = &temp_r28[var_r29 >> 1U];
-    var_r6 = (M2C_FIELD(temp_r3_3, u8 *, 0) & ~0xFF00) | ((M2C_FIELD(temp_r3_3, u8 *, 8) << 8) & 0xFF00);
+    var_r6 = ((M2C_FIELD(temp_r3_3, u8 *, 8) << 8) & 0xFF00) | (M2C_FIELD(temp_r3_3, u8 *, 0) & ~0xFF00);
 block_37:
     var_r5_2 = 0x8080;
     var_r7_2 = 0;

@@ -47,8 +47,8 @@ void fn_800C2EC8(u32 arg0, u32 arg1) {
     u8 *var_r3;
 
     fn_801775E4();
-    arg_sp20 = lbl_80389144;
-    arg_sp18 = lbl_80389140;
+  arg_sp18 = lbl_80389140;
+     arg_sp20 = lbl_80389144;
     arg_sp24 = lbl_80389144;
     arg_sp10 = lbl_80389144;
     temp_r4 = M2C_FIELD(lbl_80386138, s32 *, 0x58) * 0x14;

@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8029B008;
@@ -80,7 +81,7 @@ loop_9:
                     M2C_FIELD(lbl_80385BF8, s32 *, -0x20) = (s32) M2C_FIELD(&lbl_8029B148, s32 *, 0);
                     M2C_FIELD(temp_r3, u8 *, 4) = (u8) M2C_FIELD(&lbl_8029B148, u8 *, 4);
                     M2C_FIELD(temp_r3, u8 *, 5) = (u8) M2C_FIELD(&lbl_8029B148, u8 *, 5);
-                    M2C_FIELD(temp_r3, u16 *, 6) = (u16) M2C_FIELD(&lbl_8029B148, u16 *, 6);
+                    if (M2C_FIELD(temp_r3, u8 *, 5)) M2C_FIELD(temp_r3, u16 *, 6) = (u16) M2C_FIELD(&lbl_8029B148, u16 *, 6);
                     M2C_STRUCT_COPY(temp_r3, &lbl_8029B148, 0x18);
                     temp_ret = fn_8017AF20((u32) temp_r3, 0U, 0U, M2C_FIELD(&lbl_8029B008, s32 *, 0) + 2);
                     temp_r3_2 = temp_ret;
@@ -150,8 +151,8 @@ loop_18:
             phi_r10_2 = &lbl_8029B008;
             phi_r3_3 = temp_r4;
             if (temp_r4 > 0) {
-  temp_r0 = (u32) temp_r4 >> 2U;
-   phi_ctr = temp_r0;
+  phi_ctr = temp_r0;
+   temp_r0 = (u32) temp_r4 >> 2U;
                 if (temp_r0 != 0) {
                     do {
                         temp_r9 = (u8 *)&lbl_8029B008 + ((phi_r8 + 1) * 0x14);

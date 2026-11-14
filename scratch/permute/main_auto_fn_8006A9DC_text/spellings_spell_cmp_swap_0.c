@@ -5,8 +5,8 @@ __declspec(section ".data") extern f32 lbl_802BD0B0;
 extern u32 lbl_80385DCC;
 extern s32 *lbl_80385DD0;
 extern s16 lbl_80385E2C;
-extern f32 lbl_80387DE8;
-extern f32 lbl_80387DEC;
+extern const f32 lbl_80387DE8;
+extern const f32 lbl_80387DEC;
 
 u32 fn_8006A9DC(u32 arg0, u32 arg1) {
     u8 sp_frame[128] __attribute__((aligned(16)));
@@ -24,7 +24,7 @@ u32 fn_8006A9DC(u32 arg0, u32 arg1) {
     u32 temp_r3;
     u32 var_r3;
 
-    var_r3 = arg0;
+    *((s32 *) &var_r3) = arg0;
     if ((s32) var_r3 == 2) {
         goto block_11;
     }
@@ -53,7 +53,7 @@ block_8:
     if (var_r3 & lbl_80385E2C) {
         goto block_22;
     }
-    return fn_80073D24(lbl_80385DCC, 0U, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    return fn_80073D24(lbl_80385DCC, 0U);
 block_11:
     if ((s32) arg1 >= 4) {
         goto block_22;
@@ -63,8 +63,8 @@ block_11:
     }
     return var_r3;
 block_14:
-    arg_sp18 = lbl_80387DEC;
-    arg_sp1C = lbl_80387DEC;
+  arg_sp1C = lbl_80387DEC;
+     arg_sp18 = lbl_80387DEC;
     var_r27 = -1;
     arg_sp20 = lbl_80387DEC;
     arg_sp10 = 0;
@@ -75,10 +75,10 @@ loop_15:
     fn_80014E84((u32) &arg_sp60, (u32) &arg_sp10, 0U, (u32) &arg_sp18);
     temp_r3 = fn_8007017C(lbl_80385DCC, arg1, (u32) &arg_sp60, lbl_80387DE8);
     var_r27 += 1;
-    if (!(var_r27 < 2)) {
-        return temp_r3;
-    }
+    if (2 > var_r27) {
         goto loop_15;
+    }
+    return temp_r3;
 block_17:
     if ((s32) arg1 >= 0x11) {
         goto block_22;
@@ -98,9 +98,9 @@ block_20:
 loop_21:
     arg_sp20 = (lbl_8022A56C * (f32) var_r27_2) + lbl_802BD0B0;
     fn_800139B8((s32) &arg_sp24, (s32) &arg_sp10, 0, (s32) &arg_sp18);
-    var_r3 = fn_8006F414(lbl_80385DCC, arg1, (u32) &arg_sp24, lbl_80387DE8, ((s32)0));
+    var_r3 = fn_8006F414(lbl_80385DCC, arg1, (u32) &arg_sp24, lbl_80387DE8);
     var_r27_2 += 1;
-    if (2 > var_r27_2) {
+    if (var_r27_2 < 2) {
         goto loop_21;
     }
 block_22:

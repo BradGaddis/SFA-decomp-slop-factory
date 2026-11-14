@@ -24,9 +24,9 @@ extern u8 lbl_80385C90;
 
 void fn_12_1EA50(u8 *arg0) {
     M2C_UNK sp5C;
-    M2C_UNK sp2C;
-    f32 sp28;
     f32 sp24;
+    f32 sp28;
+    M2C_UNK sp2C;
     f32 sp20;
     s32 sp1C;
     s32 sp18;
@@ -55,8 +55,8 @@ void fn_12_1EA50(u8 *arg0) {
     s32 phi_r3;
     u8 *phi_r30;
     u32 phi_r4;
-    u32 phi_r4_2;
     s32 phi_r31;
+    u32 phi_r4_2;
 
     u8 *unksp12;
     sp10 = M2C_FIELD(&lbl_12_rodata_C08, s32 *, 0);
@@ -112,7 +112,7 @@ void fn_12_1EA50(u8 *arg0) {
             M2C_FIELD(arg0, s16 *, 0x118) = (s16) M2C_FIELD(arg0, s16 *, 0x11C);
             M2C_FIELD(arg0, s16 *, 0x11A) = (s16) M2C_FIELD(arg0, s16 *, 0x11E);
             M2C_FIELD(arg0, s16 *, 0x11C) = (s16) (M2C_FIELD(arg0, s16 *, 0x118) + phi_r3);
-            if (!phi_r3) {
+            if (phi_r3 == 0) {
                 M2C_FIELD(arg0, s16 *, 0x11E) = (s16) (M2C_FIELD(arg0, s16 *, 0x11A) - 1);
             } else {
                 M2C_FIELD(arg0, s16 *, 0x11E) = (s16) M2C_FIELD(arg0, s16 *, 0x11A);

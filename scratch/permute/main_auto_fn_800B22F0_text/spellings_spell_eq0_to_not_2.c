@@ -431,7 +431,7 @@ block_92:
     var_r29 = 0x2FAF;
     goto block_94;
 block_93:
-    var_f31 = lbl_80388FE4;
+    *((s32 *) &var_f31) = lbl_80388FE4;
     var_r27_2 = (u8 *)&lbl_802496B0 + 0x10814;
     var_r29 = 0x3A37;
 block_94:

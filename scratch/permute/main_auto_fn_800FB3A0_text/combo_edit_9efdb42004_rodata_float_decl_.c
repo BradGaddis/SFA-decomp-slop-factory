@@ -9,8 +9,8 @@ u32 fn_800FB3A0(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
     u32 temp_r26;
     u32 var_r3;
     u32 var_r29;
-    u32 var_r28;
     u32 var_r3_2;
+    u32 var_r28;
 
     var_r3 = arg0;
     M2C_FIELD(var_r3, s32 *, 0x40) = (s32) (M2C_FIELD(var_r3, s32 *, 0x40) | 0x20000);
