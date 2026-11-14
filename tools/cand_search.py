@@ -209,7 +209,9 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     # zero class levers: only the generic sweep, which sorts a never-priced lever behind every
     # historic one. These are the shape-agnostic rewrites - each is a no-op when it does not
     # apply, and each closed a unit in the last three waves.
-    "text": ["transform:decl_permute", "transform:plain_f32_cast",
+    "text": ["transform:extern_c_proto", "transform:bitor_swap",
+             "transform:negated_le_compare", "transform:decl_permute",
+             "transform:plain_f32_cast",
              "transform:m2c_bitwise_f32_identity", "transform:negated_sum",
              "transform:split_base_pointer", "transform:aligned16_local",
              "transform:fp_assoc", "transform:global_direct"],
@@ -227,7 +229,8 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     "prologue": ["transform:aligned16_local", "transform:struct_pad"],
     # the two comparison/branch spellings that pay one word.
     "branch": ["transform:assign_in_null_test",
-               "transform:early_return_guard_ordered_float"],
+               "transform:early_return_guard_ordered_float",
+               "transform:negated_le_compare"],
     # save-set / LICM-hoisted stack bases: the live ranges are over-extended, not the code.
     # split_base_pointer re-declares a base pointer inside the block that re-uses it (two
     # address trees for one array), which is what gives the callee-saved home back.
@@ -238,8 +241,11 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     "save-set": ["transform:split_base_pointer", "transform:restrict_alias",
                  "transform:decl_permute"],
     "fold": ["transform:fp_assoc", "transform:index_scale", "transform:negated_sum",
-             "transform:plain_f32_cast", "transform:m2c_bitwise_f32_identity"],
-    "missing-word": ["transform:assign_in_null_test", "transform:early_return_guard_ordered_float"],
+             "transform:plain_f32_cast", "transform:m2c_bitwise_f32_identity",
+             "transform:bitor_swap"],
+    "missing-word": ["transform:assign_in_null_test",
+                     "transform:early_return_guard_ordered_float",
+                     "transform:negated_le_compare"],
     "extra-word": ["transform:call_arity", "transform:global_direct"],
 }
 

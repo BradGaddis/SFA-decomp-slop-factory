@@ -1423,6 +1423,86 @@ def _t_decl_permute(text: str, budget: int):
     return variants
 
 
+_CMP_SWAP = {">": "!(%s <= %s)", "<": "!(%s >= %s)", ">=": "!(%s < %s)", "<=": "!(%s > %s)"}
+_IF_COND = re.compile(r"if\s*\((?P<cond>[^()]+?(?:[<>]=?)[^()]*?)\)")
+
+
+def _t_negated_le_compare(text: str, budget: int):
+    """Rewrite a comparison as its NEGATED INVERSE: `a > b` -> `!(a <= b)`.
+
+    MWCC folds a negated comparison into `cror cr0eq,cr0lt,cr0eq; beq`, while the direct
+    operator often collapses to a one-word `ble`/`bge`. Measured twice: on
+    main:auto_fn_800110F0_text (`if (!(temp_f1 <= lbl)) return;` is the only form producing the
+    two-word cror+bne) and again on m8:fn_11_24EC4, where `a > b` collapsed to `ble` and five
+    sites had to be flipped. Only the operator and the sense change - the branch the source
+    takes is identical - so a variant can be measured safely.
+    """
+    out = []
+    for m in _IF_COND.finditer(text):
+        cond = m.group("cond")
+        cm = re.search(r"(?P<l>[^<>=\s][^<>]*?)\s*(?P<op>>=|<=|>|<)\s*(?P<r>[^<>]+?)$", cond.strip())
+        if not cm:
+            continue
+        op = cm.group("op")
+        rep_cond = _CMP_SWAP[op] % (cm.group("l").strip(), cm.group("r").strip())
+        out.append((f"negated_cmp:{op}",
+                    text[:m.start()] + f"if ({rep_cond})" + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_OR_SITE = re.compile(r"(?P<l>[A-Za-z_][\w\.\[\]\->]*|\([^()]*\)|0x[0-9A-Fa-f]+|\d+)"
+                      r"\s*\|\s*(?P<r>[A-Za-z_][\w\.\[\]\->]*|\([^()]*\)|0x[0-9A-Fa-f]+|\d+)")
+
+
+def _t_bitor_swap(text: str, budget: int):
+    """Swap the operands of one bitwise OR: `X | Y` -> `Y | X`.
+
+    The operand order of a bit merge decides which register gets the `rlwinm` and which the
+    `rlwimi`. Measured on mbg0:fn_19_36B4: the obvious `((v>>6)&3) | ((f0>>2)&4)` makes MWCC
+    emit the INVERSE roles, and swapping the two operands reproduces retail's exactly (the
+    masked-multiset delta fell 8 -> 4 and the chain finished the unit). One site per variant so
+    the measurement says which merge was wrong.
+    """
+    out = []
+    for m in _OR_SITE.finditer(text):
+        l, r = m.group("l"), m.group("r")
+        if l.strip() == r.strip():
+            continue
+        out.append((f"bitor_swap:{l.strip()[:12]}",
+                    text[:m.start()] + f"{r} | {l}" + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_PROTO = re.compile(r"^(?P<ind>[ \t]*)(?P<pre>extern\s+)?(?P<ty>(?:unsigned\s+|signed\s+)?"
+                    r"[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)*\s*\**)[ \t]*"
+                    r"(?P<name>fn_[0-9A-Fa-f]+|lbl_[0-9A-Fa-f]+)[ \t]*\(",
+                    re.MULTILINE)
+
+
+def _t_extern_c_proto(text: str, budget: int):
+    """Put `extern "C"` on callee prototypes in a C++ body.
+
+    A `.cp` body whose prototypes lack C linkage names its call relocations with C++ mangling
+    (`fn_80162610__FUi`) instead of retail's symbol, and `reg_split` then refuses at the
+    RELOCATION gate - the body can be 100% text-exact and still not install. One edit took
+    main:auto_fn_8006A510_text from 94.05 to 100.00, and the class is every .cp unit in the tree.
+    """
+    out = []
+    for m in _PROTO.finditer(text):
+        if m.group("pre"):
+            continue          # already `extern "C"` or a plain extern we do not touch
+        rep = f'{m.group("ind")}extern "C" {m.group("ty").strip()} {m.group("name")}('
+        out.append((f"extern_c:{m.group('name')}",
+                    text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1458,6 +1538,9 @@ TRANSFORMS = {
     "split_base_pointer": _t_split_base_pointer,
     "plain_f32_cast": _t_plain_f32_cast,
     "m2c_bitwise_f32_identity": _t_m2c_bitwise_f32_identity,
+    "negated_le_compare": _t_negated_le_compare,
+    "bitor_swap": _t_bitor_swap,
+    "extern_c_proto": _t_extern_c_proto,
     "decl_permute": _t_decl_permute,
 }
 

@@ -51,6 +51,21 @@ SAMPLES: dict[str, str] = {
     p[0] = q[0] + r[0] + n;
 }
 """,
+    "negated_le_compare": """void f(s32 a, s32 b, u32 *o) {
+    if (a > b) {
+        o[0] = 1;
+    }
+}
+""",
+    "bitor_swap": """void f(u32 v, u32 f, u32 *o) {
+    o[0] = ((v >> 6) & 3) | ((f >> 2) & 4);
+}
+""",
+    "extern_c_proto": """extern M2C_UNK fn_80090000(u32);
+void f(u32 x, u32 *o) {
+    o[0] = fn_80090000(x);
+}
+""",
     "m2c_bitwise_f32_identity": """void f(f32 *o, u8 *p) {
     f32 v;
     v = M2C_BITWISE(f32, fn_801F75F0(p));
