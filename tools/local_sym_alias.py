@@ -176,6 +176,35 @@ def main(argv: list[str]) -> int:
             undone = ", ".join(f"{a}->{b}" for a, b in sorted(rename.items()))
             print(f"local_sym_alias: {cand.name}: renaming {undone} did not "
                   f"reconcile the relocations - object left unchanged")
+            # DEFECT #1075: "did not reconcile the relocations" is a symptom, and on
+            # main:auto_fn_8006BBE4_text the CAUSE was in another section entirely: the jump
+            # table's .rela.data ADDENDS differed (candidate default entry +0x140, retail
+            # +0x168) while .text stayed byte-exact. A DATA-section relocation is never fixed by
+            # a symbol rename, so say where the disagreement actually is.
+            try:
+                def _by_section(obj):
+                    out_map = {}
+                    try:
+                        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+                        elf = Elf(obj)
+                        for sec in elf.sections:
+                            if sec["type"] not in (4, 9):  # SHT_RELA / SHT_REL
+                                continue
+                            rows = [r for r in elf.relocs() if r.get("section") == sec["name"]]
+                            if rows:
+                                out_map[sec["name"]] = rows
+                    except Exception:  # noqa: BLE001 - naming the cause is best effort
+                        pass
+                    return out_map
+                _c, _r = _by_section(out), _by_section(retail)
+                for sec in sorted(set(_c) | set(_r)):
+                    if _c.get(sec) != _r.get(sec):
+                        extra = ("" if sec in (".rela.text", ".rel.text")
+                                 else (" - this is a DATA-section relocation: a source/table "
+                                       "shape decides it, no symbol rename can"))
+                        print(f"  the disagreement is in {sec}{extra}", file=sys.stderr)
+            except Exception:  # noqa: BLE001
+                pass
             return 1
         shutil.copyfile(out, cand)
     pairs = ", ".join(f"{a}->{b}" for a, b in sorted(rename.items()))

@@ -1938,17 +1938,55 @@ def _source_fn_name(text: str, name: str | None) -> str | None:
 
 
 def _gen_strategy(con, text: str, strategy: str, budget: int, name: str | None = None):
+    """Generate variants for one strategy, and NEVER return an empty list silently.
+
+    A registered row that produces nothing for this body is indistinguishable from a lever that
+    "does not apply" - and that is how three waves of callers concluded `decl_order` was a lever
+    that never fires when in fact its row had empty params (defects #1072/#1073). The caller
+    (permute_run) records the raise in `strategy_errors`, so the no-op is visible.
+    """
+    got = _gen_strategy_impl(con, text, strategy, budget, name)
+    if got:
+        return got
+    row = con.execute("SELECT kind FROM permute_strategy WHERE name=?", (strategy,)).fetchone()
+    kind = row["kind"] if row else "unknown"
+    raise ValueError(f"strategy {strategy!r} (kind {kind}) produced NO variant for this body: "
+                     f"either it has no site here or its row carries no usable params - read "
+                     f"`strategy_errors` as 'this lever did not fire', not as 'it does not apply'")
+
+
+def _gen_strategy_impl(con, text: str, strategy: str, budget: int, name: str | None = None):
     row = con.execute("SELECT kind, params FROM permute_strategy WHERE name=?",
                       (strategy,)).fetchone()
     if not row:
+        # DEFECT #1072/#1073: `decl_order` is a KIND, not a row name, and callers write it
+        # because that is its documented name. Raising was not enough either - the callers
+        # swallowed it and returned results=[] for a body with nine distinct declarations, i.e.
+        # a silent no-op. Resolve the kinds that HAVE an equivalent generator, and for the rest
+        # name the registered rows of that kind instead of the whole library.
+        _kind_alias = {"decl_order": "decl_permute"}
+        if strategy in _kind_alias:
+            return _gen_transform(_kind_alias[strategy], text, budget)
+        _same_kind = [r["name"] for r in con.execute(
+            "SELECT name FROM permute_strategy WHERE kind=? ORDER BY name", (strategy,))][:12]
+        if _same_kind:
+            raise ValueError(
+                f"{strategy!r} is a KIND, not a strategy name - pass one of its registered "
+                f"rows: " + ", ".join(_same_kind))
         names = [r["name"] for r in con.execute("SELECT name FROM permute_strategy "
+                                                "WHERE kind IN ('transform','spelling') "
                                                 "ORDER BY name")][:20]
-        raise ValueError(f"unknown strategy {strategy!r}: pass a REGISTERED strategy NAME "
-                         f"(decl_insert/decl_order are KINDS, not names). Registered: "
-                         + ", ".join(names))
+        raise ValueError(f"unknown strategy {strategy!r}: pass a REGISTERED strategy NAME. "
+                         f"Runnable: " + ", ".join(names))
     kind, params = row["kind"], json.loads(row["params"] or "{}")
     if kind == "decl_order":
-        return _gen_decl_order(text, budget, name)
+        got = _gen_decl_order(text, budget, name)
+        if got:
+            return got
+        # DEFECT #1072: the `decl_order` row exists with EMPTY params, so _gen_decl_order had
+        # nothing to key on and returned [] - a silent no-op for a body with nine declarations.
+        # The declaration-order generator that does work is the transform `decl_permute`.
+        return _gen_transform("decl_permute", text, budget)
     if kind == "decl_insert":
         return _gen_decl_insert(text, params, budget, name)
     if kind == "array_size":
