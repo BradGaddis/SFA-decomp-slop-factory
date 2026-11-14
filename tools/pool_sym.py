@@ -285,15 +285,22 @@ def diagnose(cand_path: Path, retail_path: Path) -> dict:
                and s.flags & SHF_ALLOC and s.name != ".text"}
     r_syms = retail.symbols()
     r_strtab = retail.sections[retail.sections[retail.symtab_index()].link].data
-    seen: set[int] = set()
-    for (co, _ct, c_sym), (ro, _rt, r_sym) in zip(c_rel, r_rel):
+    # DEFECT #1062: pair with the SAME helper main() uses. The positional zip used to name a
+    # different retail symbol than the one the retarget would write, so --report said "bytes
+    # DIFFER from retail" for a constant that was already correct.
+    rename, pairing, refused = pair_relocations(
+        cand, retail, c_rel, r_rel, c_syms, c_strtab, r_syms, r_strtab, private)
+    out["pairing"] = pairing or "refused"
+    if refused:
+        out["pairing_reason"] = refused
+    first_off: dict[int, int] = {}
+    for off, _t, sym in c_rel:
+        first_off.setdefault(sym, off)
+    for c_sym, rname in (rename or {}).items():
         csym = c_syms[c_sym]
-        if csym["shndx"] not in private or c_sym in seen:
-            continue
-        seen.add(c_sym)
-        rname = retail.sym_name(r_syms[r_sym], r_strtab)
         entry = {"symbol": cand.sym_name(csym, c_strtab), "value": csym["value"],
                  "size": csym["size"], "section": cand.sections[csym["shndx"]].name,
+                 "reloc_off": f"0x{first_off.get(c_sym, 0):X}",
                  "retail_target": rname, "bytes_match": None}
         found = module_def(retail_path, rname)
         if found is not None:
@@ -333,7 +340,8 @@ def _print_diagnosis(d: dict) -> None:
           f"{d['text_words_equal']}/{d['text_words']} words equal"
           + ("" if d["text_equal"] else f" (first difference at 0x{d.get('first_diff', 0):X})"))
     print(f"{tag}: relocations pair by offset/type {d['relocations_paired']}/"
-          f"{d['relocations_candidate']} (retail {d['relocations_retail']})")
+          f"{d['relocations_candidate']} (retail {d['relocations_retail']}); "
+          f"pairing used: {d.get('pairing', 'unknown')}")
     if not d["private_symbols"]:
         print(f"{tag}: no private pool entries in the candidate object")
     for e in d["private_symbols"][:6]:
@@ -345,6 +353,109 @@ def _print_diagnosis(d: dict) -> None:
     print(f"{tag}: pool shape: {d['pool_shape']}")
     if d.get("reason"):
         print(f"{tag}: {d['reason']}")
+
+
+
+def pair_relocations(cand, retail, c_rel, r_rel, c_syms, c_strtab, r_syms, r_strtab,
+                     private, slot_complaint: str | None = None):
+    """Pair candidate relocations against retail's: positional first, then by (type, name).
+
+    Returns (rename, pairing, reason). `rename` maps candidate symbol index -> retail name;
+    `pairing` is "by-offset" or "by-name" (what actually ran); `reason` is the refusal text
+    when neither pairing is unambiguous.
+
+    Both `main()` and `diagnose()`/`--report` call this (defect #1062). They used to have
+    separate pairers, and on an object whose relocation stream was transposed the report
+    paired slot-to-slot and named the wrong pool entry while main() retargeted by name and
+    installed correctly - a lane reading the report rewrote constants that were already right.
+    """
+
+    def _pair_by_offset():
+        """The positional pairing: slot -> slot, in (offset, type) order."""
+        rename: dict[int, str] = {}      # candidate sym index -> retail name
+        for (c_off, c_type, c_sym), (r_off, r_type, r_sym) in zip(c_rel, r_rel):
+            if (c_off, c_type) != (r_off, r_type):
+                return None, (f"relocation {c_off:06X}/{c_type} vs retail "
+                              f"{r_off:06X}/{r_type} - .text is not a match")
+            csym, rsym = c_syms[c_sym], r_syms[r_sym]
+            cname = cand.sym_name(csym, c_strtab)
+            rname = retail.sym_name(rsym, r_strtab)
+            if csym["shndx"] not in private:
+                if cname != rname:
+                    return None, (f"relocation {c_off:06X} targets {cname}, retail "
+                                  f"targets {rname} - public symbols must already agree")
+                continue
+            if rsym["shndx"] != SHN_UNDEF:
+                # The retail target lives in this very object: that is a jump table (tools/
+                # jumptable_sym.py owns it) or a private constant, not a module-level pool
+                # entry.  Aborting here made every unit whose retail object keeps its own
+                # table look unfixable - that was 545 units.
+                continue
+            if rename.setdefault(c_sym, rname) != rname:
+                return None, (f"pool symbol {cname} is used for both "
+                              f"{rename[c_sym]} and {rname}")
+        return rename, None
+
+    def _pair_by_name():
+        """Pair by (relocation type, symbol name) when the offsets cannot pair.
+
+        A body that still owes a register/reorder edit cannot pair positionally: the canonical
+        chain runs `ins_word`, `order_adopt`, `reg_split` AFTER this step, and any of them can
+        move a relocated instruction to a different slot.  The edit pool_sym performs is keyed
+        by SYMBOL, not by slot ("this private pool entry is retail's `lbl_X_rodata_Y`"), so the
+        slot order carries no information the operation needs.  What it does need is that the
+        mapping is unambiguous:
+
+          * every relocation whose candidate symbol is PUBLIC must find a retail slot with the
+            same name and type (nothing is invented);
+          * the retail slots left over must be exactly matched by candidate slots whose symbols
+            are all PRIVATE, and there must be exactly ONE private symbol and ONE leftover
+            retail name - otherwise the caller is asking this tool to guess.
+
+        The bytes at the target are still proven by step 2a, so a wrong name cannot link
+        silently.
+        """
+        import collections as _col  # noqa: PLC0415
+
+        avail = _col.Counter((r_type, retail.sym_name(r_syms[r_sym], r_strtab))
+                             for _o, r_type, r_sym in r_rel)
+        private_used: set[int] = set()
+        leftover: list[tuple[int, str]] = []
+        for c_off, c_type, c_sym in c_rel:
+            csym = c_syms[c_sym]
+            cname = cand.sym_name(csym, c_strtab)
+            if csym["shndx"] in private:
+                private_used.add(c_sym)
+                continue
+            if avail[(c_type, cname)] <= 0:
+                return None, (f"relocation 0x{c_off:06X} targets {cname} but no retail "
+                              f"relocation of type {c_type} names it")
+            avail[(c_type, cname)] -= 1
+        leftover = [(t, n) for (t, n), k in avail.items() for _ in range(k) if k]
+        names = {n for _t, n in leftover}
+        if not leftover:
+            if private_used:
+                return None, (f"{len(private_used)} private pool symbol(s) are referenced but "
+                              f"retail has no relocation left to name them")
+            return {}, None
+        if len(private_used) != 1 or len(names) != 1:
+            return None, (f"{len(private_used)} private pool symbol(s) vs "
+                          f"{len(names)} unmatched retail name(s) "
+                          f"({', '.join(sorted(names)) or '-'}) - the retarget is ambiguous")
+        c_sym = next(iter(private_used))
+        return {c_sym: next(iter(names))}, None
+
+    tried = ([] if slot_complaint else [("by-offset", _pair_by_offset)])
+    tried = tried + [("by-name", _pair_by_name)]
+    reason = None
+    for name, pairer in tried:
+        got, why = pairer()
+        if got is not None:
+            return got, name, None
+        if reason is None:
+            reason = why
+    return None, None, (slot_complaint or reason)
+
 
 
 def main(argv: list[str]) -> int:
@@ -438,98 +549,20 @@ def main(argv: list[str]) -> int:
                and s.type in (SHT_PROGBITS, SHT_NOBITS)
                and s.flags & SHF_ALLOC and s.name != ".text"}
 
-    # 1. pairing of the relocation lists
-    def _pair_by_offset():
-        """The positional pairing: slot -> slot, in (offset, type) order."""
-        rename: dict[int, str] = {}      # candidate sym index -> retail name
-        for (c_off, c_type, c_sym), (r_off, r_type, r_sym) in zip(c_rel, r_rel):
-            if (c_off, c_type) != (r_off, r_type):
-                return None, (f"relocation {c_off:06X}/{c_type} vs retail "
-                              f"{r_off:06X}/{r_type} - .text is not a match")
-            csym, rsym = c_syms[c_sym], r_syms[r_sym]
-            cname = cand.sym_name(csym, c_strtab)
-            rname = retail.sym_name(rsym, r_strtab)
-            if csym["shndx"] not in private:
-                if cname != rname:
-                    return None, (f"relocation {c_off:06X} targets {cname}, retail "
-                                  f"targets {rname} - public symbols must already agree")
-                continue
-            if rsym["shndx"] != SHN_UNDEF:
-                # The retail target lives in this very object: that is a jump table (tools/
-                # jumptable_sym.py owns it) or a private constant, not a module-level pool
-                # entry.  Aborting here made every unit whose retail object keeps its own
-                # table look unfixable — that was 545 units.
-                continue
-            if rename.setdefault(c_sym, rname) != rname:
-                return None, (f"pool symbol {cname} is used for both "
-                              f"{rename[c_sym]} and {rname}")
-        return rename, None
-
-    def _pair_by_name():
-        """Pair by (relocation type, symbol name) when the offsets cannot pair.
-
-        A body that still owes a register/reorder edit cannot pair positionally: the canonical
-        chain runs `ins_word`, `order_adopt`, `reg_split` AFTER this step, and any of them can
-        move a relocated instruction to a different slot.  The edit pool_sym performs is keyed
-        by SYMBOL, not by slot ("this private pool entry is retail's `lbl_X_rodata_Y`"), so the
-        slot order carries no information the operation needs.  What it does need is that the
-        mapping is unambiguous:
-
-          * every relocation whose candidate symbol is PUBLIC must find a retail slot with the
-            same name and type (nothing is invented);
-          * the retail slots left over must be exactly matched by candidate slots whose symbols
-            are all PRIVATE, and there must be exactly ONE private symbol and ONE leftover
-            retail name — otherwise the caller is asking this tool to guess.
-
-        The bytes at the target are still proven by step 2a, so a wrong name cannot link
-        silently.
-        """
-        import collections as _col  # noqa: PLC0415
-
-        avail = _col.Counter((r_type, retail.sym_name(r_syms[r_sym], r_strtab))
-                             for _o, r_type, r_sym in r_rel)
-        private_used: set[int] = set()
-        leftover: list[tuple[int, str]] = []
-        for c_off, c_type, c_sym in c_rel:
-            csym = c_syms[c_sym]
-            cname = cand.sym_name(csym, c_strtab)
-            if csym["shndx"] in private:
-                private_used.add(c_sym)
-                continue
-            if avail[(c_type, cname)] <= 0:
-                return None, (f"relocation 0x{c_off:06X} targets {cname} but no retail "
-                              f"relocation of type {c_type} names it")
-            avail[(c_type, cname)] -= 1
-        leftover = [(t, n) for (t, n), k in avail.items() for _ in range(k) if k]
-        names = {n for _t, n in leftover}
-        if not leftover:
-            if private_used:
-                return None, (f"{len(private_used)} private pool symbol(s) are referenced but "
-                              f"retail has no relocation left to name them")
-            return {}, None
-        if len(private_used) != 1 or len(names) != 1:
-            return None, (f"{len(private_used)} private pool symbol(s) vs "
-                          f"{len(names)} unmatched retail name(s) "
-                          f"({', '.join(sorted(names)) or '-'}) - the retarget is ambiguous")
-        c_sym = next(iter(private_used))
-        return {c_sym: next(iter(names))}, None
-
-    rename: dict[int, str] = {}
-    reason = None
-    tried = ([] if slot_complaint else [_pair_by_offset]) + [_pair_by_name]
-    for pairer in tried:
-        got, why = pairer()
-        if got is not None:
-            rename, reason = got, None
-            if pairer is _pair_by_name:
-                print(f"pool_sym: {cand_path.name}: the relocation slots do not pair "
-                      f"positionally ({why or slot_complaint or 'offsets moved'}) but the "
-                      f"(type, symbol) pairing is unambiguous; retargeting "
-                      f"{len(rename)} pool entr{'y' if len(rename) == 1 else 'ies'} by name")
-            break
-        reason = why
+    # 1. pairing of the relocation lists - ONE implementation, shared with --report.
+    # DEFECT #1062: diagnose() had its own positional zip, so after a relocation stream was
+    # transposed --report printed a target that main() then retargeted correctly, and a lane
+    # reading the report concluded the constants were wrong.
+    rename, pairing, reason = pair_relocations(
+        cand, retail, c_rel, r_rel, c_syms, c_strtab, r_syms, r_strtab, private,
+        slot_complaint)
     if reason is not None:
-        sys.exit(f"pool_sym: {cand_path.name}: {slot_complaint or reason}")
+        sys.exit(f"pool_sym: {cand_path.name}: {reason}")
+    if pairing == "by-name":
+        print(f"pool_sym: {cand_path.name}: the relocation slots do not pair positionally "
+              f"({slot_complaint or 'offsets moved'}) but the (type, symbol) pairing is "
+              f"unambiguous; retargeting {len(rename)} pool "
+              f"entr{'y' if len(rename) == 1 else 'ies'} by name")
 
     if code_differs:
         print(f"pool_sym: {cand_path.name}: .text still differs from retail in code bytes "
