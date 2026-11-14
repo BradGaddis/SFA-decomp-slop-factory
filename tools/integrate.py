@@ -81,6 +81,26 @@ def submit(path: Path, wave: str, lane: str | None = None,
     what was actually scored.
     """
     entries = _valid(json.loads(path.read_text()))
+    # A lane writes the REGISTRY spelling of its chain ("all", or "dead_word && reg_split"),
+    # but the installer runs `post` as a SHELL command: `/bin/sh: all: command not found` and
+    # three verified rows were dropped after passing link_screen (laneNear2). land_manifest
+    # expands before submitting; wave_submit and a hand-written manifest do not - so expand
+    # here, at the one boundary every submission crosses.
+    try:
+        import register_recipe as _RR  # noqa: PLC0415
+        for e in entries:
+            post = e.get("post")
+            if not isinstance(post, str) or not post.strip():
+                continue
+            if "/" in post or "$" in post:
+                continue  # already a command
+            unit = e.get("unit") or e.get("cluster") or e.get("name") or ""
+            expanded = _RR.expand_chain(post, unit)
+            if expanded and expanded != post:
+                e["post"] = expanded
+                e.setdefault("post_registered_name", post)
+    except Exception:  # noqa: BLE001 - a chain that cannot expand is the installer's problem
+        pass
     # A manifest that omits its recipe was measured with flags the installer will not use.
     # Seven m4 destructor units were verified `sections match` under `-Cpp_exceptions off`,
     # submitted without a `flags` field, and then installed at 3-45 % with `.extab` the unit
