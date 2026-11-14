@@ -89,6 +89,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--max", type=int, default=120)
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--force", action="store_true")
+    # DEFECT #1015: this ranked every permutation by POSITIONAL pct, which the project's own
+    # body_report documentation forbids as a target - pct is fixed-offset equality and FALLS
+    # when a correction relocates a block, so on a body with an early size/order shift every
+    # permutation scores ~26 and the pick is noise. Rank by the progress tuple instead, the
+    # same one body_report/body_sweep/candidate_body use.
+    ap.add_argument("--objective", choices=("progress", "pct"), default="progress",
+                    help="progress = (size_equal, seq_exact, folded_exact); pct = legacy "
+                         "fixed-offset equality")
     ap.add_argument("--out")
     args, unknown = ap.parse_known_args(argv)
     raw_flags = " ".join([args.flags or ""] + unknown).strip()
@@ -139,7 +147,10 @@ def main(argv: list[str]) -> int:
                    for i, v in enumerate(variants)]
         for f in futures:
             results.append(f.result())
-    results.sort(key=lambda r: r["pct"], reverse=True)
+    if args.objective == "progress":
+        results.sort(key=_progress_key, reverse=True)
+    else:
+        results.sort(key=lambda r: r["pct"], reverse=True)
     best = results[0] if results else None
     out = Path(args.out) if args.out else (
         ROOT / "build" / "scratch" / "stmt_permute" / f"{unit}.best.c")
@@ -147,9 +158,22 @@ def main(argv: list[str]) -> int:
     if best:
         out.write_text(Path(best["src"]).read_text())
         _store(module, unit, out, compiler, flags, best["pct"])
-    print(json.dumps({"attempts": len(results), "best": best, "best_written": str(out),
-                      "top": results[:5]}, indent=1))
+    print(json.dumps({"attempts": len(results), "objective": args.objective, "best": best,
+                      "best_written": str(out), "top": results[:5]}, indent=1))
     return 0 if best and best.get("ok") else 2
+
+
+def _progress_key(r: dict) -> tuple:
+    """(size_equal, seq_exact, folded_exact, pct): the project's ranking tuple.
+
+    None means "not measured", which must sort BELOW a measured zero, not above it - the old
+    `sort(key=pct)` put an unbuilt body (pct 0.0) beside a real measurement.
+    """
+    def num(v):
+        return -1.0 if v is None else float(v)
+
+    return (1 if r.get("size_equal") else 0, num(r.get("seq_exact")),
+            num(r.get("folded_exact")), num(r.get("pct")))
 
 
 def _store(module: str, unit: str, src: Path, compiler: str, flags, pct: float) -> None:
