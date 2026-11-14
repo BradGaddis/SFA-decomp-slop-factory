@@ -815,12 +815,40 @@ def lift(module: str, unit: str, out: Path | str | None = None,
         return out
     text = sanitize_source(text, module)
     text = strip_m2c_error_args(text)
+    text = plain_f32_cast(text)
     if frame and not os.environ.get("LIFT_NO_FRAME"):
         text = apply_lift_frame(module, unit, text, asm_text, out)
     if "#include" not in text:
         text = '#include "types.h"\n\n' + text
     out.write_text(text)
     return out
+
+
+def plain_f32_cast(text: str) -> str:
+    """Rewrite m2c's union+magic int-to-float idiom as the plain cast retail was written with.
+
+    m2c lifts every signed-int-to-float conversion as an explicit union plus the
+    0x4330000000000000 magic, and MWCC compiles THAT to `fsub` followed by `frsp` where retail
+    has a single `fsubs`. 57 lifted bodies in scratch/work still carried it, and ZERO of the
+    5,900 installed bodies in src/ spell it that way - every one that compiles as retail uses
+    `x = (f32) i;`. Applying it at lift time means no body is measured against a spelling the
+    original source never had (main:auto_fn_800ECC2C_text: 93.31 -> 94.14 folded, the loop
+    then matching retail instruction for instruction).
+    """
+    import re as _re  # noqa: PLC0415
+    if "0x4330000000000000ULL" not in text:
+        return text
+    pair = _re.compile(
+        r"[ \t]*[A-Za-z_]\w*\.u[ \t]*=[ \t]*0x4330000000000000ULL[ \t]*\|[ \t]*"
+        r"\(u64\)[ \t]*\([ \t]*\([ \t]*u32[ \t]*\)[ \t]*(?P<v>[A-Za-z_]\w*)[ \t]*"
+        r"\^[ \t]*0x80000000U[ \t]*\)[ \t]*;\s*\n"
+        r"[ \t]*(?P<dst>[A-Za-z_]\w*)[ \t]*=[ \t]*\([ \t]*f32[ \t]*\)[ \t]*\([ \t]*"
+        r"(?P<cvt>[A-Za-z_]\w*)\.d[ \t]*-[ \t]*(?:[A-Za-z_]\w*|[0-9.]+)[ \t]*\)[ \t]*;")
+
+    def _fix(match) -> str:
+        return f"    {match.group('dst')} = (f32) {match.group('v')};"
+
+    return pair.sub(_fix, text)
 
 
 def strip_m2c_error_args(text: str) -> str:
