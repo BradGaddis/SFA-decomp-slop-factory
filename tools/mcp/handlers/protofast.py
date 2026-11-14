@@ -2542,6 +2542,21 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     if not src:
         # Documented as a per-unit call but it required src; resolve the best stored body.
         src = _default_source(module, name)
+        # DEFECT #1040: that body is a STORED one, and measuring it with the tool's default
+        # compiler/flags instead of the recipe its row was measured under reported 3037 vs
+        # 3024 words and a phantom .rodata for m8:fn_11_13240, which is 3024/3024 under its
+        # own row recipe. Take the recipe from the stored measurement.
+        try:
+            import reuse as _Rrec  # noqa: PLC0415
+            _rec = (_Rrec.unit(unit).get("best_measured_recipe") or {})
+            if compiler is None and _rec.get("compiler"):
+                compiler = _rec["compiler"]
+            if flags is None and _rec.get("flags"):
+                import shlex as _shlex  # noqa: PLC0415
+                _rf = _rec["flags"]
+                flags = _shlex.split(_rf) if isinstance(_rf, str) else list(_rf)
+        except Exception:  # noqa: BLE001 - a recipe hint must not break the report
+            pass
     stored_post = ""
     if not post:
         # The unit may already have a stored measurement chain (its best body was closed with
@@ -2655,7 +2670,14 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         "unit": unit, "built": True,
         "offset_frame": ".text byte offset (all off/retail_off fields; divide by 4 for a word "
                         "index)",
-        **({"multiset": multiset} if multiset else {}),
+        # DEFECT #1041: `multiset` was omitted when the computation raised, so a caller could
+        # not tell "the multisets are equal" from "the field was not returned" - the same body
+        # reported it on one call and not the next. Always present, with `error` naming why.
+        "multiset": (multiset if multiset else {
+            "equal": None,
+            "error": "the multiset could not be computed for this pair (see the tool log); "
+                     "treat equal as UNKNOWN, not as true",
+        }),
         "opcode_bag_means": ("opcode_bag is the CANDIDATE-ONLY delta (only nonzero "
                              "differences); opcode_bag_retail_only is the other side"),
         "pct": (out.get("score") or {}).get("pct"),

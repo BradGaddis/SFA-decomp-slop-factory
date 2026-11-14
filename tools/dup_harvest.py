@@ -122,6 +122,29 @@ def main(argv: list[str]) -> int:
             if hit:
                 wins.append(hit)
                 print(f"  hit {hit['unit']} from {dm}:{du}")
+    # The mbg band: a group can have NO matched donor and still be the cheapest work on the
+    # board - every member is open and their retail .text is BYTE-IDENTICAL, so one authored
+    # body closes the whole group by symbol rename. dup_harvest could not see that case (it
+    # requires a donor with a source), which is why 39 KB of mbg0/mbg1/mbg2 sat unattacked.
+    open_groups: list[dict] = []
+    for _key, members in groups.items():
+        if len(members) < 2:
+            continue
+        if any(src_of(m, u) for m, u in members):
+            continue
+        open_groups.append({
+            "units": [f"{m}:{u}" if m != "main" else u for m, u in members],
+            "text_bytes": _key[1],
+            "total_bytes": _key[1] * len(members),
+            "why": ("no member has a source: author ONE body for the first unit, then rename "
+                    "the defined symbol (and any module-prefixed references) for the rest"),
+        })
+    open_groups.sort(key=lambda g: -g["total_bytes"])
+    if open_groups:
+        print(f"{len(open_groups)} group(s) of OPEN units with byte-identical retail .text "
+              f"({sum(g['total_bytes'] for g in open_groups)} bytes total) - one body each")
+        for g in open_groups[:12]:
+            print(f"  {g['total_bytes']:>7} B  {', '.join(g['units'])}")
     if args.check:
         print(f"{candidates} unmatched units sit in a group with a matched donor")
         return 0
