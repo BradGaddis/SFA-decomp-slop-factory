@@ -1064,6 +1064,14 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
     # mwcc exits 0 on an unknown option; that is a broken build, not a match to measure.
     if "Unknown option" in log:
         ok = False
+    # DEFECT #1094: wibo's mwcceppc can fail with an EMPTY log when the output path is long
+    # (~82 chars) - and an empty log reads as "the body does not compile" with no cause, which
+    # is exactly the silent failure this project forbids. Name the invocation instead.
+    if not ok and not log.strip():
+        log = (f"mwcceppc produced no diagnostics (rc={proc.returncode}) for "
+               f"{obj.name}: the object was {'written' if obj.is_file() else 'not written'}. "
+               f"Long output paths (~82 chars) are a known wibo/mwcceppc failure; retry with a "
+               f"shorter path. command: {' '.join(cmd[:6])} ... -o {obj}")
     return ok, log[-2000:]
 
 
