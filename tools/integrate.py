@@ -1008,9 +1008,17 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
             # only the fallback that names a culprit: it rebuilds the image once per row, and
             # paying that twice (once in the land's image_proof, once here) is most of why a
             # two-unit land took minutes.
-            safe = _LS.screen_batch(clean, take_lock=False)
-            if len(safe) != len(clean):
-                safe = _LS.screen_entries(clean, take_lock=False)
+            # A row the land already proved in a batch build carries `image_proved`; re-proving
+            # it here is the same question asked twice about the same batch, for a full
+            # configure+ninja cycle. Only rows that have not been proved are screened.
+            proved = [e for e in clean if e.get("image_proved")]
+            todo = [e for e in clean if not e.get("image_proved")]
+            safe = list(proved)
+            if todo:
+                screened = _LS.screen_batch(todo, take_lock=False)
+                if len(screened) != len(todo):
+                    screened = _LS.screen_entries(todo, take_lock=False)
+                safe = proved + list(screened)
             safe_keys = {e["unit"] if ":" in e["unit"] else
                          f"{e.get('module', 'main')}:{e['unit']}" for e in safe}
             link_bad = []
