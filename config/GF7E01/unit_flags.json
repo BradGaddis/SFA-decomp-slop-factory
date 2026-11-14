@@ -34302,5 +34302,35 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "m8:fn_11_41FDC": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_11_41FDC": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
