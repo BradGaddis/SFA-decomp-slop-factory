@@ -57,9 +57,26 @@ def classify(unit: str) -> dict:
         "R_PPC_REL14 (a conditional branch to a named symbol)": len(rel14),
         "REL24/REL14 into an interior label (fn+0x..)": len(interior),
     }
+    # The DECISIVE rule is the one tools/asm_provenance.py already applies: ANY assembler-only
+    # relocation type means a compiler did not produce the bytes (mwcceppc emits ADDR16_HA and
+    # resolves intra-function branches, so it can never emit ADDR16_HI or a REL14 to a named
+    # symbol). Requiring two indicators here disagreed with that gate on mbg0:fn_19_1D14 and
+    # main:auto_03_801EFB10_text, which asm_provenance proves PROVEN on ADDR16_HI alone.
+    #
+    # A CodeWarrior `.comment` does NOT contradict it: an object built by mwcceppc's own
+    # assembler - or a compiled TU carrying inline __asm - is stamped AND carries assembler-only
+    # relocations. Both tools now say the same thing, and this one prints the stamp so the
+    # record shows both facts rather than one.
     score = sum(1 for v in indicators.values() if v)
-    verdict = "assembly" if score >= 2 else ("compiled" if score == 0 else "ambiguous")
+    verdict = "assembly" if score >= 1 else "compiled"
+    comment = ""
+    try:
+        comment = subprocess.run([str(OBJDUMP), "-s", "-j", ".comment", str(retail)],
+                                 capture_output=True, text=True).stdout
+    except Exception:  # noqa: BLE001
+        comment = ""
     return {"unit": unit, "verdict": verdict, "indicators": indicators,
+            "codewarrior_comment": bool(comment.strip()),
             "relocations": len(rows),
             "why": ("a C compiler cannot emit this relocation table; author it as .s with a "
                     "provenance proof (tools/w_asm_proof.py) and list it in "
