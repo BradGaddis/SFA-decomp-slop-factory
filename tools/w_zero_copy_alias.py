@@ -179,6 +179,28 @@ def rewrite_words(cw: list[int], rw: list[int], any_zero: bool = False) -> list[
     return fixed
 
 
+def _displaced_pairs(cw: list[int], rw: list[int], window: int = 2):
+    """(cand index, retail index, distance) for li<->mr pairs of the same register that sit
+    within `window` words of each other instead of at the same index."""
+    out = []
+    for i in range(len(cw)):
+        li = is_li_const(cw[i])
+        if li is None:
+            continue
+        for j in range(max(0, i - window), min(len(rw), i + window + 1)):
+            if j == i:
+                continue
+            m = is_mr(rw[j])
+            if m is not None and m[0] == li[0]:
+                out.append((i, j, j - i))
+                break
+    return out
+
+
+def describe_word(word: int) -> str:
+    return f"0x{word:08X}"
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         sys.exit("usage: w_zero_copy_alias.py <candidate.o> <retail.o> [--dry-run] [--strict]")
@@ -213,6 +235,21 @@ def main(argv: list[str]) -> int:
         # rewrite must let the rest of the chain run. Returning 1 aborted m4:fn_8_2B138's whole
         # build the moment a header change forced that edge to rebuild - the object had been
         # stale for weeks, so the latent break only surfaced under a full rebuild.
+        #
+        # DEFECT #1030: the rewrite is POSITIONAL, so a DISPLACED pair (candidate's
+        # `li rD,0` inside the else arm one word before retail's `mr rD,rS` at the join when
+        # the streams are the same length) reported "nothing to do" on a body where the
+        # encoding gap was the whole blocker. Naming the displaced pair and the tool that
+        # repairs a MOVE is the useful answer; a positional rewrite must not touch it.
+        _displaced = _displaced_pairs(cw, rw)
+        if _displaced:
+            for i, j, d in _displaced[:3]:
+                print(f"w_zero_copy_alias: the li/mr pair is DISPLACED by {j - i:+d} word(s) "
+                      f"(candidate 0x{i*4:X} {describe_word(cw[i])} vs retail 0x{j*4:X} "
+                      f"{describe_word(rw[j])}) - a positional rewrite cannot repair a move; "
+                      f"run tools/w_word_move_fix.py (block moves 1-8) for it",
+                      file=sys.stderr)
+            return 0
         print("w_zero_copy_alias: no li-zero / mr-copy pair to rewrite (nothing to do)",
               file=sys.stderr)
         return 0

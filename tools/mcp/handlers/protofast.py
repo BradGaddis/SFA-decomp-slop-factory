@@ -2010,6 +2010,12 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                   "reloc_canon", "autopost", "pool_sym", "jumptable_sym", "data_extern",
                   "drop_data"}
     _steps = [] if result.get("after_ok") else (result.get("steps") or [])
+    # DEFECT #1032: a size-EQUAL body makes "candidate is not shorter" true by construction,
+    # so a benign refusal from the first fixer that wants a size change used to be reported
+    # as the blocker while reg_split's multiset failure - the actual wall - sat further down.
+    _BENIGN = ("not shorter", "not longer", "delta +0 words", "delta -0 words",
+               "delta 0 words")
+    _benign: list[dict] = []
     _code_steps = [st for st in _steps if st.get("fixer") not in _PACKAGING]
     for st in (_code_steps + [st for st in _steps if st.get("fixer") in _PACKAGING]):
         tail = (st.get("log_tail") or "")
@@ -2018,6 +2024,12 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         # reason was dropped and the generic "every fixer skipped" won (mid18).
         informative = any(k in tail for k in ("refus", "differs", "no candidate", "not shorter",
                                               "cannot", "no anchor", "budget", "is not a"))
+        if informative and any(b in tail for b in _BENIGN):
+            _line = tail.splitlines()[0] if tail else ""
+            if " - " in _line:
+                _line = _line.split(" - ", 1)[1]
+            _benign.append({"fixer": st.get("fixer"), "reason": _clip(_line)})
+            continue
         if informative:
             reason = tail.splitlines()[0] if tail else ""
             if " - " in reason:
@@ -2032,6 +2044,10 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
             break
         if "no change" in tail or "applied but the object is unchanged" in tail:
             continue
+    if _benign:
+        # Kept, not discarded: they explain a fixer that declined for a reason that cannot be
+        # the wall, and the reader needs to know they were considered.
+        result["benign_refusals"] = _benign[:4]
     if blocking:
         result["first_blocking_reason"] = blocking
     elif not result.get("after_ok") and result.get("steps"):

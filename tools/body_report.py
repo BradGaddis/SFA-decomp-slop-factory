@@ -135,6 +135,10 @@ def metrics(obj, retail) -> dict:
     def _fmt(bag: collections.Counter) -> dict:
         return {k: v for k, v in sorted(bag.items(), key=lambda kv: -abs(kv[1])) if v}
 
+    def _fmt_signed(bag: collections.Counter) -> dict:
+        """Signed per-mnemonic delta: positive = retail carries more, negative = candidate."""
+        return {k: v for k, v in sorted(bag.items(), key=lambda kv: -abs(kv[1])) if v}
+
     return {
         "size": {"cand": len(cw), "retail": len(rw), "delta": len(cw) - len(rw)},
         "size_equal": len(cw) == len(rw),
@@ -142,6 +146,12 @@ def metrics(obj, retail) -> dict:
         "folded_exact": round(folded_exact * 100, 2),
         "opcode_bag": _fmt(opcode_bag),
         "opcode_bag_retail_only": _fmt(opcode_bag_r),
+        # DEFECT #1031: the two bags above only ever say what RETAIL has more of (or what the
+        # candidate lacks), so a body at the same size with a compensating multiset delta -
+        # cand li+3 / retail mr-3 - read as "li:3 missing" and sent the reader in the wrong
+        # direction. `opcode_bag_candidate_only` is the surplus the candidate carries.
+        "opcode_bag_candidate_only": _fmt(-opcode_bag),
+        "opcode_delta": _fmt_signed(opcode_bag),
         # The two deltas name the DIFFERENCE; a caller that wants the whole inventory (how many
         # `lwz`, how many `addi`) had to rebuild it (lane243 #733). Both full bags are here.
         "opcode_counts_candidate": dict(sorted(
