@@ -586,6 +586,33 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
             # the parameter's type is what is wrong. Retyping the parameter is the
             # smallest faithful edit (the ABI slot and the code are identical) and it
             # turns an unscoreable lift into a measured one.
+            if "type mismatch" in joined and "int *" in joined:
+                _patched = False
+                # A local that m2c typed as a POINTER (it is dereferenced somewhere) is compared
+                # with an integer: `sp38 < (u32) lbl_x`. retail compares addresses as integers, so
+                # cast the pointer operand in the comparison. Only the identifier that sits
+                # directly before the comparison operator is wrapped - a deref (`*sp38`) must stay
+                # a deref.
+                src4 = current.splitlines()
+                for i, line in enumerate(lines):
+                    m = ERROR_RE.match(line.replace("\t", " "))
+                    if not (m and i + 2 < len(lines) and "Error:" in lines[i + 1]):
+                        continue
+                    msg = " ".join(l.lstrip("# ").strip() for l in lines[i + 2:i + 6])
+                    if "type mismatch" not in msg:
+                        continue
+                    at = int(m.group(1)) - 1
+                    if not (0 <= at < len(src4)):
+                        continue
+                    cm = re.match(r"^(\s*)(\w+)(\s*(?:<=|>=|==|!=|<|>)\s*.*)$", src4[at])
+                    if not cm:
+                        continue
+                    src4[at] = f"{cm.group(1)}((u32) {cm.group(2)}){cm.group(3)}"
+                    current = "\n".join(src4) + "\n"
+                    _patched = True
+                    break
+                if _patched:
+                    continue
             if "pointer/array required" in joined:
                 # DEFECT (the 45-unit no-compiling-body class): m2c prints a raw
                 # `*(<integer expression>)` for an address it computed arithmetically, and
@@ -889,6 +916,8 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     # identifier (45 open units are blocked in exactly this family).
     try:
         _decls = data_declarations_for(text)
+        if _DATA_TEXT[0]:
+            text = _DATA_TEXT[0]
         if _decls:
             _lines = text.splitlines()
             _pos = 0
@@ -947,6 +976,7 @@ def lift(module: str, unit: str, out: Path | str | None = None,
 
 
 _DATA_DECL_CACHE: dict[str, str] = {}
+_DATA_TEXT: list[str] = [""]
 _MERGED_RETRY: set[tuple[str, str]] = set()
 
 
@@ -977,9 +1007,46 @@ def data_declarations_for(text: str) -> str:
     if not types:
         return ""
     named = {m.group(0) for m in re.finditer(r"\b(?:lbl|jumptable)_\w+", text)}
+    # m2c writes its OWN declarations for the symbols it knows as pointers: `extern M2C_UNK
+    # *lbl_x;` (M2C_UNK is s32, so that is `s32 *`). Skipping those symbols because "the body
+    # already declares it" is what kept the type mismatch alive: the declaration that survived was
+    # m2c's pointer, not the size-derived scalar. A POINTER-shaped declaration for a symbol whose
+    # storage is 1/2/4/8 bytes is replaced here (array form when the body indexes it).
+    _ptr_decl = re.compile(r"^(?P<ind>\s*)extern\s+[A-Za-z_][\w ]*?\s*\*\s*"
+                           r"(?P<name>(?:lbl|jumptable)_\w+)\s*;", re.MULTILINE)
+    replacements: dict[str, str] = {}
+
+    def _replace(m):
+        n = m.group("name")
+        base = types.get(n)
+        if not base:
+            return m.group(0)
+        if re.search(rf"\b{re.escape(n)}\s*\[", text):
+            ty = base.split()[1]
+            replacements[n] = f"extern {ty} {n}[];"
+        else:
+            replacements[n] = base
+        return m.group("ind") + replacements[n]
+
+    text = _ptr_decl.sub(_replace, text)
     have = set(re.findall(r"\b(?:lbl|jumptable)_\w+", "\n".join(
         ln for ln in text.splitlines() if ln.strip().startswith(("extern", "__declspec")))))
-    lines = [types[n] for n in sorted(named - have) if n in types]
+    # Declare by USE where the use disagrees with the size's default shape: a body that INDEXES a
+    # symbol (`lbl_x[i]`) needs an array declaration (an incomplete array is enough for indexing),
+    # while a symbol only ever taken by address stays a scalar. Size alone cannot tell those apart
+    # and the mismatch is one of the two ways a lifted body fails "pointer/array required".
+    lines = []
+    for n in sorted(named - have):
+        base = types.get(n)
+        if not base:
+            continue
+        indexed = re.search(rf"\b{re.escape(n)}\s*\[", text) is not None
+        if indexed and "[" not in base:
+            ty = base.split()[1]
+            lines.append(f"extern {ty} {n}[];")
+        else:
+            lines.append(base)
+    _DATA_TEXT[0] = text
     return ("\n".join(lines) + "\n") if lines else ""
 
 
