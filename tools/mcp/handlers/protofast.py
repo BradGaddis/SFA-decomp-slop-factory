@@ -340,11 +340,6 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
     score = out.get("score") or {}
     cw = (M.section_bytes(obj) or {}).get(".text", b"")
     rw = (M.section_bytes(retail) or {}).get(".text", b"")
-    if _hashes:
-        res = {**res, **_hashes,
-               "hash_means": ("src_sha1 identifies the body you passed and object_sha1 the "
-                              "object that was scored: identical residues beside different "
-                              "src_sha1 values mean the edit changed nothing the compiler sees")}
     try:
         import body_report as _BR  # noqa: PLC0415
         _m = _BR.metrics(obj, retail)
@@ -2685,6 +2680,15 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         multiset = None
     return {
         "unit": unit, "built": True,
+        # DEFECT #1052 (re-applied at the right place): the hashes belong to THIS function's
+        # answer, so two different bodies returning byte-identical residues can be told apart -
+        # same src_sha1 means the edit changed nothing the compiler sees.
+        **({"src_sha1": _hashes.get("src_sha1"),
+            "object_sha1": _hashes.get("object_sha1"),
+            "hash_means": ("src_sha1 identifies the body you passed, object_sha1 the object "
+                           "scored: identical residues beside different src_sha1 values mean "
+                           "the edit changed nothing the compiler sees")}
+           if _hashes else {}),
         "offset_frame": ".text byte offset (all off/retail_off fields; divide by 4 for a word "
                         "index)",
         # DEFECT #1041: `multiset` was omitted when the computation raised, so a caller could
