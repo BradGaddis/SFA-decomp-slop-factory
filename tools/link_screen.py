@@ -190,6 +190,8 @@ def _screen_batch(rows: list[dict]) -> list[dict]:
         for e in rows:
             module, name = _unit_from(e)
             src = Path(e.get("src") or "")
+            if not src.is_absolute():
+                src = ROOT / src
             if not src.is_file():
                 return []
             base = ROOT / "src" / VERSION / ("" if module == "main" else module)
