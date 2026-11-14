@@ -1366,6 +1366,56 @@ def _t_m2c_bitwise_f32_identity(text: str, budget: int):
     return out[:budget]
 
 
+_LOCAL_DECL = re.compile(
+    r"^[ \t]{4}(?P<ty>(?:unsigned |signed )?(?:u8|u16|u32|u64|s8|s16|s32|s64|f32|f64|char|short|int|long|void|M2C_UNK|signed|unsigned)(?:[ \t]+\w+)*)[ \t]*\*?[ \t]*(?P<name>[A-Za-z_]\w*)\s*;",
+    re.MULTILINE)
+
+
+def _t_decl_permute(text: str, budget: int):
+    """Permute the DECLARATION ORDER of a function's locals.
+
+    MWCC hands callee-saved registers and stack slots out in declaration order, so the order
+    of the declarations is a colouring AND a frame-offset lever that no other spelling
+    reaches. Measured on mbg0:fn_19_D3C: 24 permutations of its four long-lived locals moved
+    seq_exact 69.78 -> 97.25 with no other change (the unit closed at 728/728 on GC/1.3).
+    Only function-scope scalar/pointer declarations are permuted; arrays, structs and
+    initialised declarations stay where they are.
+    """
+    import itertools  # noqa: PLC0415
+
+    matches = [m for m in _LOCAL_DECL.finditer(text)
+               if m.group("ty").strip() not in ("return",)]
+    if len(matches) < 2:
+        return []
+    # The first N declarations, capped so the variant count stays inside the budget.
+    take = min(len(matches), 5)
+    block_matches = matches[:take]
+    order = list(range(take))
+    variants = []
+    seen = set()
+    for perm in itertools.permutations(order):
+        if list(perm) == order:
+            continue
+        pieces = [block_matches[i].group(0) for i in perm]
+        # Rebuild the smallest contiguous span that covers the permuted declarations.
+        lo = block_matches[0].start()
+        hi = block_matches[-1].end()
+        span = text[lo:hi]
+        # Replace each declaration's text in place, in the new order, keeping line count.
+        original = [block_matches[i].group(0) for i in order]
+        new_span = span
+        for old, new_piece in zip(original, pieces):
+            new_span = new_span.replace(old, new_piece, 1)
+        if new_span in seen or new_span == span:
+            continue
+        seen.add(new_span)
+        variants.append((f"decl_permute:{','.join(str(i) for i in perm)}",
+                         text[:lo] + new_span + text[hi:]))
+        if len(variants) >= budget:
+            break
+    return variants
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1401,6 +1451,7 @@ TRANSFORMS = {
     "split_base_pointer": _t_split_base_pointer,
     "plain_f32_cast": _t_plain_f32_cast,
     "m2c_bitwise_f32_identity": _t_m2c_bitwise_f32_identity,
+    "decl_permute": _t_decl_permute,
 }
 
 

@@ -39,6 +39,18 @@ DB = ROOT / "scratch" / "data" / "project.db"
 #: One body per generator, written to trigger exactly that lever. The bodies are m2c-shaped
 #: on purpose: that is what the factory lifts.
 SAMPLES: dict[str, str] = {
+    "decl_permute": """void f(u8 *a, u8 *b) {
+    u8 *p;
+    u8 *q;
+    u8 *r;
+    s32 n;
+    p = a;
+    q = b;
+    r = a + 4;
+    n = 1;
+    p[0] = q[0] + r[0] + n;
+}
+""",
     "m2c_bitwise_f32_identity": """void f(f32 *o, u8 *p) {
     f32 v;
     v = M2C_BITWISE(f32, fn_801F75F0(p));
