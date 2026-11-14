@@ -197,7 +197,15 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
         (unit, sha1, compiler or "", _flags_key(flags), post or "",
          measure.get("positional_pct"), (measure.get("size") or {}).get("cand"),
          (measure.get("size") or {}).get("retail"),
-         1 if measure.get("size_equal") else 0,
+         # DEFECT #1096: size_equal was taken from the caller's own flag, and a row was stored
+         # with size_equal=1 while size_cand=999 and size_retail=979 - the frontier then ranked on
+         # a lie. The two sizes ARE the definition, so derive the flag from them whenever both are
+         # known and let the caller's flag only break a tie when they are not.
+         (1 if ((measure.get("size") or {}).get("cand")
+                == (measure.get("size") or {}).get("retail"))
+          else (1 if (measure.get("size") or {}).get("cand") is None
+                and (measure.get("size") or {}).get("retail") is None
+                and measure.get("size_equal") else 0)),
          measure.get("seq_exact"), measure.get("folded_exact"),
          1 if measure.get("multiset_equal") else 0,
          json.dumps(measure.get("opcode_bag") or {}), time.time(), tool or "",
