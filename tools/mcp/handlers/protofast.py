@@ -71,6 +71,24 @@ def _residual(obj: Path, retail: Path) -> dict:
             samples.append({"retail": (row.get("retail") or "").strip(),
                             "candidate": (row.get("candidate") or "").strip(),
                             "class": cls})
+    # SIZE-EQUAL BUT OVER-SAVED: a body at the right size and a high folded score can still
+    # be wrong because its prologue saves more callee-saved registers than retail (two lanes
+    # hit 744/744 and 291-word bodies of exactly this shape, 7 saved GPRs against retail's 5
+    # and 2). The word-diff classes call that "register" and name decl_order, which is right
+    # but says nothing about the live ranges; naming the class makes it visible in
+    # residual_class / next_lever and routes the saved-register-set levers.
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        _save = (_BR.metrics(Path(obj), Path(retail)).get("save_set") or {})
+        if _save and not _save.get("equal", True):
+            classes["save-set"] = classes.get("save-set", 0) + abs(int(_save.get("delta") or 1))
+            samples.append({"retail": f"saves gprs={_save.get('retail_gprs')} "
+                                      f"fprs={_save.get('retail_fprs')}",
+                            "candidate": f"saves gprs={_save.get('cand_gprs')} "
+                                         f"fprs={_save.get('cand_fprs')}",
+                            "class": "save-set"})
+    except Exception:  # noqa: BLE001 - a classification aid must never fail a probe
+        pass
     return {"pct": d.get("text_pct"), "diff_count": d.get("difference_count"),
             "classes": classes, "samples": samples}
 
@@ -83,6 +101,9 @@ _LEVER_BY_CLASS = {
     "branch": ["transform:branch_polarity", "w_branch_canon"],
     "schedule": ["reorder statements", "-O2,p vs -O4,p", "w_sched_equiv_fix"],
     "body": ["body_skeleton", "callee_signature", "candidate_body"],
+    # a prologue that saves more registers than retail: the live ranges are over-extended.
+    "save-set": ["decl_order", "frame_adopt", "savereg_fold", "transform:restrict_alias",
+                 "transform:split_base_pointer"],
 }
 
 
