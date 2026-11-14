@@ -51,6 +51,20 @@ SAMPLES: dict[str, str] = {
     p[0] = q[0] + r[0] + n;
 }
 """,
+    "stmt_split_compound_mask": """void f(s32 i, s32 *o) {
+    s32 j;
+    j = 4 - i & -((i == 0) & 1);
+    o[0] = j;
+}
+""",
+    "hoist_repeated_s32_float_const": """void f(s32 *o) {
+    s32 a;
+    s32 b;
+    a = (s32) lbl_6_rodata_7C4 + 1;
+    b = (s32) lbl_6_rodata_7C4 + 2;
+    o[0] = a + b;
+}
+""",
     "m2c_placeholder_unwrap": """void f(u32 *o) {
     if (((u32) ((s32)0) >> 0x1FU) != 0) {
         goto out;

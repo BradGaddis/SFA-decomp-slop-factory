@@ -1584,6 +1584,64 @@ def _t_m2c_placeholder_unwrap(text: str, budget: int):
     return out[:budget]
 
 
+_COMPOUND_MASK = re.compile(
+    r"^(?P<ind>[ \t]+)(?P<lhs>[A-Za-z_]\w*)\s*=\s*(?P<a>[^;]+?)\s*(?P<op>[&|^])\s*"
+    r"(?P<b>[^;]+?)\s*;\s*$", re.MULTILINE)
+
+
+def _t_stmt_split_compound_mask(text: str, budget: int):
+    """Split `x = A & B;` into `x = A; x = x & B;` - two statements, not one expression.
+
+    Measured on m2:fn_6_E450 (2,280 B): retail computes the mask's `andc` BEFORE the call it
+    precedes and parks it in a callee-saved register, and every single-expression spelling made
+    MWCC schedule it AFTER the call - the same result for do/while, for, ternary and six operand
+    permutations. Writing it as two statements was one of the three edits that closed the unit at
+    571/570 + one chain word.
+    """
+    out = []
+    for m in _COMPOUND_MASK.finditer(text):
+        lhs = m.group("lhs")
+        rep = (f"{m.group('ind')}{lhs} = {m.group('a').strip()};\n"
+               f"{m.group('ind')}{lhs} = {lhs} {m.group('op')} {m.group('b').strip()};")
+        out.append((f"split_mask:{lhs}",
+                    text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_S32_FLOAT_CONST = re.compile(r"\(\s*s32\s*\)\s*(?P<sym>lbl_[0-9A-Za-z_]+)")
+
+
+def _t_hoist_repeated_s32_float_const(text: str, budget: int):
+    """Hoist a repeated `(s32) lbl_X` conversion into one local.
+
+    An inline `(s32) lbl_X` costs a three-word `fctiwz/stfd/lwz` every time it is written; retail
+    converts once and reuses the register. Measured on m2:fn_6_E450, where hoisting the cast of
+    lbl_6_rodata_7C4 for its two call arguments removed a whole 3-word conversion.
+    """
+    out = []
+    seen = set()
+    for sym in _S32_FLOAT_CONST.findall(text):
+        if sym in seen:
+            continue
+        if len(re.findall(r"\(\s*s32\s*\)\s*" + re.escape(sym), text)) < 2:
+            continue
+        seen.add(sym)
+        var = f"s32c_{sym[-6:].lower()}"
+        # declare after the last function-scope declaration block opener we can find
+        decl_at = text.find("{")
+        if decl_at < 0:
+            continue
+        body = text[decl_at + 1:]
+        new_body = re.sub(r"\(\s*s32\s*\)\s*" + re.escape(sym), var, body)
+        rep = text[:decl_at + 1] + f"\n    s32 {var} = (s32) {sym};" + new_body
+        out.append((f"hoist_s32:{sym[-8:]}", rep))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1623,6 +1681,8 @@ TRANSFORMS = {
     "bitor_swap": _t_bitor_swap,
     "extern_c_proto": _t_extern_c_proto,
     "m2c_placeholder_unwrap": _t_m2c_placeholder_unwrap,
+    "stmt_split_compound_mask": _t_stmt_split_compound_mask,
+    "hoist_repeated_s32_float_const": _t_hoist_repeated_s32_float_const,
     "decl_permute": _t_decl_permute,
 }
 
