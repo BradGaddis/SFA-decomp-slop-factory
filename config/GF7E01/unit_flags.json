@@ -30855,10 +30855,14 @@
  ],
  "mb01b:fn_15_46D4": [
   "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb01b:fn_15_474": [
   "-O4,p",
@@ -34436,5 +34440,16 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_15_46D4": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
