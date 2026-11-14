@@ -39,6 +39,14 @@ DB = ROOT / "scratch" / "data" / "project.db"
 #: One body per generator, written to trigger exactly that lever. The bodies are m2c-shaped
 #: on purpose: that is what the factory lifts.
 SAMPLES: dict[str, str] = {
+    "negated_sum": """void f(f32 *o, f32 a, f32 b, f32 c, f32 t) {
+    o[0] = t - (a + b + c);
+}
+""",
+    "strip_m2c_error_args": """void f(u8 *a, f32 v) {
+    fn_80090000(a, 1, M2C_ERROR(/* Read from unset register $r5 */), v);
+}
+""",
     "extern_array_form": """extern u8 *lbl_80215100;
 void f(void) {
     lbl_80215100[0] = 1;

@@ -1201,6 +1201,54 @@ def _t_extern_array_form(text: str, budget: int):
     return out[:budget]
 
 
+
+def _t_negated_sum(text: str, budget: int):
+    """Parenthesise a negated sum left-associated: `-(a + b + c)` -> `-((a + b) + c)`.
+
+    Measured on auto_fn_800138A0_text: retail's last row term is `fnmadds` while every
+    in-tree compiler emits `fnmsubs` for `t - e*f`; spelling the row as a negated,
+    left-associated sum makes MWCC fold the negation into the FUSED op at zero word cost.
+    The inner parens are load-bearing - a flat `-(a+b+c)` still picks fnmsubs for two of the
+    three rows.
+    """
+    out = []
+    rx = re.compile(r"-\s*\(\s*(?P<a>[\w\.\[\]\->]+)\s*\+\s*(?P<b>[\w\.\[\]\->]+)\s*\+\s*"
+                    r"(?P<c>[\w\.\[\]\->]+)\s*\)")
+    for m in rx.finditer(text):
+        rep = f"-(({m.group('a')} + {m.group('b')}) + {m.group('c')})"
+        out.append(("negated_sum", text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_M2C_ERROR_ARG = "M2C_ERROR("
+
+
+def _t_strip_m2c_error_args(text: str, budget: int):
+    """Drop m2c's invented arguments (`M2C_ERROR(/* Read from unset register $rN */)`).
+
+    The macro is `(0)`, so an invented argument is NOT inert: it materialises `li rN,0` that
+    retail never executes (3,567 censused call sites in `phantom_arg`). The repair is a
+    call-arity correction, and it was only ever applied by hand
+    (tools/phantom_args.py --fix); one such argument was the entire one-word deficit on
+    auto_fn_80026CA0_text, where the dropped argument was the callee's 5th, a float.
+    """
+    out = []
+    for m in re.finditer(r"\b(?P<fn>[A-Za-z_]\w*)\s*\(", text):
+        if m.group("fn") in _KEYWORDS:
+            continue
+        args, close = _split_call_args(text, m.end() - 1)
+        if close < 0 or not any(a.startswith(_M2C_ERROR_ARG) for a in args):
+            continue
+        kept = [a for a in args if not a.startswith(_M2C_ERROR_ARG)]
+        out.append((f"strip_m2c_error:{m.group('fn')}",
+                    text[:m.end()] + ", ".join(kept) + text[close:]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1231,6 +1279,8 @@ TRANSFORMS = {
     "struct_pad": _t_struct_pad,
     "index_scale": _t_index_scale,
     "extern_array_form": _t_extern_array_form,
+    "negated_sum": _t_negated_sum,
+    "strip_m2c_error_args": _t_strip_m2c_error_args,
 }
 
 
