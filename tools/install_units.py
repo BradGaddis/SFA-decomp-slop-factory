@@ -1091,6 +1091,27 @@ def post_stage_order(u: dict, module: str, stem: str, registered: dict,
     return stages
 
 
+def _assemble(src: Path, obj: Path) -> tuple[bool, str]:
+    """Assemble one `.s` source the way build.ninja's `rule as` does.
+
+    `-mgekko` is required: without it the assembler rejects ordinary Gekko instructions with
+    "unsupported relocation against rN". `dtk elf fixup` then converts the hashes the linker
+    expects, exactly as the build does.
+    """
+    asm = ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-as"
+    fix = ROOT / "build" / "tools" / "bin" / "dtk"
+    proc = subprocess.run([str(asm), "-mgekko", "--strip-local-absolute", "-I", "include",
+                           "-I", "src", "-o", str(obj), str(src)],
+                          cwd=str(ROOT), capture_output=True, text=True)
+    log = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode != 0 or not obj.is_file():
+        return False, log
+    if fix.is_file():
+        subprocess.run([str(fix), "elf", "fixup", str(obj), str(obj)], cwd=str(ROOT),
+                       capture_output=True, text=True)
+    return True, log
+
+
 def verify(units: list[dict]) -> list[dict]:
     """Drop any unit that does not score 100% standalone, before it reaches the build.
 
@@ -1131,7 +1152,14 @@ def verify(units: list[dict]) -> list[dict]:
         comp = (u.get("compiler") or mw_map.get(f"{module}:{stem}") or mw_map.get(stem)
                 or "GC/2.6")
         flags = list(u.get("flags") or fl_map.get(f"{module}:{stem}") or fl_map.get(stem) or [])
-        ok, _log = M.build(src, obj, comp, flags)
+        # An ASSEMBLY source is not compilable: mwcceppc reports "All specified files were
+        # ignored", and three proven-asm units (the fn_*_1DEC triple, 17,316 B) were dropped
+        # here as "does not compile" after being proven object-exact. Assemble it with the
+        # build's own rule instead (`rule as`: powerpc-eabi-as $asflags, then dtk elf fixup).
+        if src.suffix.lower() in (".s", ".asm"):
+            ok, _log = _assemble(src, obj)
+        else:
+            ok, _log = M.build(src, obj, comp, flags)
         if ok:
             # SDK-derived sources keep their library name for the definition; the split
             # object needs the retail name. A one-line #define shim in front of the source
