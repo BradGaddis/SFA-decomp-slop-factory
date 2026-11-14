@@ -476,7 +476,7 @@ def _run_then_chain(obj_bytes: bytes, cand_path: Path, retail_path: Path,
         return _run_chain(tmp.read_bytes(), tmp, retail_path)
 
 
-def main(argv: list[str]) -> int:
+def _main_impl(argv: list[str]) -> int:
     dry = "--dry-run" in argv
     verbose = "--verbose" in argv
     insert_only = "--insert-only" in argv
@@ -980,6 +980,41 @@ def main(argv: list[str]) -> int:
     if verbose and tried:
         print("  last refusal: " + tried[-1], file=sys.stderr)
     return 1
+
+
+_SNAPSHOT: dict[str, bytes] = {}
+
+
+def main(argv: list[str]) -> int:
+    """Run the fixer, and RESTORE the object if the run exits non-zero after writing.
+
+    DEFECT #1090: a run that ended rc=1 with "2 words still differ" had still modified the
+    candidate object (81.44 -> 82.20), contradicting the contract every other fixer states -
+    "a refusal leaves the object untouched". Callers then measured an object no run had approved.
+    The per-path restore added for #1076 covers the post-write verification branch; this covers
+    EVERY non-zero exit, including the ones that never reach it.
+    """
+    cand = None
+    for a in argv:
+        if not a.startswith("--") and a not in ("", "-"):
+            cand = Path(a)
+            break
+    snap = None
+    if cand is not None and cand.is_file():
+        try:
+            snap = cand.read_bytes()
+        except OSError:
+            snap = None
+    rc = _main_impl(argv)
+    if rc != 0 and snap is not None and cand is not None:
+        try:
+            if cand.read_bytes() != snap:
+                cand.write_bytes(snap)
+                print("w_insdel_word_fix: this run exited non-zero, so the object was restored "
+                      "to its pre-run bytes", file=sys.stderr)
+        except OSError:
+            pass
+    return rc
 
 
 if __name__ == "__main__":
