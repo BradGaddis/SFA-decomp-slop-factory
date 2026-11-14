@@ -782,6 +782,52 @@ def _t_default_case_first(text: str, budget: int):
     return out[:budget]
 
 
+_GLOBAL_ASSIGN = re.compile(
+    r"^[ \t]+(?P<lhs>[A-Za-z_]\w*)[ \t]*=[ \t]*(?:\([^;]*\)[ \t]*)?"
+    r"(?P<rhs>&?[ \t]*lbl_\w+)[ \t]*;[ \t]*\n", re.MULTILINE)
+
+
+def _t_global_base_first(text: str, budget: int):
+    """Hoist a global-base assignment to the FIRST STATEMENT of the function body.
+
+    Measured on a jumptable close: `data = lbl_6_data_0;` as the first statement made the
+    `lis/addi` land in the prologue, which snapped the whole 11-register colouring onto
+    retail's (data r30, count r31, p r28, i r29). As a later statement MWCC scheduled it
+    after the first use and every surviving register was wrong.
+
+    The hoist target is the end of the declaration block, not the top of the body: C89
+    declares before it uses, so moving the store above `u32 *data;` would not compile.
+    """
+    sig = re.search(r"^[^\n]*\([^)]*\)\s*\{[ \t]*\n", text, re.MULTILINE)
+    if not sig:
+        return []
+    start = sig.end()
+    body = text[start:]
+    decl_line = re.compile(
+        r"^[ \t]+(?:const[ \t]+)?[A-Za-z_]\w*(?:[ \t]+[A-Za-z_]\w*)*[ \t]*\**"
+        r"[ \t]*[A-Za-z_]\w*(?:[ \t]*\[[^\]]*\])?[ \t]*(?:=.*)?;[ \t]*$")
+    lines = body.splitlines(keepends=True)
+    last_decl = -1
+    for i, line in enumerate(lines):
+        if not line.strip():
+            continue
+        if decl_line.match(line):
+            last_decl = i
+            continue
+        break
+    insert_at = sum(len(ln) for ln in lines[:last_decl + 1])
+    out = []
+    for m in _GLOBAL_ASSIGN.finditer(body):
+        if m.start() < insert_at:
+            continue  # already inside the declaration block's span
+        stmt = m.group(0)
+        new_body = (body[:insert_at] + stmt + body[insert_at:m.start()] + body[m.end():])
+        out.append((f"base_first:{m.group('lhs')}", text[:start] + new_body))
+        if len(out) >= budget:
+            break
+    return out
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -798,6 +844,7 @@ TRANSFORMS = {
     # two more measured levers, same reason: they are structural, so they transfer.
     "fp_assoc": _t_fp_assoc,
     "default_case_first": _t_default_case_first,
+    "global_base_first": _t_global_base_first,
 }
 
 
