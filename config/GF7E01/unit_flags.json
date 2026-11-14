@@ -34469,5 +34469,27 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m2:fn_6_96C": [
+  "-O4,p",
+  "-opt",
+  "nocse,nocommonsubs",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_6_96C": [
+  "-O4,p",
+  "-opt",
+  "nocse,nocommonsubs",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
