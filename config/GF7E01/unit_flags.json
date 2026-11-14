@@ -25072,6 +25072,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80029178_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_800293D0_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -33731,12 +33738,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:auto_fn_80029178_text": [
-  "-O4,p",
-  "-opt",
-  "nocse",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
