@@ -1435,8 +1435,40 @@ def lift(unit: str, rec: dict | None = None, gotos: bool = False) -> dict:
 # The bar is `tools/unit_sections.py:one` - the installer's own verdict.  A private scorer
 # that disagrees with the drain is how a wave reports 100% and installs nothing.
 
+def _retail_sig(unit: str):
+    """Identity of the retail object this unit is scored against, right now.
+
+    A lane measures against `build/GF7E01/obj/<unit>.o`, and any concurrent install, drain
+    or re-split REPLACES that object. The same source then scores differently between two
+    calls seconds apart - wdiff reported 53.19 and then 100.00 for an identically-hashed body
+    (defect #1027), and a lane re-derived a unit the factory had already closed. The
+    signature is what tells a measurement that the ground moved under it.
+    """
+    try:
+        import match as _M  # noqa: PLC0415
+        module = unit.partition(":")[0] or "main"
+        stem = unit.rpartition(":")[2]
+        path = _M.unit_paths(module, stem)["retail"]
+        st = path.stat()
+        return (str(path), st.st_mtime_ns, st.st_size)
+    except Exception:  # noqa: BLE001 - no object is a normal state for an unbuilt unit
+        return None
+
+
 def measure(unit: str, source: Path, compiler: str, flags: list[str],
-            post: str = "", seq: bool = False) -> dict:
+            post: str = "", seq: bool = False, _retry: bool = True) -> dict:
+    """Measure one body, retrying ONCE if the retail object changed underneath it."""
+    before = _retail_sig(unit)
+    out = _measure_once(unit, source, compiler, flags, post, seq)
+    after = _retail_sig(unit)
+    if _retry and before and after and before != after:
+        out = _measure_once(unit, source, compiler, flags, post, seq)
+        out["retail_rebuilt"] = True
+    return out
+
+
+def _measure_once(unit: str, source: Path, compiler: str, flags: list[str],
+                  post: str = "", seq: bool = False) -> dict:
     import unit_sections as U  # noqa: PLC0415
     import io
     import contextlib

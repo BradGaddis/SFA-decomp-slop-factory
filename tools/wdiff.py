@@ -71,6 +71,13 @@ def main() -> int:
     module, _, stem = a.unit.rpartition(":")
     retail = M.unit_paths(module or "main", stem)["retail"]
     rw, cw = words(retail), words(Path(m["obj"]))
+    if m.get("retail_rebuilt"):
+        # The retail object changed during the measurement (a concurrent install/drain
+        # replaced it); the numbers below are from the re-measure, and saying so is what
+        # stops a lane from chasing a score that belonged to a different object (defect
+        # #1027 reported the same body at 53.19 and then 100.00).
+        print("note: the retail object was rebuilt during this measurement - "
+              "re-measured once against the current object")
     print(f"retail {len(rw)} words, candidate {len(cw)} words, pct={m['pct']:.4f} "
           f"seq={m['score'].get('seq')} shape={m['score'].get('shape')}")
     if a.size:
