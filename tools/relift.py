@@ -1423,6 +1423,24 @@ def lift(unit: str, rec: dict | None = None, gotos: bool = False) -> dict:
     if rec["decls"].strip():
         head += "\n" + rec["decls"] + "\n"
     text = head + "\n" + text.lstrip()
+    # DEFECT #1079: the body still referenced an UNDECLARED `sp`
+    # (`M2C_FIELD(sp, f64 *, -0x10)`) because relift stopped before match.apply_lift_frame - the
+    # pass that rewrites m2c's fake stack argument into a calibrated local array. The one tool
+    # whose purpose is "lift with the inputs m2c is missing" was emitting a body the pipeline
+    # could not score. Apply the frame pass, then the compile-repair pass, exactly as
+    # match.lift does; a body handed to a caller must compile.
+    try:
+        _asm_text = M.unit_paths(rec["module"], rec["stem"])["asm"].read_text(errors="replace")
+        _tmp = WORK / "frames" / f"{rec['module']}__{rec['stem']}.c"
+        _tmp.parent.mkdir(parents=True, exist_ok=True)
+        text = M.apply_lift_frame(rec["module"], rec["stem"], text, _asm_text, _tmp)
+    except Exception as exc:  # noqa: BLE001 - the frame pass is best effort, but say so
+        counts["frame_pass_error"] = f"{type(exc).__name__}: {exc}"[:200]
+    try:
+        _fix = WORK / "frames" / f"{rec['module']}__{rec['stem']}.fixed.c"
+        text = M.autofix_compile(text, "GC/2.6", work=_fix)
+    except Exception as exc:  # noqa: BLE001
+        counts["autofix_error"] = f"{type(exc).__name__}: {exc}"[:200]
     # m2c emits its own copies of the declarations the context already carries; keep the
     # recovered ones and drop the duplicates so the body compiles on its own.
     return {"unit": unit, "built": True, "src": text, "error": "",

@@ -820,6 +820,15 @@ def lift(module: str, unit: str, out: Path | str | None = None,
         text = apply_lift_frame(module, unit, text, asm_text, out)
     if "#include" not in text:
         text = '#include "types.h"\n\n' + text
+    # DEFECT #1078: relift_unit() runs autofix_compile on its own output, lift() did not - so a
+    # re-lifted body could reference a fake `sp` or an implicit pointer conversion that mwcc
+    # rejects, and the lane got `built:false` and no score. A body handed to a caller is a body
+    # that compiles: run the same repair pass relift_unit does, and say when it still fails.
+    try:
+        text = autofix_compile(text, "GC/2.6", work=out)
+    except Exception as exc:  # noqa: BLE001 - a repair pass must never lose the body
+        print(f"{module}:{unit}: autofix_compile failed ({type(exc).__name__}: {exc}); "
+              f"the body may not compile", file=sys.stderr)
     out.write_text(text)
     return out
 
