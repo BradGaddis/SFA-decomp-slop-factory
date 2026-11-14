@@ -1003,7 +1003,14 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
     if clean and not no_screen:
         try:
             import link_screen as _LS  # noqa: PLC0415
-            safe = _LS.screen_entries(clean, take_lock=False)
+            # The batch IS what this drain installs, so one build with every candidate staged
+            # is the right proof and costs one configure+ninja cycle. The per-row screen is
+            # only the fallback that names a culprit: it rebuilds the image once per row, and
+            # paying that twice (once in the land's image_proof, once here) is most of why a
+            # two-unit land took minutes.
+            safe = _LS.screen_batch(clean, take_lock=False)
+            if len(safe) != len(clean):
+                safe = _LS.screen_entries(clean, take_lock=False)
             safe_keys = {e["unit"] if ":" in e["unit"] else
                          f"{e.get('module', 'main')}:{e['unit']}" for e in safe}
             link_bad = []
