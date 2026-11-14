@@ -142,6 +142,14 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     import register_recipe as _RR  # noqa: PLC0415
     for row in rows:
         row["post"] = _RR.expand_chain(row.get("post"), row["unit"]) or ""
+    # An ASSEMBLY row has no mwcc recipe: the build assembles it by extension (rule `as`).
+    # fill the fields the submit gate requires so a proven-asm unit is not refused for
+    # "carries no compiler/flags - the measurement cannot be reproduced" (the fn_*_1DEC triple,
+    # 17,316 B, was proven and then refused by that gate).
+    for row in rows:
+        if str(row.get("src") or "").lower().endswith((".s", ".asm")):
+            row.setdefault("compiler", "as")
+            row.setdefault("flags", [])
     verified, refused = [], []
     for row in rows:
         print(f"[land] verify {len(verified) + len(refused) + 1}/{len(rows)} {row['unit']}",
