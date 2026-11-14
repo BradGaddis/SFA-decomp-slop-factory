@@ -404,6 +404,41 @@ def unset_reads(insns: list[Insn], jt: set[str] | None = None) -> list[dict]:
 
 # ---------------------------------------------------------------- call sites
 
+def _saved(reg: str) -> bool:
+    """A register that survives a call: r14-r31 and f14-f31 are callee-saved in the EABI."""
+    if len(reg) > 1 and reg[0] in "rf" and reg[1:].isdigit():
+        return 14 <= int(reg[1:]) <= 31
+    return False
+
+
+def _all_reads(ins: Insn) -> set[str]:
+    """Every register an instruction reads, with the destination kept when it is also a source.
+
+    `reads()` drops the destination, which also drops it when the same register is a *source*
+    (`fsubs f31, f0, f31`): the value the callee returned then looks unused, and
+    `fn_80066520` was declared void although retail keeps its f1 in f31 and subtracts it 20
+    instructions later (defect #1081).  A `lfs f1, off(r31)` writes f1 and reads nothing but
+    r31, so the write slot is excluded rather than the whole register name.
+    """
+    op = ins.op
+    if op in CALL:
+        return set()
+    regs: set[str] = set()
+    for o in ins.ops:
+        regs.update(regs_in(o))
+    if op in WRITE_FIRST or op in WRITE_LAST or op in FWRITE_FIRST:
+        d = _first_reg(ins)
+        if d:
+            dest = 0 if (op in WRITE_FIRST or op in FWRITE_FIRST) else len(ins.ops) - 1
+            others: set[str] = set()
+            for i, o in enumerate(ins.ops):
+                if i != dest:
+                    others.update(regs_in(o))
+            if d not in others:
+                regs.discard(d)
+    return regs
+
+
 def return_use(insns: list[Insn], i: int) -> dict:
     """What the caller does with a callee's return value, within the block after the call.
 
@@ -411,18 +446,43 @@ def return_use(insns: list[Insn], i: int) -> dict:
     compiler only keeps a return value where it will use it, and everything else is a stale
     register that happened to still hold something.  Reading across the branch is what made
     a void function look like it returned a pointer.
+
+    A `bl` is not a barrier for a *saved* register: `fmr f31, f1` moves the result somewhere
+    the next call cannot clobber, and the precision is only visible at the later `fsubs`
+    (`fn_80066520` in m8:fn_11_26A44).  A narrow use (`clrlwi r0, r3, 24`) proves the return
+    is narrower than int, and `fcmpo`/`fcmpu` on the result proves single precision, so it is
+    f32 evidence rather than f64.
     """
     f1_dead = r3_dead = False
-    for j in range(i + 1, min(i + 13, len(insns))):
+    alias = {"f1"}                      # `fmr f31, f1` copies carry no precision: follow them
+    for j in range(i + 1, min(i + 48, len(insns))):
         ins = insns[j]
-        if ins.op in NORET or ins.op in UNCOND or ins.op in CONDBR or ins.op in CALL:
+        if ins.op in NORET or ins.op in UNCOND or ins.op in CONDBR:
             break
-        w, r = writes(ins), reads(ins)
-        if "f1" in r and not f1_dead:
+        if ins.op in CALL:
+            # `bl` clobbers r3/f1 but not the saved registers a copy moved the result into.
+            f1_dead = r3_dead = True
+            alias.discard("f1")
+            if not alias:
+                break
+            continue
+        w, r = writes(ins), _all_reads(ins)
+        if r & alias:
             if ins.op in SINGLE_PRECISION:
                 return {"class": "float", "use": ins.text}
+            if ins.op == "fmr":
+                alias |= w
+                continue
             return {"class": "double", "use": ins.text}
         if "r3" in r and not r3_dead:
+            if ins.op in ("clrlwi", "clrlwi."):
+                m = re.search(r",\s*(\d+)\s*$", ins.text)
+                width = 32 - int(m.group(1)) if m else 0
+                if width == 8:
+                    return {"class": "u8", "use": ins.text}
+                if width == 16:
+                    return {"class": "u16", "use": ins.text}
+                return {"class": "int", "use": ins.text}
             if ins.op in ("cmpwi", "cmpw"):
                 return {"class": "int", "use": ins.text}
             if ins.op in ("cmplwi", "cmplw", "mtctr"):
@@ -435,9 +495,12 @@ def return_use(insns: list[Insn], i: int) -> dict:
         # `fn_8015EFD0` looked void and `m2:fn_6_6918` carried `M2C_ERROR(unset $f1)`.
         if "f1" in w:
             f1_dead = True
+            alias.discard("f1")
+        if w & alias:
+            alias -= w
         if "r3" in w:
             r3_dead = True
-        if f1_dead and r3_dead:
+        if f1_dead and r3_dead and not alias:
             break
     return {"class": "void", "use": ""}
 
@@ -849,6 +912,29 @@ def shipped_signatures() -> set[str]:
     return CTX_FUNCS
 
 
+_CTX_DECLS: dict[str, str] | None = None
+
+
+def shipped_decl(name: str) -> str | None:
+    """The ctx.h prototype for `name`, or None.
+
+    The header is authoritative for an SDK function's *parameters* - they were recovered from
+    its body, not from a call site - but not always for its return type: the same single
+    linear scan typed `fn_80065284` `u32` although every caller compares its `f1`, and a body
+    lifted against that declaration keeps the `__m2c_bw` int<->float conversion block that
+    retail never had (defect #1081).
+    """
+    global _CTX_DECLS
+    if _CTX_DECLS is None:
+        _CTX_DECLS = {}
+        if CTX.is_file():
+            for line in CTX.read_text(errors="replace").splitlines():
+                m = DECL.match(line.strip())
+                if m:
+                    _CTX_DECLS.setdefault(m.group(2), line.strip())
+    return _CTX_DECLS.get(name)
+
+
 def proto_text(name: str, sig: dict, ret_override: str | None = None) -> str:
     """A prototype from a recovered signature: `ret name(int, f32, ...);`.
 
@@ -872,10 +958,14 @@ def proto_text(name: str, sig: dict, ret_override: str | None = None) -> str:
 
 
 RET_TYPE = {"int": "s32", "ptr": "void *", "float": "f32", "double": "f64",
+            "u8": "u8", "u16": "u16",
             "value": "s32", "void": "void", "": "void"}
 #: How much a call site's use of the result proves about the callee's return.  A site that
 #: ignores r3/f1 proves nothing, so `void` is the floor and never wins against real evidence.
-RET_RANK = {"void": 0, "": 0, "int": 1, "value": 1, "ptr": 2, "float": 3, "double": 4}
+#: A masked result (`clrlwi r0, r3, 24`) is more specific than a plain use, so it outranks
+#: `int` without pretending to outrank a float or a pointer.
+RET_RANK = {"void": 0, "": 0, "int": 1, "value": 1, "u8": 2, "u16": 2,
+            "ptr": 2, "float": 3, "double": 4}
 
 #: FPU opcodes whose result operand is single precision.  `f1` read by one of these is an
 #: `f32` return; read by any other float op it is an `f64`.  The old test only accepted
@@ -883,7 +973,12 @@ RET_RANK = {"void": 0, "": 0, "int": 1, "value": 1, "ptr": 2, "float": 3, "doubl
 #: the callee as `double` (and, before the read fix, as none at all).
 SINGLE_PRECISION = {"stfs", "frsp", "fctiwz", "fadds", "fsubs", "fmuls", "fdivs",
                     "fmadds", "fmsubs", "fnmadds", "fnmsubs", "fres", "frsqrtes",
-                    "fsel", "ps_add", "ps_sub", "ps_mul", "ps_madd", "ps_msub"}
+                    "fsel", "ps_add", "ps_sub", "ps_mul", "ps_madd", "ps_msub",
+                    # `fcmpo cr0, f1, f0` is retail's `x == 0.0f`: one compare on the f32
+                    # value already in f1, with no `frsp` because it is already single.
+                    # Reading it as f64 was why `fn_80065284` kept the caller's
+                    # `__m2c_bw` int<->float block (defect #1081).
+                    "fcmpo", "fcmpu"}
 
 # m2c parses its context with a small C parser that knows the primitive typedefs
 # (`u8`..`f64`) and nothing else.  A project type (`BOOL`, `Obj`, `DVDCommandBlock`,
@@ -1028,31 +1123,56 @@ def base_of(ins: Insn) -> tuple[str, int] | None:
 
 
 def pointer_fields(insns: list[Insn]) -> set[tuple[int, int]]:
-    """(param, offset) pairs whose loaded value is then used as an address base.
+    """(param, offset) pairs whose loaded value is *only* ever used as an address.
 
     `lwz r3, 0xe4(r31)` followed by `lwz r0, 0x94(r3)` means the field at 0xe4 is a pointer.
     Declaring it `s32` instead of `void *` changes nothing in that instruction but changes
     every later use in m2c's type propagation, so it is worth the one pass.
+
+    The evidence is the op that *reads* the loaded value, and a pointer claim needs all of
+    it: `lwz/stw` with the value as a base says pointer, while `add/sub` and every other
+    arithmetic/logic/compare use says integer.  A field whose uses disagree defaults to the
+    integer type - `m8:fn_11_26A44` read `f_1B0` from `lwz r0, 0x1b0(r31)` and then only
+    `add r0, r4, r0`-ed it into the pointer field at 0x90, and typing it `u8 *` made the
+    lifted body fail with "illegal operand" on `&arg0->f_090[arg0->f_1B0]` (defect #1080).
     """
     loaded: dict[str, tuple[int, int]] = {}
     base = param_bases(insns)
-    out: set[tuple[int, int]] = set()
-    INDEXED = {"add", "addi", "addis", "lwzx", "lbzx", "lhzx", "lhax", "lwbrx",
-               "stwx", "stbx", "sthx", "lfsx", "stfsx", "subf", "slw"}
+    addr_ev: set[tuple[int, int]] = set()
+    int_ev: set[tuple[int, int]] = set()
+    MEM = {"lwz", "lwzu", "lbz", "lbzu", "lhz", "lhzu", "lha", "lhau", "lfs", "lfsu",
+           "lfd", "lfdu", "lwarx", "stw", "stwu", "stb", "stbu", "sth", "sthu", "stfs",
+           "stfsu", "stfd", "stfdu", "stwcx."}
+    # rA is the base, rB the index: a field in rA is the pointer, a field in rB is the int.
+    INDEXED = {"lwzx", "lbzx", "lhzx", "lhax", "lwbrx", "lfsx", "lfdx", "lwarx",
+               "stwx", "stbx", "sthx", "stfsx", "stfdx", "stwcx."}
+    # Every op that consumes a loaded value as a *number*.  `add`/`subf` are here on purpose:
+    # pointer arithmetic is still the pointer field on one side and an integer on the other,
+    # and a field that is only ever added to is the integer.
+    ARITH = {"add", "addi", "addis", "addic", "addic.", "subf", "subfic", "neg",
+             "mullw", "mulli", "mulhw", "mulhwu", "divw", "divwu",
+             "slw", "srw", "sraw", "srawi", "rlwinm", "rlwinm.", "rlwnm", "rlwnm.",
+             "andi.", "andis.", "ori", "oris", "xori", "xoris", "and", "or", "xor",
+             "cntlzw", "extsb", "extsh", "extsb.", "extsh.",
+             "cmpwi", "cmplwi", "cmpw", "cmplw", "fcmpu", "fcmpo"}
     for ins in insns:
         b = base_of(ins)
-        # A visited field used as the base of another access is a pointer.
-        if b and ins.op in ("lwz", "lwzu") and b[0] in loaded:
-            out.add(loaded[b[0]])
-        # ... and so is one used in an *indexed* address computation: m2c renders
-        # `lwzx r3, rField, rIdx` as `*(M2C_FIELD(p, s32 *, off) + i)`, and an integer there
-        # does not compile ("pointer/array required").  Typing the field `void *` is what
-        # makes the same machine code expressible.
+        # The value is the base of another access: that is an address, whatever else it does.
+        if b and ins.op in MEM and b[0] in loaded:
+            addr_ev.add(loaded[b[0]])
         if ins.op in INDEXED:
+            regs = [gpr(o) for o in ins.ops[1:]]
+            regs = [r for r in regs if r]
+            if regs and regs[0] in loaded:
+                addr_ev.add(loaded[regs[0]])
+            if len(regs) > 1 and regs[1] in loaded:
+                # `lwzx rD, rA, rB`: rB is the index of rA, i.e. the integer.
+                int_ev.add(loaded[regs[1]])
+        elif ins.op in ARITH:
             for o in ins.ops[1:]:
                 r = gpr(o)
                 if r and r in loaded:
-                    out.add(loaded[r])
+                    int_ev.add(loaded[r])
         w = writes(ins)
         if len(w) == 1:
             d = next(iter(w))
@@ -1060,7 +1180,7 @@ def pointer_fields(insns: list[Insn]) -> set[tuple[int, int]]:
                 loaded[d] = (base[b[0]], b[1])
             else:
                 loaded.pop(d, None)
-    return out
+    return addr_ev - int_ev
 
 
 def jump_table_targets(asm_text: str, module: str) -> set[str]:
@@ -1183,7 +1303,23 @@ def recover(unit: str, relax: bool = False, own_ret_override: str | None = None)
         info = table.get(name)
         is_split = bool(info and info[2] == "function")
         if not is_split and name in shipped:
-            continue                       # a real SDK symbol: the header is authoritative
+            # A real SDK symbol: the header is authoritative for the parameters, and the
+            # call site only for the return class.  Overriding a shipped declaration is gated
+            # on the object *contradicting* it - a site that proves a float or a pointer where
+            # the header says `u32` is the xoris/0x4330 block in m8:fn_11_26A44 (defect
+            # #1081) and nothing else needs touching.
+            decl = shipped_decl(name)
+            if decl:
+                ret_cls = max((s["ret"]["class"] for s in sites),
+                              key=lambda k: RET_RANK.get(k, 0))
+                want = RET_TYPE.get(ret_cls)
+                m = DECL.match(decl)
+                have = m.group(1).strip() if m else ""
+                if want and ret_cls in ("float", "double", "ptr", "u8", "u16") \
+                        and have != want:
+                    protos[name] = retune(decl, want)
+                    overridden.add(name)
+            continue
         sig = dict(index.get(name) or {})
         # A site that shows 0 forwards its own parameters and constrains nothing; among the
         # sites that do show a count, the smallest is the one every site satisfies.  Taking
