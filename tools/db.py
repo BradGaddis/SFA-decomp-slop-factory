@@ -557,18 +557,10 @@ CREATE TABLE IF NOT EXISTS monkey_heartbeat (
     note    TEXT
 );
 CREATE INDEX IF NOT EXISTS monkey_heartbeat_ts ON monkey_heartbeat(ts DESC);
-CREATE TABLE IF NOT EXISTS monkey_case (
-    id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    run_id  INTEGER,
-    ts      REAL NOT NULL,
-    target  TEXT NOT NULL,
-    case_name TEXT NOT NULL,
-    ok      INTEGER NOT NULL DEFAULT 1,
-    seconds REAL NOT NULL DEFAULT 0,
-    error   TEXT,
-    detail  TEXT
-);
-CREATE INDEX IF NOT EXISTS monkey_case_run ON monkey_case(run_id, ok);
+-- DEFECT #1109: monkey_case used to live here and was never written or read in 35,275
+-- monkey runs - per-case results go to monkey_result (unit + mutation_hash + parent/child
+-- sha), which is what the analysis tools query. A dead table costs a write-lock no-op at
+-- every schema init and advertises a case log that does not exist, so it is not recreated.
 -- Live instrumentation for factory_watch: one upsert row per unit that a factory
 -- worker is currently on.  READ-ONLY from the watcher; written at stage boundaries.
 CREATE TABLE IF NOT EXISTS factory_activity (
