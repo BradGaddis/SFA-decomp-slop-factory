@@ -57,6 +57,7 @@ from __future__ import annotations
 
 import collections
 import difflib
+import re
 import struct
 import subprocess
 import sys
@@ -483,17 +484,35 @@ def dead_proof(rw, ins_idx, rrel_off) -> tuple[bool, str]:
     return True, ""
 
 
-def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path) -> tuple[bool, str]:
-    """Run the remaining canonical chain (reg_split) on a temp copy; report exact equality."""
+def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path,
+              full: bool = False) -> tuple[bool, str]:
+    """Run the remaining chain on a temp copy; report exact equality.
+
+    The canonical order after `ins_word` is `pool_sym`, `order_adopt`, `reg_copy`,
+    `reg_split`.  Running only `reg_split` was wrong for a body whose residual is one
+    inserted word PLUS a transposition: `pool_sym` cannot retarget an unnamed pool base
+    that `order_adopt` has not yet put in retail's slot, and `reg_split` cannot move a word.
+    Each step here is a no-op when it is not needed, and the gate at the end is exact
+    `.text` + canonical `.rela.text` equality, so a subset of the chain can only refuse
+    more, never accept a wrong object.
+    """
+    here = Path(__file__).resolve().parent
+    # `full` is used only for the transposed fallback above (a body whose words are right
+    # but whose relocation slots have moved).  The historical single-step chain is kept for
+    # every other shape so no existing unit's result can change.
+    chain = (("pool_sym.py", "w_order_adopt.py", "w_reg_split_alias.py") if full
+             else ("w_reg_split_alias.py",))
+    steps = [name for name in chain if (here / name).is_file()]
     with tempfile.TemporaryDirectory(prefix="insword-") as td:
         tmp = Path(td) / cand_path.name
         tmp.write_bytes(obj_bytes)
-        proc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent /
-                                                    "w_reg_split_alias.py"),
-                               str(tmp), str(retail_path)],
-                              capture_output=True, text=True, check=False)
-        if proc.returncode != 0:
-            return False, ((proc.stdout or "") + (proc.stderr or "")).strip()
+        for step in steps:
+            proc = subprocess.run([sys.executable, str(here / step),
+                                   str(tmp), str(retail_path)],
+                                  capture_output=True, text=True, check=False)
+            if proc.returncode != 0:
+                return False, (f"{step}: "
+                               f"{((proc.stdout or '') + (proc.stderr or '')).strip()}")
         check = Elf(tmp)
         _, vt = check.section(".text")
         ret = Elf(retail_path)
@@ -740,6 +759,36 @@ def main(argv: list[str]) -> int:
     chosen = list(insert_points)
     first_refusal = None
     last_edited = []
+    transposed: tuple[bytes, list[int]] | None = None
+
+    def _reloc_signature(elf: "Elf") -> tuple["collections.Counter", "collections.Counter"]:
+        """(relocation kinds, the NAMED relocation targets) of one object.
+
+        A body that still owes a reorder cannot place a relocated instruction at retail's
+        slot, so the offset-bearing comparison has nothing to match against. What the
+        insertion must preserve is *which kind* of relocation each word carries; the offsets
+        are re-derived by `order_adopt`/`reg_split`, and the chain gate below proves them.
+
+        A compiler-local name carries no link-time identity either: `@12` is a pool entry
+        MWCC never named and `...rodata.0` is its merged local section, which `pool_sym`
+        renames to the retail block symbol under its own byte-equality proof. So a local
+        target only has to match a retail target of the same type and addend; a NAMED
+        target must still agree exactly.
+        """
+        def private(name: str) -> bool:
+            return bool(re.fullmatch(r"@\d+", name or "")) or (name or "").startswith("...")
+
+        kinds: "collections.Counter" = collections.Counter()
+        named: "collections.Counter" = collections.Counter()
+        for _o, t, s, a in canon_relocs(elf):
+            kinds[(t, a)] += 1
+            if not private(s):
+                named[(t, s, a)] += 1
+        return kinds, named
+
+    c_kinds, c_named = _reloc_signature(cand)
+    r_kinds, r_named = _reloc_signature(retail)
+
     with tempfile.TemporaryDirectory(prefix="insword-") as td:
         tmp = Path(td) / cand_path.name
         for points in variants:
@@ -752,6 +801,15 @@ def main(argv: list[str]) -> int:
             if canon_relocs(chk) == rrel:
                 obj_bytes, chosen = got, list(points)
                 break
+            k, n = _reloc_signature(chk)
+            if k == c_kinds and n == c_named:
+                # The words and their relocations are right; only the slots have moved (a
+                # transposition the chain's `order_adopt` owns). Keep it as the fallback and
+                # let the chain gate decide - refusing here deadlocked ins_word against
+                # `pool_sym` (which needs the slot order) and `reg_split` (which needs the
+                # size this fixer is the only one that can supply).
+                if transposed is None:
+                    transposed = (got, list(points))
             if first_refusal is None:
                 for a, b in zip(canon_relocs(chk), rrel):
                     if a != b:
@@ -760,6 +818,12 @@ def main(argv: list[str]) -> int:
                 else:
                     first_refusal = (f"relocation count differs ({len(canon_relocs(chk))} vs "
                                      f"{len(rrel)})")
+    used_transposed = obj_bytes is None and transposed is not None
+    if obj_bytes is None and transposed is not None:
+        obj_bytes, chosen = transposed
+        print("w_ins_word_fix: the relocation slots are transposed with the words (a reorder "
+              "the chain owns); handing the spliced object to pool_sym/order_adopt/reg_split "
+              "for the proof")
     if obj_bytes is None:
         # Distinguish "the words are right but their ORDER is not" (a scheduling/colouring
         # residual that only sched_swap/reg_split can move) from a genuine relocation gap.
@@ -813,7 +877,7 @@ def main(argv: list[str]) -> int:
                   f"relocation; cannot map it", file=sys.stderr)
             return 1
     if not no_chain:
-        ok, why = run_chain(obj_bytes, retail_path, cand_path)
+        ok, why = run_chain(obj_bytes, retail_path, cand_path, full=used_transposed)
         if not ok:
             print(f"w_ins_word_fix: the chain does not reproduce retail: {why}", file=sys.stderr)
             return 1
