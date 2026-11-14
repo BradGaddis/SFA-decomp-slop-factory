@@ -587,7 +587,45 @@ def autofix_compile(text: str, compiler: str = "GC/2.6",
             # smallest faithful edit (the ABI slot and the code are identical) and it
             # turns an unscoreable lift into a measured one.
             if "pointer/array required" in joined:
+                # DEFECT (the 45-unit no-compiling-body class): m2c prints a raw
+                # `*(<integer expression>)` for an address it computed arithmetically, and
+                # mwcc refuses with "pointer/array required". The parameter-retyping path
+                # below cannot help - there is no pointer name to retype - so cast the
+                # dereferenced expression to the LHS variable's own type. That is
+                # semantics-preserving (the address arithmetic is unchanged) and it turns an
+                # unscoreable lift into a measured one; the score decides whether the body is
+                # faithful.
+                src3 = current.splitlines()
                 deref = None
+                _patched = False
+                for i, line in enumerate(lines):
+                    m = ERROR_RE.match(line.replace("\t", " "))
+                    if not (m and i + 2 < len(lines) and "Error:" in lines[i + 1]):
+                        continue
+                    msg = " ".join(l.lstrip("# ").strip() for l in lines[i + 2:i + 6])
+                    if "pointer/array required" not in msg:
+                        continue
+                    at = int(m.group(1)) - 1
+                    if not (0 <= at < len(src3)):
+                        continue
+                    line2 = src3[at]
+                    dm = re.match(r"^(\s*)(\w+)\s*=\s*\*\((.*)\)\s*;\s*$", line2)
+                    if not dm:
+                        continue
+                    lhs = dm.group(2)
+                    ty = "s32"
+                    for j in range(at):
+                        mm = re.match(rf"^\s*(u8|u16|u32|s8|s16|s32|f32|f64|char|int|short|long)"
+                                      rf"\s+{re.escape(lhs)}\s*;", src3[j])
+                        if mm:
+                            ty = mm.group(1)
+                            break
+                    src3[at] = f"{dm.group(1)}{lhs} = *({ty} *)({dm.group(3)});"
+                    current = "\n".join(src3) + "\n"
+                    _patched = True
+                    break
+                if _patched:
+                    continue
                 for i, line in enumerate(lines):
                     m = ERROR_RE.match(line.replace("\t", " "))
                     if m and i + 2 < len(lines) and "Error:" in lines[i + 1]:
@@ -780,6 +818,16 @@ def lift(module: str, unit: str, out: Path | str | None = None,
         # A computed branch in retail is the only evidence a switch is real.
         switches = bool(re.search(r"\b(?:bctr|bcctr|mtctr)\b", asm_text))
     ctx = ROOT / "build" / "GF7E01" / "ctx.h"
+    # OPT-IN, not default: `ctx.h` declares callee prototypes only and NO data symbol, so m2c
+    # types every unknown address as `int *` and prints expressions MWCC rejects ("pointer/array
+    # required", "type mismatch 'int *' and 'unsigned int'"). `tools/ctx_data.py --merge` writes a
+    # context that also declares each data symbol with the type its SIZE in the split implies.
+    # It is behind an environment variable so no lane's measurement changes under it until the
+    # body difference has been measured (45 open units are blocked on exactly this).
+    if os.environ.get("SFA_CTX_MERGED") == "1":
+        _merged = ROOT / "build" / "GF7E01" / "ctx_merged.h"
+        if _merged.is_file():
+            ctx = _merged
     extra: list[str] = []
     if not switches and not os.environ.get("M2C_SWITCHES"):
         extra.append("--no-switches")
@@ -820,6 +868,21 @@ def lift(module: str, unit: str, out: Path | str | None = None,
         text = apply_lift_frame(module, unit, text, asm_text, out)
     if "#include" not in text:
         text = '#include "types.h"\n\n' + text
+    # The body must carry the DATA declarations it uses: m2c types them from its context but
+    # never prints them, and without the declaration the compile fails on an undefined
+    # identifier (45 open units are blocked in exactly this family).
+    try:
+        _decls = data_declarations_for(text)
+        if _decls:
+            _lines = text.splitlines()
+            _pos = 0
+            for _i, _ln in enumerate(_lines):
+                if _ln.startswith("#include"):
+                    _pos = _i + 1
+            _lines[_pos:_pos] = _decls.splitlines()
+            text = "\n".join(_lines) + "\n"
+    except Exception:  # noqa: BLE001 - declarations are a repair, never a gate
+        pass
     # DEFECT #1078: relift_unit() runs autofix_compile on its own output, lift() did not - so a
     # re-lifted body could reference a fake `sp` or an implicit pointer conversion that mwcc
     # rejects, and the lane got `built:false` and no score. A body handed to a caller is a body
@@ -831,6 +894,42 @@ def lift(module: str, unit: str, out: Path | str | None = None,
               f"the body may not compile", file=sys.stderr)
     out.write_text(text)
     return out
+
+
+_DATA_DECL_CACHE: dict[str, str] = {}
+
+
+def _split_data_types() -> dict[str, str]:
+    """name -> C type for every data symbol in the split objects (cached per process)."""
+    if _DATA_DECL_CACHE:
+        return _DATA_DECL_CACHE
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import ctx_data as CD  # noqa: PLC0415
+        for name, size in CD.symbols().items():
+            _DATA_DECL_CACHE[name] = CD.declaration(name, size)
+    except Exception:  # noqa: BLE001 - a missing census is not a lift failure
+        pass
+    return _DATA_DECL_CACHE
+
+
+def data_declarations_for(text: str) -> str:
+    """Declarations for the DATA symbols this body names, typed from their size.
+
+    m2c knows a symbol's TYPE from its context but does not emit the declaration, so a body that
+    names `lbl_8_data_1334` compiled only if some later pass declared it - and `autofix_compile`
+    declared it `extern u32` one identifier per round, aborting at 20 errors. The type comes from
+    the split symbol's size instead: 1/2/4/8 bytes is u8/u16/u32/f64, larger is an array of the
+    element size that divides it.
+    """
+    types = _split_data_types()
+    if not types:
+        return ""
+    named = {m.group(0) for m in re.finditer(r"\b(?:lbl|jumptable)_\w+", text)}
+    have = set(re.findall(r"\b(?:lbl|jumptable)_\w+", "\n".join(
+        ln for ln in text.splitlines() if ln.strip().startswith(("extern", "__declspec")))))
+    lines = [types[n] for n in sorted(named - have) if n in types]
+    return ("\n".join(lines) + "\n") if lines else ""
 
 
 def plain_f32_cast(text: str) -> str:
