@@ -60,6 +60,32 @@ def _objdump(obj: Path) -> list[str]:
     return rows
 
 
+def _reloc_symbols(obj: Path) -> dict[int, str]:
+    """Word index -> the SYMBOL NAME a relocation rides there.
+
+    DEFECT #1064: the instruction text deliberately shows `@reloc` instead of the symbol (a
+    private pool `@N` and a split `lbl_...` can name the same address, so using names in the
+    TEXT would make equal instructions look different everywhere). But then "which constant is
+    this address?" - the question that decides whether retail materialises `lis+addi` for a
+    POOL symbol or folds the displacement - needed a hand-written ELF reader. Keep the text
+    neutral, and expose the names HERE, keyed by word index.
+    """
+    out: dict[int, str] = {}
+    try:
+        from w_del_word_fix import symtab  # noqa: PLC0415
+        from w_jt5_reg_alias import Elf  # noqa: PLC0415
+        elf = Elf(obj)
+        names = symtab(elf)
+        for r in elf.relocs():
+            sym = names[r["sym"]] if r["sym"] < len(names) else ""
+            if sym:
+                add = r.get("addend") or 0
+                out[r["offset"] // 4] = sym + (f"{add:+#x}" if add else "")
+    except Exception:  # noqa: BLE001 - display only
+        return {}
+    return out
+
+
 def _reloc_immediates(obj: Path) -> dict[int, str]:
     """Word index -> the symbol a relocation rides there (with its addend).
 
@@ -171,6 +197,7 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
     def _missing(i: int) -> bool:
         return i * 4 + 4 > len(a) or i * 4 + 4 > len(b)
 
+    _rsym = {"candidate": _reloc_symbols(candidate), "retail": _reloc_symbols(retail)}
     bad = [i for i in range(words)
            if _missing(i) or a[i * 4:i * 4 + 4] != b[i * 4:i * 4 + 4]]
     rows = []
@@ -287,6 +314,18 @@ def diff(candidate: Path, retail: Path, limit: int = 25) -> dict:
                           "instruction in each, so key rows by (offset_space, offset))"),
         "row_key": "(offset_space, offset)",
         "relocation_deltas": rel_delta[:limit],
+        # DEFECT #1064: the WORD -> SYMBOL map, limited to the differing words so the payload
+        # stays small. Answers "which constant is this address" without a hand-written ELF
+        # reader; the instruction text keeps its neutral `@reloc` placeholder.
+        "reloc_symbols": {
+            "candidate": {i * 4: _rsym["candidate"][i] for i in bad
+                          if i in _rsym["candidate"]},
+            "retail": {i * 4: _rsym["retail"][i] for i in bad if i in _rsym["retail"]},
+        },
+        "reloc_symbols_means": ("word byte offset -> the symbol name that relocation rides "
+                                "there, for DIFFERING words only; the row text shows `@reloc` "
+                                "because candidates and retail often give one address "
+                                "different names"),
         "notes": [] if Cs is not None else ["capstone is not installed; operands come from objdump"],
     }
 

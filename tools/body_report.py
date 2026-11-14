@@ -133,6 +133,20 @@ def _frame_setups(words: list[int]) -> int:
 _R1_DISP = re.compile(r"(?P<d>-?(?:0x[0-9a-fA-F]+|\d+))\(r1\)")
 
 
+def _r1_disps(words: list[int]) -> list[int]:
+    out = []
+    for w in words:
+        _mn, op = _dis(w)
+        for m in _R1_DISP.finditer(op or ""):
+            try:
+                v = int(m.group("d"), 0)
+            except ValueError:
+                continue
+            if v > 0:
+                out.append(v)
+    return out
+
+
 def _local_base(words: list[int]) -> dict:
     """The compiler's LOCAL AREA BASE, read from the r1 displacements it emits.
 
@@ -229,9 +243,28 @@ def metrics(obj, retail) -> dict:
         if c.get("median") is None or r.get("median") is None:
             return {}
         delta = c["median"] - r["median"]
+        # DEFECT #1063: the MEDIAN is skewed by a handful of outlier operands - on
+        # m8:fn_11_24EC4 the true local shift was +0x10 while the median said -0x12. Report the
+        # MODE of the per-site difference as well (displacements sorted and paired), and say
+        # which one to apply: the shift that the most operands agree on.
+        mode = None
+        try:
+            _cd = sorted(d for d in _r1_disps(cw_))
+            _rd = sorted(d for d in _r1_disps(rw_))
+            if _cd and _rd and len(_cd) == len(_rd):
+                diffs = collections.Counter(c2 - r2 for c2, r2 in zip(_cd, _rd))
+                mode, n = diffs.most_common(1)[0]
+                mode = {"delta": mode, "agreement": n, "sites": len(_cd)}
+        except Exception:  # noqa: BLE001 - a diagnostic must never fail the report
+            mode = None
         return {"cand_median_disp": c["median"], "retail_median_disp": r["median"],
                 "cand_min_disp": c.get("min"), "retail_min_disp": r.get("min"),
-                "delta": delta, "equal": delta == 0,
+                "delta": delta, **({"delta_mode": mode} if mode else {}),
+                "delta_means": ("apply `delta_mode.delta` (the shift the most operands agree "
+                                "on); `delta` is the median and a few outlier operands can skew "
+                                "it - on one unit the median said -0x12 where the truth was "
+                                "+0x10"),
+                "equal": delta == 0,
                 **({"note": (f"the local area sits {delta:+#x} from where retail's does; every "
                              f"r1-relative operand is shifted by that much. Add/subtract it in "
                              f"the sp_frame offsets rather than hunting individual words")
