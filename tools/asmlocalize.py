@@ -46,7 +46,19 @@ def retail_relocs(obj):
 
 
 def main():
-    asm, obj, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    # DEFECT #1055: the paths were used verbatim, so the tool only worked from the repo root.
+    # Resolve against the CWD first, then the repo root, so a lane can call it from anywhere.
+    from pathlib import Path as _P  # noqa: PLC0415
+    _root = _P(__file__).resolve().parents[1]
+
+    def _resolve(p):
+        cand = _P(p)
+        if cand.is_file():
+            return str(cand)
+        alt = _root / p
+        return str(alt if alt.exists() else cand)
+
+    asm, obj, out = _resolve(sys.argv[1]), _resolve(sys.argv[2]), str(_P(sys.argv[3]))
     base = int(sys.argv[4], 16) if len(sys.argv) > 4 else None
 
     src = open(asm).read().splitlines()

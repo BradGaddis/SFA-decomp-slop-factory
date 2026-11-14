@@ -53,8 +53,14 @@ _SH = {"name": 0, "type": 4, "flags": 8, "addr": 12, "offset": 16,
 _SH_SIZE = 40
 
 
+#: Code sections a unit can own. `.init` matters: main:__init_registers is a `.init` unit whose
+#: DB row had text_size 0, so a factory sweep with `WHERE text_size > 0` could never see it
+#: (defect #1057).
+_CODE_SECTIONS = (".text", ".init")
+
+
 def text_size_from_elf(blob: bytes) -> int | None:
-    """`.text` sh_size for an ELF32 object, or None when there is no `.text`.
+    """Total CODE size (`.text` + `.init`) for an ELF32 object, or None when it owns neither.
 
     Parses only the headers. Raises ValueError for something that is not ELF32 -
     a caller that cannot tell "no .text" from "not an object" will silently turn
@@ -88,13 +94,16 @@ def text_size_from_elf(blob: bytes) -> int | None:
         return None
     _n, str_off, str_size = header(e_shstrndx)
     table = blob[str_off:str_off + str_size]
+    total = 0
+    found = False
     for i in range(e_shnum):
         name_off, _off, size = header(i)
         end = table.find(b"\0", name_off)
         name = table[name_off:end if end >= 0 else len(table)]
-        if name == b".text":
-            return size
-    return None
+        if name.decode("latin-1") in _CODE_SECTIONS:
+            total += size
+            found = True
+    return total if found else None
 
 
 def _retail_obj(module: str, unit: str) -> Path:

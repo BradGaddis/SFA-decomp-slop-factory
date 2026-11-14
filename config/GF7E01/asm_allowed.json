@@ -155,6 +155,9 @@
  "__init_hardware": [
   "__init_hardware"
  ],
+ "__init_registers": [
+  "*"
+ ],
  "__start": [
   "__start"
  ],
@@ -163,11 +166,23 @@
   "__ptmf_scall",
   "__ptmf_rcall"
  ],
+ "auto_03_801EFB10_text": [
+  "*"
+ ],
  "do_src1": [
   "do_src1"
  ],
  "do_src2": [
   "do_src2"
+ ],
+ "fn_19_1D14": [
+  "*"
+ ],
+ "fn_20_1D14": [
+  "*"
+ ],
+ "fn_21_1D2C": [
+  "*"
  ],
  "fn_801305FC": [
   "fn_801305FC"

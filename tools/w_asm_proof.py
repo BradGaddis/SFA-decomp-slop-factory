@@ -63,10 +63,17 @@ def main():
             for i in range(0, min(len(ba), len(br)), 4):
                 if ba[i:i + 4] != br[i:i + 4]:
                     print('   @%05x cand %s retail %s' % (i, ba[i:i + 4].hex(), br[i:i + 4].hex()))
-    extra = set(sa) - set(sr)
+    # DEFECT #1056: GNU as emits EMPTY .data/.bss for a .s that declares neither, and the old
+    # check failed any extra allocatable section - so a byte-exact transcription was reported as
+    # a failure until `dtk elf fixup` was run. An extra section of size 0 contributes nothing to
+    # the link, so it is not a difference; an extra section with bytes still is.
+    extra = {n for n in set(sa) - set(sr) if sa.get(n)}
     if extra:
         print('candidate has extra allocatable sections: %s' % sorted(extra))
         ok = False
+    empty = sorted(n for n in set(sa) - set(sr) if not sa.get(n))
+    if empty:
+        print('note: ignoring empty section(s) the assembler emitted: %s' % empty)
     ra, rr = relocs(cand), relocs(retail)
     rokeq = ra == rr
     ok &= rokeq
