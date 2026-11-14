@@ -6046,5 +6046,7 @@
  "vprintf": "GC/1.3",
  "wcstombs": "GC/1.3",
  "mbg0:fn_19_1DEC": "as",
- "fn_19_1DEC": "as"
+ "fn_19_1DEC": "as",
+ "mbg1:fn_20_1DEC": "as",
+ "fn_20_1DEC": "as"
 }
