@@ -169,8 +169,26 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     clean_path.write_text(json.dumps(clean, indent=1))
     out["clean_manifest"] = str(clean_path.relative_to(ROOT))
     # Internal caller: this IS the orchestrator's install path, so it owns the build.
-    out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True,
-                                  owner="orchestrator")
+    #
+    # Prove the BATCH first, in one build. A drain installs the batch together, so the batch's
+    # own image is the proof that matters, and per-row screening costs one configure+ninja
+    # cycle per row (ten rows = ten relinks plus a baseline rebuild) for a verdict the batch
+    # build gives once. Only a batch that fails to hash falls back to the per-row screen,
+    # which is what names the culprit.
+    import link_screen as LS  # noqa: PLC0415
+    batch = []
+    try:
+        batch = LS.screen_batch(clean)
+    except Exception as exc:  # noqa: BLE001 - a failed batch proof must not block the land
+        out["batch_proof_error"] = f"{type(exc).__name__}: {exc}"
+    if batch and len(batch) == len(clean):
+        out["proof"] = {"total": len(clean),
+                        "safe": [r["unit"] for r in clean],
+                        "bad": [], "batch": True}
+    else:
+        out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)), apply_clean=True,
+                                      owner="orchestrator")
+        out["proof"]["batch"] = False
     safe = set(out["proof"].get("safe") or [])
     if not safe:
         out["note"] = "image_proof rejected every row; nothing submitted"

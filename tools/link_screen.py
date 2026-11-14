@@ -144,6 +144,90 @@ def _unit_from(entry: dict) -> tuple[str, str]:
     return module or "main", name
 
 
+def screen_batch(rows: list[dict], take_lock: bool = True) -> list[dict]:
+    """Prove a WHOLE batch in ONE build, and return it only if the image still hashes to retail.
+
+    `screen_entries` proves one row at a time because its contract is "with THIS unit present
+    and every other candidate absent". That is the right question for a single unit and the
+    wrong one for a land: a drain installs the batch together, so the batch's own image is the
+    proof that matters - and proving it costs ONE configure+ninja cycle instead of one per
+    row (a ten-row manifest was ten relinks plus a baseline rebuild, several minutes of work
+    that could not change the verdict).
+
+    Returns the rows (they are all safe) or [] meaning "not proven - fall back to the
+    per-row screen", which is what names the culprit.
+    """
+    lock = _take_build_lock() if take_lock else None
+    try:
+        return _screen_batch(rows)
+    finally:
+        if lock is not None:
+            _release_build_lock(lock)
+
+
+def _screen_batch(rows: list[dict]) -> list[dict]:
+    if not rows:
+        return []
+    import install_units as IU  # noqa: PLC0415
+
+    try:
+        rows = IU.expand_clusters(rows)
+    except Exception:  # noqa: BLE001 - a broken join falls back to the per-row screen
+        return []
+    expected = _expected()
+    conf = ROOT / "config" / VERSION
+    conf_files = ["unit_mw.json", "unit_flags.json", "unit_post.json", "unit_post_after.json"]
+    backups = ROOT / "build" / "scratch" / "link_screen" / "batch"
+    backups.mkdir(parents=True, exist_ok=True)
+    snapshots: dict[str, bytes] = {}
+    for name in conf_files:
+        src = conf / name
+        if src.is_file():
+            snapshots[name] = src.read_bytes()
+    staged: list[Path] = []
+    targets: set[str] = set()
+    try:
+        for e in rows:
+            module, name = _unit_from(e)
+            src = Path(e.get("src") or "")
+            if not src.is_file():
+                return []
+            base = ROOT / "src" / VERSION / ("" if module == "main" else module)
+            dest = base / f"{name}{IU.unit_ext(src)}"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+            staged.append(dest)
+            problems = IU.stage([{**e, "unit": f"{module}:{name}"}], False)
+            if problems:
+                return []
+            targets.add(_module_target(module))
+        subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for target in sorted(targets):
+            proc = subprocess.run(["ninja", "-j3", target], cwd=ROOT,
+                                  capture_output=True, text=True)
+            if proc.returncode != 0:
+                return []
+            path = ROOT / target
+            if not path.is_file() or _hash(path) != expected.get(target):
+                return []
+        return rows
+    finally:
+        for dest in staged:
+            dest.unlink(missing_ok=True)
+        for name, blob in snapshots.items():
+            try:
+                (conf / name).write_bytes(blob)
+            except OSError:
+                pass
+        # Leave the tree at the green baseline the next land will start from.
+        subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for target in sorted(targets):
+            subprocess.run(["ninja", "-j3", target], cwd=ROOT,
+                           capture_output=True, text=True)
+
+
 def screen_entries(rows: list[dict], clean_path: Path | None = None,
                    together: bool = False, take_lock: bool = True) -> list[dict]:
     """Screen entries and return the link-safe rows.
