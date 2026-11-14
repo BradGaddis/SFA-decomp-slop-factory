@@ -2742,6 +2742,14 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             .get("fixers", []) if f in FIXERS]
             plan_fixers = [f for f in (plan.get("planned_fixers") or []) if f in FIXERS]
             fixers = prior_fixers + [f for f in plan_fixers if f not in prior_fixers]
+            # A candidate that materialises a PRIVATE `@N` pool entry can never be promoted
+            # until that entry is retargeted at the retail module symbol, and the plan does not
+            # always name the fixer that does it - two lanes parked units a whole tier for this
+            # ("pool_externalize must run before a folded score is recorded"; main:fn_801FCC9C).
+            # The fixer is a no-op when the object owns no private pool constant, so ask for it
+            # on every chain rather than hoping the plan guesses.
+            if "pool_externalize" not in fixers:
+                fixers.append("pool_externalize")
             if fixers:
                 chain = post_chain(unit, body["src"], fixes=fixers,
                                    compiler=body.get("compiler"),
