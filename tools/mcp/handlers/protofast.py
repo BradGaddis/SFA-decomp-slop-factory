@@ -589,6 +589,37 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     target.
     """
     fl = _flag_tokens(flags)
+    # DEFECT #1086: with no compiler/flags the unit's REGISTERED recipe was used even when the
+    # body was measured under its own tuple - main:auto_fn_8011F1D0_text measured 700 B /
+    # after_ok:false under the unit recipe and 696 B, installable, under the tuple stored with
+    # the body. A stored body's own recipe is evidence; use it, and say so.
+    _recipe_source = "caller"
+    if compiler is None and flags is None:
+        try:
+            import sqlite3 as _sq  # noqa: PLC0415
+            import hashlib as _hl  # noqa: PLC0415
+            _txt = Path(paths.input_path(src)).read_text(errors="replace")
+            _sha = _hl.sha1(_txt.encode()).hexdigest()
+            _con = _sq.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+            _row = _con.execute(
+                "SELECT compiler, flags FROM body_measure WHERE unit=? AND sha1=? "
+                "ORDER BY folded_exact DESC LIMIT 1",
+                (unit if ":" in unit else f"main:{unit}", _sha)).fetchone()
+            if not _row:
+                _row = _con.execute(
+                    "SELECT compiler, flags FROM body_measure WHERE unit=? "
+                    "ORDER BY size_equal DESC, folded_exact DESC LIMIT 1",
+                    (unit if ":" in unit else f"main:{unit}",)).fetchone()
+            _con.close()
+            if _row and _row[0]:
+                import shlex as _shlex  # noqa: PLC0415
+                compiler = _row[0]
+                flags = (_shlex.split(_row[1]) if isinstance(_row[1], str)
+                         else list(_row[1] or []))
+                fl = _flag_tokens(flags)
+                _recipe_source = "stored"
+        except Exception:  # noqa: BLE001 - a missing ledger keeps the registered recipe
+            _recipe_source = "registered"
     out = _lab("body_report").report(unit, src, compiler, fl, post)
     obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
     if not out.get("built"):
@@ -613,6 +644,7 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         if body_text:
             _memo_record(unit, body_text, compiler, fl, post or "",
                          Path(obj_p), Path(ret_p))
+    out["recipe_source"] = _recipe_source
     if compiler is None and flags is None:
         res_u = paths.resolve_unit(unit)
         comp0, fl0 = L.resolve_recipe(res_u["module"], res_u["unit"], None, None)

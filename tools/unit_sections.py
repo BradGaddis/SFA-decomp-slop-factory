@@ -553,8 +553,15 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
         except Exception as exc:  # noqa: BLE001 - a diagnostic must not mask the verdict
             print(f"  pool: report unavailable ({exc})")
     if ok:
+        # DEFECT #1087: the verdict line never said whether an asm block is involved, so a brief
+        # that gates on `arm.asm_block false` could not be evaluated from this output at all. Say
+        # it explicitly; unit_sections already refuses an unallow-listed block earlier, so a
+        # passing line here means "no block, or an allow-listed one".
+        _blocks = asm_blocks(source, unit)
+        _arm = "no asm block" if not _blocks else f"allow-listed asm block(s) {_blocks}"
         print(f"{unit}: sections match ({pct:.2f}%); relocations equal; "
-              f"defined symbols equal; ownership preflights pass")
+              f"defined symbols equal; ownership preflights pass; arm.asm_block=false "
+              f"({_arm})")
         return 0
     print(f"{unit}: {pct:.2f}% text, but not installable:")
     # A FAILED post chain is not a property of the body, and reporting only the section diff
