@@ -120,21 +120,46 @@ def rewrite(candidate: Path, retail: Path, dry_run: bool = False) -> int:
     if len(crels) != len(rrels):
         print(f"refused: {len(crels)} vs {len(rrels)} relocations", file=sys.stderr)
         return 1
+    # DEFECT #1017: pair by (section NAME, offset, type), not by ELF file order. MWCC emits
+    # .text,extab,extabindex,.data while the split retail object is extab,extabindex,.text,
+    # .data, so a positional zip refused every object this tool exists to fix
+    # ("relocation 0 in .rela.text is not the same slot (0x22/6 vs 0x0/1)").
+    remaining = list(rrels)
+
+    def _take(a: dict) -> dict | None:
+        for i, b in enumerate(remaining):
+            if (b["section"], b["offset"], b["type"]) == (a["section"], a["offset"],
+                                                          a["type"]):
+                return remaining.pop(i)
+        # MWCC <1.3 records SDA21/ADDR16_LO at instruction+2 where retail records the
+        # instruction - the quirk pool_sym documents. Accept a 2-byte shift only when exactly
+        # one retail slot of the same section/type is that close and still unclaimed.
+        near = [i for i, b in enumerate(remaining)
+                if b["section"] == a["section"] and b["type"] == a["type"]
+                and abs(b["offset"] - a["offset"]) <= 2]
+        if len(near) == 1:
+            return remaining.pop(near[0])
+        return None
+
     patched = 0
-    for a, b in zip(crels, rrels):
-        if (a["section"], a["offset"], a["type"]) != (b["section"], b["offset"], b["type"]):
-            print(f"refused: relocation {a['index']} in {a['section']} is not the same slot "
-                  f"({a['offset']:#x}/{a['type']} vs {b['offset']:#x}/{b['type']})",
-                  file=sys.stderr)
+    for a in crels:
+        b = _take(a)
+        if b is None:
+            print(f"refused: no retail relocation for {a['section']}:{a['offset']:#x} "
+                  f"type {a['type']}", file=sys.stderr)
             return 1
         if a["sym_name"] != b["sym_name"]:
-            print(f"refused: relocation at {a['offset']:#x} names {a['sym_name']!r}, retail "
-                  f"names {b['sym_name']!r}", file=sys.stderr)
+            print(f"refused: relocation at {a['section']}:{a['offset']:#x} names "
+                  f"{a['sym_name']!r}, retail names {b['sym_name']!r}", file=sys.stderr)
             return 1
         if a["addend"] != b["addend"]:
             patched += 1
             if not dry_run:
                 struct.pack_into(ce + "I", c, a["file"] + 8, b["addend"])
+    if remaining:
+        print(f"refused: {len(remaining)} retail relocation(s) have no candidate slot",
+              file=sys.stderr)
+        return 1
     if not patched:
         print("reloc_addend: nothing to do")
         return 0
@@ -151,8 +176,14 @@ def rewrite(candidate: Path, retail: Path, dry_run: bool = False) -> int:
                 print("refused: .text changed; object not written", file=sys.stderr)
                 return 1
         nrels = _relas(new, ns, ce, _symbol_names(new, ns, ce))
-        if [(x["offset"], x["type"], x["sym_name"], x["addend"]) for x in nrels] != \
-           [(x["offset"], x["type"], x["sym_name"], x["addend"]) for x in rrels]:
+
+        def _stream(rows):
+            # Sorted by KEY, not file order: the two objects legitimately order their
+            # relocation sections differently (defect #1017).
+            return sorted((x["section"], x["offset"], x["type"], x["sym_name"], x["addend"])
+                          for x in rows)
+
+        if _stream(nrels) != _stream(rrels):
             print("refused: rewritten stream does not equal retail; object not written",
                   file=sys.stderr)
             return 1
