@@ -51,6 +51,10 @@ SAMPLES: dict[str, str] = {
     p[0] = q[0] + r[0] + n;
 }
 """,
+    "signed_byte_lvalue": """void f(u8 *p) {
+    *(u8 *)p &= 0xFFFFFF80;
+}
+""",
     "stmt_split_compound_mask": """void f(s32 i, s32 *o) {
     s32 j;
     j = 4 - i & -((i == 0) & 1);

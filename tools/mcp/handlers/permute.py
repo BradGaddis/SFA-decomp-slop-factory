@@ -1642,6 +1642,30 @@ def _t_hoist_repeated_s32_float_const(text: str, budget: int):
     return out[:budget]
 
 
+_BYTE_MASK = re.compile(
+    r"\*\s*\(\s*u8\s*\*\s*\)\s*(?P<p>[A-Za-z_][\w\.\[\]\->]*)\s*(?P<op>&=|\|=|\^=)\s*"
+    r"(?P<mask>[^;]+);")
+
+
+def _t_signed_byte_lvalue(text: str, budget: int):
+    """Make the mask target a SIGNED byte lvalue: `*(u8 *)p &= M` -> `*(s8 *)p &= M`.
+
+    The type of the lvalue decides the mask instruction. Measured on main:auto_fn_800979F8_text:
+    `*(u8 *)p &= ~0x7F` makes MWCC emit `rlwinm r0,r0,24,24` (a left/right rotate pair), while
+    `*(s8 *)p &= 0xFFFFFF80` emits retail's single `clrrwi r0,r0,7` - and that one change also
+    dissolved a prologue `addi r0,r3,@l; mr r24,r0` staging sequence and all 27 register-colour
+    differences, taking the unit from 97 words / 84.69 folded to exact.
+    """
+    out = []
+    for m in _BYTE_MASK.finditer(text):
+        rep = f"*(s8 *){m.group('p')} {m.group('op')} {m.group('mask').strip()};"
+        out.append((f"signed_byte:{m.group('p')[:10]}",
+                    text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -1683,6 +1707,7 @@ TRANSFORMS = {
     "m2c_placeholder_unwrap": _t_m2c_placeholder_unwrap,
     "stmt_split_compound_mask": _t_stmt_split_compound_mask,
     "hoist_repeated_s32_float_const": _t_hoist_repeated_s32_float_const,
+    "signed_byte_lvalue": _t_signed_byte_lvalue,
     "decl_permute": _t_decl_permute,
 }
 
