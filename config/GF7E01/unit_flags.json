@@ -1617,8 +1617,7 @@
   "-opt",
   "nocse",
   "-use_lmw_stmw",
-  "-Cpp_exceptions",
-  "on",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -24890,8 +24889,7 @@
   "-opt",
   "nocse",
   "-use_lmw_stmw",
-  "-Cpp_exceptions",
-  "on",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],

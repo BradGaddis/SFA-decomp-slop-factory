@@ -203,8 +203,27 @@ def stage(units: list[dict], check: bool) -> list[str]:
                 # ok:true/pct 100 and then failed the link on a byte-exact body. A row may not
                 # ask the build for a flag that deletes sections the retail object owns; the
                 # verification measurement would be describing a different object.
-                staged_flags = [f for f in staged_flags
-                                if str(f).strip() != "off"] + ["-Cpp_exceptions", "on"]
+                # ...and remove the flag TOGETHER WITH ITS ARGUMENT, positionally. The old
+                # line dropped every token equal to "off", which for `-use_lmw_stmw off`
+                # deleted the flag's argument and left a bare `-use_lmw_stmw`:
+                #   ### mwcceppc.exe Usage Error: Argument(s) expected
+                #   #   while parsing option '-use_lmw_stmw'
+                # main:auto_fn_800110F0_text was dropped as "does not compile" for exactly that,
+                # after verifying object-exact with the same flags in the manifest (defect: the
+                # same class as #1029, which was fixed in prepare_candidate only).
+                _clean: list[str] = []
+                _skip = 0
+                for _i, _f in enumerate(staged_flags):
+                    if _skip:
+                        _skip -= 1
+                        continue
+                    if str(_f).strip() == "-Cpp_exceptions":
+                        if (_i + 1 < len(staged_flags)
+                                and str(staged_flags[_i + 1]).strip() in ("on", "off")):
+                            _skip = 1
+                        continue
+                    _clean.append(_f)
+                staged_flags = [*_clean, "-Cpp_exceptions", "on"]
             if not any("Cpp_exceptions" in str(f) for f in staged_flags):
                 try:
                     # Retail OWNS the tables: the build must compile C++ bodies with
