@@ -114,12 +114,48 @@ def encode_mr(rd: int, rs: int) -> int:
     return (31 << 26) | (rd << 21) | (rs << 16) | (rs << 11) | (444 << 1)
 
 
+def _unique_entry_const(words: list[int], idx: int, rs: int, value: int) -> bool:
+    """rS is written exactly once, in the straight-line entry run before the first branch.
+
+    The backwards same-block scan cannot cross the conditional branches between a
+    constant's materialisation and a later copy (the measured TRKInitializeNub case:
+    `li r6,1` at 0x1c, `mr r31,r6` at 0x70, with the endian test's branches in
+    between).  When the register has ONE write in the whole function, that write is
+    `li rS,value`, and it sits before the first branch, the value is live on every path
+    to `idx`.  An unmodelled instruction anywhere makes the proof unsound, so refuse.
+    """
+    # A branch writes no GPR; it is a control-flow barrier for the same-block scan but
+    # not an unknown writer for the whole-function proof.
+    writes = []
+    for w in words:
+        wr = writes_gpr(w)
+        if wr is None and (w >> 26) in (16, 17, 18, 19):
+            wr = set()
+        if wr is None:
+            return False
+        writes.append(wr)
+    first_branch = next((k for k, w in enumerate(words) if (w >> 26) in (16, 17, 18, 19)),
+                        len(words))
+    defs = [k for k, wr in enumerate(writes) if rs in wr]
+    if len(defs) != 1:
+        return False
+    k = defs[0]
+    if not (k < idx and k < first_branch):
+        return False
+    got = is_li_const(words[k])
+    return got is not None and got[0] == rs and got[1] == value
+
+
 def const_source_ok(words: list[int], idx: int, rs: int, value: int) -> bool:
-    """Does rS provably hold `value` at `idx` (backwards, same block, no barrier)?"""
+    """Does rS provably hold `value` at `idx`?
+
+    First the backwards same-block scan (no branch or unmodelled write in between).
+    If that hits a barrier, fall back to the entry-run single-definition proof.
+    """
     for k in range(idx - 1, -1, -1):
         wr = writes_gpr(words[k])
         if wr is None:
-            return False
+            return _unique_entry_const(words, idx, rs, value)
         if rs in wr:
             got = is_li_const(words[k])
             return got is not None and got[0] == rs and got[1] == value

@@ -204,7 +204,12 @@ def metrics(obj, retail) -> dict:
         # candidate lacks), so a body at the same size with a compensating multiset delta -
         # cand li+3 / retail mr-3 - read as "li:3 missing" and sent the reader in the wrong
         # direction. `opcode_bag_candidate_only` is the surplus the candidate carries.
-        "opcode_bag_candidate_only": _fmt(-opcode_bag),
+        # DEFECT (laneWall50): this was `_fmt(-opcode_bag)`, i.e. the NEGATION of the
+        # signed delta, which is exactly `opcode_bag_retail_only` - so the field named
+        # "candidate_only" reported retail's surplus and hid the candidate's. Measured on
+        # main:TRKInitializeNub where the candidate carries li+2 and retail mr+1: the field
+        # read {} while the candidate-only set is {li: 2}.
+        "opcode_bag_candidate_only": _fmt(opcode_bag),
         "opcode_delta": _fmt_signed(opcode_bag),
         # The two deltas name the DIFFERENCE; a caller that wants the whole inventory (how many
         # `lwz`, how many `addi`) had to rebuild it (lane243 #733). Both full bags are here.
