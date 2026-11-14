@@ -972,6 +972,35 @@ def lift(module: str, unit: str, out: Path | str | None = None,
                     os.environ.pop("SFA_CTX_MERGED", None)
                 else:
                     os.environ["SFA_CTX_MERGED"] = _prev
+            text = out.read_text(errors="replace")
+    # THIRD PASS, and the one that actually converges: repair the body against ONE type model
+    # (tools/w_liftypes.py). autofix_compile above patches one diagnostic per round because the
+    # build is pinned at `-maxerrors 1`; a body in this class has 20-60, so the round budget
+    # runs out with a different symptom every time. The type pass compiles with a raised error
+    # ceiling and applies EVERY diagnostic of a round to the same declaration/typing model, so
+    # it either reaches a compiling body or reports the residue it could not repair.
+    # Only replaces a body that does not compile: units that already build keep their exact
+    # text, so no existing measurement moves.
+    try:
+        ok_final, _ = build(out, Path(str(out) + ".probe.o"), "GC/2.6", ["-O4,p"])
+    except Exception:  # noqa: BLE001
+        ok_final = True
+    if not ok_final:
+        try:
+            import w_liftypes as WL  # noqa: PLC0415
+            fixed, _stats = WL.repair(
+                text, WORK / f"liftypes_{module}_{unit}", "GC/2.6",
+                with_module_flags(module, ["-O4,p"]))
+            if fixed and fixed != text:
+                _probe = Path(str(out) + ".liftypes" + (out.suffix or ".c"))
+                _probe.write_text(fixed)
+                _ok2, _ = build(_probe, Path(str(_probe) + ".o"), "GC/2.6", ["-O4,p"])
+                if _ok2:
+                    out.write_text(fixed)
+                    return out
+        except Exception as exc:  # noqa: BLE001 - a repair pass must never lose the body
+            print(f"{module}:{unit}: w_liftypes failed ({type(exc).__name__}: {exc})",
+                  file=sys.stderr)
     return out
 
 
@@ -1213,7 +1242,7 @@ def effective_flags(cpath: Path, extra: list[str] | None = None) -> list[str]:
 
 
 def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
-          extra: list[str] | None = None) -> tuple[bool, str]:
+          extra: list[str] | None = None, tail: int = 2000) -> tuple[bool, str]:
     exe = COMPILERS / mw_version / "mwcceppc.exe"
     if not exe.is_file():
         # Name what IS installed: `missing compiler .../GC/2.3/mwcceppc.exe` sent a lane
@@ -1289,7 +1318,7 @@ def build(cpath: Path, obj: Path, mw_version: str = "GC/2.6",
                f"{obj.name}: the object was {'written' if obj.is_file() else 'not written'}. "
                f"Long output paths (~82 chars) are a known wibo/mwcceppc failure; retry with a "
                f"shorter path. command: {' '.join(cmd[:6])} ... -o {obj}")
-    return ok, log[-2000:]
+    return ok, (log[-tail:] if tail > 0 else log)
 
 
 def default_flags(module: str = "main") -> list[str]:
