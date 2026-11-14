@@ -192,6 +192,69 @@ def dictated_compilers(unit: str) -> list[str]:
     return []
 
 
+#: Source transforms measured to close a residual CLASS. The class comes from the unit's
+#: open-queue blocker and its dominant finding class, not from a guess: each entry below
+#: names the wave that closed units of that class with that rewrite.
+_CLASS_TRANSFORMS: dict[str, list[str]] = {
+    # extab wave G/H: the clrlwi/subfic/stwux frame is a 16-byte local, retail's `b +8` sits
+    # over a dead store, a u8* base costs a callee-saved GPR, and retail keeps fmuls+fmadds
+    # where the body fuses one fmsubs.
+    "extab": ["transform:aligned16_local", "transform:dead_store_guard",
+              "transform:global_direct", "transform:fp_assoc"],
+    # jumptable wave 5/6: the table base in the prologue, the indexed (X-form) store, the
+    # unscaled byte add, a padded element struct (the stride), and a flat counted loop.
+    "jumptable": ["transform:global_base_first", "transform:index_loop",
+                  "transform:byte_ptr", "transform:call_arity", "transform:flat_loop",
+                  "transform:struct_pad"],
+    # an address-taken scalar block is one array in the original source.
+    "register": ["transform:escaping_array", "transform:aligned16_local"],
+    "prologue": ["transform:aligned16_local", "transform:struct_pad"],
+    # the two comparison/branch spellings that pay one word.
+    "branch": ["transform:assign_in_null_test",
+               "transform:early_return_guard_ordered_float"],
+    "operand": ["transform:index_scale", "transform:global_direct"],
+    "fold": ["transform:fp_assoc", "transform:index_scale"],
+    "missing-word": ["transform:assign_in_null_test", "transform:early_return_guard_ordered_float"],
+    "extra-word": ["transform:call_arity", "transform:global_direct"],
+}
+
+
+def class_transforms(unit: str) -> list[str]:
+    """Transforms the unit's own residual CLASS has been measured to close with.
+
+    Two evidence sources, both already in the database: `queue.blocker` (what the unit is
+    parked on) and `finding_unit.klass` (what its residual actually is). Extab ownership from
+    `cpp_unit` also selects the extab set, because that class is defined by the retail
+    sections rather than by a label.
+    """
+    out: list[str] = []
+    keys: list[str] = []
+    module, _, name = unit.partition(":")
+    try:
+        con = db.connect()
+        try:
+            row = con.execute("SELECT blocker FROM queue WHERE module=? AND unit=? "
+                              "AND status<>'matched' ORDER BY ts DESC LIMIT 1",
+                              (module, name)).fetchone()
+            if row and row[0]:
+                keys.append(str(row[0]).strip().lower())
+            for kls, n in con.execute(
+                    "SELECT klass, COUNT(*) n FROM finding_unit WHERE module=? AND unit=? "
+                    "AND klass<>'' GROUP BY klass ORDER BY n DESC LIMIT 2", (module, name)):
+                keys.append(str(kls).strip().lower())
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no evidence is not a failure
+        pass
+    if _owns_extab(None, unit):
+        keys.append("extab")
+    for key in keys:
+        for lever in _CLASS_TRANSFORMS.get(key, []):
+            if lever not in out:
+                out.append(lever)
+    return out
+
+
 def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
     """Compilers to sweep, ordered by MEASURED exact rate, default excluded.
 
@@ -2581,22 +2644,20 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 comp = best.get("compiler") or best.get("effective_compiler")
                 fl = _flags(best.get("flags") or best.get("effective_flags"))
                 if round_no == 1:
-                    # 2a0. CLASS-DICTATED transforms. Two extab waves closed 9 units with a
-                    # handful of source rewrites that are structural (not find/replace on one
-                    # body), so they transfer: a 16-byte-aligned local for the
-                    # clrlwi/subfic/stwux frame (252 units carry the shape), the typed global
-                    # substituted back for a `u8 *p = (u8 *)lbl;` indirection, and retail's
-                    # `b +8` over a dead store from `X->a = 0; if (X->a) X->b = 0;`. They are
-                    # deterministic and cheap, and a measured lever that has never been
-                    # PRICED (no permute_effect rows yet) would otherwise sort behind every
-                    # historic one in the generic sweep.
-                    if _owns_extab(None, unit):
-                        class_levers = ["transform:aligned16_local",
-                                        "transform:dead_store_guard",
-                                        "transform:global_direct",
-                                        "transform:fp_assoc"]
+                    # 2a0. CLASS-DICTATED transforms. The lanes keep discovering rewrites
+                    # that are STRUCTURAL rather than find/replace - a 16-byte-aligned local
+                    # for the clrlwi/subfic/stwux frame (252 units carry the shape), the
+                    # typed global substituted back for a `u8 *p = (u8 *)lbl;` indirection,
+                    # retail's `b +8` over a dead store, the table base as the first
+                    # statement, one array for a block of address-taken scalars. They are
+                    # deterministic and cheap, and a lever that has never been PRICED (no
+                    # permute_effect rows yet) sorts behind every historic one in the generic
+                    # sweep, so each class' set is applied here directly, keyed by the class
+                    # the database already names for this unit.
+                    class_levers = class_transforms(unit)
+                    if class_levers:
                         base_sha = best.get("src_sha1") or ""
-                        if not _repeat("extablever", "+".join(class_levers), base_sha):
+                        if not _repeat("classlever", "+".join(class_levers), base_sha):
                             cl = permute_run(
                                 unit, best["src"], strategies=class_levers,
                                 budget=max(4, 4 * len(class_levers)), jobs=jobs,
@@ -2607,11 +2668,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             compiles[0] += len(results)
                             best = _search_stage(
                                 unit, _variant_paths(cl, 4 * len(class_levers)),
-                                best, ledger, "extablever", started, deadline, tried,
+                                best, ledger, "classlever", started, deadline, tried,
                                 compiles, best.get("compiler") or best.get("effective_compiler"),
                                 fl)
-                            _mark_dispatch("extablever", "+".join(class_levers), base_sha,
-                                           f"{len(results)} variant(s) from the extab class")
+                            _mark_dispatch("classlever", "+".join(class_levers), base_sha,
+                                           f"{len(results)} variant(s) from {len(class_levers)} class lever(s)")
                     lever = wall_levers(unit)
                     lever_names = lever.get("strategies") or []
                     base_sha = best.get("src_sha1") or ""

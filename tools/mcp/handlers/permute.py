@@ -828,6 +828,350 @@ def _t_global_base_first(text: str, budget: int):
     return out
 
 
+
+# ---------------------------------------------------------------- transferable rewrites, 2
+#
+# Every strategy row in `permute_strategy` of kind `transform` names one of these. A row
+# whose name has no generator here is a lever that LOOKS registered and produces nothing -
+# eight of them accumulated before this block existed, so `_gen_transform` now raises
+# instead of returning an empty list and `tools/transform_selftest.py` proves each one
+# generates on a sample body.
+
+_IDENT_RX = r"[A-Za-z_]\w*"
+_ATOM_RX = r"(?:\(?\s*[A-Za-z_]\w*(?:->\w+|\.\w+|\[[^\]]*\])*\s*\)?)"
+_TYPE_SIZE = {"u8": 1, "s8": 1, "char": 1, "u16": 2, "s16": 2, "short": 2,
+              "u32": 4, "s32": 4, "int": 4, "f32": 4, "float": 4,
+              "f64": 8, "double": 8, "void": 4}
+_KEYWORDS = frozenset(("if", "for", "while", "switch", "return", "sizeof", "do", "else",
+                       "case", "M2C_FIELD"))
+
+
+def _split_call_args(text: str, open_idx: int):
+    """(args, close_idx) for the call whose '(' is at `open_idx`; depth-aware."""
+    depth, i, args, cur = 0, open_idx + 1, [], []
+    while i < len(text):
+        ch = text[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            if depth == 0:
+                last = "".join(cur).strip()
+                if last:
+                    args.append(last)
+                return args, i
+            depth -= 1
+        elif ch == "," and depth == 0:
+            last = "".join(cur).strip()
+            cur = []
+            if last:
+                args.append(last)
+            i += 1
+            continue
+        cur.append(ch)
+        i += 1
+    return [], -1
+
+
+def _t_call_arity(text: str, budget: int):
+    """Drop trailing literal-zero arguments from calls.
+
+    A lifted call padded with zeros makes MWCC materialise `li r5..r8`, adding words and
+    shifting every branch: main:auto_fn_800D8DF0_text's fn_800E184C needed a TWO-argument
+    prototype and the six-argument spelling cost four `li` words. Retail leaves r5+ as
+    garbage, so the extra arguments must not exist in the source at all.
+    """
+    out = []
+    for m in re.finditer(r"\b(?P<fn>[A-Za-z_]\w*)\s*\(", text):
+        if m.group("fn") in _KEYWORDS:
+            continue
+        args, close = _split_call_args(text, m.end() - 1)
+        if close < 0 or not args:
+            continue
+        trimmed = list(args)
+        for _ in range(2):
+            if trimmed[-1].strip() not in ("0", "0U", "0u", "(u32) 0", "(u32)0", "NULL"):
+                break
+            trimmed = trimmed[:-1]
+            rep = ", ".join(trimmed)
+            out.append((f"arity:{m.group('fn')}:{len(trimmed)}",
+                        text[:m.end()] + rep + text[close:]))
+            if len(out) >= budget:
+                return out[:budget]
+            if not trimmed:
+                break
+    return out[:budget]
+
+
+def _t_assign_in_null_test(text: str, budget: int):
+    """`p = expr; if (p == NULL) p = other;` -> one `if ((p = expr) == NULL) ...`.
+
+    The two-statement form emits `mr` + `cmplwi`; the assignment-in-condition form emits ONE
+    `mr.` (copy+CR0), saving a word and a scheduling slot. Closed m4:fn_8_50F84 at 109/109
+    where the two-statement body sat at 110.
+    """
+    out = []
+    rx = re.compile(r"^(?P<ind>[ \t]+)(?P<v>[A-Za-z_]\w*) = (?P<e>[^;\n]+);[ \t]*\n"
+                    r"(?P=ind)if \((?P=v) == (?:NULL|0)\)[ \t]*(?P=v) = (?P<o>[^;\n]+);",
+                    re.MULTILINE)
+    for m in rx.finditer(text):
+        rep = (f"{m.group('ind')}if (({m.group('v')} = {m.group('e')}) == NULL) "
+               f"{m.group('v')} = {m.group('o')};")
+        out.append(("assign_in_null", text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out
+
+
+def _t_min_max_gt_operand_order(text: str, budget: int):
+    """`X > Y ? Y : X` -> `Y < X ? Y : X` (and the MAX twin).
+
+    MIN/MAX differ by one operand order and the swap changes the emitted compare:
+    mb01a:fn_14_3670 is 256/256 exact only in the second spelling.
+    """
+    out = []
+    rx = re.compile(rf"(?P<a>{_ATOM_RX})\s*>\s*(?P<b>{_ATOM_RX})\s*\?\s*(?P=b)\s*:\s*(?P=a)")
+    for m in rx.finditer(text):
+        a, b = m.group("a"), m.group("b")
+        out.append(("min_gt_swap", text[:m.start()] + f"{b} < {a} ? {b} : {a}"
+                    + text[m.end():]))
+        if len(out) >= budget:
+            break
+    rx2 = re.compile(rf"(?P<a>{_ATOM_RX})\s*<\s*(?P<b>{_ATOM_RX})\s*\?\s*(?P=b)\s*:\s*(?P=a)")
+    for m in rx2.finditer(text):
+        a, b = m.group("a"), m.group("b")
+        out.append(("max_lt_swap", text[:m.start()] + f"{b} > {a} ? {b} : {a}"
+                    + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_CAST_DEREF = re.compile(
+    r"\*\s*\(\s*(?P<t>[A-Za-z_]\w*)\s*\*\s*\)\s*\(\s*(?P<expr>[^();]+?)\s*\)")
+
+
+def _t_byte_ptr(text: str, budget: int):
+    """Force a byte pointer for a raw-offset add.
+
+    Retail's `add rD,rB,rO` (unscaled) means the base is a byte pointer; a body that keeps
+    the base as `int *` emits `slwi ...,2; add` and one extra word. Spelling the address
+    `(u8 *)base + off` makes MWCC choose the unscaled add (main:auto_fn_800D8DF0_text).
+    """
+    out = []
+    for m in _CAST_DEREF.finditer(text):
+        expr = m.group("expr")
+        add = re.match(rf"(?P<base>{_IDENT_RX})\s*\+\s*(?P<rest>.+)$", expr)
+        if not add:
+            continue
+        rep = (f"*({m.group('t')} *)((u8 *){add.group('base')} + {add.group('rest')})")
+        out.append((f"byte_ptr:{m.group('t')}", text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out
+
+
+def _t_index_loop(text: str, budget: int):
+    """Reverse of `byte_ptr`: an unscaled byte-offset deref whose stride equals the element
+    size IS an array index, and retail's `sthx r3,r29,r27 + addi r27,r27,2` requires the
+    indexed form (mbg0:fn_19_8D00: `out[i]` reproduces it, the byte-offset version produced
+    `sth 0(r28)+addi r28,2`).
+    """
+    out = []
+    rx = re.compile(r"\*\s*\(\s*(?P<t>[A-Za-z_]\w*)\s*\*\s*\)\s*\(\s*\(\s*u8\s*\*\s*\)\s*"
+                    r"(?P<base>[A-Za-z_]\w*)\s*\+\s*(?P<i>[A-Za-z_]\w*)\s*\*\s*"
+                    r"(?P<k>0x[0-9A-Fa-f]+|\d+)\s*\)")
+    for m in rx.finditer(text):
+        size = _TYPE_SIZE.get(m.group("t"))
+        k = int(m.group("k"), 0)
+        if not size or size != k:
+            continue
+        rep = f"{m.group('base')}[{m.group('i')}]"
+        out.append((f"index_loop:{m.group('base')}", text[:m.start()] + rep + text[m.end():]))
+        if len(out) >= budget:
+            break
+    return out
+
+
+_DECL_ONE = re.compile(r"^(?P<ind>[ \t]+)(?P<ty>[A-Za-z_]\w*(?:[ \t]+[A-Za-z_]\w*)*)[ \t]+"
+                       r"(?P<name>[A-Za-z_]\w*)[ \t]*;[ \t]*$", re.MULTILINE)
+
+
+def _t_escaping_array(text: str, budget: int):
+    """Consecutive same-type scalars whose address is taken become ONE array.
+
+    main:auto_fn_800328A8_text is 121/121 exact as arrays; six separate scalars scored 115
+    words / 83.47 folded. Address-taken scalars are the signature: the original code passed
+    `buf` or `&buf[0]`, and MWCC lays a contiguous object out with the base materialised
+    once.
+    """
+    out = []
+    decls = list(_DECL_ONE.finditer(text))
+    i = 0
+    while i < len(decls) and len(out) < budget:
+        run = [decls[i]]
+        j = i + 1
+        while (j < len(decls) and decls[j].group("ty") == decls[i].group("ty")
+               and text[decls[j - 1].end():decls[j].start()].strip() == ""):
+            run.append(decls[j])
+            j += 1
+        names = [m.group("name") for m in run]
+        if len(run) >= 2 and all(re.search(r"&\s*" + re.escape(n) + r"\b", text)
+                                 for n in names):
+            arr = names[0] + "Arr"
+            while re.search(r"\b" + arr + r"\b", text):
+                arr += "_"
+            new = text
+            # rewrite the USE SITES first, then the declarations (so a bare name cannot be
+            # mistaken for a declaration once it becomes an index expression)
+            for idx, n in enumerate(names):
+                new = re.sub(r"&\s*" + re.escape(n) + r"\b", f"&{arr}[{idx}]", new)
+                new = re.sub(r"\b" + re.escape(n) + r"\b", f"{arr}[{idx}]", new)
+            first = run[0]
+            decl_block = (f"{first.group('ind')}{first.group('ty')} {arr}[{len(run)}];")
+            new = new[:first.start()] + decl_block + new[run[-1].end():]
+            out.append((f"escaping_array:{arr}", new))
+            i = j
+            continue
+        i += 1
+    return out[:budget]
+
+
+def _t_early_return_guard_ordered_float(text: str, budget: int):
+    """`if (f > C) { BODY }` -> `if (f <= C) return; BODY`.
+
+    The braced form emits a folded `ble`; the early-return form emits MWCC's NaN-correct
+    `fcmpo; cror eq,lt,eq; beq` pair - one extra word, and the difference between 154 and
+    155 words on m8:fn_11_CE14. Only generated for a `void` function whose braced guard is
+    its last statement, so the inserted `return;` cannot change a value.
+    """
+    sig = re.search(r"^[\w \t\*]*\bvoid\b[\w \t\*]*\([^)]*\)\s*\{", text, re.MULTILINE)
+    if not sig:
+        return []
+    out = []
+    for m in re.finditer(r"(?P<ind>[ \t]+)if \((?P<c>[^()]+)\)\s*\{", text[sig.end():]):
+        base = sig.end() + m.start()
+        depth, i = 1, base + len(m.group(0))
+        while i < len(text) and depth:
+            if text[i] == "{":
+                depth += 1
+            elif text[i] == "}":
+                depth -= 1
+            i += 1
+        if depth:
+            continue
+        block_start = base + len(m.group(0))
+        inner = text[block_start:i - 1]
+        rest = text[i:]
+        if rest.strip() not in ("}", "}\n"):
+            continue
+        rep = (f"{m.group('ind')}if (!({m.group('c')})) return;\n" + inner)
+        out.append(("early_return_guard",
+                    text[:base] + rep + text[i - 1:]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+def _t_flat_loop(text: str, budget: int):
+    """A nested counted loop whose body indexes with the outer count is ONE flat loop.
+
+    Retail's `mtctr N; k identical stores; addi base,stride*k; bdnz` is a single loop
+    unrolled k times: one flat `for (i < A*B) sum += src[i*4]` produced the whole block
+    (laneExtabH, auto_fn_800EFAA0_text). The transform is only applied when every use of
+    the two counters is the compound index, so the flat form is semantically identical.
+    """
+    out = []
+    rx = re.compile(r"for \((?P<i>[A-Za-z_]\w*) = 0; (?P=i) < (?P<A>[\w]+); (?P=i)\+\+\)\s*"
+                    r"\{\s*for \((?P<j>[A-Za-z_]\w*) = 0; (?P=j) < (?P<B>[\w]+); "
+                    r"(?P=j)\+\+\)\s*\{")
+    for m in rx.finditer(text):
+        i, j, A, B = m.group("i"), m.group("j"), m.group("A"), m.group("B")
+        body_start = m.end()
+        depth, k = 1, body_start
+        while k < len(text) and depth:
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+            k += 1
+        if depth:
+            continue
+        inner = text[body_start:k - 1]
+        # every use of the counters must be the compound index (or absent)
+        pat_nested = re.compile(rf"\[\s*{re.escape(i)}\s*\]\s*\[\s*{re.escape(j)}\s*\]")
+        pat_linear = re.compile(rf"\[\s*{re.escape(i)}\s*\*\s*{re.escape(B)}\s*\+\s*"
+                                rf"{re.escape(j)}\s*\]")
+        uses = len(pat_nested.findall(inner)) + len(pat_linear.findall(inner))
+        if not uses:
+            continue
+        stripped = pat_nested.sub("[@IDX@]", pat_linear.sub("[@IDX@]", inner))
+        if re.search(rf"\b{re.escape(i)}\b|\b{re.escape(j)}\b", stripped):
+            continue
+        flat = stripped.replace("[@IDX@]", f"[{i}]")
+        rep = (f"for ({i} = 0; {i} < {A} * {B}; {i}++) {{\n{flat}    ")
+        out.append((f"flat_loop:{i}",
+                    text[:m.start()] + rep + text[k - 1:]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_STRUCT = re.compile(r"(?:typedef\s+)?struct(?:\s+[A-Za-z_]\w*)?\s*\{(?P<body>[^{}]*)\}"
+                     r"\s*(?P<name>[A-Za-z_]\w*)?\s*;", re.MULTILINE)
+
+
+def _t_struct_pad(text: str, budget: int):
+    """Change a struct's SIZE, which is the loop stride over an array of them.
+
+    The element struct size IS the stride: laneExtabH's auto_fn_800FCD50_text needs exactly
+    0x28 (`type`@0x18, `word`@0x24) or the whole loop stride becomes 0x2C. Padding is not
+    cosmetic - it is the only source-level control over sizeof.
+    """
+    out = []
+    for m in _STRUCT.finditer(text):
+        body = m.group("body")
+        have_pad = bool(re.search(r"^\s*u8\s+_pad\w*\[\d+\];", body, re.MULTILINE))
+        if have_pad:
+            stripped = re.sub(r"^\s*u8\s+_pad\w*\[\d+\];\s*\n", "", body,
+                              count=1, flags=re.MULTILINE)
+            out.append((f"struct_pad:{m.group('name') or 'anon'}:drop",
+                        text[:m.start("body")] + stripped + text[m.end("body"):]))
+            if len(out) >= budget:
+                break
+            continue
+        for pad in (4, 8, 0xC, 0x10):
+            new_body = body.rstrip() + f"\n    u8 _pad{pad:x}[{pad:#x}];\n"
+            out.append((f"struct_pad:{m.group('name') or 'anon'}:{pad:#x}",
+                        text[:m.start("body")] + new_body + text[m.end("body"):]))
+            if len(out) >= budget:
+                break
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
+_INDEX_USE = re.compile(r"\b(?P<arr>[A-Za-z_]\w*)\s*\[\s*(?P<i>[A-Za-z_]\w*)\s*\]")
+
+
+def _t_index_scale(text: str, budget: int):
+    """Scale an index: `tbl[sub]` -> `tbl[sub*K]` for the strides retail uses.
+
+    An s16 sub-table index is indexed in BYTES (`sub*6`) in retail, while the lifted body
+    indexes it as an element (laneExtabH auto_fn_8006F028_text: 2.6 stalls at 80.77 seq
+    until the byte scaling is written). The stride is not recoverable from the body, so the
+    small set retail actually uses is enumerated and measured.
+    """
+    out = []
+    for m in _INDEX_USE.finditer(text):
+        for k in (2, 3, 4, 6, 8, 0xC):
+            out.append((f"index_scale:{m.group('arr')}:{k}",
+                        text[:m.start()] + f"{m.group('arr')}[{m.group('i')}*{k}]"
+                        + text[m.end():]))
+            if len(out) >= budget:
+                return out[:budget]
+    return out[:budget]
+
+
 TRANSFORMS = {
     "const_param": _t_const_param,
     "u32_counter": _t_u32_counter,
@@ -845,12 +1189,33 @@ TRANSFORMS = {
     "fp_assoc": _t_fp_assoc,
     "default_case_first": _t_default_case_first,
     "global_base_first": _t_global_base_first,
+    # levers whose strategy rows existed while the generator did not: each produced an
+    # empty variant list, which every caller read as "this lever does not apply".
+    "call_arity": _t_call_arity,
+    "assign_in_null_test": _t_assign_in_null_test,
+    "min_max_gt_operand_order": _t_min_max_gt_operand_order,
+    "byte_ptr": _t_byte_ptr,
+    "index_loop": _t_index_loop,
+    "escaping_array": _t_escaping_array,
+    "early_return_guard_ordered_float": _t_early_return_guard_ordered_float,
+    "flat_loop": _t_flat_loop,
+    "struct_pad": _t_struct_pad,
+    "index_scale": _t_index_scale,
 }
 
 
 def _gen_transform(name: str, text: str, budget: int):
+    """Generate variants for a named transform, or RAISE.
+
+    Silently returning [] for an unknown name is how eight registered `transform` rows sat
+    in `permute_strategy` doing nothing: every caller read the empty list as "this lever
+    does not apply to this body", so the lever looked priced and tested. permute_run records
+    the exception per strategy in `strategy_errors`, so the gap is named in the run.
+    """
     fn = TRANSFORMS.get(name)
-    return fn(text, budget) if fn else []
+    if fn is None:
+        raise ValueError(f"no such transform {name!r}; known: {', '.join(sorted(TRANSFORMS))}")
+    return fn(text, budget)
 
 
 def _classify_transform(base: str, winner: str):
