@@ -78,8 +78,25 @@ def main() -> int:
         # #1027 reported the same body at 53.19 and then 100.00).
         print("note: the retail object was rebuilt during this measurement - "
               "re-measured once against the current object")
+    # DEFECT #1039: seq/shape came from `score`, which the object-level measure does not
+    # populate, so the fastest authoring command printed `seq=None shape=None` beside a real
+    # pct - and seq_exact/folded_exact are the numbers a lane ranks on. They are a pure
+    # function of the two objects (body_report.metrics computes them without compiling), so
+    # print them from there.
+    seq = m["score"].get("seq") if isinstance(m.get("score"), dict) else None
+    shape = m["score"].get("shape") if isinstance(m.get("score"), dict) else None
+    folded = None
+    size_equal = None
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        _metrics = _BR.metrics(Path(m["obj"]), retail)
+        seq = _metrics.get("seq_exact")
+        folded = _metrics.get("folded_exact")
+        size_equal = _metrics.get("size_equal")
+    except Exception:  # noqa: BLE001 - the word diff below is still the answer
+        pass
     print(f"retail {len(rw)} words, candidate {len(cw)} words, pct={m['pct']:.4f} "
-          f"seq={m['score'].get('seq')} shape={m['score'].get('shape')}")
+          f"seq={seq} folded={folded} size_equal={size_equal} shape={shape}")
     if a.size:
         return 0
     lo, hi = a.start // 4, min(a.end // 4, max(len(rw), len(cw)))

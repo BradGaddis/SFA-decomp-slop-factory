@@ -182,6 +182,14 @@ def metrics(obj, retail) -> dict:
                 "delta": (len(cg) + len(cf)) - (len(rg) + len(rf)),
                 "equal": cg == rg and cf == rf}
 
+    def _fmt_pos(bag: collections.Counter) -> dict:
+        """Only the entries the CANDIDATE has more of (the positive part of the delta)."""
+        return _fmt(collections.Counter({k: v for k, v in bag.items() if v > 0}))
+
+    def _fmt_neg(bag: collections.Counter) -> dict:
+        """Only the entries RETAIL has more of, as positive counts."""
+        return _fmt(collections.Counter({k: -v for k, v in bag.items() if v < 0}))
+
     def _fmt_signed(bag: collections.Counter) -> dict:
         """Signed per-mnemonic delta: positive = retail carries more, negative = candidate."""
         return {k: v for k, v in sorted(bag.items(), key=lambda kv: -abs(kv[1])) if v}
@@ -199,17 +207,20 @@ def metrics(obj, retail) -> dict:
         "frame_setups": {"cand": _frame_setups(cw), "retail": _frame_setups(rw),
                          "equal": _frame_setups(cw) == _frame_setups(rw)},
         "opcode_bag": _fmt(opcode_bag),
-        "opcode_bag_retail_only": _fmt(opcode_bag_r),
+        "opcode_bag_retail_only": _fmt_neg(opcode_bag),
         # DEFECT #1031: the two bags above only ever say what RETAIL has more of (or what the
         # candidate lacks), so a body at the same size with a compensating multiset delta -
         # cand li+3 / retail mr-3 - read as "li:3 missing" and sent the reader in the wrong
         # direction. `opcode_bag_candidate_only` is the surplus the candidate carries.
-        # DEFECT (laneWall50): this was `_fmt(-opcode_bag)`, i.e. the NEGATION of the
-        # signed delta, which is exactly `opcode_bag_retail_only` - so the field named
-        # "candidate_only" reported retail's surplus and hid the candidate's. Measured on
-        # main:TRKInitializeNub where the candidate carries li+2 and retail mr+1: the field
-        # read {} while the candidate-only set is {li: 2}.
-        "opcode_bag_candidate_only": _fmt(opcode_bag),
+        # The three keys answer three different questions and must not be conflated:
+        #   opcode_bag                 signed delta (candidate - retail); can be negative
+        #   opcode_bag_retail_only     retail's surplus (positive counts only)
+        #   opcode_bag_candidate_only  the candidate's surplus (positive counts only)
+        # laneWall50 found `_fmt(-opcode_bag)` here, which is exactly retail_only (my sign
+        # error), and laneMbg50 then found `_fmt(opcode_bag)` giving candidate_only the SAME
+        # map as the signed bag whenever every differing mnemonic is candidate-heavy
+        # (#1038). Taking the positive part is the only spelling that answers the question.
+        "opcode_bag_candidate_only": _fmt_pos(opcode_bag),
         "opcode_delta": _fmt_signed(opcode_bag),
         # The two deltas name the DIFFERENCE; a caller that wants the whole inventory (how many
         # `lwz`, how many `addi`) had to rebuild it (lane243 #733). Both full bags are here.
