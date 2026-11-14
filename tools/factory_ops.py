@@ -137,7 +137,9 @@ def heartbeat_status(log_tail: int = 0) -> dict:
             "SELECT COUNT(*) FROM unit WHERE status IN ('asm','needs-tu') "
             "AND text_size>0").fetchone()[0]
         installable = [dict(r) for r in con.execute(
-            "SELECT c.wave, c.unit, c.seq_exact, c.folded_exact, c.ts, c.path "
+            "SELECT c.wave, c.unit, c.seq_exact, c.folded_exact, c.ts, c.path, "
+            "       (SELECT l.lane FROM lane_claim l WHERE l.unit=c.unit "
+            "         AND l.expires_at > strftime('%s','now') LIMIT 1) AS leased_by "
             "FROM candidate c JOIN unit u ON u.module||':'||u.name = c.unit "
             "WHERE c.installable=1 AND u.status<>'matched' ORDER BY c.ts DESC LIMIT 50")]
         last_wave = con.execute(
@@ -187,8 +189,16 @@ def heartbeat_status(log_tail: int = 0) -> dict:
             "pending_installable": pending,
             "installable_not_landed": installable,
             "open_units": open_units,
-            "next": ("install the verified rows with land_manifest; then re-run this tool"
-                     if installable else "nothing to install yet: read candidate_frontier")}
+            # A row a live lane lease holds is NOT the orchestrator's to land: submit
+            # refuses it ("refusing units another lane holds a live lease on"), so listing
+            # it as installable made the audit chase one unit twice and report "submit
+            # failed" as if the manifest were broken (main:auto_fn_80019C7C_text, held by
+            # laneExtabI). Name the holder instead; the lane lands or releases it.
+            "next": ("install the verified unleased rows with land_manifest" if
+                     [r for r in installable if not r.get("leased_by")]
+                     else ("every installable row is leased by a live lane; nothing for the "
+                           "orchestrator to land" if installable
+                           else "nothing to install yet: read candidate_frontier"))}
 
 
 # ------------------------------------------------------------------------------- audit
