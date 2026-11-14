@@ -33884,5 +33884,15 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:TRKInitializeNub": [
+  "-O4,p",
+  "-sdata",
+  "0"
+ ],
+ "TRKInitializeNub": [
+  "-O4,p",
+  "-sdata",
+  "0"
  ]
 }
