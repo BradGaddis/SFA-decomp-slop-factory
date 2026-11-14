@@ -3234,13 +3234,25 @@ def _factory_lift_notices(con, lane: str) -> int:
                 continue
             before = con.execute("SELECT MAX(folded_exact) FROM candidate "
                                  "WHERE unit=? AND ts < ?", (unit, claimed)).fetchone()[0]
+            # DEFECT #1051: `before` looked only at CANDIDATE rows from before the claim. A
+            # lane's own live body lives in body_measure (it authored and measured it itself),
+            # so the notice announced the factory's 67.30 folded as "better" than a stale 58.83
+            # while the lane's current body measured 90.43 and the lane wasted time checking.
+            # The baseline is the best of BOTH stores.
+            live = None
+            try:
+                live = con.execute("SELECT MAX(folded_exact) FROM body_measure WHERE unit=?",
+                                   (unit,)).fetchone()[0]
+            except Exception:  # noqa: BLE001 - a missing ledger is not a failure
+                live = None
+            baseline = max([v for v in (before, live) if v is not None], default=None)
             after = con.execute("SELECT wave, path, folded_exact, seq_exact, MAX(ts) "
                                 "FROM candidate WHERE unit=? AND ts >= ? "
                                 "GROUP BY wave ORDER BY folded_exact DESC LIMIT 1",
                                 (unit, claimed)).fetchone()
             if not after or after[2] is None:
                 continue
-            if before is not None and after[2] <= before + 0.01:
+            if baseline is not None and after[2] <= baseline + 0.01:
                 continue
             wave, path, folded, seq, _ts = after
             seen = con.execute(
@@ -3249,7 +3261,8 @@ def _factory_lift_notices(con, lane: str) -> int:
             if seen:
                 continue
             msg = (f"factory lifted a better body for {unit} (wave {wave}): folded {folded} "
-                   f"seq {seq} vs your best {before if before is not None else 'none'}; "
+                   f"seq {seq} vs your best {baseline if baseline is not None else 'none'} "
+                   f"(candidate-store {before}, your own body_measure {live}); "
                    f"body {path} - edit that body before writing more source "
                    f"(lane_brief unit=... since_ts=... lists everything newer)")
             _notice(con, lane, "factory-lift", unit, msg)

@@ -130,6 +130,37 @@ def _frame_setups(words: list[int]) -> int:
     return sum(1 for w in words if (w >> 26) == _STWU)
 
 
+_R1_DISP = re.compile(r"(?P<d>-?(?:0x[0-9a-fA-F]+|\d+))\(r1\)")
+
+
+def _local_base(words: list[int]) -> dict:
+    """The compiler's LOCAL AREA BASE, read from the r1 displacements it emits.
+
+    DEFECT #1050: a body could pass size_equal, save_set and frame_setups and still have EVERY
+    r1-relative operand wrong, because MWCC picks the local area base itself - reserving r1+16
+    instead of retail's r1+32 once it needs one more callee-saved GPR - and nothing reported it.
+    Measured on m8:fn_11_27304, where adding 0x10 to every sp_frame offset was the fix.
+
+    The base is the most-used r1 displacement: the local area starts there, so the minimum
+    displacement across the body's r1 operands is a stable proxy (a frame that ends at -N is
+    not counted: only positive, i.e. above-r1, displacements are considered).
+    """
+    disps = []
+    for w in words:
+        _mn, op = _dis(w)
+        for m in _R1_DISP.finditer(op or ""):
+            try:
+                v = int(m.group("d"), 0)
+            except ValueError:
+                continue
+            if v > 0:
+                disps.append(v)
+    if not disps:
+        return {"cand": None, "retail": None, "delta": None, "equal": None}
+    disps.sort()
+    return {"median": disps[len(disps) // 2], "min": disps[0], "count": len(disps)}
+
+
 def metrics(obj, retail) -> dict:
     """The progress tuple for two objects, without compiling anything.
 
@@ -154,8 +185,18 @@ def metrics(obj, retail) -> dict:
         first_bad = i
         break
 
-    opcode_bag = _bag(cw, lambda mn, op: mn) - _bag(rw, lambda mn, op: mn)
-    opcode_bag_r = _bag(rw, lambda mn, op: mn) - _bag(cw, lambda mn, op: mn)
+    # DEFECT #1049: `Counter - Counter` KEEPS ONLY POSITIVE counts, so `opcode_bag` was
+    # already candidate-only and `opcode_bag_retail_only` was its mirror - two one-sided maps
+    # that both emptied out when a body was a words-short in one direction (measured: a body at
+    # 1981 vs 1986 words reported opcode_bag = candidate_only = {bne:4, addi:1, ...} while
+    # retail's 5 extra beq appeared NOWHERE). A signed delta needs `subtract`, which keeps the
+    # negatives, and the two one-sided views are then its positive and negative parts.
+    _cbag = _bag(cw, lambda mn, op: mn)
+    _rbag = _bag(rw, lambda mn, op: mn)
+    opcode_bag = collections.Counter(_cbag)
+    opcode_bag.subtract(_rbag)
+    opcode_bag_r = collections.Counter(_rbag)
+    opcode_bag_r.subtract(_cbag)
     operand_bag = _bag(cw, lambda mn, op: f"{mn} {_fold(op)}") - _bag(
         rw, lambda mn, op: f"{mn} {_fold(op)}")
     operand_bag_r = _bag(rw, lambda mn, op: f"{mn} {_fold(op)}") - _bag(
@@ -182,6 +223,20 @@ def metrics(obj, retail) -> dict:
                 "delta": (len(cg) + len(cf)) - (len(rg) + len(rf)),
                 "equal": cg == rg and cf == rf}
 
+    def _local_base_report(cw_: list[int], rw_: list[int]) -> dict:
+        c = _local_base(cw_)
+        r = _local_base(rw_)
+        if c.get("median") is None or r.get("median") is None:
+            return {}
+        delta = c["median"] - r["median"]
+        return {"cand_median_disp": c["median"], "retail_median_disp": r["median"],
+                "cand_min_disp": c.get("min"), "retail_min_disp": r.get("min"),
+                "delta": delta, "equal": delta == 0,
+                **({"note": (f"the local area sits {delta:+#x} from where retail's does; every "
+                             f"r1-relative operand is shifted by that much. Add/subtract it in "
+                             f"the sp_frame offsets rather than hunting individual words")
+                   } if delta else {})}
+
     def _fmt_pos(bag: collections.Counter) -> dict:
         """Only the entries the CANDIDATE has more of (the positive part of the delta)."""
         return _fmt(collections.Counter({k: v for k, v in bag.items() if v > 0}))
@@ -201,13 +256,14 @@ def metrics(obj, retail) -> dict:
         "folded_exact": round(folded_exact * 100, 2),
         # The saved-register set is the one property size_equal/folded cannot see.
         "save_set": _save_report(cw, rw),
+        **({"local_base": _local_base_report(cw, rw)} if _local_base_report(cw, rw) else {}),
         # ...and so is the frame setup count: a body carrying two prologues is the size of a
         # correct one, and the fixer wrapper (post_step) can only revert a step it saw happen.
         # Reporting it here makes a spliced prologue visible in every report.
         "frame_setups": {"cand": _frame_setups(cw), "retail": _frame_setups(rw),
                          "equal": _frame_setups(cw) == _frame_setups(rw)},
         "opcode_bag": _fmt(opcode_bag),
-        "opcode_bag_retail_only": _fmt_neg(opcode_bag),
+        "opcode_bag_retail_only": _fmt_pos(opcode_bag_r),
         # DEFECT #1031: the two bags above only ever say what RETAIL has more of (or what the
         # candidate lacks), so a body at the same size with a compensating multiset delta -
         # cand li+3 / retail mr-3 - read as "li:3 missing" and sent the reader in the wrong
@@ -232,7 +288,7 @@ def metrics(obj, retail) -> dict:
         "operand_bag": _fmt(operand_bag),
         "operand_bag_retail_only": _fmt(operand_bag_r),
         "branch_bag": _fmt(branch_bag),
-        "multiset_equal": not opcode_bag and not opcode_bag_r,
+        "multiset_equal": not any(opcode_bag.values()) and not any(opcode_bag_r.values()),
         "first_structural": (None if first_bad is None else {
             "off": hex(first_bad * 4),
             "retail": "{mn} {op}".format(mn=rm[first_bad], op=rop[first_bad]),
