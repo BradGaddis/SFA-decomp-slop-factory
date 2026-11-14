@@ -54,6 +54,43 @@ def run(cmd: list[str] | str, check: bool = True) -> subprocess.CompletedProcess
     return p
 
 
+def load_manifest(path: Path) -> list[dict]:
+    """A manifest as a LIST of rows, from either shape the tree actually writes.
+
+    DEFECT #1008: `install_units.py --check` on `{"rows": [...]}` - the shape
+    tools/factory emits in scratch/work/factory_installable/manifest.json - died with
+    `AttributeError: 'str' object has no attribute 'get'` inside expand_clusters, because the
+    dict was iterated as if it were the list. The two shapes are both ours; accept both and
+    refuse anything else with a message that says what was found.
+    """
+    data = json.loads(path.read_text())
+    if isinstance(data, list):
+        rows = data
+    elif isinstance(data, dict):
+        for key in ("rows", "entries", "manifests"):
+            if isinstance(data.get(key), list):
+                rows = data[key]
+                break
+        else:
+            # A single row, or a wrapper we do not know. A row is recognisable by the keys a
+            # manifest entry has to carry.
+            if {"unit", "src", "cluster"} & set(data):
+                rows = [data]
+            else:
+                raise ValueError(
+                    f"manifest {path}: a JSON dict with keys {sorted(data)[:8]} is not a "
+                    f"manifest; expected a list of rows, or {{'rows': [...]}}, where each row "
+                    f"is {{'unit': 'module:name', 'src': path, 'compiler': ..., 'flags': [...]}}")
+    else:
+        raise ValueError(f"manifest {path}: expected a JSON list of rows, got "
+                         f"{type(data).__name__}")
+    bad = [i for i, r in enumerate(rows) if not isinstance(r, dict)]
+    if bad:
+        raise ValueError(f"manifest {path}: rows {bad[:5]} are not objects; each row must be "
+                         f"{{'unit': ..., 'src': ...}} (a bare string is not a row)")
+    return rows
+
+
 def load(path: Path) -> dict:
     return json.loads(path.read_text()) if path.is_file() else {}
 
@@ -3076,7 +3113,7 @@ def main(argv: list[str]) -> int:
         fcntl.flock(lock, fcntl.LOCK_EX)
     except Exception:
         pass
-    units = json.loads(Path(args.manifest).read_text())
+    units = load_manifest(Path(args.manifest))
     check = not args.apply and not args.prove
     if args.prove:
         units = expand_clusters(units)
