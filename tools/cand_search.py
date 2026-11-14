@@ -213,7 +213,12 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     # the two comparison/branch spellings that pay one word.
     "branch": ["transform:assign_in_null_test",
                "transform:early_return_guard_ordered_float"],
-    "operand": ["transform:index_scale", "transform:global_direct"],
+    # save-set / LICM-hoisted stack bases: the live ranges are over-extended, not the code.
+    # split_base_pointer re-declares a base pointer inside the block that re-uses it (two
+    # address trees for one array), which is what gives the callee-saved home back.
+    "operand": ["transform:index_scale", "transform:global_direct",
+                "transform:split_base_pointer"],
+    "save-set": ["transform:split_base_pointer", "transform:restrict_alias"],
     "fold": ["transform:fp_assoc", "transform:index_scale", "transform:negated_sum"],
     "missing-word": ["transform:assign_in_null_test", "transform:early_return_guard_ordered_float"],
     "extra-word": ["transform:call_arity", "transform:global_direct"],
