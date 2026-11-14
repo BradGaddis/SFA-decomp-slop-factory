@@ -59,14 +59,57 @@ def _classify_pair(cand: str, retail: str) -> str:
     return "body"
 
 
+def _multiset_pair(obj: Path, retail: Path) -> dict:
+    """Register-masked instruction multiset delta for one object pair.
+
+    Extracted from diff_report so probe_body can report `multiset_equal` without a second
+    compile (defect #1024): "size-equal, registers only" and "size-equal, one semantic word"
+    are the two residuals a lane must tell apart, and only the multiset separates them.
+    """
+    import collections as _col  # noqa: PLC0415
+    from w_reg_split_alias import _wmask as _wm  # noqa: PLC0415
+    import w_ins_word_fix as _INS  # noqa: PLC0415
+
+    cw = (M.section_bytes(obj) or {}).get(".text", b"")
+    rw = (M.section_bytes(retail) or {}).get(".text", b"")
+    ca = [int.from_bytes(cw[k:k + 4], "big") for k in range(0, len(cw) - 3, 4)]
+    ra = [int.from_bytes(rw[k:k + 4], "big") for k in range(0, len(rw) - 3, 4)]
+    ck = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ca))
+    rk = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ra))
+    labels: dict[str, str] = {}
+    for w in ra:
+        key = _INS.describe(_wm(w, 0))
+        if key not in labels:
+            labels[key] = _INS.describe(w)
+    return {
+        "equal": ck == rk,
+        "candidate_only": {k: v for k, v in (ck - rk).most_common(20)},
+        "retail_only": {k: v for k, v in (rk - ck).most_common(20)},
+        "candidate_words": len(ca), "retail_words": len(ra),
+        "labels": {k: v for k, v in labels.items()
+                   if (rk - ck).get(k) or (ck - rk).get(k)},
+        "means": ("registers masked; each key is a canonical form with every register field "
+                  "zeroed, so read the mnemonic and the immediates via `labels`, never a "
+                  "register or a site from this map"),
+    }
+
+
 def _residual(obj: Path, retail: Path) -> dict:
     import insn_diff as ID  # noqa: PLC0415
     d = ID.diff(Path(obj), Path(retail), limit=100000)
     classes: dict[str, int] = {}
     samples = []
+    first_structural = None
     for row in (d.get("first_differences") or [])[:60]:
         cls = _classify_pair(row.get("candidate", ""), row.get("retail", ""))
         classes[cls] = classes.get(cls, 0) + 1
+        if first_structural is None and cls != "register":
+            # DEFECT #1024: probe_body promised "each cell's metrics" but returned neither the
+            # multiset nor the first STRUCTURAL word, so a lane could not tell a register-only
+            # residual from a semantic one without a second diff_report (another compile).
+            first_structural = {"off": row.get("offset"), "class": cls,
+                                "retail": (row.get("retail") or "").strip(),
+                                "cand": (row.get("candidate") or "").strip()}
         if len(samples) < 6:
             samples.append({"retail": (row.get("retail") or "").strip(),
                             "candidate": (row.get("candidate") or "").strip(),
@@ -90,7 +133,9 @@ def _residual(obj: Path, retail: Path) -> dict:
     except Exception:  # noqa: BLE001 - a classification aid must never fail a probe
         pass
     return {"pct": d.get("text_pct"), "diff_count": d.get("difference_count"),
-            "classes": classes, "samples": samples}
+            "classes": classes, "samples": samples,
+            "residual_class": (max(classes, key=classes.get) if classes else ""),
+            "first_structural": first_structural}
 
 
 _LEVER_BY_CLASS = {
@@ -338,6 +383,10 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
                 "classes": None, "verdict": None, "not_installable": ["compile failed"]}
     obj, retail = Path(out["obj"]), Path(out["retail"])
     res = _residual(obj, retail)
+    try:
+        _ms = _multiset_pair(obj, retail)
+    except Exception:  # noqa: BLE001 - a multiset hint must never fail a cell
+        _ms = None
     # Symbol-table equality is a CODE-unit check. A data unit's split object carries dtk's
     # synthesized gap_* labels for sub-ranges; a source cannot define them and the REL link
     # does not need them, so comparing would mark every data unit bad.
@@ -377,6 +426,13 @@ def _probe_one(unit: str, module: str, name: str, v: dict, defaults: dict,
         "cpp_mode": {k2: cpp.get(k2) for k2 in
                      ("language", "converted", "missing_exports", "staged_ext")},
         "residual": res, "classes": res["classes"],
+        # DEFECT #1024: these three were the fields a lane had to learn from a second
+        # diff_report; they are pure functions of the two objects already built here.
+        "residual_class": res.get("residual_class"),
+        "first_structural": res.get("first_structural"),
+        **({"multiset_equal": _ms["equal"],
+            "multiset": {k2: _ms[k2] for k2 in ("candidate_only", "retail_only", "means")}}
+           if _ms else {"multiset_equal": None}),
         "suggested_levers": _suggest(res["classes"]),
         "score_ok": bool(score.get("ok")) and bool(out.get("post_ok", True))
                     and not (cpp.get("missing_exports") or []),
@@ -1013,6 +1069,11 @@ _FIXER_NOTES = {
                   "fctiwz staging slot (retail stwu -0x20 with stfd@0x10 vs candidate -0x10 "
                   "with stfd@8); gated on every other word equalling retail with register "
                   "fields masked, then reg_split finishes the colouring",
+    "frame_shift": "shift the WHOLE r1 frame by one uniform delta when every differing r1 "
+                   "displacement moves by the same nonzero K and every other word is "
+                   "register-only; prologue-shape agnostic (handles the clrlwi/mr r12/subfic/"
+                   "stwux and mr-r1 forms frame_grow refuses), adopts retail's registers, and "
+                   "gates on .text equalling retail word for word",
     "addr_fold_pre": "delete `lis`/`addi sym@l`/`load 0(rD)` materialisations where retail folds "
                      "the low half into the load (`load sym@l(rA)`), move the ADDR16_LO "
                      "relocation onto the consuming load, remove the surplus constant/duplicate "
@@ -1349,6 +1410,10 @@ FIXERS: dict[str, tuple[str, str]] = {
     # mbg2:fn_21_7CC0, whose 8-byte slot every archived compiler reuses). It is a no-op
     # unless the gate holds, and lane36 asked for it immediately BEFORE addr_form_pre.
     "frame_grow": ("w_frame_grow.py", "cr"),
+    # Uniform r1 frame delta, prologue-shape agnostic: every r1-relative displacement moves
+    # by ONE K (proved: all deltas equal, all other words register-only), then retail's
+    # registers are adopted and the result must equal retail word for word.
+    "frame_shift": ("w_frame_shift.py", "cr"),
     # reuse.WALL_FIXERS already names this for no-compiling-body/body-mismatch, but it was
     # never in FIXERS, so post_plan/priors filtered it out and the factory silently lost it.
     "prologue_move": ("w_prologue_move_fix.py", "cr"),
@@ -1497,6 +1562,15 @@ FIXERS: dict[str, tuple[str, str]] = {
     # adopts registers along difflib's equal blocks. This one proves the two streams hold the
     # same register-free instruction multiset, rebases branches/relocations, and gates on
     # reg_copy + reg_split reproducing retail's exact .text and canonical .rela.text.
+    # laneHand2: order_adopt pairs words by (instruction, relocation), so a body whose
+    # `.text` is retail's multiset but which carries an `ADDR16_LO` on the CONSUMER word
+    # instead of the `addi rD,rB,sym@l` that materialises it has NO valid permutation and
+    # stalls at 93 folded with size and multiset equal (main:auto_fn_800EA548_text). This
+    # moves such an entry onto the materialisation its partner `lis ...@ha` names, and only
+    # when that turns the (instruction, relocation) pairing into retail's exactly. It writes
+    # nothing when the pairing already equals retail's, so it is a no-op on every body that
+    # does not have this slip.
+    "reloc_placement": ("w_reloc_placement_fix.py", "cr"),
     "order_adopt": ("w_order_adopt.py", "cr"),
     # lane339: retail hoists `lis rT, sym@ha` and homes the base with `addi rS, rT, sym@l`
     # (rS callee-saved, rT volatile scratch); no MWCC reproduces it - the closest homes the
@@ -1507,6 +1581,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     "reg_split": ("w_reg_split_alias.py", "cr"),
     "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
+    # defect #1106: the canonical chain can change a prologue's callee-save set (mostly
+    # `stmw rS`'s start register) without rederiving the `.extab` register-save header.
+    # Recomputes bits27..31 (saved GPRs) and bits22..26 (saved FPRs) from the object's own
+    # prologue and refuses unless .text already equals retail's AND the whole .extab then
+    # equals retail's, so it can never invent an entry.
+    "savereg_extab": ("w_extab_savereg.py", "cr"),
     # Retail often has NO .extab/.extabindex at all while MWCC emits a private 8/12 B pair for
     # a C++ body (`-Cpp_exceptions on`). Dropping the two sections is then the whole fix:
     # main:fn_801E94B4 was text-exact at 100 and refused only on
@@ -1570,6 +1650,12 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "data_split", "pool_externalize", "pool_sym",
                    "jumptable_sym",
                    "slot_perm", "stack_subobj", "reg_subobj", "base_split", "frame_grow",
+                   # laneB: one uniform r1 frame delta (retail -0x60 vs candidate -0x50) is a
+                   # GLOBAL displacement shift, which slot_perm cannot express and frame_grow
+                   # only recognises on the leaf stwu/addi-r1 shape. It sits here so the
+                   # displacement pattern is already final; it adopts the colouring too and
+                   # gates on the exact byte compare, so it is a no-op on any other residue.
+                   "frame_shift",
                    "addr_form_pre",
                    "base_mat", "addr_fold_pre", "addr_fold_adopt",
                    "del_dup_const_pre",
@@ -1584,6 +1670,9 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # lane339: re-home a prologue address materialisation into retail's
                    # scratch register before the register pass adopts the schedule.
                    "prologue_schedule",
+                   # laneHand2: repair an ADDR16 @l/@ha that sits on the consumer word rather
+                   # than the materialisation, so order_adopt's word pairing can run.
+                   "reloc_placement",
                    # a long legal transposition is adopted before the register pass
                    "order_adopt", "reg_copy",
                    # lane288: the rotate-mask split makes the instruction multiset
@@ -1616,7 +1705,12 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # addend-only class reloc_offset_alias skips (same symbol, wrong
                    # addend), which previously needed a hand-written unit_post entry
                    # (lane265, the `reloc-addend-folding` wall).
-                   "reloc_canon"]
+                   "reloc_canon",
+                   # AFTER reloc_canon, deliberately last: it only fires when .text is
+                   # already retail's, so it must see the finished body. Repairs the
+                   # `.extab` register-save header a text-changing fixer left stale
+                   # (defect #1106).
+                   "savereg_extab"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
@@ -2595,9 +2689,29 @@ def recipe_register(unit: str, compiler: str | None = None, flags=None,
 
 # ---------------------------------------------------------------- diff_report
 
+def _post_applied_compact(out: dict, compact: bool):
+    """The post chain, described rather than transcribed, when `compact` is on.
+
+    The expanded canonical chain is one ~30 KB string of ~70 `--name x -- command` steps.
+    A measurement needs `post_ok`/`post_source` plus the step NAMES; the command is only
+    needed to reproduce a run by hand (defect #1009).
+    """
+    cmd = out.get("post_command") or out.get("post") or []
+    if not compact or not isinstance(cmd, str) or len(cmd) <= 400:
+        return cmd
+    names = re.findall(r"--name\s+([A-Za-z0-9_.\-]+)", cmd)
+    unique: list[str] = []
+    for n in names:
+        if n not in unique:
+            unique.append(n)
+    return (f"{len(names)} step(s) [{len(cmd)} chars; pass compact=false for the full "
+            f"command]: {', '.join(unique)}")
+
+
 def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
                 flags: list[str] | None = None, post: str = "",
-                diagnose: int = 6, limit: int = 20, lane: str | None = None) -> dict:
+                diagnose: int = 6, limit: int = 20, lane: str | None = None,
+                compact: bool = True) -> dict:
     """One call for the three questions a residual raises: what class, what fixer, what history.
 
     Lanes otherwise chain probe -> residual_class -> word_repair_propose -> region_diff on the
@@ -2717,41 +2831,14 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     # says which operations are missing or extra without caring where they sit.
     multiset = None
     try:
-        import collections as _col  # noqa: PLC0415
-        from w_reg_split_alias import _wmask as _wm  # noqa: PLC0415
-        import w_ins_word_fix as _INS  # noqa: PLC0415
-        ca = [int.from_bytes(cw[k:k + 4], "big") for k in range(0, len(cw) - 3, 4)]
-        ra = [int.from_bytes(rw[k:k + 4], "big") for k in range(0, len(rw) - 3, 4)]
-        ck = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ca))
-        rk = _col.Counter(_INS.describe(_wm(w, i)) for i, w in enumerate(ra))
-        # The key is the MASKED word, and for primary opcode 63 masking the register fields
-        # also clears XO bits that name the operation, so retail's `fmr` renders as
-        # `fcpsgn f0,f0,f0` - a mnemonic that is not in the object at all (lane176 #524).
-        # Keep the canonical key and say what each key really is, from the UNMASKED word.
-        _labels: dict[str, str] = {}
-        for i, w in enumerate(ra):
-            _key = _INS.describe(_wm(w, i))
-            if _key not in _labels:
-                _labels[_key] = _INS.describe(w)
-        _lbls = {k: v for k, v in _labels.items()
-                 if (rk - ck).get(k) or (ck - rk).get(k)}
-        multiset_labels = dict(list(_lbls.items())[:40])
-        multiset = {
-            "equal": ck == rk,
-            "candidate_only": {k: v for k, v in (ck - rk).most_common(40)},
-            "retail_only": {k: v for k, v in (rk - ck).most_common(40)},
-            "candidate_words": len(ca), "retail_words": len(ra),
-            "labels": multiset_labels,
-            "labels_means": ("for each KEY, the mnemonic of the retail word it came from: the "
-                             "key itself is a canonical form whose mnemonic can differ (a "
-                             "masked `fmr` reads as `fcpsgn`), so read the label"),
-            "means": ("registers masked (and `mr`/`addi 0` canonicalised, branch "
-                      "displacements dropped): the instruction multiset delta is the "
-                      "edit list when the positional residue is a cascade. EACH KEY IS A "
-                      "CANONICAL FORM with every register field zeroed - `li r3,0` reads back "
-                      "as `li r0, 0` and a `mr` as an `addi` - so read the mnemonic and the "
-                      "immediates, never the registers or a site from this map"),
-        }
+        # One implementation, shared with probe_body (defect #1024): the two tools drifting
+        # apart on what "multiset equal" means is worse than either answer.
+        multiset = _multiset_pair(Path(obj), Path(retail))
+        multiset["candidate_only"] = dict(list(multiset["candidate_only"].items())[:40])
+        multiset["retail_only"] = dict(list(multiset["retail_only"].items())[:40])
+        multiset["labels_means"] = (
+            "for each KEY, the mnemonic of the retail word it came from: the key itself is a "
+            "canonical form whose mnemonic can differ (a masked `fmr` reads as `fcpsgn`)")
     except Exception:  # noqa: BLE001 - a multiset hint must never break the report
         multiset = None
     return {
@@ -2827,7 +2914,11 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
             f"the {post_source} chain - pass post=<stored> to reproduce an old measurement")}
            if stored_post and registered_post and stored_post != registered_post else {}),
         "post_ok": bool(out.get("post_ok", True)),
-        "post_applied": out.get("post_command") or out.get("post") or [],
+        # DEFECT #1009: `post_applied` is the expanded canonical chain - one multi-kilobyte
+        # string naming ~70 steps - and it dominated the payload of a call a lane makes once
+        # per unit, while carrying nothing the caller acts on (post_ok/post_source already
+        # say whether the chain ran). Name the steps, drop the command, unless compact=false.
+        "post_applied": _post_applied_compact(out, compact),
         "post_log_tail": ((out.get("post_log") or "")[-500:]),
         "proposal_note": proposals.get("note"),
         # Two tools classify the same body with different vocabularies. Say which one this is,
