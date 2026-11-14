@@ -33678,5 +33678,19 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:fn_801FCC9C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801FCC9C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
