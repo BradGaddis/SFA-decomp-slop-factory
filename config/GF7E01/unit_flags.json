@@ -5779,6 +5779,11 @@
   "on"
  ],
  "auto_fn_8009FB2C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36212,5 +36217,14 @@
   "on",
   "-opt",
   "nopropagation"
+ ],
+ "main:auto_fn_8009FB2C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
