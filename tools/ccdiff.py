@@ -109,7 +109,27 @@ def parse(argv: list[str]):
     if a.compiler is None:
         a.compiler = "GC/1.3"
     if not flags:
-        flags = ["-O4,p", "-sdata", "0", "-sdata2", "0"]
+        # DEFECT #1174: the fallback was the REL-module memory model ('-sdata 0 -sdata2 0'),
+        # which for a MAIN unit rewrites every sda21 global load as lis+lfs and makes a good
+        # body look wrong (and vice versa). Use the unit's registered recipe, the same one
+        # unit_sections/unit_diff measure with.
+        try:
+            import sys as _sys  # noqa: PLC0415
+
+            _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+            from handlers.lanes import resolve_recipe as _rr  # noqa: PLC0415
+
+            _mod, _, _stem = a.unit.rpartition(":")
+            _comp, _opts = _rr(_mod or "main", _stem or a.unit, None, None)
+            if _opts:
+                a.compiler = a.compiler if a.compiler != "GC/1.3" else (_comp or a.compiler)
+                flags = list(_opts)
+                a.flags_source = "registered recipe"
+        except Exception:  # noqa: BLE001 - fall through to the old default
+            pass
+        if not flags:
+            flags = ["-O4,p", "-sdata", "0", "-sdata2", "0"]
+            a.flags_source = "fallback (REL memory model)"
     a.flag_list = flags
     return a
 
@@ -156,6 +176,8 @@ def main() -> int:
         "size_equal": size_equal, "identical": raw_equal,
         "aligned_blocks": len(blocks), "diff_words": diff_words,
         "compiler": a.compiler, "flags": a.flag_list, "post": a.post,
+        "flags_source": getattr(a, "flags_source", "caller"),
+        "pct_means": "positional (fixed-offset); rank on seq_exact/folded_exact",
     }
 
     if a.json:
@@ -167,9 +189,12 @@ def main() -> int:
         print(json.dumps({**summary, "blocks": rows}, indent=1))
         return 0 if raw_equal else 1
 
-    print(f"{a.unit}: retail {len(rw)} / cand {len(cw)} words  pct={m.get('pct')}  "
+    print(f"{a.unit}: retail {len(rw)} / cand {len(cw)} words  "
+          f"pct={m.get('pct')} (positional - rank on seq/folded)  "
           f"seq={seq} folded={folded} size_equal={size_equal}  "
-          f"[{a.compiler} {' '.join(a.flag_list)}{(' post=' + a.post) if a.post else ''}]")
+          f"[{a.compiler} {' '.join(a.flag_list)}"
+          f"{(' post=' + a.post) if a.post else ''}"
+          f"{(' flags=' + getattr(a, 'flags_source', '')) if getattr(a, 'flags_source', '') else ''}]")
     if raw_equal:
         print("IDENTICAL: the aligned streams are equal (install this body)")
         return 0
