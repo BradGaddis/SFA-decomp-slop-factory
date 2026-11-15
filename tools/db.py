@@ -715,13 +715,32 @@ def init(conn: sqlite3.Connection) -> None:
 _SCHEMA_GENERATION = "3"
 
 
+_SENTINEL_TABLES = ("candidate", "tool_defect", "lane_claim", "finding_unit",
+                    "schema_meta")
+
+
 def _schema_is_current(conn: sqlite3.Connection) -> bool:
+    """The stamp matches AND the objects the stamp promises are still there.
+
+    A stamp alone is not evidence: the monkey self-test (and any wave that copies the database
+    and drops tables) keeps the stamp while removing tables it wants rebuilt, so trusting it
+    alone answered "no such table: smart_loop_unit_state" to eleven checks. The sentinels are
+    tables `_EXTRA_SCHEMA` creates; a missing one means the database was mutated and the DDL
+    must run again.
+    """
     try:
         row = conn.execute(
             "SELECT value FROM schema_meta WHERE key='generation'").fetchone()
     except sqlite3.OperationalError:
         return False
-    return bool(row) and str(row[0]) == _SCHEMA_GENERATION
+    if not row or str(row[0]) != _SCHEMA_GENERATION:
+        return False
+    try:
+        have = {r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+    except sqlite3.OperationalError:
+        return False
+    return all(t in have for t in _SENTINEL_TABLES)
 
 
 def _stamp_schema(conn: sqlite3.Connection) -> None:
@@ -730,6 +749,26 @@ def _stamp_schema(conn: sqlite3.Connection) -> None:
     conn.execute("INSERT OR REPLACE INTO schema_meta(key, value) VALUES('generation', ?)",
                  (_SCHEMA_GENERATION,))
     conn.commit()
+
+
+def _ensure_companion_schemas(conn: sqlite3.Connection) -> None:
+    """Create tables owned by a MODULE rather than by `_EXTRA_SCHEMA`.
+
+    `loop_state.SCHEMA` owns smart_loop_unit_state/smart_loop_run and is applied by that module
+    when the factory opens it - so a disposable database (the monkey self-test, a wave's copied
+    DB, a fresh checkout that has never run the factory) has no such table and eleven checks die
+    with "no such table: smart_loop_unit_state". One read on the hot path, a create only when
+    the table is genuinely absent.
+    """
+    try:
+        have = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                            "AND name='smart_loop_unit_state'").fetchone()
+        if have:
+            return
+        import loop_state  # noqa: PLC0415 - optional: a tree without the factory still opens
+        loop_state.ensure(conn)
+    except Exception:  # noqa: BLE001 - a missing companion module is not a reason to fail
+        return
 
 
 def ensure_schema(conn: sqlite3.Connection) -> None:
@@ -744,6 +783,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     fixed artefact and re-applying it on every connect is a write lock the whole tree pays
     (defect #1130).
     """
+    _ensure_companion_schemas(conn)
     if _schema_is_current(conn):
         return
     names = ("candidate", "candidate_try", "candidate_frontier", "candidate_wave")

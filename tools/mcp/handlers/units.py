@@ -62,12 +62,27 @@ def unit_brief(unit: str) -> dict:
             }
     except Exception:  # noqa: BLE001 - the note must never break the brief
         asm_origin = None
+    # DEFECT #1189: a call with no declaration compiles under C89 implicit-int and silently
+    # DROPS float arguments, which no source diff can explain. Surface it in the brief (one
+    # readelf per unit, cheap) so a lane declares the prototype before editing the call site.
+    implicit = None
+    try:
+        import implicit_calls as _IC  # noqa: PLC0415
+        pths = M.unit_paths(module, name)
+        if pths["src"].is_file() and pths["retail"].is_file():
+            _found = _IC.scan(pths["src"], pths["retail"])
+            if _found.get("implicit_calls"):
+                implicit = _found
+    except Exception:  # noqa: BLE001 - an advisory check must never break the brief
+        implicit = None
     return {
         "unit": name,
         "module": module,
         "blocked": [{"kind": k, "why": w} for k, w in screened["blocked"]],
         "notes": [{"kind": k, "why": w} for k, w in screened["notes"]],
         **(asm_origin or {}),
+        **({"implicit_calls": implicit["implicit_calls"],
+            "implicit_calls_means": implicit["means"]} if implicit else {}),
         "candidate": bool(open_unit and not screened["blocked"]),
         "open": open_unit,
         "hint": knowledge.hint_get(name),
