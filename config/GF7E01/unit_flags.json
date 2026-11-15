@@ -36236,5 +36236,31 @@
   "on",
   "-opt",
   "nocse"
+ ],
+ "m8:fn_11_3FF50": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_11_3FF50": [
+  "-O4,p",
+  "-opt",
+  "nocse,noloop",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
