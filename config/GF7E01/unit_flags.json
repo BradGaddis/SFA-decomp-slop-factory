@@ -35905,5 +35905,31 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8017CBF0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8017CBF0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
