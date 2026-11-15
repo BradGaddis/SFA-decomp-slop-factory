@@ -17194,12 +17194,14 @@
  ],
  "m2:fn_6_4084": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
   "0",
-  "-opt",
-  "nocse,noloop"
+  "-Cpp_exceptions",
+  "off"
  ],
  "m2:fn_6_538": [
   "-O4,p",
@@ -35154,5 +35156,16 @@
  ],
  "fn_801FC0C8": [
   "-O4,p"
+ ],
+ "fn_6_4084": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
