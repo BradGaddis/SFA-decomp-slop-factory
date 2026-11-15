@@ -36048,5 +36048,35 @@
   "0",
   "-fp_contract",
   "off"
+ ],
+ "m8:fn_11_37618": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_11_37618": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
