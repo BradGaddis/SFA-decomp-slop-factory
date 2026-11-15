@@ -35167,5 +35167,35 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_80198260": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off"
+ ],
+ "fn_80198260": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off"
  ]
 }
