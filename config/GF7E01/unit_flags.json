@@ -4333,6 +4333,7 @@
   "on"
  ],
  "auto_fn_8006AF3C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34547,6 +34548,11 @@
   "-O4,p",
   "-sdata",
   "0",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8006AF3C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ]
