@@ -9399,6 +9399,17 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_11_1EA9C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_11_1F390": [
   "-O4,p",
   "-sdata",
@@ -34955,16 +34966,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "fn_11_1EA9C": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-opt",
-  "nocse",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
