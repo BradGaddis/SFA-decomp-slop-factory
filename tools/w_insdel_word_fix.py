@@ -73,6 +73,7 @@ from __future__ import annotations
 
 import collections
 import difflib
+import re
 import struct
 import subprocess
 import sys
@@ -96,6 +97,28 @@ def _disp_mask(op: int) -> int:
 def _reloc_words(elf: Elf) -> set[int]:
     """Word indices that own a .text relocation (offsets may be +0 or +2 in the word)."""
     return {r["offset"] // 4 for r in elf.relocs()}
+
+
+
+def _is_save_restore(word: int, index: int, nwords: int) -> bool:
+    """True when this word is part of the function's callee-save frame.
+
+    stmw/lmw are unambiguous. A plain `stw`/`stfd` in the first few slots and an `lwz`/`lfd`
+    in the last few are the frame's spill/reload area on a body too small for the folded form;
+    the slot window is deliberately tight so ordinary early/late accesses are still editable.
+    """
+    text = INS.describe(word)
+    # `INS.describe` is "0xBEE1001C (stmw r23, 0x1c(r1))": the mnemonic is inside the
+    # parenthetical, and the hex is what `split(" ")[0]` returns.
+    m = re.search(r"\(([A-Za-z0-9_.]+)", text)
+    mn = m.group(1) if m else text.split(" ", 1)[0]
+    if mn in ("stmw", "lmw"):
+        return True
+    if mn in ("stw", "stfd") and index <= 3:
+        return True
+    if mn in ("lwz", "lfd") and index >= nwords - 4:
+        return True
+    return False
 
 
 def _alignment(cm: list[int], rm: list[int]) -> dict[int, int]:
@@ -607,6 +630,23 @@ def _main_impl(argv: list[str]) -> int:
     matched_c = set(r2c.values())
     insert_slots = [j for j, w in enumerate(rm) if w in surplus_r and j not in matched_r]
     cand_slots = [i for i, w in enumerate(cm) if w in surplus_c and i not in matched_c]
+    # DEFECT #993: never delete a callee-save spill or reload. "The original source omitted
+    # this instruction" is false for the frame's own stmw/lmw pair: on m2:fn_6_6918 the fixer
+    # deleted `stmw r22,24(r1)` at 0xC and inserted a word elsewhere to keep the size, which
+    # raised folded 97.80 -> 97.83 on an object that can never install or link. A save word is
+    # only surplus by coincidence of the mask (another instruction folded to the same key).
+    saves = {i for i in cand_slots if _is_save_restore(cw[i], i, len(cw))}
+    if saves:
+        cand_slots = [i for i in cand_slots if i not in saves]
+        n_c_left = len(cand_slots)
+        if not cand_slots:
+            print("w_insdel_word_fix: the only surplus candidate word(s) are callee-save "
+                  "spills/reloads (" + ", ".join(f"0x{i * 4:X} {INS.describe(cw[i])}"
+                                                for i in sorted(saves)) + "); a register "
+                  "save is not something the source omitted - the real residue is elsewhere "
+                  "(order/colouring)", file=sys.stderr)
+            return 1
+
     if n_r and not insert_slots:
         print("w_insdel_word_fix: no unmatched occurrence of the missing retail word",
               file=sys.stderr)
