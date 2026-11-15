@@ -215,6 +215,15 @@ def main(argv: list[str]) -> int:
                   "differs from retail's - the alignment paired words the adoption cannot "
                   "carry; nothing was written", file=sys.stderr)
             return 1
+    # DEFECT #1125: a slice assignment with a different word count RESIZES the file and
+    # desynchronises every later section offset - on a 166-word body this fixer wrote a
+    # 165-word .text while reporting "size-neutrally". A register adoption never changes the
+    # instruction count; refuse rather than corrupt the object.
+    if len(edited) * 4 != ct["size"]:
+        print(f"w_reg_copy: refused, the adoption would change .text from {ct['size'] // 4} to "
+              f"{len(edited)} word(s) - a register rewrite is size-preserving; nothing was "
+              f"written", file=sys.stderr)
+        return 1
     raw = bytearray(cand.raw)
     raw[ct["offset"]:ct["offset"] + ct["size"]] = struct.pack(f">{len(edited)}I", *edited)
     # Relocations are unchanged by this rewrite, but the install verdict pairs them with the
