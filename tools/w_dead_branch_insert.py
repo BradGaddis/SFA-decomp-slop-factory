@@ -123,9 +123,16 @@ def main(argv: list[str]) -> int:
             print("w_dead_branch_insert: the register-folded multiset already equals retail's "
                   "and the sizes agree - nothing to insert", file=sys.stderr)
         return 1
-    surplus_b = collections.Counter({w: c for w, c in surplus_r.items() if (w >> 26) == 18})
+    # DEFECT #1182: retail keeps DEAD CONDITIONAL branches too (main:auto_fn_800B0514_text is
+    # 576/577 words and the only residual is its `blt`). This fixer handled opcode 18 (`b`)
+    # only, so that shape had no owner and insdel_word refused it with a reachability claim.
+    # A conditional branch is safe to insert under the same rule as an unconditional one: the
+    # write is gated on the whole .text (and relocations) then equalling retail, so a wrong
+    # insertion is refused rather than accepted. Opcode 16 is `bc`/`bcl`.
+    surplus_b = collections.Counter({w: c for w, c in surplus_r.items()
+                                     if (w >> 26) in (18, 16)})
     if not surplus_b:
-        print("w_dead_branch_insert: retail has no surplus unconditional branch word - "
+        print("w_dead_branch_insert: retail has no surplus branch word (b or bc) - "
               "nothing to insert here", file=sys.stderr)
         return 1
     n_ins = sum(surplus_b.values())
