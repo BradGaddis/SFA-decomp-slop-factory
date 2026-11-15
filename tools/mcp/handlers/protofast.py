@@ -748,7 +748,17 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         # report two different sizes with `--post ''` and `--post all` and the field name said
         # nothing about it (lane233 #701).
         if isinstance(out.get("size"), dict):
-            out["size"]["measured_after_post"] = bool(post or out.get("post_ran"))
+            # DEFECT #1173: this said "measured after post" whenever a post was REQUESTED, so a
+            # body whose every step was a no-op (only autopost "ran") read as if the chain had
+            # shaped it. Base it on whether any step actually changed the object, and name the
+            # steps that did.
+            _steps = out.get("post_steps") or []
+            _applied = [st.get("step") for st in _steps if st.get("applied")]
+            out["size"]["measured_after_post"] = bool(_applied) or (
+                not _steps and bool(out.get("post_ran")))
+            if _steps and not _applied:
+                out["size"]["post_note"] = ("the chain ran but NO step changed the object, so "
+                                            "these sizes are the raw body's")
             out["size"]["means"] = ("cand/retail word counts of the object AFTER the post chain; "
                                     "pass post='' to see the raw body's size")
         out["pct_means"] = ("`pct` is POSITIONAL; rank on seq_exact/folded_exact (a body at "
