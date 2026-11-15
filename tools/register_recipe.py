@@ -157,6 +157,23 @@ def expand_fixer(post: str | None, unit: str) -> str | None:
         if text in PF.FIXERS:
             module, _, name = unit.partition(":")
             return PF._post_command(module or "main", name or unit, [text])
+        # DEFECT #1132: a bare identifier that is NOT a registered fixer was returned as-is
+        # and run by the shell, so `post='addr_fold'` died with `/bin/sh: addr_fold: command
+        # not found` (the real names are addr_fold_pre / addr_fold_adopt) while
+        # `post='addr_fold_pre'` worked. A single identifier is never a shell command here;
+        # refusing with the close matches is the one answer a lane can act on.
+        import re as _re
+        # `true`/`:` are deliberate shell no-ops (one unit's stored post is "true"), not a
+        # mistyped fixer name.
+        if text not in ("true", ":") and _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", text):
+            import difflib as _dl
+            near = _dl.get_close_matches(text, list(PF.FIXERS), n=4, cutoff=0.5)
+            raise ValueError(
+                f"post: '{text}' is not a registered fixer"
+                + (f"; did you mean {', '.join(near)}?" if near else "")
+                + f" (registered: {', '.join(sorted(PF.FIXERS))})")
+    except ValueError:
+        raise
     except Exception:  # noqa: BLE001 - leave an unknown string alone
         pass
     return post
