@@ -25,6 +25,7 @@ A manifest is a JSON list of unit descriptors:
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
@@ -118,6 +119,28 @@ def save(path: Path, data: dict) -> None:
     write_if_changed(path, json.dumps(data, indent=1, sort_keys=True) + "\n")
 
 
+def _merge_config(path: Path, loaded: dict, now: dict) -> None:
+    """Write OUR changes onto the file as it is NOW (defect #1234).
+
+    `stage()` reads the four config files once and used to `save()` the whole dict, so every key
+    another process changed after that read was silently reverted. Only the keys THIS process
+    changed (relative to the snapshot it loaded) are applied, onto a fresh read of the file.
+    """
+    try:
+        fresh = load(path)
+    except Exception:  # noqa: BLE001 - an unreadable file is replaced by our own view
+        fresh = {}
+    changed = {k: v for k, v in now.items() if loaded.get(k) != v}
+    removed = [k for k in loaded if k not in now]
+    if not changed and not removed:
+        return
+    for k, v in changed.items():
+        fresh[k] = v
+    for k in removed:
+        fresh.pop(k, None)
+    save(path, fresh)
+
+
 def _with_module_flags(module: str, flags) -> list[str]:
     """Add the module's addressing model when the manifest did not choose one.
 
@@ -172,6 +195,13 @@ def stage(units: list[dict], check: bool) -> list[str]:
     problems = []
     src_root = ROOT / "src" / VERSION
     mw, flags, post = load(CONF / "unit_mw.json"), load(CONF / "unit_flags.json"), load(CONF / "unit_post.json")
+    # DEFECT #1234: stage() loaded these four files once and wrote the WHOLE dict back at the
+    # end, so a concurrent landing (or a lane repairing a recipe) had its edit silently
+    # reverted by a process that started before it. Remember the snapshot and merge only our
+    # own keys onto whatever is on disk at write time.
+    _snapshot = {"unit_mw.json": copy.deepcopy(mw),
+                 "unit_flags.json": copy.deepcopy(flags),
+                 "unit_post.json": copy.deepcopy(post)}
     post_after = load(CONF / "unit_post_after.json")
     for u in units:
         src = Path(u["src"])
@@ -336,9 +366,9 @@ def stage(units: list[dict], check: bool) -> list[str]:
             problems.append(f"{stem}: cannot stage: {exc}")
     if check:
         return problems
-    save(CONF / "unit_mw.json", mw)
-    save(CONF / "unit_flags.json", flags)
-    save(CONF / "unit_post.json", post)
+    _merge_config(CONF / "unit_mw.json", _snapshot["unit_mw.json"], mw)
+    _merge_config(CONF / "unit_flags.json", _snapshot["unit_flags.json"], flags)
+    _merge_config(CONF / "unit_post.json", _snapshot["unit_post.json"], post)
     save(CONF / "unit_post_after.json", post_after)
 
     # Fail fast on a staging/config mismatch, before the build can misattribute it.
