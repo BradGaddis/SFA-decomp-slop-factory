@@ -3455,6 +3455,7 @@
   "on"
  ],
  "auto_fn_800428C0_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36016,5 +36017,10 @@
   "off",
   "-opt",
   "nocommonsubs"
+ ],
+ "main:auto_fn_800428C0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
