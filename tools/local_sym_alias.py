@@ -173,6 +173,20 @@ def main(argv: list[str]) -> int:
         mwcomment.resync(snap, out)
         # -- gate 3: the rename must make the relocation lists agree exactly
         if M.relocations(out) != M.relocations(retail):
+            # A DATA-section relocation carries the symbol as a *base* and the offsets in
+            # its ADDEND (a jump table stores `fn+0x140`). Renaming makes the names equal;
+            # the addends can still be short by the words another step inserted into .text
+            # (dead_branch_insert grows the function, so every table target after the
+            # insertion moves by 4). Once the names agree, `reloc_addend` is the step that
+            # owns those fields and it is gated on the exact stream, so try it here before
+            # calling the difference a source-shape problem.
+            try:
+                from reloc_addend import rewrite as _addend_rewrite  # noqa: PLC0415
+                if _addend_rewrite(out, retail) == 0:
+                    pass
+            except Exception:  # noqa: BLE001 - the diagnosis below still stands
+                pass
+        if M.relocations(out) != M.relocations(retail):
             undone = ", ".join(f"{a}->{b}" for a, b in sorted(rename.items()))
             print(f"local_sym_alias: {cand.name}: renaming {undone} did not "
                   f"reconcile the relocations - object left unchanged")

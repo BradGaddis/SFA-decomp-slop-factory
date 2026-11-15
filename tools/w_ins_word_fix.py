@@ -323,6 +323,36 @@ def shift_word_offsets(raw: bytearray, insert_points: list[int]) -> None:
             grown = 4 * sum(1 for p in insert_points if val <= p * 4 < val + size)
             struct.pack_into(">I", raw, here + 8, size + grown)
 
+    # A .text symbol that grows also moves every ABSOLUTE-address relocation that targets
+    # `sym+addend` from a DATA section: a jump table in .data stores `fn+0x140`, and when an
+    # inserted word lands before 0x140 that addend must grow by the same 4 bytes. Shifting
+    # only .rela.text left those entries 4 bytes short and the install gate then blamed the
+    # data section ("a source/table shape decides it") for what was an insertion.
+    text_syms = set()
+    for i, s in enumerate(shdrs):
+        if nm(s[0]) != ".symtab":
+            continue
+        for off in range(0, s[5], 16):
+            here = s[4] + off
+            shndx = struct.unpack(">H", raw[here + 14:here + 16])[0]
+            if shndx == text_idx:
+                text_syms.add(off // 16)
+    if text_syms:
+        for s in shdrs:
+            if s[1] != SHT_RELA or s[7] == text_idx:
+                continue
+            for off in range(0, s[5], 12):
+                here = s[4] + off
+                info = struct.unpack(">I", raw[here + 4:here + 8])[0]
+                if info >> 8 not in text_syms:
+                    continue
+                addend = struct.unpack(">i", raw[here + 8:here + 12])[0]
+                if addend <= 0:
+                    continue
+                shift = 4 * sum(1 for p in insert_points if addend >= p * 4)
+                if shift:
+                    struct.pack_into(">i", raw, here + 8, addend + shift)
+
 
 def use_def(word: int) -> tuple[set[int], set[int]] | None:
     """GPR use/def for the shapes the fixer may insert and the ones it must scan past.
