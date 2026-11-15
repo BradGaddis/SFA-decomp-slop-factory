@@ -1621,7 +1621,16 @@ FIXERS: dict[str, tuple[str, str]] = {
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
 CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    "induction_defuse", "dead_induction_insert", "stwbrx_expand",
-                   "fpr_save_pair", "psq_lx_fold", "psq_fold", "cond_return_split", "word_move",
+                   "fpr_save_pair", "psq_lx_fold", "psq_fold",
+                   # laneB: a UNIFORM r1 frame delta (retail -0x60 vs candidate -0x50) is
+                   # invisible to every insert/delete fixer and to slot_perm, and because it
+                   # sits in the prologue word ins_word/insdel_word happily trade a 1-in/1-out
+                   # word against it, after which the shift is no longer uniform and the late
+                   # frame_shift (below, after frame_grow) refuses. It costs nothing when the
+                   # body is not a uniform shift (it is a strict no-op), so it runs here first
+                   # and once more late for bodies the size-changing fixers first have to build.
+                   "frame_shift",
+                   "cond_return_split", "word_move",
                    "mr_addi", "opcode_spelling", "cmp_zero", "indexed_disp", "insn_pair",
                    "branch_canon",
                    # mr_copy_insert INSERTS a word, so it must run before the branch fixers:

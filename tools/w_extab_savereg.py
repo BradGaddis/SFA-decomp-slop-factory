@@ -35,37 +35,97 @@ def _elf(path: Path):
 
 
 def _words(elf, name: str) -> tuple[dict | None, list[int]]:
-    idx, sec = elf.section(name)
-    if sec is None:
-        return None, []
-    n = sec["size"] // 4
-    data = bytes(elf.raw[sec["offset"]:sec["offset"] + sec["size"]])
-    return sec, list(struct.unpack(f">{n}I", data))
+    """Section words by name, accepting dtk's dot-less `extab` and the `.extab` spelling."""
+    for candidate in (name, name.lstrip("."), "." + name.lstrip(".")):
+        idx, sec = elf.section(candidate)
+        if sec is not None:
+            n = sec["size"] // 4
+            data = bytes(elf.raw[sec["offset"]:sec["offset"] + sec["size"]])
+            return sec, list(struct.unpack(f">{n}I", data))
+    return None, []
 
 
-def prologue_saves(words: list[int]) -> tuple[int, int]:
-    """(saved GPR count, saved FPR count) read from the prologue's save instructions."""
+def _prologue_window(words: list[int]) -> list[int]:
+    """The callee-save prologue: up to and including `stmw`, else up to the first call/branch.
+
+    MWCC emits the FPR saves before `stmw`, and `stmw` is the last save; a body's data stores
+    start after it. Stopping there keeps a later `stfd f0,-8(r12)` from being miscounted as a
+    save. With no `stmw`, stop at the first branch/call (the prologue cannot contain one).
+    """
+    out: list[int] = []
+    for w in words[:40]:
+        out.append(w)
+        op = w >> 26
+        if op == 47:                      # stmw - callee-save block ends here
+            break
+        if op in (16, 18, 19):            # b / bl / bclr - prologue over
+            break
+    return out
+
+
+def prologue_saves(words: list[int]) -> tuple[int, int, str]:
+    """(saved GPR count, saved FPR count, refusal reason) from the prologue's save instructions.
+
+    GPRs: `stmw rS` saves S..31 (count 32-S); individual `stw rS,-N(rB)` callee-save slots add
+    the same range. FPRs: `stfd fS` / `psq_st fS` save the top block; the header field is the
+    register COUNT, so the set must be exactly {32-N..31}. A non-contiguous or overlapping set
+    is ambiguous and refused rather than guessed.
+    """
+    frame_bases = {1}                    # incoming stack pointer
     gprs: set[int] = set()
     fprs: set[int] = set()
-    for w in words[:32]:
+    saw_stmw = False
+    # `stwu r1,-N(r1)` allocates the frame; from then on the callee-save slots are at POSITIVE
+    # displacements from the new r1 (this object: stfd f31,80(r1); stmw r26,56(r1) under
+    # stwu r1,-96(r1)). Requiring disp < 0 therefore counted zero FPRs and refused a header
+    # that was provably right. A slot is a save when its displacement lies inside the frame.
+    frame_size: int | None = None
+    for w in _prologue_window(words):
         op = w >> 26
-        rd = (w >> 21) & 31
-        ra = (w >> 16) & 31
-        if op == 47 and rd == 0 and ra == 1:            # stmw rS -> S..31
-            for r in range((w >> 21) & 31, 32):
-                gprs.add(r)
-        elif op == 47:                                   # stmw rS (rd field is the start)
+        rd = (w >> 21) & 31              # rS / fS / BO
+        ra = (w >> 16) & 31              # rA / fA / BI
+        disp = w & 0xFFFF
+        if disp & 0x8000:
+            disp -= 0x10000
+        if op == 37 and rd == 1 and ra == 1 and disp < 0:
+            frame_size = -disp           # stwu r1,-N(r1)
+            continue
+        if op == 31:
+            xo = (w >> 1) & 0x3FF
+            rb = (w >> 11) & 31
+            # `mr rD,rS` is `or rD,rS,rS`: rS in bits 21..25, rD in bits 16..20.
+            if xo == 444 and rd in frame_bases and rb in frame_bases:
+                frame_bases.add(ra)
+            continue
+        if op == 47:                     # stmw rS,d(rA): contiguous S..31
+            saw_stmw = True
             for r in range(rd, 32):
                 gprs.add(r)
-        if op == 36 and ra == 12:                        # stw rS,-N(r12): stwux save slot
-            if rd:
-                gprs.add(rd)
-        if op == 54 and ra == 1:                         # stfd fS -> saved FPR
-            fprs.add(rd + 32 if False else rd)
-        if op == 60:                                     # psq_st fS
-            fprs.add(rd)
-    gpr_count = (32 - min(gprs)) if gprs else 0
-    return gpr_count, len([f for f in fprs if f >= 0])
+            continue
+        in_frame = frame_size is None or abs(disp) <= frame_size
+        if op == 36 and ra in frame_bases and in_frame and rd >= 14:
+            gprs.add(rd)                 # individual callee-save stw
+        if op in (54, 60) and ra in frame_bases and in_frame:
+            fprs.add(rd)                 # stfd / psq_st callee-save slot
+    if not gprs and not fprs:
+        return 0, 0, "no saved registers found in the prologue"
+    gpr_count = 0
+    if gprs:
+        lo, hi = min(gprs), max(gprs)
+        if hi != 31 or set(gprs) != set(range(lo, 32)):
+            return 0, 0, (f"GPR save set {sorted(gprs)} is not the contiguous top block "
+                          f"S..31 - ambiguous")
+        gpr_count = 32 - lo
+        if saw_stmw and lo < 2:
+            return 0, 0, f"stmw starts at r{lo}; that is not a callee-save prologue"
+    fpr_count = 0
+    if fprs:
+        n = len(fprs)
+        if set(fprs) != set(range(32 - n, 32)):
+            return 0, 0, (f"FPR save set {sorted(fprs)} is not the contiguous top block "
+                          f"{32 - n}..31 - ambiguous")
+        fpr_count = n
+    return gpr_count, fpr_count, ""
 
 
 def main(argv: list[str]) -> int:
@@ -93,9 +153,9 @@ def main(argv: list[str]) -> int:
     if cex == rex:
         print("w_extab_savereg: .extab already equals retail's", file=sys.stderr)
         return 0
-    gpr, fpr = prologue_saves(ctw)
-    if not gpr and not fpr:
-        print("w_extab_savereg: no saved registers found in the prologue; refusing", file=sys.stderr)
+    gpr, fpr, why = prologue_saves(ctw)
+    if why:
+        print(f"w_extab_savereg: {why}; refusing (object unchanged)", file=sys.stderr)
         return 1
     fixed = list(cex)
     hdr = fixed[0]
