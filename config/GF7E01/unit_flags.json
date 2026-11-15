@@ -36262,5 +36262,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_8017DE44": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8017DE44": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
