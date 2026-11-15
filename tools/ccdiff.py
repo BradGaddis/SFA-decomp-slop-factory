@@ -196,7 +196,13 @@ def main() -> int:
           f"{(' post=' + a.post) if a.post else ''}"
           f"{(' flags=' + getattr(a, 'flags_source', '')) if getattr(a, 'flags_source', '') else ''}]")
     if raw_equal:
-        print("IDENTICAL: the aligned streams are equal (install this body)")
+        # DEFECT #1176: this object is the POST-APPLIED one (relift.measure runs the registered
+        # chain), so "install this body" was a claim about an object the raw body does not
+        # produce. Say which object was equal and what the gate still has to agree to.
+        print("IDENTICAL: the aligned streams are equal"
+              + (" on the POST-APPLIED object (relift.measure ran the registered chain - "
+                 "unit_sections(ok:true) is still the install verdict)"
+                 if a.post else " (pass post='all' before treating this as an install verdict)"))
         return 0
     if a.quiet:
         print(f"-- {len(blocks)} block(s), {diff_words} word(s) off")
