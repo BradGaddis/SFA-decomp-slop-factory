@@ -35430,5 +35430,15 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801E5BFC": [
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801E5BFC": [
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
