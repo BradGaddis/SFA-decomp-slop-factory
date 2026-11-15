@@ -6394,6 +6394,9 @@
   "on"
  ],
  "auto_fn_800C2EC8_text": [
+  "-O4,p",
+  "-use_lmw_stmw",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36286,6 +36289,13 @@
  ],
  "main:auto_fn_800A9E18_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800C2EC8_text": [
+  "-O4,p",
+  "-use_lmw_stmw",
+  "off",
   "-Cpp_exceptions",
   "on"
  ]
