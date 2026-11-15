@@ -428,4 +428,5 @@ def run_chain(obj: bytes, retail_path: Path, cand_path: Path):
 
 
 if __name__ == "__main__":
-    sys.exit(main([a for a in sys.argv[1:]]))
+    from fixer_silence import run_quiet  # noqa: PLC0415
+    sys.exit(run_quiet(lambda argv: main([a for a in argv]), "w_order_adopt", sys.argv[1:]))

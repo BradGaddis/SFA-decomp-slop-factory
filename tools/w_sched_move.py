@@ -357,4 +357,5 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    from fixer_silence import run_quiet  # noqa: PLC0415
+    sys.exit(run_quiet(main, "w_sched_move", sys.argv[1:]))

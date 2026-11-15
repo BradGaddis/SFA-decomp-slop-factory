@@ -419,4 +419,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    from fixer_silence import run_quiet  # noqa: PLC0415
+    raise SystemExit(run_quiet(lambda _argv: main(), "w_word_move_fix", sys.argv[1:]))
