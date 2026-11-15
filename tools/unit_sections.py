@@ -508,7 +508,35 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
                         + ", which nothing in the tree defines")
     except OSError:
         pass
-    return (not reasons and not diff), reasons + diff
+    # DEFECT #1097: with post='all' a folded body reports five reasons of which two are
+    # mechanical consequences of .text not being exact yet, so a lane cannot tell which ones
+    # it has to chase. Tag the downstream ones and say which reasons name the SOURCE.
+    try:
+        _ct = (M.section_bytes(Path(out["obj"])) or {}).get(".text", b"")
+        _rt = (M.section_bytes(retail) or {}).get(".text", b"")
+        text_exact = bool(_ct) and _ct == _rt
+    except Exception:  # noqa: BLE001 - a tag must never change the verdict
+        text_exact = True
+    everything = reasons + diff
+    if everything and not text_exact:
+        downstream = (".text", ".extab", "relocations", "section", "symbol table",
+                      "jumptable", "pool", "replaces its split object")
+        source_side = []
+        tagged = []
+        for d in everything:
+            if any(k in d for k in downstream):
+                tagged.append(d + "  [DOWNSTREAM: resolves once .text is byte-exact]")
+            else:
+                tagged.append(d + "  [SOURCE: needs a source change whatever .text does]")
+                source_side.append(d)
+        everything = tagged
+        if source_side:
+            everything.append(f"{len(source_side)} reason(s) need source work now; the rest "
+                              f"are downstream of .text")
+        else:
+            everything.append("every reason above is DOWNSTREAM of .text - fix the code and "
+                              "re-measure before chasing sections or relocations")
+    return (not reasons and not diff), everything
 
 
 def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
