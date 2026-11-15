@@ -3252,6 +3252,10 @@
      "lane": {
       "type": "string",
       "description": "Renew this lane's leases and return its pending notices."
+     },
+     "compact": {
+      "type": "boolean",
+      "description": "default true: report the post chain as step names instead of the expanded command; false restores the full text"
      }
     },
     "required": [
