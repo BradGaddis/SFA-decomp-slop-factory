@@ -3352,6 +3352,9 @@
   "on"
  ],
  "auto_fn_80040028_text": [
+  "-O4,p",
+  "-sdata",
+  "0",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34537,6 +34540,13 @@
  ],
  "main:auto_fn_800F3A9C_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80040028_text": [
+  "-O4,p",
+  "-sdata",
+  "0",
   "-Cpp_exceptions",
   "on"
  ]
