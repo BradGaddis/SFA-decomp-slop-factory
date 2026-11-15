@@ -6576,6 +6576,10 @@
      },
      "limit": {
       "type": "integer"
+     },
+     "src": {
+      "type": "string",
+      "description": "source path (alias of source); the body to compile and block-diff"
      }
     },
     "required": [
