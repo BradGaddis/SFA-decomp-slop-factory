@@ -123,8 +123,24 @@ def main(argv: list[str]) -> int:
         # the write requires the two streams to be the same instruction multiset.
         import collections as _col  # noqa: PLC0415
         import difflib as _dl  # noqa: PLC0415
-        keys_c = [reg_mask(w)[0] for w in cw]
-        keys_r = [reg_mask(w)[0] for w in rw]
+
+        def _ident(word: int) -> int:
+            """Register-free identity of one word, with branch DISPLACEMENTS cleared.
+
+            DEFECT #1194: a moved instruction carries a different branch target, so the raw
+            register-free word differs even when the instruction is the same. The m8 colour
+            family (fn_11_13240: one global r30<->r31 swap) was refused here on that basis.
+            The displacement is POSITION, and position is exactly what a reorder fixer owns.
+            """
+            op = word >> 26
+            if op == 18:       # b / bl: keep opcode + AA + LK
+                return word & 0xFC000003
+            if op == 16:       # bc / bcl: keep opcode + BO + BI + AA + LK
+                return word & 0xFFFF0003
+            return reg_mask(word)[0]
+
+        keys_c = [_ident(w) for w in cw]
+        keys_r = [_ident(w) for w in rw]
         if _col.Counter(keys_c) != _col.Counter(keys_r):
             print("w_reg_copy: refused, --aligned needs the same register-free instruction "
                   "multiset on both sides", file=sys.stderr)
@@ -208,9 +224,25 @@ def main(argv: list[str]) -> int:
         # Prove the adopted stream still holds retail's instruction multiset. Without this the
         # shifted-alignment write was silently corrupting it (rw[i] instead of the paired
         # rw[j]), which the old gate could not see (lane186 #565).
+        #
+        # DEFECT #1194: the counter used the RAW branch displacement. A word that moved to a
+        # different slot carries a different branch target, so the multiset differed for a body
+        # whose instructions are identical - the whole m8 colour family (fn_11_13240: one
+        # global r30<->r31 swap) was refused with "the alignment paired words the adoption
+        # cannot carry". Branch displacements are POSITION, not identity: clear them for the
+        # multiset test (the relocation/reg_mask checks below still gate the write).
         import collections as _c2  # noqa: PLC0415
-        if (_c2.Counter(reg_mask(w)[0] for w in edited)
-                != _c2.Counter(reg_mask(w)[0] for w in rw)):
+
+        def _ident(word: int) -> int:
+            op = word >> 26
+            if op == 18:       # b / bl: LI + AA + LK
+                return word & 0xFC000003
+            if op == 16:       # bc / bcl: BO + BI + BD + AA + LK
+                return word & 0xFFFF0003
+            return reg_mask(word)[0]
+
+        if (_c2.Counter(_ident(w) for w in edited)
+                != _c2.Counter(_ident(w) for w in rw)):
             print("w_reg_copy: refused, the adopted stream's register-free instruction multiset "
                   "differs from retail's - the alignment paired words the adoption cannot "
                   "carry; nothing was written", file=sys.stderr)
