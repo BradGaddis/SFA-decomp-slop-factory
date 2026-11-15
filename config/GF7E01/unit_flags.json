@@ -21943,12 +21943,14 @@
  ],
  "m8:fn_11_1EA9C": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_1F10": [
   "-O4,p",
@@ -34953,5 +34955,16 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "fn_11_1EA9C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
