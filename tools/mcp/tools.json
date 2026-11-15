@@ -1983,6 +1983,10 @@
        "type": "string"
       },
       "description": "Single flag set alias for one entry in flags_sets."
+     },
+     "post": {
+      "type": "string",
+      "description": "post/fixer chain the trials are scored with ('all' or a named list); omitted ranks the RAW body"
      }
     },
     "required": [

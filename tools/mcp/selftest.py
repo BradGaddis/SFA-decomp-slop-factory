@@ -955,8 +955,11 @@ def _publish_refuses_asm() -> None:
     """No factory publication path may store a transcribed asm block as a body."""
     from handlers.publish import publish_measured_body  # noqa: PLC0415
 
+    # The unit only has to EXIST for the refusal path to be reached; the hardcoded
+    # main:fn_80180D0C stopped resolving when that unit was folded into a TU, and the check
+    # then failed with "unknown unit" instead of testing publication.
     out = publish_measured_body(
-        "main:fn_80180D0C", "asm void fn(void) { nop }\n",
+        fixture_unit(), "asm void fn(void) { nop }\n",
         row={}, compiler="GC/2.6", flags=[], wave="selftest_asm",
         label="asm", author="selftest")
     if out.get("published"):
