@@ -2816,6 +2816,38 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
     res = PT._resid(obj, retail, max(8, limit), module=module, unit=name,
                     diagnose=diagnose)
     res.pop("words", None)
+    # DEFECT #1145: a single transposed word shifts the relocation stream, after which every
+    # relocation pairs against the WRONG word and both this tool and asm_side call the whole
+    # tail semantic (`semantic 32, missing-word 12, reorder 10` on m8:fn_11_245F0 for a body
+    # whose true residual was 3 register groups and one two-word reorder). The relocation
+    # (type, symbol, addend) SEQUENCE is order-free evidence: if it equals retail's and only
+    # the offsets differ, the code words are nearly right and the residue list is an artefact.
+    reloc_stream_shift = False
+    reloc_stream_note = ""
+    try:
+        import collections as _cl  # noqa: PLC0415
+
+        def _strip_off(lines):
+            out = []
+            for line in lines or []:
+                parts = line.split()
+                out.append(" ".join(parts[1:]) if len(parts) > 1 else line)
+            return out
+
+        cr = M.relocations(Path(obj)).get("text") or []
+        rr = M.relocations(retail).get("text") or []
+        if cr and rr and len(cr) == len(rr):
+            if _cl.Counter(_strip_off(cr)) == _cl.Counter(_strip_off(rr)) and cr != rr:
+                reloc_stream_shift = True
+                moved = sum(1 for a, b in zip(sorted(cr), sorted(rr)) if a != b)
+                reloc_stream_note = (
+                    f"{moved} of {len(cr)} .text relocations sit at a DIFFERENT offset than "
+                    f"retail's but the (type, symbol, addend) multiset is identical: the code "
+                    f"words are nearly right and the residue list below is mostly this shift. "
+                    f"Treat class counts as unreliable here and look at the FIRST structural "
+                    f"word plus the relocation_shift map.")
+    except Exception:  # noqa: BLE001 - a diagnostic must never fail the report
+        reloc_stream_shift, reloc_stream_note = False, ""
     proposals = {}
     try:
         proposals = _lab("word_repair_propose").propose(
@@ -2890,7 +2922,10 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
                               "size.cand - size.retail (words)")}
            if any(k in (res.get("classes") or {}) for k in ("extra-word", "missing-word"))
            else {}),
-        "verdict": res.get("verdict"),
+        "verdict": (("RELOCATION-STREAM SHIFT: " + reloc_stream_note)
+                    if reloc_stream_shift else res.get("verdict")),
+        **({"reloc_stream_shift": True, "reloc_stream_note": reloc_stream_note}
+           if reloc_stream_shift else {}),
         "cascade_shifted_words": res.get("cascade_shifted_words"),
         "installable": bool(installable),
         "not_installable": why[:5],
