@@ -26240,6 +26240,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_80057E9C_text": [
+  "-O4,p",
+  "-opt",
+  "nocommonsubs",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80058660_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -34936,12 +34943,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:auto_fn_80057E9C_text": [
-  "-O4,p",
-  "-opt",
-  "nocommonsubs",
-  "-Cpp_exceptions",
-  "on"
  ]
 }
