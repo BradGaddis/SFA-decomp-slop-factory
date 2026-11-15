@@ -47,8 +47,12 @@ GATES: tuple[Gate, ...] = (
          "each registered post fixer still refuses on the wrong input and applies on the right "
          "one", 1800),
     Gate("build", [PY, "tools/build_check.py"],
-         "the tree still builds and main.dol matches: a matched unit that breaks the image is "
-         "the most expensive failure in this project", 3600, full_only=True),
+         "ninja would not rebuild any MATCHED unit: a matched unit whose source no longer "
+         "reproduces its object is the dirty tree that makes a later install fail", 3600,
+         full_only=True),
+    Gate("image", [PY, "tools/image_sha_check.py"],
+         "every artefact in config/GF7E01/build.sha1 hashes to its expected value - the only "
+         "check that looks at main.dol and the RELs rather than at the build graph", 300),
     # defect_regress runs 138 behavioural checks (the ledger's own regressions); it takes
     # ~3 minutes, and a 120 s cap turned a green run into "timed out after 120s".
     Gate("defects", [PY, "tools/defect_regress.py", "--list"],
