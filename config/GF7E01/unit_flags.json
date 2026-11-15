@@ -34833,5 +34833,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801DF340": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801DF340": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
