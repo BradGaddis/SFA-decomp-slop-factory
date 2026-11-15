@@ -36092,5 +36092,31 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801E3A80": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off"
+ ],
+ "fn_801E3A80": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off"
  ]
 }
