@@ -1737,9 +1737,15 @@ def d40() -> str:
     _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
     import handlers.protofast as _P  # noqa: PLC0415
     assert "reloc_canon" in _P.FIXERS, "reloc_canon is not a registered fixer"
-    assert _P.CANONICAL_ORDER[-1] == "reloc_canon", (
-        f"reloc_canon must run last (it needs .text equal); order ends "
-        f"{_P.CANONICAL_ORDER[-3:]}")
+    # The invariant is that reloc_canon runs after the .text-finalising steps, not that it is
+    # literally last: `savereg_extab` was registered after it because it recomputes the extab
+    # HEADER, which is only meaningful once .text and the local symbol names are final (laneA's
+    # nine closes depend on that order). Only known tail steps may follow reloc_canon.
+    order = _P.CANONICAL_ORDER
+    assert order.index("reloc_canon") > order.index("local_sym_alias"), order[-4:]
+    tail = order[order.index("reloc_canon"):]
+    assert all(step in ("reloc_canon", "savereg_extab") for step in tail), (
+        f"only extab/reloc-table steps may follow reloc_canon; order ends {order[-3:]}")
     return "reloc_canon is registered and closes the canonical post chain"
 
 

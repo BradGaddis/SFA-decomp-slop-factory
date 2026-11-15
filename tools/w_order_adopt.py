@@ -258,6 +258,24 @@ def pair_order(cw: list[int], rw: list[int],
         # gate (`.text` byte-equal) plus `reloc_canon` (positional pairing, now that .text is
         # equal) place the relocations. If the instruction multiset differs too, this is a
         # genuine structural residual and the refusal stands.
+        # DEFECT d110 (regression from #1248): the identity fallback must not pair two
+        # DIFFERENT NAMED symbols. Their words can be byte-identical (`lis r3,lbl_A@ha` vs
+        # `lis r3,lbl_B@ha`) so the instruction multiset matches while the reference does not,
+        # and the fallback would then "reorder" one into the other. Anonymous @N candidates are
+        # still free to supply any slot; a named-symbol mismatch is a different operation.
+        def _named(counter_side: list[dict | None]) -> collections.Counter:
+            out: collections.Counter = collections.Counter()
+            for k in counter_side:
+                name = _sym(k)
+                if name and not _is_private(name):
+                    out[name] += 1
+            return out
+
+        if _named(c_rel) != _named(r_rel):
+            raise Refuse(
+                "two different NAMED symbols cannot pair: candidate names "
+                f"{sorted(_named(c_rel))[:4]} and retail names {sorted(_named(r_rel))[:4]} "
+                "- this is a reference difference, not word order")
         if collections.Counter(c_ops) == collections.Counter(r_ops):
             by_ident: dict[int, list[int]] = collections.defaultdict(list)
             for m in range(n):
