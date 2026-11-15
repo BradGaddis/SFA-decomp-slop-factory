@@ -6360,5 +6360,7 @@
  "main:fn_8017B180": "GC/2.6",
  "fn_8017B180": "GC/2.6",
  "main:auto_fn_800428C0_text": "GC/3.0a3",
- "auto_fn_800428C0_text": "GC/3.0a3"
+ "auto_fn_800428C0_text": "GC/3.0a3",
+ "main:fn_801D1BA4": "GC/2.6",
+ "fn_801D1BA4": "GC/2.6"
 }
