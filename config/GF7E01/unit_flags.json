@@ -16077,7 +16077,9 @@
   "off"
  ],
  "fn_801FC0C8": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801FC4C8": [
   "-O4,p"
@@ -31708,7 +31710,9 @@
   "off"
  ],
  "main:fn_801FC0C8": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801FC4C8": [
   "-O4,p"
