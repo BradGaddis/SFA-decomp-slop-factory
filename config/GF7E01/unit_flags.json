@@ -35943,5 +35943,15 @@
  ],
  "fn_801AB2E8": [
   "-O4,p"
+ ],
+ "main:fn_801E7858": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "fn_801E7858": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
