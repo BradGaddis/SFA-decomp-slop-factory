@@ -32236,12 +32236,13 @@
   "0"
  ],
  "mb10a:fn_18_1308": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
   "0",
-  "-opt",
-  "level=1"
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb10a:fn_18_164": [
   "-O4,p",
@@ -35438,6 +35439,15 @@
  ],
  "fn_801E5BFC": [
   "-O1,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_18_1308": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ]
