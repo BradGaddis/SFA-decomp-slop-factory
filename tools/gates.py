@@ -40,6 +40,9 @@ GATES: tuple[Gate, ...] = (
          "the schema-stamp and companion-table regressions", 1800),
     Gate("units", [PY, "scratch/tests/run.py"],
          "the project's unit tests: fixers, lane tools, reuse index, split objects", 1800),
+    Gate("recipes", [PY, "tools/post_recipe_check.py", "--all"],
+         "every recipe registered in unit_post*.json still runs on its own unit's object "
+         "(a recipe that cannot run is configuration, not a body: defects #1206/#1230)", 120),
     Gate("fixers", [PY, "tools/mcp/selftest_fixers.py"],
          "each registered post fixer still refuses on the wrong input and applies on the right "
          "one", 1800),

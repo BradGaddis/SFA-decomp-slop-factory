@@ -254,6 +254,18 @@ def main(argv: list[str]) -> int:
     for sec_name in list(sections):
         if sec_name not in secs:
             continue
+        # ALREADY RETARGETED: this tool (or an equivalent drop step) cleared the section - it
+        # is non-alloc and holds no bytes - so the postcondition ("this object contributes no
+        # bytes for the section") already holds. The leftover local symbols are inert, and
+        # refusing the re-run because there are several of them made a registered recipe
+        # unrunnable on the object it had itself produced: ninja re-runs the whole post chain
+        # on every recompile and `post_recipe_check --all` can only judge the on-disk objects.
+        # main:OSAlloc (12 `.data` locals, recipe names @243) and main:SIInit (10 `.bss`
+        # locals, recipe names `...bss.0`) were reported as "cannot run" for exactly this.
+        if not (secs[sec_name]["flags"] & SHF_ALLOC) and secs[sec_name]["size"] == 0:
+            print(f"{path.name}: {sec_name} already retargeted (non-alloc, size 0); "
+                  f"leftover local symbols are inert")
+            continue
         here = [s for s in o.symbols()
                 if s["name"] and 0 < s["shndx"] < o.shnum
                 and o.name_of(o.sh(s["shndx"])) == sec_name]

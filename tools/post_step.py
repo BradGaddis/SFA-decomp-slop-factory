@@ -21,6 +21,11 @@ The distinction that matters is not the exit code, it is whether the object CHAN
 Skipping a no-op cannot hide a size-changing fixer's partial work because a partial edit
 changes the bytes, which is the case that still aborts.
 
+A step that is part of the recipe's postcondition carries `--required`: then any non-zero exit
+stops the chain, because a required step that refuses because the object's SHAPE is outside what
+it can express is an error, not a no-op (defects #1206/#1230: two registered `data_extern` steps
+reported "name the one to retarget with --sym" and the chain continued).
+
     python3 tools/post_step.py --object build/GF7E01/src/x.o --name slot_perm -- \
         $python tools/w_slot_perm_fix.py build/GF7E01/src/x.o build/GF7E01/obj/x.o
 """
@@ -121,6 +126,11 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--object", required=True)
     ap.add_argument("--name", default="fixer")
+    ap.add_argument("--required", action="store_true",
+                    help="this step is part of the unit's postcondition, not an optional "
+                         "repair: any non-zero exit STOPS the chain (a required step that "
+                         "declines because the object's shape is outside what it can express "
+                         "is an error, not a no-op)")
     ours = ap.parse_args(argv[:split])
     command = [sys.executable if arg == "$python" else arg for arg in argv[split + 1:]]
     if not command:
@@ -180,6 +190,16 @@ def main(argv: list[str]) -> int:
     if before == after:
         reason = next((line.strip() for line in reversed(out.splitlines())
                        if line.strip() and not line.startswith("post_step:")), "")
+        if ours.required:
+            # A REQUIRED step is part of the recipe's postcondition: its own diagnostic may
+            # say the object's shape is outside what it can express (data_extern naming a
+            # `--sym` it needs, for one), and treating that as "trigger absent, skip" is how
+            # main:OSAlloc and main:SIInit were re-measured without the step their recipe
+            # exists for. The wrapper cannot tell a shape refusal from an absent trigger, so a
+            # required step does not get the benefit of the doubt.
+            print(f"post_step: {ours.name} REQUIRED step failed (exit {proc.returncode}): "
+                  f"{reason[:300]} - stopping the chain", file=sys.stderr)
+            return 2
         if _usage_error(out):
             # A command that never ran (missing argument, unknown option) also leaves the
             # object unchanged, but it is a BROKEN STEP, not "not applicable". Skipping it

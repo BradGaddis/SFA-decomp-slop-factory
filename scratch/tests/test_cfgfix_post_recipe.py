@@ -77,9 +77,13 @@ def check_the_registered_recipes_of_the_two_poisoned_units_are_runnable():
 
 
 def check_every_registered_recipe_in_the_tree_is_runnable():
-    """246 recipes, 0.1 s: the check that makes a broken recipe a configure-time fact."""
+    """2577 recipes, ~0.1 s: the check that makes a broken recipe a configure-time fact.
+
+    Every problem names its unit, and every one is printed: truncating the list to 20 hid the
+    unit a later fix was about (a recipe that cannot run is usually one of the last rows).
+    """
     problems = post_recipe_check.check_all()
-    assert problems == [], "\n".join(problems[:20])
+    assert problems == [], "\n".join(problems)
 
 
 def check_rerunning_a_recipe_on_an_already_processed_object_is_not_an_error():
