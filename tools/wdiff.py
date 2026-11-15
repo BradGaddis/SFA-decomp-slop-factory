@@ -31,17 +31,58 @@ import relift as R  # noqa: E402
 INSN = re.compile(r"^\s*([0-9a-f]+):\s+(?:[0-9a-f]{2}\s+)*(\S+)\s*(.*)$")
 
 
+# Paired-single instructions are primary opcodes 56/57 (psq_l/psq_lu) and 60/61
+# (psq_st/psq_stu); the x-form variants are opcode 4/12 with XO 6/7/38/39.
+_PSQ_OPCODE = {56: "psq_l", 57: "psq_lu", 60: "psq_st", 61: "psq_stu"}
+
+
+
+def _psq_operands(word: int, mn: str) -> str:
+    """Decode a Gekko paired-single load/store from its bits.
+
+    psq_l/psq_lu/psq_st/psq_stu are  opcode | Fr(D|S) | rA | W(1) | I(3) | d(12), rendered
+    `psq_st f31, 0xC8(r1), 0, qr0`. objdump in this tree decodes these as VSX instructions
+    (defects #1164/#1171/#1172/#1177), so the fields are read directly instead.
+    """
+    fr = (word >> 21) & 31
+    ra = (word >> 16) & 31
+    w = (word >> 15) & 1
+    i = (word >> 12) & 7
+    d = word & 0xFFF
+    base = "r0" if ra == 0 and mn.startswith("psq_st") is False else f"r{ra}"
+    disp = f"0x{d:X}" if d else "0"
+    return f"f{fr},{disp}({base}),{w},qr{i}"
+
 def words(obj: Path) -> list[tuple[str, str]]:
     """(mnemonic, operands) per instruction of .text, in address order.
 
     objdump is called with `--no-show-raw-insn`, but the project's binutils still prints the
     raw bytes for this object, so the pattern tolerates both spellings.
+
+    DEFECTS #1164/#1171/#1172/#1177: this binutils decodes Gekko paired-single forms with VSX
+    mnemonics (`psq_st f31,0xC8(r1),0,qr0` came back as `xsmsubmsp vs31,vs1,vs0`, and `psq_l`
+    as `xscmpgtdp`/`xsmaddmsp`/`xxsel`), so two tools that print the SAME word disagreed about
+    it and a lane could author against a mnemonic that is not in the object at all. The word's
+    primary opcode is unambiguous, so a paired-single opcode always renders as its psq form and
+    the operand text is marked undecoded rather than passed off as a plausible VSX instruction.
     """
     out = []
+    data = (M.section_bytes(obj) or {}).get(".text", b"")
     for line in M._objdump_text(obj).splitlines():
         m = INSN.match(line)
-        if m and not line.rstrip().endswith(":"):
-            out.append((m.group(2), " ".join(m.group(3).split())))
+        if not m or line.rstrip().endswith(":"):
+            continue
+        mn, ops = m.group(2), " ".join(m.group(3).split())
+        try:
+            idx = int(m.group(1), 16) // 4
+            word = int.from_bytes(data[idx * 4:idx * 4 + 4], "big") if idx * 4 < len(data) else 0
+        except (TypeError, ValueError):
+            word = 0
+        psq = _PSQ_OPCODE.get(word >> 26)
+        if psq:
+            # Always re-render, so both sides and both spellings share ONE operand format.
+            mn, ops = psq, _psq_operands(word, psq)
+        out.append((mn, ops))
     return out
 
 
