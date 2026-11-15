@@ -6638,6 +6638,9 @@
      },
      "record": {
       "type": "boolean"
+     },
+     "src": {
+      "type": "string"
      }
     },
     "required": [
