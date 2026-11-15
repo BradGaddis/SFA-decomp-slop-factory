@@ -181,14 +181,23 @@ def main(argv=None) -> int:
     ap.add_argument("src", type=Path)
     ap.add_argument("--unit", required=True)
     ap.add_argument("--compiler")
-    ap.add_argument("--flags", action="append")
+    # DEFECT #1181: --flags took ONE shell-quoted string ('--flags "-O4,p -Cpp_exceptions on"');
+    # passing the tokens the way ccdiff/insn_diff accept them ('--flags -O4,p -Cpp_exceptions
+    # on') made argparse read '-Cpp_exceptions' as the next option. Collect everything after
+    # --flags as its value.
+    ap.add_argument("--flags", action="append", nargs="+")
     ap.add_argument("--range", help="byte window start:end (hex or decimal)")
     ap.add_argument("--side-by-side", action="store_true",
                     help="also print retail's stream for the same window")
     ap.add_argument("--retail", action="store_true",
                     help="print retail only (no compile)")
     ap.add_argument("--keep-object", action="store_true")
-    args = ap.parse_args(argv)
+    # argparse treats a value that starts with '-' as the next option, so the tokens a lane
+    # naturally passes after --flags ('--flags -O4,p -Cpp_exceptions on') come back unknown.
+    # Collect them (defect #1181).
+    args, _unknown = ap.parse_known_args(argv)
+    if args.flags is not None and _unknown:
+        args.flags = [*args.flags, *[t for t in _unknown if t not in ("",)]]
 
     module, _, name = args.unit.partition(":")
     if not name:
@@ -226,7 +235,10 @@ def main(argv=None) -> int:
     if args.compiler:
         compiler = args.compiler
     if args.flags:
-        flags = normalize(args.flags)
+        # nargs="+" hands back a list of lists (one per --flags occurrence).
+        flat = [tok for group in args.flags for tok in
+                (group if isinstance(group, (list, tuple)) else [group])]
+        flags = normalize([" ".join(flat)])
     print(f"# {args.unit}  compiler={compiler}  flags={' '.join(flags)}", file=sys.stderr)
 
     tmpdir = Path(tempfile.mkdtemp(prefix="ccshow-", dir=ROOT / "scratch" / "tmp"))
