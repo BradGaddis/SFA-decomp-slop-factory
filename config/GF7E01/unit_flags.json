@@ -8884,6 +8884,11 @@
   "on"
  ],
  "auto_fn_80124720_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34917,6 +34922,15 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80124720_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ]
