@@ -7074,6 +7074,9 @@
   "on"
  ],
  "auto_fn_800D9760_text": [
+  "-O2,p",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36321,6 +36324,13 @@
  ],
  "main:auto_fn_80010F88_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800D9760_text": [
+  "-O2,p",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ]
