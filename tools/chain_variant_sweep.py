@@ -45,42 +45,46 @@ def _flags(raw) -> list[str]:
     return str(raw or "").split()
 
 
-def best_body(unit: str) -> tuple[str, str, list[str]] | None:
-    """(src, compiler, flags) for the unit's best stored body, or None.
+def best_bodies(unit: str, limit: int = 1) -> list[tuple[str, str, list[str]]]:
+    """Up to `limit` stored bodies for the unit, best first, as (src, compiler, flags).
 
-    `body_measure` records the sha1 of the body it measured, not its path (and its columns
-    have moved twice); resolve sha1 -> path through `candidate`, and fall back to cand_store,
-    which returns the body TEXT and has to be written out.
+    One body is not the unit: a unit can carry hundreds of stored measurements, and the body
+    that closes a chain is not always the highest-ranked (the factory ranks for "most promising
+    to edit"). `--bodies N` turns the sweep from "this one body" into "the unit's own history",
+    and every cell is cheap because the files already exist.
     """
+    out: list[tuple[str, str, list[str]]] = []
+    seen: set[str] = set()
     con = db.connect()
-    row = con.execute(
-        "SELECT sha1, compiler, flags FROM body_measure WHERE unit=? "
-        "ORDER BY size_equal DESC, COALESCE(seq_exact,-1) DESC, "
-        "COALESCE(folded_exact,-1) DESC, ts DESC LIMIT 1", (unit,)).fetchone()
-    if row:
-        sha, compiler, flags = row
-        hit = con.execute(
-            "SELECT path FROM candidate WHERE unit=? AND sha1=? AND path IS NOT NULL "
-            "ORDER BY ts DESC LIMIT 1", (unit, sha)).fetchone()
-        if hit and hit[0] and Path(hit[0]).is_file():
-            con.close()
-            return str(hit[0]), (compiler or "GC/1.3"), _flags(flags)
-    con.close()
+    try:
+        rows = con.execute(
+            "SELECT b.compiler, b.flags, c.path FROM body_measure b "
+            "LEFT JOIN candidate c ON c.unit = b.unit AND c.sha1 = b.sha1 "
+            "WHERE b.unit=? "
+            "ORDER BY b.size_equal DESC, COALESCE(b.seq_exact,-1) DESC, "
+            "COALESCE(b.folded_exact,-1) DESC, b.ts DESC LIMIT ?",
+            (unit, max(1, limit))).fetchall()
+        for compiler, flags, path in rows:
+            if path and Path(path).is_file() and str(path) not in seen:
+                seen.add(str(path))
+                out.append((str(path), compiler or "GC/1.3", _flags(flags)))
+    finally:
+        con.close()
+    if out:
+        return out
     try:
         import tempfile
 
         import cand_store
-        rows = cand_store.get(unit, min_pct=0.0, limit=1)
-        if rows:
-            r = rows[0]
+        for r in cand_store.get(unit, min_pct=0.0, limit=max(1, limit)):
             suffix = ".cp" if r.get("suffix") == ".cp" else ".c"
             d = Path(tempfile.mkdtemp(prefix="chainvar-", dir=ROOT / "build" / "scratch"))
-            p = d / ("body" + suffix)
-            p.write_text(r.get("src") or "")
-            return str(p), (r.get("compiler") or "GC/1.3"), _flags(r.get("flags"))
+            f = d / ("body" + suffix)
+            f.write_text(r.get("src") or "")
+            out.append((str(f), r.get("compiler") or "GC/1.3", _flags(r.get("flags"))))
     except Exception:  # noqa: BLE001 - no body is a normal answer
         pass
-    return None
+    return out
 
 
 def open_units(min_folded: float, limit: int) -> list[str]:
@@ -106,37 +110,41 @@ def chains(unit: str) -> dict[str, str]:
 
 
 def _sweep_one(unit, a, rows, skipped, tally, units, i):
-    """Measure one unit under each chain; records rows/skips in the caller's lists."""
-    body = best_body(unit)
-    if not body:
+    """Measure the unit's stored bodies under each chain; record rows/skips for the caller."""
+    bodies = best_bodies(unit, getattr(a, "bodies", 1))
+    if not bodies:
         skipped.append({"unit": unit, "why": "no stored body"})
         return
-    src, compiler, flags = body
     tried = {"all": "all"} if a.verify_only else chains(unit)
     winner = None
-    for name, post in tried.items():
-        t0 = time.time()
-        try:
-            out = __import__("handlers.lanes", fromlist=["prepare_candidate"]) \
-                .prepare_candidate(unit, src, compiler, flags, post)
-        except Exception as exc:  # noqa: BLE001 - one bad cell must not stop the sweep
-            skipped.append({"unit": unit, "chain": name, "why": f"{type(exc).__name__}: {exc}"})
-            continue
-        if not out.get("built"):
-            continue
-        t_ok, why = US.verdict(unit, src, out, post)
-        if not t_ok:
-            continue
-        rows.append({"unit": unit, "src": src, "compiler": compiler,
-                     "flags": flags, "post": post})
-        winner = name
-        tally[name] = tally.get(name, 0) + 1
-        print(f"{unit}: GATE-PASS via chain '{name}' ({time.time() - t0:.0f}s)",
-              file=sys.stderr)
-        break
+    for src, compiler, flags in bodies:
+        for name, post in tried.items():
+            t0 = time.time()
+            try:
+                out = __import__("handlers.lanes", fromlist=["prepare_candidate"]) \
+                    .prepare_candidate(unit, src, compiler, flags, post)
+            except Exception as exc:  # noqa: BLE001 - one bad cell must not stop the sweep
+                skipped.append({"unit": unit, "chain": name,
+                                "why": f"{type(exc).__name__}: {exc}"})
+                continue
+            if not out.get("built"):
+                continue
+            t_ok, why = US.verdict(unit, src, out, post)
+            if not t_ok:
+                continue
+            rows.append({"unit": unit, "src": src, "compiler": compiler,
+                         "flags": flags, "post": post})
+            winner = name
+            tally[name] = tally.get(name, 0) + 1
+            print(f"{unit}: GATE-PASS via chain '{name}' ({time.time() - t0:.0f}s)",
+                  file=sys.stderr)
+            break
+        if winner:
+            break
     if not winner:
         tally["none"] = tally.get("none", 0) + 1
     print(f"[{i}/{len(units)}] {unit}: {winner or 'no chain closes it'}", file=sys.stderr)
+
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
@@ -145,6 +153,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--min-folded", type=float, default=90.0)
     ap.add_argument("--limit", type=int, default=40)
     ap.add_argument("--manifest", default="scratch/manifests/chain_variant.json")
+    ap.add_argument("--bodies", type=int, default=1,
+                    help="stored bodies to try per unit (default 1: the best)")
     ap.add_argument("--verify-only", action="store_true",
                     help="measure the chain the body was recorded under, nothing else")
     a = ap.parse_args(argv)
