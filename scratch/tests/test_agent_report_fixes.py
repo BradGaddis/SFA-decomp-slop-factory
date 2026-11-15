@@ -1122,8 +1122,12 @@ def check_canonical_order_puts_local_sym_alias_last():
     import handlers.protofast as PF
 
     order = PF.CANONICAL_ORDER
-    assert order[-1] == "local_sym_alias", order[-3:]
-    assert order.index("extab_len") < order.index("local_sym_alias")
+    # The invariant is that the RENAME steps run after the size/extab steps, not that
+    # local_sym_alias is literally last: `savereg_extab` was registered after it (it recomputes
+    # the extab header, which only makes sense once .text and the symbol names are final).
+    assert order.index("extab_len") < order.index("local_sym_alias"), order[-4:]
+    tail = order[order.index("local_sym_alias"):]
+    assert all(step in ("local_sym_alias", "reloc_canon", "savereg_extab") for step in tail), tail
 
 
 def check_unit_diff_accepts_a_post_argument():
@@ -1246,10 +1250,14 @@ def check_register_recipe_refuses_an_open_unit_from_the_cli():
 def check_flag_strings_are_flattened():
     import handlers.lanes as L
 
-    out = L.prepare_candidate("main:fn_80169B54", "src/GF7E01/fn_80169B54.c",
-                              "GC/2.6", ["-Cpp_exceptions on"], "")
+    unit, src = _matched_with_source()
+    out = L.prepare_candidate(unit, src, "GC/2.6", ["-Cpp_exceptions on"], "")
     assert out.get("built") is True, (out.get("error") or "")[-300:]
-    assert out.get("flags") == ["-Cpp_exceptions", "on"], out.get("flags")
+    flags = out.get("flags") or []
+    # The point is that the STRING "-Cpp_exceptions on" is flattened into two tokens; the
+    # recipe may legitimately add its own flags around them (a matched unit has one).
+    assert "-Cpp_exceptions" in flags, flags
+    assert flags[flags.index("-Cpp_exceptions") + 1] == "on", flags
 
 
 def check_pool_foreign_is_a_note_not_a_blocker():
