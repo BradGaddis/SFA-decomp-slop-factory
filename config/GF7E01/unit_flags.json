@@ -34649,5 +34649,23 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m8:fn_11_3E944": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_3E944": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
