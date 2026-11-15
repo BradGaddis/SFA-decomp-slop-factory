@@ -496,8 +496,15 @@ def main(argv: list[str]) -> int:
         if r.get("failures"):
             print(f"-- {r['failed_cells']} cell(s) failed to compile:")
             for f in r["failures"]:
-                print(f"   {f['src']} {f['compiler']} {' '.join(f['flags'])}: "
-                      f"{f['error'].splitlines()[-1] if f['error'] else ''}")
+                # DEFECT #1222: a failure row can carry `flags` as a STRING (the recipe that
+                # failed to parse) or omit it, and ' '.join(str) raises TypeError while the
+                # sweep is printing its own report - so a run with one bad cell crashed instead
+                # of showing which cell failed.
+                _fl = f.get("flags")
+                _fl_txt = " ".join(_fl) if isinstance(_fl, (list, tuple)) else str(_fl or "")
+                _err = str(f.get("error") or "").splitlines()
+                print(f"   {f.get('src')} {f.get('compiler')} {_fl_txt}: "
+                      f"{_err[-1] if _err else ''}")
         print(f"cells={r['cells']} scored={len(r['ranked'])} exact={len(r['installable'])} "
               f"recipe={r['recipe']}")
     return 0 if r["installable"] else 1
