@@ -10182,6 +10182,15 @@
   "-sdata2",
   "0"
  ],
+ "fn_12_1EA50": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_12_1F2D8": [
   "-O4,p",
   "-sdata",
@@ -24335,6 +24344,15 @@
  "m9:fn_12_1EA4C": [
   "-O4,p"
  ],
+ "m9:fn_12_1EA50": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m9:fn_12_1F19C": [
   "-O4,p"
  ],
@@ -34863,23 +34881,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "m9:fn_12_1EA50": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_12_1EA50": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
