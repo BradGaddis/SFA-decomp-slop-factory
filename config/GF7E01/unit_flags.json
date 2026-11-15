@@ -14495,6 +14495,11 @@
  "fn_801B24B4": [
   "-O4,p"
  ],
+ "fn_801B2624": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801B2A6C": [
   "-O4,p"
  ],
@@ -29664,6 +29669,11 @@
  "main:fn_801B24B4": [
   "-O4,p"
  ],
+ "main:fn_801B2624": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_801B2A6C": [
   "-O4,p"
  ],
@@ -34593,15 +34603,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "main:fn_801B2624": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_801B2624": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
