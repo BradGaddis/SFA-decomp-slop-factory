@@ -104,6 +104,10 @@ IDX_STORE = {38: 215, 39: 247, 44: 407, 45: 439, 36: 151, 37: 183}
 IDX_LOAD = {34: 87, 35: 119, 40: 279, 42: 343, 32: 23, 33: 55}
 XSTORE_XO = set(IDX_STORE.values())
 XLOAD_XO = set(IDX_LOAD.values())
+# The X-form accesses a `addi rD,rB,0` copy may feed: non-update loads and stores, whose
+# base is bits 16..20 and whose index is bits 11..15 (an update form would also write the
+# base, which is a different shape).
+COPY_XO = {23, 87, 119, 279, 343, 151, 183, 215, 247}
 
 
 def ud(word: int) -> tuple[set[int], set[int]] | None:
@@ -953,6 +957,68 @@ def main(argv: list[str]) -> int:
         if acc:
             indexed_sites.append({"r": i, "rd": rd, "rb": ra, "K": K, "acc": acc})
 
+    # ---- 1d. retail base COPIES feeding an X-form access (K == 0) ---------
+    # `addi rD,rB,0; lwzx rX,rD,rIdx` -- retail copies a base it has already
+    # materialised into a scratch register and indexes off the copy.  MWCC folds the
+    # copy away and indexes off rB directly (`lwzx rX,rB,rIdx`), so the word is simply
+    # absent from the candidate (main:auto_fn_8008D558_text, retail 0x90: r31 holds
+    # lbl_8022CBA0, retail writes `addi r3,r31,0` then `lwzx r6,r3,r4`).
+    #
+    # This is the shape defect #1282 named: (a) the copy's destination IS the base
+    # register of the indexed access, and (b) the displacement is zero.  The direct-site
+    # scan above cannot see it - it refuses K == 0 and only looks at D-form consumers -
+    # and the indexed-site scan refuses K == 0 as well.
+    copy_sites: list[dict] = []
+    for i, w in enumerate(rw):
+        if i in direct_at or (w >> 26) != 14:
+            continue
+        rd, ra = (w >> 21) & 31, (w >> 16) & 31
+        if rd == 0 or ra in (0, 1) or disp_of(w) != 0:
+            continue
+        if (i, R_PPC_ADDR16_LO) in rrel_at or (i, R_PPC_ADDR16_HA) in rrel_at:
+            continue
+        cons: list[tuple[int, int]] = []
+        for j in range(i + 1, min(len(rw), i + 16)):
+            wj = rw[j]
+            u = ud(wj)
+            if u is None:
+                break
+            if (wj >> 26) == 18 and (wj & 1):
+                break
+            if (wj >> 26) == 31 and ((wj >> 16) & 31) == rd:
+                xo = (wj >> 1) & 0x3FF
+                if xo in COPY_XO:
+                    cons.append((xo, (wj >> 11) & 31))
+            if rd in u[1]:
+                break
+        if cons:
+            copy_sites.append({"r": i, "rd": rd, "rb": ra, "K": 0, "cons": cons})
+
+    def satisfied_copy(cw: list[int], site: dict) -> bool:
+        """True when the candidate already carries this K == 0 copy.
+
+        Without this the indexed-access search finds no folded access (the candidate
+        indexes off the copy register, not off rB) and the whole unit is refused.
+        """
+        rb = site["rb"]
+        for c, w in enumerate(cw):
+            if (w >> 26) != 14 or disp_of(w) != 0:
+                continue
+            rd, ra = (w >> 21) & 31, (w >> 16) & 31
+            if rd in (0, 1) or ra != rb:
+                continue
+            for j in range(c + 1, min(len(cw), c + 16)):
+                wj = cw[j]
+                u = ud(wj)
+                if u is None:
+                    break
+                if (wj >> 26) == 31 and ((wj >> 16) & 31) == rd:
+                    if ((wj >> 1) & 0x3FF, (wj >> 11) & 31) in site["cons"]:
+                        return True
+                if rd in u[1]:
+                    break
+        return False
+
     def satisfied(cw: list[int], site: dict) -> bool:
         """True when the candidate already materialises this base.
 
@@ -1305,7 +1371,49 @@ def main(argv: list[str]) -> int:
         indexed_plans.append({"site": s, "c": c, "base": base, "idxr": idxr, "rtg": (cw[c] >> 21) & 31,
                               "store": store, "loads": loads, "store_xo": store_xo})
 
-    if not plans and not addend_plans and not indexed_plans and not rebase_plans:
+    # ---- 2d. match each K == 0 copy site to the folded indexed access -------
+    copy_plans: list[dict] = []
+    copy_unmatched: list[dict] = []
+    for s in copy_sites:
+        if satisfied_copy(cw, s):
+            continue
+        hits: list[int] = []
+        for xo, idxr in s["cons"]:
+            hit = None
+            for c, w in enumerate(cw):
+                if c in used or c in hits or (w >> 26) != 31:
+                    continue
+                if ((w >> 1) & 0x3FF) != xo:
+                    continue
+                if ((w >> 16) & 31) != s["rb"] or ((w >> 11) & 31) != idxr:
+                    continue
+                hit = c
+                break
+            if hit is None:
+                copy_unmatched.append(s)
+                hits = []
+                break
+            hits.append(hit)
+        if not hits:
+            continue
+        used.update(hits)
+        copy_plans.append({"site": s, "hits": sorted(hits)})
+
+    for s in copy_unmatched:
+        # Only fatal when there is nothing else to do. The count gate below still refuses a
+        # body that is short a word, so an unmatched copy site never turns a good plan into a
+        # silent wrong answer - it only decides which message the refusal carries.
+        if not (plans or addend_plans or indexed_plans or rebase_plans or copy_plans):
+            print(f"w_base_materialise_fix: retail copy site 0x{s['r'] * 4:X} "
+                  f"(addi r{s['rd']},r{s['rb']},0) has no folded indexed access off "
+                  f"r{s['rb']}, so the candidate does not fold it", file=sys.stderr)
+            return 1
+        print(f"w_base_materialise_fix: retail copy site 0x{s['r'] * 4:X} "
+              f"(addi r{s['rd']},r{s['rb']},0) is unmatched; the other plans still decide "
+              f"(the word-count gate will refuse a short body)", file=sys.stderr)
+
+    if not plans and not addend_plans and not indexed_plans and not rebase_plans \
+            and not copy_plans:
         if delta == 0:
             # No base site after all: a size-EQUAL body with only opcode-family differences.
             return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
@@ -1434,6 +1542,27 @@ def main(argv: list[str]) -> int:
             modifies[j] = (31 << 26) | (((lw_ >> 21) & 31) << 21) | (rtg << 16) | \
                 (idxr << 11) | (xo << 1)
 
+    for p in copy_plans:
+        s = p["site"]
+        rb = s["rb"]
+        hits = p["hits"]
+        first = hits[0]
+        # Retail's own destination is preferred: it is the register the copy wrote, so
+        # reproducing it keeps the colouring retail has.
+        rT = choose_scratch(cw, first, hits, rb,
+                            extra=(s["rd"],) if 3 <= s["rd"] <= 31 and s["rd"] != rb else ())
+        if rT is None and s["rd"] not in _all_used:
+            rT = s["rd"]
+        if rT is None:
+            print(f"w_base_materialise_fix: plan for retail copy site 0x{s['r'] * 4:X} "
+                  f"(addi r{s['rd']},r{s['rb']},0) matched candidate word 0x{first * 4:X}, "
+                  f"but no register can hold the copy: {LAST_SCRATCH_REASON}. Nothing was "
+                  f"written.", file=sys.stderr)
+            return 1
+        inserts.setdefault(first, []).append(addi(rT, rb, 0))
+        for j in hits:
+            modifies[j] = (cw[j] & ~(0x1F << 16)) | (rT << 16)
+
     for p in rebase_plans:
         s = p["site"]
         K, rd = s["K"], s["rd"]
@@ -1557,7 +1686,8 @@ def main(argv: list[str]) -> int:
         print(f"w_base_materialise_fix: after the edits the body has {len(new)} words; "
               f"retail has {len(rw)}{extra}. Plan: direct={len(plans)} "
               f"rebase={len(rebase_plans)} "
-              f"addend={len(addend_plans)} indexed={len(indexed_plans)}, inserts={nins}, "
+              f"addend={len(addend_plans)} indexed={len(indexed_plans)} "
+              f"copy={len(copy_plans)}, inserts={nins}, "
               f"deletes={len(deletes)} (net {nins - len(deletes):+d}). If the difference is "
               f"not one word, compare the callee-saved window and frame (`unit_frame`): a "
               f"prologue form difference is a source-shape blocker, not a count edit.",
@@ -1706,14 +1836,15 @@ def main(argv: list[str]) -> int:
         return 1
 
     if dry:
-        print(f"w_base_materialise_fix: would materialise {len(plans)} constant base(s) and "
-              f"align {len(moves)} symbol site(s); .text {ct['size']} -> {rt['size']}")
+        print(f"w_base_materialise_fix: would materialise {len(plans)} constant base(s) "
+              f"and {len(copy_plans)} base copy(ies) and align {len(moves)} symbol site(s); "
+              f".text {ct['size']} -> {rt['size']}")
         tmp.unlink(missing_ok=True)
         return 0
     cand_path.write_bytes(raw)
-    print(f"w_base_materialise_fix: materialised {len(plans)} constant base(s) and aligned "
-          f"{len(moves)} symbol site(s) in {cand_path.name}; .text {ct['size']} -> "
-          f"{rt['size']}")
+    print(f"w_base_materialise_fix: materialised {len(plans)} constant base(s) and "
+          f"{len(copy_plans)} base copy(ies) and aligned {len(moves)} symbol site(s) in "
+          f"{cand_path.name}; .text {ct['size']} -> {rt['size']}")
     tmp.unlink(missing_ok=True)
     return 0
 
