@@ -1124,6 +1124,18 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         cpath.write_text(json.dumps({"key": ckey, "brief": result, "ts": time.time()}))
     except OSError:
         pass
+    # DEFECT #1133: with --out-dir only the candidate bodies were written there and the brief
+    # itself (recipe, start_from, best_measured, next steps) existed only on stdout, so a lane
+    # that came back to the directory had the files but not the instructions that go with them.
+    if out_dir:
+        try:
+            d = Path(out_dir)
+            if not d.is_absolute():
+                d = ROOT / d
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "brief.json").write_text(json.dumps(result, indent=1))
+        except OSError:
+            pass
     return result
 
 
