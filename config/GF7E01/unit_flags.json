@@ -36118,5 +36118,15 @@
   "off",
   "-fp_contract",
   "off"
+ ],
+ "main:auto_03_80058FB0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_80058FB0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
