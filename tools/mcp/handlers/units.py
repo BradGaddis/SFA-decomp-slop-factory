@@ -1257,6 +1257,18 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
                 "Re-run with post='all' before concluding the body is wrong")}
                if not post else {}),
             "post_ok": post_ok,
+            # DEFECT #1158: a lane saw this tool return ok:true/pct:100 and then a different
+            # answer for the same source, compiler and flags on the next call, with no field
+            # saying whether the second answer came from the object CACHE. Name the replay and
+            # the object it replayed: a cache hit is a real measurement of a real object, but a
+            # caller chasing an irreproducible verdict has to know which path it is on.
+            **({"cached": True,
+                "cache_means": ("this answer replayed a content-addressed object from a "
+                                "previous measurement of the same source bytes + retail object "
+                                "+ compiler + flags + post; the object is identical, and "
+                                "object_sha1 identifies it")}
+               if out.get("cached") else {"cached": False}),
+            **({"post_regressed": out["post_regressed"]} if out.get("post_regressed") else {}),
             # `post_ok` follows the INSTALLER, which continues after a failing registered post,
             # so a chain whose steps refused still read `post_ok: true` with no reason and the
             # returned pct looked like a raw-body regression (lane226 #681). Name the step.
