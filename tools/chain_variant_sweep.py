@@ -112,6 +112,14 @@ def chains(unit: str) -> dict[str, str]:
     # it is worth asking of every candidate (the fixpoint driver is the expensive part and exits
     # after one run when the body owes no pairs).
     out["fixpoint"] = "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+    # DEFECT #1266: the chain that actually closes units is a DOUBLE pass, with addr_form_pre
+    # BEFORE reg_copy and a trailing `all`. The trailing pass is load-bearing: every .text-gated
+    # fixer (savereg_extab, extab_len, reloc_canon, branch_split's size gate) refuses while
+    # .text still differs, so a unit can be .text-exact and still refused on extabindex. laneJ
+    # closed 11,636 B in one wave with this shape, including a unit recorded as a colour wall.
+    _pass = "insdel_to_fixpoint,addr_form_pre,reg_copy,order_adopt,reloc_adopt_equal"
+    out["double_pass"] = f"all,{_pass},{_pass},all"
+    out["double_pass_1"] = f"all,{_pass},all"
     try:
         stored = MB.stored_post(unit)
     except Exception:  # noqa: BLE001
