@@ -32388,10 +32388,14 @@
  ],
  "mb02:fn_16_1DC": [
   "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb02:fn_16_1E70": [
   "-O4,p"
@@ -35890,5 +35894,16 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_16_1DC": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
