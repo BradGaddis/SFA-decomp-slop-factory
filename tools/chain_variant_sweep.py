@@ -107,6 +107,11 @@ def chains(unit: str) -> dict[str, str]:
     out["reg_copy"] = "reg_copy"
     out["reg_split"] = "reg_split"
     out["reg_copy_split"] = "reg_copy,reg_split"
+    # laneG's m2:fn_6_4084 chain: iterate the insdel pairing to a fixpoint, adopt registers,
+    # reorder, then adopt retail's relocation offsets. It closed the largest remaining unit, so
+    # it is worth asking of every candidate (the fixpoint driver is the expensive part and exits
+    # after one run when the body owes no pairs).
+    out["fixpoint"] = "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
     try:
         stored = MB.stored_post(unit)
     except Exception:  # noqa: BLE001

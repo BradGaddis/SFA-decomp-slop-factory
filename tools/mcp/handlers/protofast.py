@@ -1405,6 +1405,13 @@ FIXERS: dict[str, tuple[str, str]] = {
     "branch_split": ("w_branch_split_fix.py", "cr"),
     "dead_cmp_insert": ("w_dead_cmp_insert.py", "cr"),
     "dead_branch_insert": ("w_dead_branch_insert.py", "cr"),
+    # The complement of mr_copy_insert: retail keeps a DEAD `addi rD,r1,K; mr rS,rD`
+    # stack-address argument setup that the scheduler deletes (it is rematerialised at the
+    # real use after the intervening call clobbers the caller-saved arguments). Built for
+    # m8:fn_11_24EC4, where the two pairs plus the four address unfolds are the whole
+    # 7-word residual. Not in CANONICAL_ORDER: the liveness proof is local, but a chain
+    # should name it explicitly until it has closed more than one unit.
+    "dead_arg_pair": ("w_dead_arg_pair.py", "cr"),
     "stb_index": ("w_stb_index_fix.py", "cr"),
     "stw_addr": ("w_stw_addr_fix.py", "cr"),
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
@@ -1589,6 +1596,13 @@ FIXERS: dict[str, tuple[str, str]] = {
     # does not have this slip.
     "reloc_placement": ("w_reloc_placement_fix.py", "cr"),
     "order_adopt": ("w_order_adopt.py", "cr"),
+    # laneG closed m2:fn_6_4084 (9,064 B, the largest remaining unit) with a chain that had no
+    # owner: w_insdel_word_fix applies ONE delete/insert pair per run and a chain collapses a
+    # repeated fixer name (defect #1002), so a body owing twelve pairs could never be spliced;
+    # and after iterated insdel the .text can be byte-identical while the relocation offsets sit
+    # one word off. These two make that chain expressible.
+    "insdel_to_fixpoint": ("insdel_to_fixpoint.py", "cr"),
+    "reloc_adopt_equal": ("reloc_adopt_equal.py", "cr"),
     # lane339: retail hoists `lis rT, sym@ha` and homes the base with `addi rS, rT, sym@l`
     # (rS callee-saved, rT volatile scratch); no MWCC reproduces it - the closest homes the
     # base in rS directly (`lis rS; addi rS,rS`), which blocks order_adopt/reg_split on the
@@ -1700,6 +1714,11 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # than the materialisation, so order_adopt's word pairing can run.
                    "reloc_placement",
                    # a long legal transposition is adopted before the register pass
+                   # `insdel_to_fixpoint` and `reloc_adopt_equal` are DELIBERATELY not in this
+                   # list: the fixpoint driver can run the inserter dozens of times (laneG's
+                   # m2:fn_6_4084 needed 12 pairs), and 'all' is the chain every sweep cell
+                   # pays for. Name them explicitly in a row (or in registry_chain) when a body
+                   # needs them; they are registered in FIXERS so a chain can.
                    "order_adopt", "reg_copy",
                    # lane288: the rotate-mask split makes the instruction multiset
                    # retail's, so it must land before reg_split sees the body.
