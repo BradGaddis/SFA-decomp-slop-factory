@@ -98,9 +98,33 @@ def try_one(unit: str, src: Path, version: str, opt: list[str], out: Path) -> di
             _sp.run([sys.executable, str(path), str(obj), str(retail)],
                     capture_output=True, check=False)
     r = M.score(MODULE, unit, obj)
+    _m = _metrics(obj, retail)
     return {"compiler": version, "opt": " ".join(opt), "pct": r["pct"],
             "sections": r["sections"], "promotable": r.get("promotable", False),
-            "obj": str(obj)}
+            "obj": str(obj), **_m}
+
+
+def _metrics(obj: Path, retail: Path) -> dict:
+    """The aligned progress tuple for one swept object (no compile: body_report reads objects).
+
+    DEFECT #1126: the sweep ranked by positional pct, which reports ~45 % for a body that
+    body_report measures at 96 % folded_exact with equal size - so the compiler the sweep
+    recommended was the wrong one.
+    """
+    try:
+        import body_report as _BR  # noqa: PLC0415
+        m = _BR.metrics(Path(obj), Path(retail))
+        return {"size_equal": bool(m.get("size_equal")),
+                "seq_exact": m.get("seq_exact"), "folded_exact": m.get("folded_exact")}
+    except Exception:  # noqa: BLE001 - the sweep still has pct
+        return {}
+
+
+def _rank(r: dict) -> tuple:
+    def num(v):
+        return -1.0 if v is None else float(v)
+    return (1 if r.get("size_equal") else 0, num(r.get("seq_exact")),
+            num(r.get("folded_exact")), num(r.get("pct")))
 
 
 def sweep(unit: str, src: Path, out: Path, jobs: int = 6, fast: bool = False) -> list[dict]:
@@ -137,7 +161,9 @@ def sweep(unit: str, src: Path, out: Path, jobs: int = 6, fast: bool = False) ->
         futures = [pool.submit(try_one, unit, src, v, o, out) for v, o in combos]
         for f in concurrent.futures.as_completed(futures):
             results.append(f.result())
-    results.sort(key=lambda r: r["pct"], reverse=True)
+    # DEFECT #1126: rank on (size_equal, seq_exact, folded_exact, pct) - the same tuple
+    # body_report/body_sweep/candidate_body use - not on positional pct.
+    results.sort(key=_rank, reverse=True)
     if not results or not results[0]["pct"]:
         first = next((r.get("error") for r in results if r.get("error")), "")
         print(f"NO MATCH: {unit} scored 0 with every compiler/flag combination")
