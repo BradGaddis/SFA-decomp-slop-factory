@@ -35931,5 +35931,23 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801AD220": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801AD220": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
