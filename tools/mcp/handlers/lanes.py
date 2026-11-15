@@ -1135,6 +1135,21 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     post_ok, post_log = True, ""
     post_command = ""
     post_steps: list[dict] = []
+    # DEFECT #1159/#1160: a chain can DEGRADE a body - post='all' applied reg_copy and took
+    # main's positional pct from 87.34 to 15.58 on a body the individual fixers both refused.
+    # Every step checks its own edit, but no step checks the RESULT against the object it
+    # received. Snapshot the tuple before the chain so a regression is visible in the answer
+    # (the object is not reverted here: a chain that lowers seq can still be the one that fixes
+    # the sections, and this path must not silently change what the installer will see).
+    _pre_post: dict = {}
+    try:
+        import body_report as _BRpre  # noqa: PLC0415
+        _pm = _BRpre.metrics(obj, retail)
+        _pre_post = {"size_equal": bool(_pm.get("size_equal")),
+                     "seq_exact": _pm.get("seq_exact"),
+                     "folded_exact": _pm.get("folded_exact")}
+    except Exception:  # noqa: BLE001 - the guard is advisory
+        _pre_post = {}
     if post:
         # A manifest's own post is the chain that makes some units exact (data_extern, an
         # objcopy rename). A failure here must be visible: silently scoring without it is
@@ -1176,6 +1191,28 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         ran += [f"after:{x}" for x in extra]
     else:
         ran, post_command = _apply_post(obj, retail, name, module)
+    post_regressed = None
+    if _pre_post:
+        try:
+            import body_report as _BRpost  # noqa: PLC0415
+            _qm = _BRpost.metrics(obj, retail)
+            _post = {"size_equal": bool(_qm.get("size_equal")),
+                     "seq_exact": _qm.get("seq_exact"),
+                     "folded_exact": _qm.get("folded_exact")}
+            _worse = ((_pre_post["size_equal"] and not _post["size_equal"])
+                      or (float(_post.get("seq_exact") or 0)
+                          < float(_pre_post.get("seq_exact") or 0) - 0.5)
+                      or (float(_post.get("folded_exact") or 0)
+                          < float(_pre_post.get("folded_exact") or 0) - 0.5))
+            if _worse:
+                post_regressed = {"before": _pre_post, "after": _post,
+                                  "means": ("the post chain made this body's progress tuple "
+                                            "WORSE; the object was kept as produced, so do not "
+                                            "trust an installable verdict from this call until "
+                                            "the step that degraded it is identified - try the "
+                                            "individual fixers, or post='' to see the raw body")}
+        except Exception:  # noqa: BLE001 - advisory
+            post_regressed = None
     # The build chain's outcome was only visible as a marker inside `ran`, so a unit whose
     # REGISTERED chain refused reported `post_ok: true` with empty `post_steps`/`post_log` and a
     # lane could not tell "refused" from "ran, no change" - it burned ten fixer calls on one
@@ -1232,6 +1269,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                                       "failing registered post - read this to see what refused")}
               if post_failures else {}),
            "post_command": post_command, "obj": str(obj), "retail": str(retail),
+           **({"post_regressed": post_regressed} if post_regressed else {}),
            "score": score, "cpp_mode": cpp}
     _attach_metrics(out, obj, retail)
     _memo_measure(out, src.read_text(errors="replace"), f"{module}:{name}", effective_post)
