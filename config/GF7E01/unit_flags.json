@@ -7807,6 +7807,21 @@
   "on"
  ],
  "auto_fn_800FB918_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -35794,5 +35809,24 @@
   "nocommonsubs",
   "-use_lmw_stmw",
   "off"
+ ],
+ "main:auto_fn_800FB918_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
