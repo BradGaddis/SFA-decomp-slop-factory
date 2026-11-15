@@ -320,6 +320,18 @@ def parse_flags(raw: str) -> list[str] | None:
             parts = [part for part in token.split(",") if part]
             if len(parts) > 1 and all(part.startswith("-") for part in parts):
                 out.extend(parts)
+                continue
+            # A VALUE-TAKING flag joined to its value by a comma is a flag plus an argument
+            # ('-sdata,0', '-Cpp_exceptions,on'), not one token - while '-O4,p' is one mwcc
+            # token. The flag arity is the fact that decides it; argvutil already owns the
+            # list, so a new flag is declared in one place.
+            try:
+                from argvutil import _VALUE_FLAGS as _VF  # noqa: PLC0415
+            except Exception:  # noqa: BLE001 - no list means the old behaviour
+                _VF = ()
+            if parts and parts[0] in _VF and len(parts) > 1:
+                out.append(parts[0])
+                out.append(",".join(parts[1:]))
             else:
                 out.append(token)
     return out or None

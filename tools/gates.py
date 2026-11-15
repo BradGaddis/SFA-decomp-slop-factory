@@ -46,8 +46,11 @@ GATES: tuple[Gate, ...] = (
     Gate("build", [PY, "tools/build_check.py"],
          "the tree still builds and main.dol matches: a matched unit that breaks the image is "
          "the most expensive failure in this project", 3600, full_only=True),
+    # defect_regress runs 138 behavioural checks (the ledger's own regressions); it takes
+    # ~3 minutes, and a 120 s cap turned a green run into "timed out after 120s".
     Gate("defects", [PY, "tools/defect_regress.py", "--list"],
-         "the open defect ledger as it stands, so a wave starts from the real list", 120),
+         "the defect ledger's own 138 regression checks: each recorded defect still behaves "
+         "the way the fix left it", 900),
 )
 
 

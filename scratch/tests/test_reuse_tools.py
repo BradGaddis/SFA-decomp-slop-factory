@@ -119,8 +119,24 @@ def check_shape_open_makes_family_lookup_answer():
     # The payoff: the unit answers from its OWN shape. Peers may legitimately be empty -
     # asserting a non-empty peer list here is what let the wrapper-source defect pass: the
     # "peers" were the unit's own matched sibling, registered under the wrong key.
-    out = PF.family_lookup("main:auto_fn_8009ECC8_text")
-    assert out.get("shape_hashes"), out
+    # Do not hardcode a unit name: main:auto_fn_8009ECC8_text stopped resolving once it was
+    # folded into a TU, and the check then failed with "unknown unit" instead of testing the
+    # shape lookup. Pick any open unit that has a shape row.
+    import sqlite3 as _sq
+
+    from paths import ROOT as _ROOT
+
+    con = _sq.connect(f"file:{_ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro", uri=True)
+    try:
+        row = con.execute(
+            "SELECT us.unit FROM unit_shape us JOIN unit u "
+            "ON u.module || ':' || u.name = us.unit WHERE u.status != 'matched' "
+            "ORDER BY us.unit LIMIT 1").fetchone()
+    finally:
+        con.close()
+    assert row, "no open unit has a shape row - rebuild the shape index"
+    out = PF.family_lookup(row[0])
+    assert out.get("shape_hashes"), (row[0], out)
     assert isinstance(out.get("peers"), list), out
 
 
