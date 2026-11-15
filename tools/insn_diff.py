@@ -359,6 +359,25 @@ def align(candidate: Path, retail: Path, context: int = 3) -> str:
     return "\n".join(out) or "identical instruction streams"
 
 
+
+def _take_positional(args, tok: str) -> None:
+    """Route a bare path to --source or --candidate (defect #1131)."""
+    low = tok.lower()
+    if low.endswith((".c", ".cp", ".cpp", ".cc", ".cxx")):
+        if not args.source:
+            args.source = tok
+            return
+    elif not args.candidate:
+        args.candidate = tok
+        return
+    if not args.source:
+        args.source = tok
+    elif not args.candidate:
+        args.candidate = tok
+    else:
+        print(f"insn_diff: ignoring unexpected argument {tok!r}", file=sys.stderr)
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", help="module:unit whose retail object is the reference")
@@ -375,6 +394,11 @@ def main(argv: list[str]) -> int:
     # argparse hands them back as unknown options rather than as the value of `--flags`
     # (`--flags -O4,p -sdata 0 ...` mangled into `-O` and lost the rest - lane189 #573). Take
     # the unknown tokens as the rest of the flagset instead of pre-joining only the first one.
+    # DEFECT #1131: the usage line advertises a positional source, but only --source was read,
+    # so `insn_diff.py body.c --unit X` answered "ignoring unexpected argument" and then "need
+    # --source or --candidate". A bare path is unambiguous: a source if it has a C/C++ suffix
+    # (or --source is unset), otherwise a candidate object.
+    ap.add_argument("paths", nargs="*", help="[source] [candidate.o]")
     args, unknown = ap.parse_known_args(_fold_flags(argv))
     if args.flags:
         args.flags = [tok for f in args.flags for tok in f.split()]
@@ -382,7 +406,9 @@ def main(argv: list[str]) -> int:
         if tok.startswith("-"):
             args.flags = [*(args.flags or []), tok]
         else:
-            print(f"insn_diff: ignoring unexpected argument {tok!r}", file=sys.stderr)
+            _take_positional(args, tok)
+    for tok in list(args.paths or []):
+        _take_positional(args, tok)
 
     retail = Path(args.retail) if args.retail else None
     if args.unit:
