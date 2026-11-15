@@ -250,6 +250,19 @@ def pair_order(cw: list[int], rw: list[int],
                 perm[j] = i
                 break
     if any(p is None for p in perm):
+        # DEFECT #1248: the pairing key carries the relocation AT the word, so a body whose
+        # relocation OFFSETS were shifted by an earlier word splice (iterated insdel_word) has
+        # an identical instruction multiset yet no pair. The instruction stream and the
+        # relocation stream are separate proofs: when the register-free instruction multiset
+        # equals retail's, pair on the instruction identity alone and let the caller's final
+        # gate (`.text` byte-equal) plus `reloc_canon` (positional pairing, now that .text is
+        # equal) place the relocations. If the instruction multiset differs too, this is a
+        # genuine structural residual and the refusal stands.
+        if collections.Counter(c_ops) == collections.Counter(r_ops):
+            by_ident: dict[int, list[int]] = collections.defaultdict(list)
+            for m in range(n):
+                by_ident[c_ops[m]].append(m)
+            return [by_ident[k].pop(0) for k in r_ops]
         raise Refuse("the two streams do not hold the same register-free instruction multiset")
     return [p for p in perm if p is not None]
 
