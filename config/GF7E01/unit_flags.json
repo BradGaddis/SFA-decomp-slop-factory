@@ -6979,6 +6979,17 @@
   "on"
  ],
  "auto_fn_800D7534_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -35858,5 +35869,20 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800D7534_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
