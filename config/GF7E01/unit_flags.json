@@ -34753,5 +34753,15 @@
   "nopropagation,nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_80176A14": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_80176A14": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
