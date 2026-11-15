@@ -35148,5 +35148,11 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801FC0C8": [
+  "-O4,p"
+ ],
+ "fn_801FC0C8": [
+  "-O4,p"
  ]
 }
