@@ -185,6 +185,21 @@ def gpr_use_def(word: int) -> tuple[set[int], set[int]] | None:
         return set(), set()
     if op == 31 and (word & 0x7FE) == 0x378:
         return {rb}, {ra}
+    if op == 31:
+        # OP31 X-form: decode XO.  Only the ALU/compare/load forms are named here;
+        # an unknown XO still returns None (a scan that cannot analyse a word must
+        # stop), but `add`/`or`/`slw` between a materialisation and its second
+        # `addi` are extremely common and used to abort the addend_fold scan.
+        xo = (word >> 1) & 0x3FF
+        if xo in (0, 32):                       # cmp / cmpl (read only)
+            return {ra, rb}, set()
+        if xo in (266, 10, 138, 40, 8, 136, 104,          # add addc adde subf ...
+                  235, 75, 11, 491, 459,                   # mullw mulhw mulhwu divw divwu
+                  28, 60, 444, 412, 316, 476, 124, 284,    # and andc or orc xor nand nor eqv
+                  24, 536, 792, 824, 26, 954, 922):        # slw srw sraw srawi cntlzw extsb extsh
+            return ({ra} if ra else set()) | {rb}, {rd}
+        if xo in (23, 87, 279, 343, 533, 535, 599, 534, 597):   # lwzx lbzx lhzx lhax lwbrx lfsx lfdx lfsux lfdux
+            return ({ra} if ra else set()) | {rb}, {rd}
     return None
 
 
