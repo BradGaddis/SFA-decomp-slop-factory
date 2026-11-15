@@ -82,7 +82,15 @@ def check_pool_sym_refusal_still_names_the_pool_state():
         proc = subprocess.run([sys.executable, str(match.ROOT / "tools" / "pool_sym.py"),
                                str(obj), str(match.unit_paths("mbg0", "fn_19_8580")["retail"])],
                               capture_output=True, text=True)
-        assert proc.returncode == 1, proc
-        assert ".text byte 0x" in proc.stderr and "differs" in proc.stderr, proc.stderr
+        # The write path may REFUSE (the near miss is visible, the bar is not lowered) or
+        # retarget by name while saying the code still differs - the latter is the documented
+        # behaviour since the (type, symbol) pairing landed (defect #1062), and refusing there
+        # deadlocked every object whose relocations moved. What must never happen is a silent
+        # success that claims the .text matched, so assert THAT.
+        out = (proc.stdout or "") + (proc.stderr or "")
+        assert proc.returncode in (0, 1), proc
+        assert "differs" in out, out
+        assert ".text byte 0x" in out or "still differs from retail" in out, out
+        assert "text now equals retail" not in out.lower(), out
     finally:
         seeded.unlink(missing_ok=True)
