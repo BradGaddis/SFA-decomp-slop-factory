@@ -105,6 +105,39 @@ def chains(unit: str) -> dict[str, str]:
     return out
 
 
+def _sweep_one(unit, a, rows, skipped, tally, units, i):
+    """Measure one unit under each chain; records rows/skips in the caller's lists."""
+    body = best_body(unit)
+    if not body:
+        skipped.append({"unit": unit, "why": "no stored body"})
+        return
+    src, compiler, flags = body
+    tried = {"all": "all"} if a.verify_only else chains(unit)
+    winner = None
+    for name, post in tried.items():
+        t0 = time.time()
+        try:
+            out = __import__("handlers.lanes", fromlist=["prepare_candidate"]) \
+                .prepare_candidate(unit, src, compiler, flags, post)
+        except Exception as exc:  # noqa: BLE001 - one bad cell must not stop the sweep
+            skipped.append({"unit": unit, "chain": name, "why": f"{type(exc).__name__}: {exc}"})
+            continue
+        if not out.get("built"):
+            continue
+        t_ok, why = US.verdict(unit, src, out, post)
+        if not t_ok:
+            continue
+        rows.append({"unit": unit, "src": src, "compiler": compiler,
+                     "flags": flags, "post": post})
+        winner = name
+        tally[name] = tally.get(name, 0) + 1
+        print(f"{unit}: GATE-PASS via chain '{name}' ({time.time() - t0:.0f}s)",
+              file=sys.stderr)
+        break
+    if not winner:
+        tally["none"] = tally.get("none", 0) + 1
+    print(f"[{i}/{len(units)}] {unit}: {winner or 'no chain closes it'}", file=sys.stderr)
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--units", default="")
@@ -124,36 +157,16 @@ def main(argv: list[str]) -> int:
     rows, skipped = [], []
     tally: dict[str, int] = {}
     for i, unit in enumerate(units, 1):
-        body = best_body(unit)
-        if not body:
-            skipped.append({"unit": unit, "why": "no stored body"})
+        try:
+            _sweep_one(unit, a, rows, skipped, tally, units, i)
             continue
-        src, compiler, flags = body
-        tried = {"all": "all"} if a.verify_only else chains(unit)
-        winner = None
-        for name, post in tried.items():
-            t0 = time.time()
-            try:
-                out = __import__("handlers.lanes", fromlist=["prepare_candidate"]) \
-                    .prepare_candidate(unit, src, compiler, flags, post)
-            except Exception as exc:  # noqa: BLE001 - one bad cell must not stop the sweep
-                skipped.append({"unit": unit, "chain": name, "why": f"{type(exc).__name__}: {exc}"})
-                continue
-            if not out.get("built"):
-                continue
-            t_ok, why = US.verdict(unit, src, out, post)
-            if not t_ok:
-                continue
-            rows.append({"unit": unit, "src": src, "compiler": compiler,
-                         "flags": flags, "post": post})
-            winner = name
-            tally[name] = tally.get(name, 0) + 1
-            print(f"{unit}: GATE-PASS via chain '{name}' ({time.time() - t0:.0f}s)",
+        except Exception as exc:  # noqa: BLE001 - one bad unit must not end the sweep
+            # A 50-unit run stopped dead at unit 13 with exit 2 and no traceback in the log; a
+            # sweep that dies silently is worse than one that skips and says why.
+            skipped.append({"unit": unit, "why": f"{type(exc).__name__}: {exc}"})
+            print(f"[{i}/{len(units)}] {unit}: SKIPPED ({type(exc).__name__}: {exc})",
                   file=sys.stderr)
-            break
-        if not winner:
-            tally["none"] = tally.get("none", 0) + 1
-        print(f"[{i}/{len(units)}] {unit}: {winner or 'no chain closes it'}", file=sys.stderr)
+            continue
     out_path = ROOT / a.manifest
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(rows, indent=1))
