@@ -144,10 +144,16 @@ def annotate(lines: list[str], obj: Path) -> list[str]:
             continue
         sym = names.get(idx)
         if not sym:
-            out.append(line)
+            # No relocation: still name r0 so `lfs f0,0(0)` is not misread as an address load.
+            out.append(re.sub(r"\((0)\)", r"(r0)", line))
             continue
         # The relocated displacement is the `0` objdump printed (`, 0` or `0(`).
-        out.append(re.sub(r"(?<=,) ?0(?=\(|\t|$)", sym, line, count=1))
+        # DEFECT #1188: this objdump writes base register r0 as a bare `0` (`lfs f0,0(0)`),
+        # which reads like a zero displacement through nothing. Name the register too, and when
+        # the load carries no relocation say so instead of leaving an opaque `0(0)`.
+        rewritten = re.sub(r"(?<=,) ?0(?=\(|\t|$)", sym, line, count=1)
+        rewritten = re.sub(r"\((0)\)", r"(r0)", rewritten)
+        out.append(rewritten)
     return out
 
 
