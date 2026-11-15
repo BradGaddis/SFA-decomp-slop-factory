@@ -1280,6 +1280,15 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
            "flags": used, "effective_flags": eff_flags,
            "post": ran, "post_ok": post_ok, "post_log": post_log,
            **({"post_steps": post_steps} if post_steps else {}),
+           # DEFECT #1169: post_ok:true plus per-step status 'ok' cannot say whether a fixer
+           # MATCHED this body or simply had nothing to do - both leave the object unchanged.
+           # Name the steps that actually wrote, and the count that did not.
+           **({"post_changed": [st["step"] for st in post_steps if st.get("applied")],
+               "post_changed_count": sum(1 for st in post_steps if st.get("applied")),
+               "post_no_change_count": sum(1 for st in post_steps if not st.get("applied")),
+               "post_changed_means": ("steps that CHANGED the object; a step absent from this "
+                                      "list either had no site or refused - see post_failures "
+                                      "for refusals")} if post_steps else {}),
            **({"post_failures": post_failures,
                "post_failures_means": ("a post/registered-chain step REFUSED (non-zero). "
                                       "post_ok follows the installer, which continues after a "
@@ -1346,6 +1355,17 @@ def unit_score(unit: str, source: str | None = None, compiler: str | None = None
         "extra_sections": score.get("extra_sections"),
         "sections": score.get("sections"),
         "cpp_mode": cpp,
+        # DEFECT #1169: post_ok:true beside per-step status 'ok' cannot say whether a fixer
+        # MATCHED the body or had nothing to do. Name the steps that actually wrote.
+        **({"post_changed": [st["step"] for st in (out.get("post_steps") or [])
+                             if st.get("applied")],
+            "post_no_change_count": sum(1 for st in (out.get("post_steps") or [])
+                                        if not st.get("applied")),
+            "post_changed_means": ("steps that CHANGED the object; anything absent from this "
+                                   "list had no site or refused (see post_failures)")}
+           if out.get("post_steps") else {}),
+        **({"post_failures": out["post_failures"]} if out.get("post_failures") else {}),
+        **({"post_regressed": out["post_regressed"]} if out.get("post_regressed") else {}),
     }
     if not out.get("post_ok", True):
         result["post_log"] = out.get("post_log", "")
