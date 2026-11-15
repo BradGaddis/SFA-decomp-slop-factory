@@ -15652,6 +15652,15 @@
   "-opt",
   "nocommonsubs"
  ],
+ "fn_8_2954": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_8_2C684": [
   "-O4,p",
   "-sdata",
@@ -17948,6 +17957,15 @@
  ],
  "m4:fn_8_2938": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m4:fn_8_2954": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ],
@@ -34509,23 +34527,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "m4:fn_8_2954": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_8_2954": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
