@@ -705,6 +705,33 @@ def init(conn: sqlite3.Connection) -> None:
     _SCHEMA_READY.add(key)
 
 
+# DEFECT #1130: ensure_schema ran `executescript(_EXTRA_SCHEMA)` + the ALTER/index loops on
+# EVERY connection, i.e. a write transaction per connect, in every process (factory, lanes,
+# MCP server). Under contention the script could also be observed half-applied and sqlite
+# reported a syntax error for text that was fine. The schema is a fixed artefact: stamp the
+# database with the generation that produced it and skip the whole block when it matches.
+# BUMP _SCHEMA_GENERATION whenever `_EXTRA_SCHEMA`, the `added` columns or the index list
+# below changes - that is the one thing a maintainer has to remember.
+_SCHEMA_GENERATION = "3"
+
+
+def _schema_is_current(conn: sqlite3.Connection) -> bool:
+    try:
+        row = conn.execute(
+            "SELECT value FROM schema_meta WHERE key='generation'").fetchone()
+    except sqlite3.OperationalError:
+        return False
+    return bool(row) and str(row[0]) == _SCHEMA_GENERATION
+
+
+def _stamp_schema(conn: sqlite3.Connection) -> None:
+    conn.execute("CREATE TABLE IF NOT EXISTS schema_meta ("
+                 "key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    conn.execute("INSERT OR REPLACE INTO schema_meta(key, value) VALUES('generation', ?)",
+                 (_SCHEMA_GENERATION,))
+    conn.commit()
+
+
 def ensure_schema(conn: sqlite3.Connection) -> None:
     """Apply additions to an EXISTING database (the old init only builds a fresh one).
 
@@ -712,7 +739,13 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     added after the tree was built never reaches `scratch/data/project.db`.  The
     candidate factory's tables are the first to need this; the test is the one
     marker table, and the script is idempotent (`IF NOT EXISTS`).
+
+    A database already stamped with `_SCHEMA_GENERATION` returns immediately: the DDL is a
+    fixed artefact and re-applying it on every connect is a write lock the whole tree pays
+    (defect #1130).
     """
+    if _schema_is_current(conn):
+        return
     names = ("candidate", "candidate_try", "candidate_frontier", "candidate_wave")
     have = conn.execute(
         "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN (?,?,?,?)",
@@ -776,6 +809,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         if have:
             conn.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table}({cols})")
     conn.commit()
+    _stamp_schema(conn)
 
 
 
