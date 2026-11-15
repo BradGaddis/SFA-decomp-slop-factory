@@ -9434,6 +9434,17 @@
   "-sdata2",
   "0"
  ],
+ "fn_11_245F0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_11_26644": [
   "-O4,p",
   "-sdata",
@@ -21892,6 +21903,17 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "m8:fn_11_245F0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_26644": [
   "-O4,p",
@@ -34603,27 +34625,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "m8:fn_11_245F0": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
- ],
- "fn_11_245F0": [
-  "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off"
  ]
 }
