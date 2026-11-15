@@ -2890,6 +2890,11 @@
   "on"
  ],
  "auto_fn_800304AC_text": [
+  "-O3,p",
+  "-sdata",
+  "0",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36128,5 +36133,14 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800304AC_text": [
+  "-O3,p",
+  "-sdata",
+  "0",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
