@@ -54,6 +54,27 @@ def _own_source(unit: str) -> str:
     return ""
 
 
+def _matched_with_source() -> tuple[str, str]:
+    """A MATCHED unit whose source is in the tree, resolved from the DB (defect #1235).
+
+    These checks used to hardcode main:fn_80169B54 and its path. When another lane installed
+    that unit the fixture moved underneath them and thirteen checks went red for a reason that
+    had nothing to do with the tools they pin. The fixture must be discovered, not asserted.
+    """
+    con = _con()
+    try:
+        for row in con.execute(
+                "SELECT module, name FROM unit WHERE status='matched' "
+                "AND kind='code' ORDER BY text_size DESC LIMIT 400"):
+            mod, name = row["module"], row["name"]
+            rel = f"src/GF7E01/{'' if mod == 'main' else mod + '/'}{name}.c"
+            if (ROOT / rel).is_file():
+                return f"{mod}:{name}", rel
+    finally:
+        con.close()
+    raise AssertionError("no matched unit has a source in the tree")
+
+
 def check_shape_open_uses_the_units_own_body():
     unit = "m9:fn_12_25C74"
     source = _own_source(unit)
@@ -83,8 +104,7 @@ def check_shape_match_answers_from_unit_shape():
 def check_body_report_reports_verdict_reasons():
     import handlers.protofast as PF
 
-    unit = "main:fn_80169B54"
-    src = "src/GF7E01/fn_80169B54.c"
+    unit, src = _matched_with_source()
     out = PF.body_report(unit, src)
     assert out.get("built") is True, out
     reasons = " ".join(out.get("not_installable") or [])
@@ -108,7 +128,8 @@ def check_diagnose_labels_module_wide_evidence():
 def check_body_sweep_keeps_the_requested_cell():
     import body_sweep
 
-    out = body_sweep.sweep("main:fn_80169B54", src=["src/GF7E01/fn_80169B54.c"],
+    _u, _rel = _matched_with_source()
+    out = body_sweep.sweep(_u, src=[_rel],
                            compilers="GC/1.3,GC/2.6",
                            flags=["-O4,p", "-O4,s"], top=8, jobs=2, record=False)
     rows = out.get("ranked") or []
@@ -164,7 +185,7 @@ def check_manifest_lint_accepts_object_manifests():
     scratch.mkdir(parents=True, exist_ok=True)
     path = scratch / "m.json"
     path.write_text(json.dumps({"units": [{
-        "unit": "main:fn_80169B54", "src": "src/GF7E01/fn_80169B54.c",
+        "unit": _matched_with_source()[0], "src": _matched_with_source()[1],
         "compiler": "GC/2.6", "flags": ["-O4,p"], "post": ""}]}))
     out = PF.manifest_lint(str(path))
     assert "error" not in out, out
@@ -174,7 +195,7 @@ def check_manifest_lint_accepts_object_manifests():
 def check_artifact_symbols_returns_text():
     import handlers.artifacts as A
 
-    out = A.artifact("main:fn_80169B54", kind="symbols", limit=5)
+    out = A.artifact(_matched_with_source()[0], kind="symbols", limit=5)
     assert isinstance(out.get("text"), str) and out["text"], out
     rel = A.artifact("main:fn_80169B54", kind="relocations")
     assert isinstance(rel.get("text"), str), rel
@@ -961,7 +982,8 @@ def check_try_body_rows_carry_aligned_metrics():
 def check_body_sweep_treats_argv_flags_as_one_set():
     import body_sweep
 
-    out = body_sweep.sweep("main:fn_80169B54", src=["src/GF7E01/fn_80169B54.c"],
+    _u, _rel = _matched_with_source()
+    out = body_sweep.sweep(_u, src=[_rel],
                            compilers="GC/2.6", flags=["-O4,p", "-sdata", "0"],
                            top=2, jobs=1, record=False)
     assert out["cells"] == 1, out["cells"]
