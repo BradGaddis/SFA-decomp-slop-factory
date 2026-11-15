@@ -1044,6 +1044,8 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                               "post_command": meta.get("post_command", effective_post),
                               "effective_flags": meta.get("effective_flags") or opts,
                               "obj": str(obj), "retail": str(retail), "score": score,
+                              **({"obj_persisted": _persist_object(obj, module, name)}
+                                 if obj.is_file() else {}),
                               "cpp_mode": cpp}
                 _attach_metrics(cached_out, obj, retail)
                 _memo_measure(cached_out, src.read_text(errors="replace"), f"{module}:{name}",
