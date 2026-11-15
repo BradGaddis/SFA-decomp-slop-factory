@@ -186,8 +186,12 @@ def tables_collapse() -> None:
         "score": False, "active": False, "accept": False, "events": False,
         "complete": False})
     text = "\n".join(t for t, _ in lines)
+    # The three work tables collapse INDIVIDUALLY now (factory / monkey / smart), so the old
+    # single "ACTIVE WORK [collapsed]" marker no longer exists; check the labels the renderer
+    # actually emits.
     for marker in ("SCOREBOARD [collapsed]", "100% BODIES [collapsed]",
-                   "ACTIVE WORK [collapsed]",
+                   "FACTORY WORK [collapsed]", "MONKEY WORK [collapsed]",
+                   "SMART WORK [collapsed]",
                    "ACCEPTANCE [collapsed]", "EVENT FEED [collapsed]"):
         if marker not in text:
             raise RuntimeError(f"collapsed marker missing: {marker}")
