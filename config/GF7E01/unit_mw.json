@@ -6346,5 +6346,7 @@
  "fn_801AB2E8": "GC/1.3.2",
  "main:fn_801E7858": "GC/2.6",
  "fn_801E7858": "GC/2.6",
- "fn_16_1F1C": "GC/1.3"
+ "fn_16_1F1C": "GC/1.3",
+ "main:auto_fn_80068C7C_text": "GC/2.6",
+ "auto_fn_80068C7C_text": "GC/2.6"
 }
