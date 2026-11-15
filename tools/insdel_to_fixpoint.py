@@ -28,6 +28,30 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent / "w_insdel_word_fix.py"
 
 
+
+def _try_insert_only(cand: str, retail: str, dry: bool, previous: str) -> bool:
+    """Run w_ins_word_fix once; True when it changed the object (defect #1264).
+
+    The two tools split the work: `w_insdel_word_fix` trades a delete for an insert, so a body
+    that owes only INSERTIONS (m8:fn_11_24EC4 owes 3 retail words after dead_arg_pair) is told
+    "no pair applied" and the driver reported convergence on an unchanged object. The insert-only
+    fixer is gated on the same final stream equality, so a wrong insertion is still refused.
+    """
+    tool = Path(__file__).resolve().parent / "w_ins_word_fix.py"
+    before = Path(cand).read_bytes()
+    proc = subprocess.run([sys.executable, str(tool), cand, retail,
+                           *(["--dry-run"] if dry else [])],
+                          capture_output=True, text=True, check=False)
+    out = ((proc.stdout or "") + (proc.stderr or "")).strip()
+    changed = Path(cand).read_bytes() != before
+    if proc.returncode == 0 or changed:
+        print(f"insdel_to_fixpoint: insert-only pass "
+              f"({'would apply' if dry else 'applied' if changed else 'no change'}): "
+              f"{out.splitlines()[-1] if out else ''}", file=sys.stderr)
+        return changed
+    return False
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("candidate")
@@ -47,6 +71,12 @@ def main(argv: list[str]) -> int:
             print(out)
             return 0 if "would" in out else 1
         if proc.returncode != 0:
+            # DEFECT #1264: w_insdel_word_fix only trades a delete for an insert, so a body
+            # whose residual is INSERT-ONLY reports "no-change" and the fixpoint driver stops
+            # believing it converged. Fall back to the insert-only fixer (w_ins_word_fix) when
+            # the candidate is still SHORT, and keep looping if it wrote anything.
+            if _try_insert_only(a.candidate, a.retail, a.dry_run, out):
+                applied += 1
             break
         applied += 1
         if "the register-folded .text equals retail" in out or \

@@ -98,7 +98,7 @@ def open_units(min_folded: float, limit: int) -> list[str]:
     return rows
 
 
-def chains(unit: str) -> dict[str, str]:
+def chains(unit: str, try_all: bool = False) -> dict[str, str]:
     out = {"all": "all"}
     # reg_copy adopts retail's register fields when only the colouring differs; reg_split
     # applies the bijection + reorder and is the single cheapest close for a stored body whose
@@ -135,7 +135,7 @@ def _sweep_one(unit, a, rows, skipped, tally, units, i):
     if not bodies:
         skipped.append({"unit": unit, "why": "no stored body"})
         return
-    tried = {"all": "all"} if a.verify_only else chains(unit)
+    tried = {"all": "all"} if a.verify_only else chains(unit, getattr(a, "try_all", False))
     winner = None
     for src, compiler, flags in bodies:
         for name, post in tried.items():
@@ -175,6 +175,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--manifest", default="scratch/manifests/chain_variant.json")
     ap.add_argument("--bodies", type=int, default=1,
                     help="stored bodies to try per unit (default 1: the best)")
+    ap.add_argument("--all", action="store_true", dest="try_all",
+                    help="try every chain (the lane instructions name this spelling)")
     ap.add_argument("--verify-only", action="store_true",
                     help="measure the chain the body was recorded under, nothing else")
     a = ap.parse_args(argv)

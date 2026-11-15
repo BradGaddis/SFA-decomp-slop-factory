@@ -1133,7 +1133,12 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             if not d.is_absolute():
                 d = ROOT / d
             d.mkdir(parents=True, exist_ok=True)
+            # DEFECT #1260: a wave call (units=[...]) passes ONE out_dir, so every unit wrote
+            # the same brief.json and only the last survived. Keep a per-unit copy as well.
             (d / "brief.json").write_text(json.dumps(result, indent=1))
+            per = d / "briefs"
+            per.mkdir(parents=True, exist_ok=True)
+            (per / f"{name}.json").write_text(json.dumps(result, indent=1))
         except OSError:
             pass
     return result
