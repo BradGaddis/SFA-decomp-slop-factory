@@ -35306,5 +35306,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_801CBAF8": [
+  "-O4,p",
+  "-opt",
+  "nocse"
+ ],
+ "fn_801CBAF8": [
+  "-O4,p",
+  "-opt",
+  "nocse"
  ]
 }
