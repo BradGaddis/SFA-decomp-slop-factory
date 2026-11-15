@@ -620,6 +620,7 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     # `post` takes a shell command, but `post_chain` takes fixer NAMES; a lane passed
     # "reg_split" and got `/bin/sh: reg_split: command not found`. Accept a bare registered
     # fixer name and expand it.
+    post_source = "caller"
     if not post or not str(post).strip():
         # unit_diff measured the implicit 3-step chain while measure_batch/unit_sections use the
         # unit's REGISTERED chain, so a reg_split-dependent unit read as failing here and
@@ -627,6 +628,7 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
         try:
             import measure_batch as _MB  # noqa: PLC0415
             post = _MB.stored_post(f"{module}:{name}") or post
+            post_source = "stored" if post else "none"
         except Exception:  # noqa: BLE001
             pass
     post = _normalise_post(post, module, name)
@@ -719,6 +721,27 @@ def unit_diff(unit: str, source: str | None = None, compiler: str | None = None,
     if not out.get("post_ok", True):
         result["installable"] = False
         result["post_log"] = out.get("post_log", "")
+    # DEFECT #1149: `post=''` means "raw" to body_report/unit_sections and "the unit's stored
+    # chain" here, so the same body read 243 words in one tool and 245 in another, and a body
+    # that diffed clean under a substituted chain was reported installable while unit_sections
+    # refused it. Name the chain that ran, and never answer installable on the diff alone: the
+    # install gate is unit_sections.verdict, so cross-check it and say when they disagree.
+    result["post_source"] = post_source
+    if result.get("installable"):
+        try:
+            import unit_sections as _US  # noqa: PLC0415
+            import handlers.lanes as _L  # noqa: PLC0415
+            _out = _L.prepare_candidate(unit, str(source), compiler, flags, post)
+            _ok, _why = _US.verdict(unit, str(source), _out, post) if _out.get("built") else (
+                False, ["does not compile under the gate"])
+            if not _ok:
+                result["installable"] = False
+                result["installable_disagrees_with_unit_sections"] = _why[:4]
+                result["installable_means"] = (
+                    "the diff alone said clean; the install predicate refused this body - "
+                    "trust the refusal (see installable_disagrees_with_unit_sections)")
+        except Exception as exc:  # noqa: BLE001 - a cross-check must not break the diff
+            result["installable_crosscheck"] = f"unavailable: {type(exc).__name__}: {exc}"
     # Per-word database diagnostics. These are RECALLS of project history (atlas rows, phantom
     # argument audits, saved-register pops, past attempts, findings) - guesses, never proof.
     try:
@@ -799,6 +822,28 @@ def _lane_notices(lane: str) -> list:
         return _PF._lane_touch(lane)
     except Exception:  # noqa: BLE001
         return []
+
+
+def _post_used_compact(value) -> str:
+    """The post that produced a verdict, described rather than transcribed (defect #1140).
+
+    `post_used` was the expanded 79-step `&&` chain - one ~10 KB single line that dwarfed every
+    other field in a unit_sections reply while `post_steps` already carried the same information
+    per step. A short chain is returned verbatim; a long one becomes the step names plus a
+    character count, and `post_command` keeps the exact text for reproduction.
+    """
+    import re as _re  # noqa: PLC0415
+
+    text = str(value or "")
+    if len(text) <= 400:
+        return text
+    names = _re.findall(r"--name\s+([A-Za-z0-9_.\-]+)", text)
+    seen: list[str] = []
+    for n in names:
+        if n not in seen:
+            seen.append(n)
+    return (f"{len(names) or '?'} step(s) [{len(text)} chars; post_steps has the per-step "
+            f"results, post_command the exact text]: " + ", ".join(seen))
 
 
 def _normalise_post(post: str, module: str, name: str) -> str:
@@ -1240,7 +1285,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             # gate re-measures the object WITHOUT the chain and drops a row that was exact. This
             # field was empty even when `post='all'` produced the verdict (defect #903), so a
             # lane copying it wrote an un-reproducible row.
-            "post_used": (post or registered_entry or ""),
+            "post_used": _post_used_compact(post or registered_entry or ""),
             "verdict": verdict}
 
 

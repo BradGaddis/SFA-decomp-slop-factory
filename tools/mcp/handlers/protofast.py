@@ -731,6 +731,13 @@ def body_report(unit: str, src: str, compiler: str | None = None,
                             or (out.get("post_requested") or "")
                             or ("registered unit_post chain"
                                 if out.get("post_ran") else "none (raw body)"))
+        # DEFECT #1140: the expanded chain is one ~10 KB line; name the steps instead and
+        # leave the exact text in post_command.
+        try:
+            from handlers.units import _post_used_compact as _puc  # noqa: PLC0415
+            out["post_used"] = _puc(out["post_used"])
+        except Exception:  # noqa: BLE001 - the long form is still correct
+            pass
         if out.get("post_ran"):
             out["post_ran"] = out["post_ran"]
         out["post_ok"] = out.get("post_ok", True)
