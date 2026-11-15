@@ -418,6 +418,23 @@ def _apply_post(obj: Path, retail: Path, name: str,
     return ran, ""
 
 
+def _persist_object(obj: Path, module: str, name: str) -> str:
+    """Copy a measured object to a per-unit path that survives the scratch prune."""
+    import shutil  # noqa: PLC0415
+
+    try:
+        dest = paths.ROOT / "scratch" / "tmp" / "posted"
+        dest.mkdir(parents=True, exist_ok=True)
+        target = dest / f"{module}__{name}.o"
+        if not target.is_file() or target.stat().st_size != obj.stat().st_size:
+            shutil.copy(obj, target)
+        else:
+            shutil.copy(obj, target)
+        return str(target)
+    except OSError:
+        return ""
+
+
 def _prune_stale_lane_dirs(max_age_s: int = 600) -> int:
     """Remove lane-* scratch directories left by measurements older than `max_age_s`."""
     import shutil
@@ -1269,6 +1286,11 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                                       "failing registered post - read this to see what refused")}
               if post_failures else {}),
            "post_command": post_command, "obj": str(obj), "retail": str(retail),
+           # DEFECT #1138: `obj` lives in scratch/tmp/lane-* and _prune_stale_lane_dirs removes
+           # it after 10 minutes, so a lane that comes back to bisect a refusal has to re-run
+           # the whole chain. Keep a copy beside its inputs, named per unit, and say where.
+           **({"obj_persisted": _persist_object(obj, module, name)}
+              if obj.is_file() else {}),
            **({"post_regressed": post_regressed} if post_regressed else {}),
            "score": score, "cpp_mode": cpp}
     _attach_metrics(out, obj, retail)
