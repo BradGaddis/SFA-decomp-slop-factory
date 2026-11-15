@@ -291,12 +291,21 @@ def main(argv: list[str]) -> int:
             # relocations (type, addend) ride the same opcode class - i.e. nothing about the
             # code changed, only where the compiler parked it and what it called the label
             # (lane183 #545: fn_80178E98's residual is exactly @111 -> lbl_8038AE30).
-            csig = sorted((t, add, edited[off // 4] >> 26) for (off, t, _sym, add) in crel)
-            rsig = sorted((t, add, rw[off // 4] >> 26) for (off, t, _sym, add) in rrel)
-            if csig != rsig:
-                print("w_reg_copy: refused, .rela.text differs from retail's by more than "
-                      "word order and local label naming (the relocation types, addends or "
-                      "their opcode classes do not match)", file=sys.stderr)
+            # DEFECT #1234: comparing the adopted words' opcode class against RETAIL's word at
+            # the CANDIDATE's offset is wrong whenever the body has a structural residue: the
+            # relocation offsets differ (a reorder fixer owns them), so `rw[off//4]` is a
+            # different instruction and the gate refuses a body whose adoption is provably
+            # register-only. The invariant this fixer must state is about ITS OWN edit: a
+            # register-field rewrite cannot move a relocation or change its type/symbol/addend,
+            # so require the emitted object's relocation stream to equal the INPUT object's,
+            # and REPORT the residue against retail instead of refusing it. This is the same
+            # before/after rule #1211 applied to the word multiset (m8:fn_11_13240 deadlocked
+            # here with 402 relocation-offset differences and zero relocations actually moved).
+            corig = INS.canon_relocs(cand)
+            if crel != corig:
+                print("w_reg_copy: refused, the adoption moved or altered the relocation "
+                      "stream (a register rewrite is relocation-preserving); nothing was "
+                      "written", file=sys.stderr)
                 return 1
             _offs = sum(1 for a, b in zip(crel, rrel) if a[0] != b[0])
             _names = sum(1 for a, b in zip(crel, rrel) if a[2] != b[2])

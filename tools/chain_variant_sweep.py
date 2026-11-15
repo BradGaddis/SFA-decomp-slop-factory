@@ -100,6 +100,13 @@ def open_units(min_folded: float, limit: int) -> list[str]:
 
 def chains(unit: str) -> dict[str, str]:
     out = {"all": "all"}
+    # reg_copy adopts retail's register fields when only the colouring differs; reg_split
+    # applies the bijection + reorder and is the single cheapest close for a stored body whose
+    # folded_exact is high (e.g. main:fn_801FC0C8: folded 99.55 -> exact). Neither was in the
+    # swept set, so units that these two close were reported as "no chain closes it".
+    out["reg_copy"] = "reg_copy"
+    out["reg_split"] = "reg_split"
+    out["reg_copy_split"] = "reg_copy,reg_split"
     try:
         stored = MB.stored_post(unit)
     except Exception:  # noqa: BLE001
