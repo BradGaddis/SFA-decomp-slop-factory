@@ -35,11 +35,39 @@ def unit_brief(unit: str) -> dict:
     # screening only asks whether a blocker rules it out, so an installed unit came back
     # `candidate: true` next to a hint from a 9 % attempt, and a wave would redo it.
     open_unit = row.get("status") != "matched"
+    # DEFECTS #1129/#1142: a unit whose split entry is an ASM BLOCK can be authored to 100 %
+    # and still be uninstallable until config/GF7E01/asm_allowed.json names it - and unit_brief
+    # only said status='asm', so a lane spent a wave on fn_8016EE74 before discovering the
+    # allow-list. Say it here, up front, with the exact file to edit.
+    asm_origin = None
+    try:
+        import json as _json  # noqa: PLC0415
+        allow = paths.ROOT / "config" / "GF7E01" / "asm_allowed.json"
+        allowed = set()
+        if allow.is_file():
+            data = _json.loads(allow.read_text() or "{}")
+            allowed = set(data if isinstance(data, list) else (data.get("units") or []))
+        src = M.unit_paths(module, name)["src"]
+        has_blob = src.is_file() and "__asm__" in src.read_text(errors="replace")
+        listed = f"{module}:{name}" in allowed or name in allowed
+        if row.get("status") == "asm" or has_blob:
+            asm_origin = {
+                "asm_origin": True,
+                "assembly_allowed": listed,
+                "means": ("this unit's split entry is an ASM BLOCK, not a C translation unit: "
+                          "a C body can reach 100 % and still be refused at install unless "
+                          "config/GF7E01/asm_allowed.json names it with its provenance. "
+                          "Authoring it as asm is only allowed when the original developer "
+                          "wrote it - record that evidence in the allow-list entry."),
+            }
+    except Exception:  # noqa: BLE001 - the note must never break the brief
+        asm_origin = None
     return {
         "unit": name,
         "module": module,
         "blocked": [{"kind": k, "why": w} for k, w in screened["blocked"]],
         "notes": [{"kind": k, "why": w} for k, w in screened["notes"]],
+        **(asm_origin or {}),
         "candidate": bool(open_unit and not screened["blocked"]),
         "open": open_unit,
         "hint": knowledge.hint_get(name),
