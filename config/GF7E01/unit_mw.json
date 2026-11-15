@@ -6232,5 +6232,7 @@
  "vprintf": "GC/1.3",
  "wcstombs": "GC/1.3",
  "main:auto_fn_80125DB8_text": "GC/2.6",
- "auto_fn_80125DB8_text": "GC/2.6"
+ "auto_fn_80125DB8_text": "GC/2.6",
+ "main:auto_fn_80023498_text": "GC/2.6",
+ "auto_fn_80023498_text": "GC/2.6"
 }
