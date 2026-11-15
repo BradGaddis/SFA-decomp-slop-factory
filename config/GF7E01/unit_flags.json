@@ -22311,11 +22311,13 @@
  "m8:fn_11_168E8": [
   "-O4,p",
   "-opt",
-  "off",
+  "nopropagation,nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_1720": [
   "-O4,p",
@@ -36298,5 +36300,16 @@
   "off",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_11_168E8": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
