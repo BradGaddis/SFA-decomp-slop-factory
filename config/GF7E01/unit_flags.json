@@ -34739,5 +34739,19 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8019EDD0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8019EDD0": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
