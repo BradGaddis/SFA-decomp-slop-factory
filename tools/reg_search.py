@@ -524,21 +524,44 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--scan-flags", action="store_true",
                     help="also try the small flag neighbourhood (-opt nocommonsubs, ...)")
     ap.add_argument("--quiet", action="store_true")
+    # DEFECT #1232: `--flags` is REMAINDER, so every token after it - including a later
+    # `--post` - is swallowed as a flag and the chain the caller asked for never runs. Pull
+    # --post out BEFORE argparse sees the list.
+    argv = list(argv)
+    post_arg, i = "", 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok == "--post" and i + 1 < len(argv):
+            post_arg = argv[i + 1]
+            del argv[i:i + 2]
+            continue
+        if tok.startswith("--post="):
+            post_arg = tok.split("=", 1)[1]
+            del argv[i]
+            continue
+        i += 1
     a = ap.parse_args(argv)
 
-    result = search(a.unit, a.source, a.compiler, a.flags, a.budget, a.only, a.post,
-                    Path(a.out), a.quiet, a.scan_flags)
+    result = search(a.unit, a.source, a.compiler, a.flags, a.budget, a.only,
+                    post_arg or a.post, Path(a.out), a.quiet, a.scan_flags)
     if "error" in result:
         print(result["error"], file=sys.stderr)
         return 1
     w = result["best"]
+    if not w.get("res"):
+        # DEFECT #1232: printing 0.00% for a trial that never produced a usable result reads as
+        # "the body is at zero" instead of "nothing measured".
+        print(f"\nbest {a.unit}: no usable result - every trial failed to compile or score "
+              f"(residual {w.get('residual')}, transforms {w.get('t')})")
+        return 1
     print(f"\nbest {a.unit}: {w.get('pct', 0.0):.2f}% residual {w.get('residual')}  "
           f"transforms {w.get('t')}")
     print(f"  source: {w.get('source')}")
     if a.emit and w.get("res"):
         entry = {"unit": a.unit, "src": w["source"],
                  "compiler": a.compiler or w["res"].get("compiler") or "GC/1.3",
-                 "flags": (a.flags or w["res"].get("flags") or ["-O4,p"]), "post": a.post}
+                 "flags": (a.flags or w["res"].get("flags") or ["-O4,p"]),
+                 "post": post_arg or a.post}
         Path(a.emit).write_text(json.dumps([entry], indent=1) + "\n")
         print(f"  manifest written: {a.emit}")
     return 0 if w.get("res", {}).get("ok") else 2
