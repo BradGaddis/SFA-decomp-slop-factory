@@ -1061,8 +1061,8 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             "recipe_note": ("these are the compiler/flags/post that produced the scores above; "
                             "the registered `recipe` can differ - measure with the body's own "
                             "tuple before concluding it regressed"),
-            **({"flags_warning": _recipe_flag_warning(materialised[0].get("flags") or [])}
-               if _recipe_flag_warning(materialised[0].get("flags") or []) else {}),
+            **({"flags_warning": _recipe_flag_warning(materialised[0].get("flags") or [], f"{module}:{name}")}
+               if _recipe_flag_warning(materialised[0].get("flags") or [], f"{module}:{name}") else {}),
             "rule": ("edit THIS body. Author new source only if the factory's best is "
                      "genuinely insufficient, and then say why in your finding "
                      "(rederived_reason)"),
@@ -1167,14 +1167,40 @@ def _latest_claims(findings, limit: int = 3) -> list:
     return [*ordered, *plain][:limit]
 
 
-def _recipe_flag_warning(flags: list) -> str:
-    """Flags that are known to produce code retail cannot contain."""
+_SDA21_TYPES = ("SDA21", "EMB_SDA21")
+
+
+def _recipe_flag_warning(flags: list, unit: str | None = None) -> str:
+    """Flags that are known to produce code retail cannot contain.
+
+    DEFECT #1161: the nocommonsubs/nopeephole warning is a GC/1.1-1.3 observation; on GC/1.3.2
+    the prologue is retail's, so the blanket warning steered a lane away from a recipe that
+    works. It is now scoped to the compilers where it was measured.
+    DEFECT #1162: `-sdata 0` forces lis+lfs where retail loads its .sdata2 constants through
+    sda21, so every constant load mismatches; say so when the RETAIL object proves the mismatch.
+    """
     f = flags.split() if isinstance(flags, str) else [str(x) for x in flags]
     bad = []
     if any(x == "-opt" and i + 1 < len(f) and f[i + 1] in ("nopeephole", "nocommonsubs")
            for i, x in enumerate(f)):
-        bad.append("-opt nopeephole/-opt nocommonsubs (measured: saves LR before allocating the "
-                   "frame, which no retail prologue does)")
+        bad.append("-opt nopeephole/-opt nocommonsubs (measured on GC/1.1-1.3: saves LR before "
+                   "allocating the frame, which no retail prologue does). NOTE (defect #1161): "
+                   "on GC/1.3.2 this is NOT true - the prologue matches retail there, so a "
+                   "measurement under it is a body result, not an artefact")
+    if unit and any(str(tok) == "-sdata" and i + 1 < len(f) and f[i + 1] == "0"
+                    for i, tok in enumerate(f)):
+        try:
+            import match as _M  # noqa: PLC0415
+            module, _, name = unit.rpartition(":")
+            retail = _M.unit_paths(module or "main", name or unit)["retail"]
+            rel = _M.relocations(retail).get("text") or []
+            sda = [line for line in rel if any(t in line for t in _SDA21_TYPES)]
+            if sda:
+                bad.append(f"-sdata 0 while retail's own .text carries {len(sda)} sda21 "
+                           f"constant load(s): with small data off MWCC emits lis+lfs and every "
+                           f"one of those words mismatches. Drop -sdata 0 for this unit")
+        except Exception:  # noqa: BLE001 - the check is advice
+            pass
     return ("these flags contain " + "; ".join(bad) +
             " - treat a measurement under them as a compiler artefact, not a body result") if bad else ""
 
