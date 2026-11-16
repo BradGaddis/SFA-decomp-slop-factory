@@ -159,8 +159,11 @@ def sources(con: sqlite3.Connection, extra: list[str] | None = None,
     if scratch:
         for p in _scratch_asm_sources():
             out.setdefault(str(p.resolve()), p)
+    # The BEST candidate per unit, not all 70,000 variants: a variant is only a work surface if
+    # the factory could select it, and reading every historical spelling of every unit turned a
+    # census into a 15-minute filesystem walk. `--scratch` covers the rest when it is wanted.
     queries = [
-        "select unit, path from candidate where path<>''",
+        "select unit, path from best_candidate where path<>''",
         "select unit, path from body_corpus where path<>''",
         "select unit, src from installable_handoff where src<>''",
         "select unit, src from w_asm_unit where src<>''",
