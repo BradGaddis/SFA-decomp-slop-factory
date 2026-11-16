@@ -36380,5 +36380,15 @@
  ],
  "fn_8017B748": [
   "-O4,p"
+ ],
+ "main:auto_03_80115344_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_80115344_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
