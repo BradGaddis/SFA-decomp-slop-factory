@@ -37347,5 +37347,27 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801677F8": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
+ "fn_801677F8": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
  ]
 }
