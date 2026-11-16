@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -60,13 +61,46 @@ def _normalise(flags: list[str]) -> list[str]:
     return glued
 
 
+def _matched_recipe_keys() -> set[str]:
+    """Keys whose unit participates in the build (every unit in the table).
+
+    DEFECT #1412: a recipe is part of the build. `_write_scoped` rebuilt the map as HEAD + the
+    one unit being registered, so the act of landing wave N+1 silently deleted the recipes of
+    units installed by wave N whenever those recipes were not yet committed. Those units then
+    compiled with the module defaults, build/GF7E01/main.dol moved to 0xbb97be7a (retail is
+    0xae7201e7), and every subsequent image proof died with "baseline image is red".
+
+    DEFECT #1419: the protection was restricted to status='matched', and that is still not the
+    set whose recipe is load-bearing. An ASM/split unit's object is generated from the split
+    and linked even while the unit is open, so dropping its entry changes the module image:
+    landing a manifest deleted `m9:fn_12_330` (open), m9.rel rebuilt to bd43d669 instead of
+    7796a023 and every image proof refused with "the tree does not reproduce the retail image".
+    The set is every unit in the table, both spellings.
+    """
+    out: set[str] = set()
+    try:
+        con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=30)
+        try:
+            for module, name in con.execute("SELECT module, name FROM unit"):
+                out.add(name)
+                out.add(f"{module}:{name}")
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no database means the old, narrower behaviour
+        return set()
+    return out
+
+
 def _write_scoped(name: str, unit: str, stem: str) -> list[str]:
-    """Rewrite one recipe map as HEAD + this unit's keys; return the OTHER keys displaced.
+    """Rewrite one recipe map as HEAD + this unit's keys + matched units' keys.
 
     `git add` on the map stages every lane's in-flight registration, so committing after a
     plain write once committed another lane's experimental flags. Rebuilding from HEAD keeps
     the commit to this unit; the displaced keys are reported (the drain reverts uncommitted
     registrations anyway).
+
+    Matched units are the exception (defect #1412): their recipe is load-bearing for the image,
+    so their current entries are carried through even when HEAD does not have them yet.
     """
     head = subprocess.run(["git", "show", f"HEAD:config/GF7E01/{name}"],
                           cwd=ROOT, capture_output=True, text=True).stdout
@@ -75,11 +109,15 @@ def _write_scoped(name: str, unit: str, stem: str) -> list[str]:
     except ValueError:
         base = {}
     cur = _load(name)
-    others = [k for k, v in cur.items() if base.get(k) != v and k not in (unit, stem)]
+    kept = _matched_recipe_keys()
     merged = dict(base)
+    for key, value in cur.items():
+        if key in kept:
+            merged[key] = value
     for key in (unit, stem):
         if key in cur:
             merged[key] = cur[key]
+    others = [k for k, v in cur.items() if merged.get(k) != v and k not in (unit, stem)]
     (CONF / name).write_text(json.dumps(merged, indent=1) + "\n")
     return sorted(others)[:10]
 
@@ -275,7 +313,31 @@ def register(unit: str, compiler: str | None = None, flags: list[str] | None = N
         _save("unit_flags.json", fl)
         changed.append(f"flags={len(clean)} tokens")
     if post is not None:
-        post = expand_fixer(post, unit)
+        # expand_CHAIN, not expand_fixer: a post spelled "insdel_to_fixpoint,reg_copy,..."
+        # is the spec form every MCP tool accepts, and expand_fixer leaves a comma list
+        # untouched - the build then runs it as one shell command (rc=127) or, worse, a
+        # non-command label reaches the ninja rule.
+        try:
+            post = expand_chain(post, unit)
+        except Exception:  # noqa: BLE001 - expand_fixer is the old, narrower path
+            post = expand_fixer(post, unit)
+        # DEFECT #1375: a non-command value written here breaks EVERY rebuild of the unit,
+        # because configure.py pastes unit_post.json verbatim into the ninja rule:
+        #   postprocess =  && registered post (unit_post) && $python tools/link_alias.py ...
+        # /bin/sh then dies with `syntax error near unexpected token '('`, the tree stops
+        # reproducing the retail image, and link_screen blames the next candidate it screens
+        # with attribution NONE - which blocks the whole install pipeline, not one unit.
+        # The literal came from a knowledge row whose `post` was a human-readable label
+        # ("registered post (unit_post)") rather than a command. Refuse it HERE, where the
+        # unit name is known, instead of poisoning the build.
+        _txt = str(post or "").strip()
+        if _txt and "tools/" not in _txt and _txt not in ("true", ":"):
+            raise ValueError(
+                f"register_recipe: refusing to register a post for {unit} that is not a "
+                f"shell command: {_txt[:120]!r}. A post must be a registered fixer chain "
+                f"(expanded by expand_chain) or a command containing 'tools/'. "
+                f"A label such as 'registered post (unit_post)' in a knowledge row is not "
+                f"a recipe - fix the row, not the build (defect #1375).")
         po = _load("unit_post.json")
         # An EMPTY post is the absence of a post, and writing "" is not equivalent: the build
         # renders `<compile> -o ... && $post && link_alias ...`, so "" produced
