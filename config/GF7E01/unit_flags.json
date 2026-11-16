@@ -8666,8 +8666,13 @@
   "on"
  ],
  "auto_fn_801196B0_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-fp_contract",
+  "off"
  ],
  "auto_fn_8011A06C_text": [
   "-Cpp_exceptions",
@@ -37035,6 +37040,15 @@
   "-sdata2",
   "0",
   "-Cpp_exceptions",
+  "off"
+ ],
+ "main:auto_fn_801196B0_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "on",
+  "-fp_contract",
   "off"
  ]
 }
