@@ -6004,6 +6004,7 @@
   "on"
  ],
  "auto_fn_800A4DCC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36495,6 +36496,11 @@
   "on"
  ],
  "main:auto_fn_80065554_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800A4DCC_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
