@@ -1016,17 +1016,16 @@ def sync(conn: sqlite3.Connection) -> None:
                         break
                 if src:
                     break
-            # A `.s` source counts ONLY when provenance is proven (asm_allowed.json): an asm body
-            # that the original developers did not write is not a match, however well it links.
+            # A `.s` source counts ONLY when provenance is proven: an asm body the original
+            # developers did not write is not a match, however well it links. The test is the
+            # evidence (assembled object, assembler-only relocation/instruction, vendor asm),
+            # not the curated allow-list, which is a record and can be stale or wrong.
             if src is not None and src.suffix == ".s":
                 try:
-                    import json as _json  # noqa: PLC0415
-                    _allowed = _json.loads(
-                        (ROOT / "config" / "GF7E01" / "asm_allowed.json").read_text())
-                    _names = {str(x).rpartition(":")[2] for x in _allowed}
-                    if unit["name"] not in _names:
+                    import asm_provenance as _AP  # noqa: PLC0415
+                    if not _AP.provenance(f"{module_name}:{unit['name']}")["proven"]:
                         src = None
-                except (OSError, ValueError):
+                except Exception:  # noqa: BLE001 - never mis-count on a check failure
                     src = None
             matched = 1 if src else 0
             conn.execute(

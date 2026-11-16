@@ -360,13 +360,19 @@ ASM_ONLY_OPS = (
 
 
 def block_ops(block_text: str) -> list[str]:
-    """Assembler-only opcodes present in ONE asm block's own text.
+    """Assembler-only MNEMONICS in ONE asm block's own text.
 
     The unit-level version scanned the whole file, so one real `mtspr` block certified every
-    other block in the same candidate. Validity is a property of a block.
+    other block in the same candidate. Validity is a property of a block. Only the instruction
+    mnemonic counts (first token of a real instruction line): a symbol or comment that spells
+    `mtspr` is not evidence, and scanning the whole line made it one.
     """
-    ops = set(re.findall(r"\b([a-z][a-z0-9_.]{1,9})\b", block_text.lower()))
-    return sorted(o for o in ops if o in ASM_ONLY_OPS)
+    ops = set()
+    for line in _asm_insns(block_text):
+        op = line.split(" ", 1)[0]
+        if op in ASM_ONLY_OPS:
+            ops.add(op)
+    return sorted(ops)
 
 
 def asm_only_ops(unit: str, source: str | Path | None = None) -> list[str]:
@@ -489,8 +495,10 @@ def _object_proof(unit: str) -> dict:
         return _PROOF_CACHE[unit]
     stamp = b"CodeWarrior" in _comment(obj)
     text = _disasm(obj)
-    hits = sorted({m.group(1) for m in re.finditer(
-        r"\b(" + "|".join(sorted(PRIVILEGED_XO)) + r")\b", text)})
+    # Mnemonic field only: objdump prints the symbol/operand text too, and a symbol whose
+    # name happens to be `sync` is not an instruction.
+    hits = sorted({m.group(1) for line in text.splitlines()
+                   if (m := _INSN.match(line)) and m.group(1) in PRIVILEGED_XO})
     relocs = reloc_signature(obj)
     dead = dead_ops(unit)
     reasons = []

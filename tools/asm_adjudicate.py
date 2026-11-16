@@ -93,18 +93,31 @@ def unit_of_installed(path: Path) -> str:
     return f"{module}:{path.stem}" if module else path.stem
 
 
-def sources(con: sqlite3.Connection) -> dict[str, Path]:
+def sources(con: sqlite3.Connection, extra: list[str] | None = None,
+            scratch: bool = False) -> dict[str, Path]:
     """path -> unit for every source this project could install from.
 
     Installed sources come first (a transcription there is a hard failure); then every source
-    the databases point at. One path can be named by several units (a shared candidate), so the
-    unit recorded is the one whose row owns it; the block verdict itself does not depend on it
-    except for object/alias lookups.
+    the databases point at, every explicit `--path`, and (with `--scratch`) every body in
+    scratch/work and scratch/cand, including ones no row references any more. One path can be
+    named by several units (a shared candidate), so the unit recorded is the one whose row owns
+    it; the block verdict itself does not depend on it except for object/alias lookups.
     """
     out: dict[str, Path] = {}
     for p in sorted(list(SRC.rglob("*.c")) + list(SRC.rglob("*.cp"))
                     + list(SRC.rglob("*.cpp"))):
         out[str(p.resolve())] = p
+    for raw in extra or []:
+        p = Path(raw) if Path(raw).is_absolute() else (ROOT / raw)
+        if p.is_file():
+            out[str(p.resolve())] = p
+    if scratch:
+        for d in (ROOT / "scratch" / "work", ROOT / "scratch" / "cand"):
+            if not d.is_dir():
+                continue
+            for ext in ("*.c", "*.cp", "*.cpp"):
+                for p in d.rglob(ext):
+                    out.setdefault(str(p.resolve()), p)
     queries = [
         "select unit, path from candidate where path<>''",
         "select unit, path from body_corpus where path<>''",
@@ -150,9 +163,10 @@ def has_asm_text(path: Path) -> str | None:
     return text if re.search(r"(?<![A-Za-z0-9_])(?:__asm|asm)\b", text) else None
 
 
-def adjudicate(con, only_unit: str | None) -> list[dict]:
+def adjudicate(con, only_unit: str | None, extra: list[str] | None = None,
+               scratch: bool = False) -> list[dict]:
     rows = []
-    for raw, path in sorted(sources(con).items()):
+    for raw, path in sorted(sources(con, extra, scratch).items()):
         installed = str(path).startswith(str(SRC))
         unit = unit_for_path(con, path, installed)
         if only_unit and unit != only_unit and unit.split(":")[-1] != only_unit.split(":")[-1]:
@@ -258,11 +272,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--record", action="store_true", help="write asm_verdict rows")
     ap.add_argument("--demote", action="store_true", help="act on transcriptions")
     ap.add_argument("--unit", help="only this unit (or bare name)")
+    ap.add_argument("--path", action="append", default=[],
+                    help="adjudicate this source too (repeatable)")
+    ap.add_argument("--scratch", action="store_true",
+                    help="also every .c/.cp/.cpp under scratch/work and scratch/cand")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     con = _db()
     try:
-        rows = adjudicate(con, args.unit)
+        rows = adjudicate(con, args.unit, args.path, args.scratch)
         if args.record:
             record(con, rows)
         if args.demote:
