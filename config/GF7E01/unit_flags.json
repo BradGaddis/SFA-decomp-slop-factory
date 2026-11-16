@@ -9125,6 +9125,9 @@
   "on"
  ],
  "auto_fn_80125804_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37055,6 +37058,13 @@
   "off"
  ],
  "main:auto_fn_800BB370_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80125804_text": [
   "-O4,p",
   "-opt",
   "nocse",
