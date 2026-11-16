@@ -2004,6 +2004,7 @@
   "on"
  ],
  "auto_fn_80018774_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37511,5 +37512,10 @@
   "nocommonsubs",
   "-use_lmw_stmw",
   "off"
+ ],
+ "main:auto_fn_80018774_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
