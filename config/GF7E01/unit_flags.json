@@ -7566,6 +7566,7 @@
   "on"
  ],
  "auto_fn_800EDDC4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37341,5 +37342,10 @@
   "off",
   "-opt",
   "nocse"
+ ],
+ "main:auto_fn_800EDDC4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }

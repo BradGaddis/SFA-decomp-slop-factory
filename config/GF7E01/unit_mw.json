@@ -6593,5 +6593,7 @@
  "vprintf": "GC/1.3",
  "wcstombs": "GC/1.3",
  "main:fn_801B424C": "GC/3.0a3",
- "fn_801B424C": "GC/3.0a3"
+ "fn_801B424C": "GC/3.0a3",
+ "main:auto_fn_800EDDC4_text": "GC/1.3",
+ "auto_fn_800EDDC4_text": "GC/1.3"
 }
