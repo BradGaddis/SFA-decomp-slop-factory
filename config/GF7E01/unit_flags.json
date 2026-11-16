@@ -6366,6 +6366,7 @@
   "on"
  ],
  "auto_fn_800BFA18_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36358,6 +36359,11 @@
   "off"
  ],
  "main:auto_fn_800970F0_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800BFA18_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
