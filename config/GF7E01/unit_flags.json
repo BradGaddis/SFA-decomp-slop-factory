@@ -36974,5 +36974,27 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "mbg0:fn_19_6600": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_19_6600": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
