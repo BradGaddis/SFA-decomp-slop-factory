@@ -3293,7 +3293,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # relocation.  Nothing called the tool, so those two shapes were unreachable from
             # the factory even though they are the cheapest closes the ledger knows about.
             # One rung each, only on the last mile, only after `all,close` has failed.
-            if not chain.get("after_ok") and not improved_by_all \
+            #
+            # DEFECT #1416: the gate was `not improved_by_all`, so ANY gain from the `all`
+            # fallback - even one word of folded_exact - locked the rungs out.  A unit whose
+            # canonical chain improves by a point and whose DOUBLE pass would close it was
+            # therefore never offered the rungs.  The corpus tier below already uses the right
+            # predicate (`not _is_exact(...)`), and this now matches it: the rungs are post
+            # chains over a body that already exists (no compile) and stay gated on size
+            # equality, which is the exact predicate for the adopters that do the work.
+            if not chain.get("after_ok") and not _is_exact(improved_by_all or best) \
                     and body.get("size_equal"):
                 try:
                     import chain_variant_sweep as _CVS  # noqa: PLC0415
