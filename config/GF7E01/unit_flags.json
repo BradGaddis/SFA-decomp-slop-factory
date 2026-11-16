@@ -37481,5 +37481,35 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8015D2A4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation",
+  "-opt",
+  "nocommonsubs",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_8015D2A4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation",
+  "-opt",
+  "nocommonsubs",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
