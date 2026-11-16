@@ -6421,6 +6421,9 @@
   "on"
  ],
  "auto_fn_800BB370_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37050,5 +37053,12 @@
   "on",
   "-fp_contract",
   "off"
+ ],
+ "main:auto_fn_800BB370_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
