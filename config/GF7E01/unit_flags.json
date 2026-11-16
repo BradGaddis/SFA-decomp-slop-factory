@@ -7738,6 +7738,7 @@
   "on"
  ],
  "auto_fn_800F86BC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36431,6 +36432,11 @@
   "on"
  ],
  "main:auto_fn_8003CC58_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800F86BC_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
