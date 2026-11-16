@@ -37401,5 +37401,27 @@
   "off",
   "-opt",
   "nocse"
+ ],
+ "m8:fn_11_8DC0": [
+  "-O4,s",
+  "-opt",
+  "nocommonsubs",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_8DC0": [
+  "-O4,s",
+  "-opt",
+  "nocommonsubs",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
