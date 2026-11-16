@@ -78,9 +78,9 @@ def classify(unit: str) -> dict:
     return {"unit": unit, "verdict": verdict, "indicators": indicators,
             "codewarrior_comment": bool(comment.strip()),
             "relocations": len(rows),
-            "why": ("a C compiler cannot emit this relocation table; author it as .s with a "
-                    "provenance proof (tools/w_asm_proof.py) and list it in "
-                    "config/GF7E01/asm_allowed.json"
+            "why": ("a C compiler cannot emit this relocation table; author it as .s. The "
+                    "install gate (tools/asm_provenance.py) admits it on this evidence and "
+                    "asm_allowed.json records it - the list is not the test"
                     if verdict == "assembly" else
                     "the relocation table is what a compiled function looks like: this is a "
                     "recipe/body question, not an assembly transcription")}

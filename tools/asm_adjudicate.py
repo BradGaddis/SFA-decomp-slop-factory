@@ -151,7 +151,11 @@ def unit_for_path(con: sqlite3.Connection, path: Path, installed: bool) -> str:
         if r:
             return r[0]
     # A scratch path usually carries the unit in its file name; fall back to the stem so an
-    # unregistered body is still adjudicated rather than skipped.
+    # unregistered body is still adjudicated rather than skipped. The MODULE matters: a bare
+    # stem would look up main's object and judge the wrong unit.
+    for part in reversed(path.parts):
+        if (ROOT / "config" / "GF7E01" / part / "splits.txt").is_file():
+            return f"{part}:{path.stem}"
     return f"main:{path.stem}"
 
 

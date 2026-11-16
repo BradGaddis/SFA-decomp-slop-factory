@@ -98,15 +98,15 @@ def main(argv: list[str]) -> int:
     if not entries:
         print("nothing to submit")
         return 0
-    from faithful import ASM_BLOCK, ASM_DEF  # noqa: PLC0415
+    from faithful import find_asm, reject_reason  # noqa: PLC0415
     good, bad = [], []
     for e in entries:
         text = Path(e["src"]).read_text(errors="replace")
-        blocks = ASM_DEF.findall(text) + ASM_BLOCK.findall(text)
-        if blocks:
-            bad.append((e, f"asm block(s) {blocks[:2]} - a transcription is not a "
-                           f"reconstruction"))
-            print(f"DROP {e['unit']}: asm block(s) {blocks[:2]}")
+        blocks = find_asm(text)
+        why = reject_reason(text, e["unit"])
+        if why:
+            bad.append((e, why))
+            print(f"DROP {e['unit']}: {blocks[:2]} - {why[:160]}")
             continue
         ok, msg = reverify(e)
         (good if ok else bad).append((e, msg))

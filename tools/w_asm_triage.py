@@ -94,16 +94,20 @@ def fn_row(conn, module: str, name: str):
 
 
 def enumerate_blocks():
-    allowed = faithful.allow_list()
+    # The list this tool writes is the work queue for DEMOTION, so it must enumerate the
+    # blocks with no provenance, not the blocks the curated allow-list forgets. Proven blocks
+    # (SDK/MSL/assembled object) are not work: they install.
+    import asm_provenance as _AP  # noqa: PLC0415 - one gate
     conn = sqlite3.connect(DB)
     rows = []
     cache: dict[Path, str] = {}
     for unit, func, line in faithful.scan():
-        names = allowed.get(unit, []) or allowed.get(unit.split(":")[-1], [])
-        if "*" in names or func in names:
-            continue
         module, stem, ur = unit_row(conn, unit)
         path = src_path(module, stem)
+        gate = _AP.asm_gate(unit, path)
+        proven = {b["name"] for b in gate["blocks"] if b["proven"]}
+        if func in proven:
+            continue
         if path not in cache:
             cache[path] = path.read_text(errors="replace")
         body = body_at(cache[path], line)
@@ -383,7 +387,7 @@ def cmd_nearmiss(args):
                 verdict = "legitimate"
                 evidence = (f"{unit}: vendor asm - {name} is written with `asm void` at "
                             f"{hit[0]}; the candidate is the shipped SDK source, refused only "
-                            f"because the block name is not in asm_allowed.json")
+                            f"because the block has no provenance (the allow-list is a record, not the test)")
                 propose = json.dumps({unit: [name]})
                 n_leg += 1
             elif hit and hit[1] == "c":
