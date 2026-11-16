@@ -64,7 +64,18 @@ create table if not exists asm_demotion(
 """
 
 
-def _db() -> sqlite3.Connection:
+def _db(write: bool = True) -> sqlite3.Connection:
+    """Connection; schema only when this run will write.
+
+    A read-only census must not need a write lock: the database is shared with every live lane
+    and factory job, and `executescript(CREATE TABLE IF NOT EXISTS)` still asks for a writer
+    lock. A census that dies on `database is locked` because it tried to create a table it
+    does not use is a self-inflicted refusal.
+    """
+    if not write:
+        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=60)
+        con.execute("PRAGMA busy_timeout=60000")
+        return con
     con = sqlite3.connect(DB, timeout=60)
     con.execute("PRAGMA busy_timeout=60000")
     con.executescript(SCHEMA)
@@ -93,6 +104,40 @@ def unit_of_installed(path: Path) -> str:
     return f"{module}:{path.stem}" if module else path.stem
 
 
+def _scratch_asm_sources() -> list[Path]:
+    """Only the scratch bodies that CONTAIN an asm block.
+
+    scratch/work and scratch/cand hold ~1.6 million files (10 GB) because every wave keeps
+    every variant. Walking them to read each file costs hours; ripgrep finds the ~1,200 with a
+    block in seconds. `--scratch` is a census of asm, so only those can contribute a row.
+    """
+    import subprocess  # noqa: PLC0415
+    roots = [ROOT / "scratch" / "work", ROOT / "scratch" / "cand"]
+    roots = [r for r in roots if r.is_dir()]
+    if not roots:
+        return []
+    # rg uses Rust's regex engine, which has no look-behind; the alternation is enough
+    # (`__asm` does not need a boundary before it, and `asm` must not match inside a word).
+    pat = r"(?:__asm|\basm)\b"
+    try:
+        proc = subprocess.run(
+            ["rg", "-l", "--no-messages", "--glob", "*.c", "--glob", "*.cp",
+             "--glob", "*.cpp", "-e", pat, *[str(r) for r in roots]],
+            capture_output=True, text=True, timeout=600)
+        return [Path(x) for x in proc.stdout.splitlines() if x]
+    except (OSError, subprocess.SubprocessError):
+        out = []
+        for r in roots:
+            for ext in ("*.c", "*.cp", "*.cpp"):
+                for p in r.rglob(ext):
+                    try:
+                        if re.search(pat, p.read_text(errors="replace")):
+                            out.append(p)
+                    except OSError:
+                        continue
+        return out
+
+
 def sources(con: sqlite3.Connection, extra: list[str] | None = None,
             scratch: bool = False) -> dict[str, Path]:
     """path -> unit for every source this project could install from.
@@ -112,12 +157,8 @@ def sources(con: sqlite3.Connection, extra: list[str] | None = None,
         if p.is_file():
             out[str(p.resolve())] = p
     if scratch:
-        for d in (ROOT / "scratch" / "work", ROOT / "scratch" / "cand"):
-            if not d.is_dir():
-                continue
-            for ext in ("*.c", "*.cp", "*.cpp"):
-                for p in d.rglob(ext):
-                    out.setdefault(str(p.resolve()), p)
+        for p in _scratch_asm_sources():
+            out.setdefault(str(p.resolve()), p)
     queries = [
         "select unit, path from candidate where path<>''",
         "select unit, path from body_corpus where path<>''",
@@ -282,7 +323,7 @@ def main(argv: list[str]) -> int:
                     help="also every .c/.cp/.cpp under scratch/work and scratch/cand")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
-    con = _db()
+    con = _db(write=bool(args.record or args.demote))
     try:
         rows = adjudicate(con, args.unit, args.path, args.scratch)
         if args.record:
