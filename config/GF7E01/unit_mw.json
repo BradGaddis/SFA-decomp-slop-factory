@@ -6552,5 +6552,7 @@
  "main:auto_fn_800A9104_text": "GC/1.3",
  "auto_fn_800A9104_text": "GC/1.3",
  "main:auto_fn_8003B000_text": "GC/2.6",
- "auto_fn_8003B000_text": "GC/2.6"
+ "auto_fn_8003B000_text": "GC/2.6",
+ "main:__OSUnhandledException": "GC/1.0",
+ "__OSUnhandledException": "GC/1.0"
 }

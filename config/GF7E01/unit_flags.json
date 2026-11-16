@@ -37082,5 +37082,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:__OSUnhandledException": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "__OSUnhandledException": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
