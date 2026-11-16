@@ -37275,5 +37275,31 @@
   "off",
   "-fp_contract",
   "off"
+ ],
+ "main:auto_03_80029520_text": [
+  "-O1,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse"
+ ],
+ "auto_03_80029520_text": [
+  "-O1,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse"
  ]
 }
