@@ -37229,5 +37229,15 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_03_8003E580_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_8003E580_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
