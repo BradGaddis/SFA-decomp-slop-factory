@@ -6609,5 +6609,7 @@
  "m8:fn_11_8DC0": "GC/1.3.2",
  "fn_11_8DC0": "GC/1.3.2",
  "main:fn_801E802C": "GC/3.0a3",
- "fn_801E802C": "GC/3.0a3"
+ "fn_801E802C": "GC/3.0a3",
+ "main:auto_fn_8004A49C_text": "GC/2.6",
+ "auto_fn_8004A49C_text": "GC/2.6"
 }
