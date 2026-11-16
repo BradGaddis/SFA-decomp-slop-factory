@@ -37387,5 +37387,19 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801EB2C0": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
+ ],
+ "fn_801EB2C0": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
  ]
 }

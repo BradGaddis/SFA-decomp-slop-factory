@@ -6603,5 +6603,7 @@
  "main:auto_fn_80032A8C_text": "GC/1.0",
  "auto_fn_80032A8C_text": "GC/1.0",
  "main:auto_fn_800267A4_text": "GC/2.6",
- "auto_fn_800267A4_text": "GC/2.6"
+ "auto_fn_800267A4_text": "GC/2.6",
+ "main:fn_801EB2C0": "GC/2.6",
+ "fn_801EB2C0": "GC/2.6"
 }
