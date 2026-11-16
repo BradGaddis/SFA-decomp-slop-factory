@@ -37423,5 +37423,39 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801E802C": [
+  "-O4,p",
+  "-opt",
+  "noschedule",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_801E802C": [
+  "-O4,p",
+  "-opt",
+  "noschedule",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
