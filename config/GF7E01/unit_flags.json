@@ -36996,5 +36996,23 @@
   "off",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m9:fn_12_142EC": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_12_142EC": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
