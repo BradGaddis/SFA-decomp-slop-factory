@@ -2636,6 +2636,7 @@
   "on"
  ],
  "auto_fn_800264B8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36908,6 +36909,11 @@
   "-O4,p",
   "-opt",
   "nopropagation",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800264B8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ]
