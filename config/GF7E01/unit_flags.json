@@ -3060,6 +3060,7 @@
   "on"
  ],
  "auto_fn_80032A8C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37372,6 +37373,11 @@
   "nocommonsubs"
  ],
  "main:auto_fn_801203DC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80032A8C_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
