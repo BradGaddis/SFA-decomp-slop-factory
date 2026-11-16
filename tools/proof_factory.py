@@ -53,6 +53,8 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--files", nargs="*", default=[])
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--record", action="store_true",
+                    help="upsert the per-wave rows into the factory_proof table")
     a = ap.parse_args(argv)
     files = [Path(p) for p in a.files] or sorted(MANIFESTS.glob("proof*_baseline.json"))
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
@@ -60,6 +62,7 @@ def main(argv: list[str]) -> int:
     improved: dict[str, dict] = {}
     closed: dict[str, int] = {}
     per_wave = []
+    seen_sets: dict[tuple, str] = {}
     for path in files:
         try:
             snap = json.loads(path.read_text())
@@ -67,6 +70,13 @@ def main(argv: list[str]) -> int:
             continue
         units = snap.get("units") or []
         wave = path.name.replace("_baseline.json", "")
+        # Two waves over the SAME set (a re-run after a tool fix) share one snapshot, so
+        # comparing against the current state reports the set's total gain twice. One row per
+        # distinct set; the union below is the number that answers the question.
+        key = tuple(sorted(units))
+        if key in seen_sets:
+            continue
+        seen_sets[key] = wave
         imp, matched = 0, 0
         for u in units:
             st = con.execute("SELECT status, text_size FROM unit WHERE module||':'||name=?",
@@ -99,6 +109,24 @@ def main(argv: list[str]) -> int:
         "units_moved": len(moved),
         "examples": [{"unit": u, **v} for u, v in list(improved.items())[:10]],
     }
+    if a.record:
+        # The proof is a measurement, so it belongs in the database, not in a document:
+        # one row per wave with the set it sampled, and the running union.
+        import time
+        con = sqlite3.connect(DB)
+        con.execute("""CREATE TABLE IF NOT EXISTS factory_proof (
+            wave TEXT PRIMARY KEY, ts REAL NOT NULL, units INTEGER NOT NULL,
+            improved INTEGER NOT NULL, closed INTEGER NOT NULL,
+            union_moved INTEGER NOT NULL, closed_bytes INTEGER NOT NULL)""")
+        now_t = time.time()
+        for w in per_wave:
+            con.execute("INSERT OR REPLACE INTO factory_proof"
+                        "(wave,ts,units,improved,closed,union_moved,closed_bytes)"
+                        " VALUES(?,?,?,?,?,?,?)",
+                        (w["wave"], now_t, w["units"], w["improved"], w["closed"],
+                         len(moved), out["closed_bytes"]))
+        con.commit()
+        con.close()
     if a.json:
         print(json.dumps(out, indent=1))
     else:
