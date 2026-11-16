@@ -6413,5 +6413,7 @@
  "main:auto_fn_800970F0_text": "GC/1.3",
  "auto_fn_800970F0_text": "GC/1.3",
  "main:auto_fn_800BFA18_text": "GC/1.3",
- "auto_fn_800BFA18_text": "GC/1.3"
+ "auto_fn_800BFA18_text": "GC/1.3",
+ "main:fn_8018079C": "GC/2.6",
+ "fn_8018079C": "GC/2.6"
 }
