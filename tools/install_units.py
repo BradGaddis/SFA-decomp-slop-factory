@@ -583,12 +583,25 @@ def reject_asm(units: list[dict]) -> list[dict]:
     instruction no C compiler can emit, the vendor SDK defines it as asm, it is an MSL runtime
     helper, or it is the dead tail of a vendor asm block. Anything else is dropped here.
     """
-    from asm_provenance import gate_text  # noqa: PLC0415 - one rule, not two
+    from asm_provenance import gate_text, provenance  # noqa: PLC0415 - one rule, not two
     keep, rejected = [], []
     for u in units:
+        path = Path(u["src"])
         try:
-            text = Path(u["src"]).read_text(errors="replace")
+            text = path.read_text(errors="replace")
         except OSError:
+            continue
+        # A `.s` body is the same question in another spelling: the unit must be proven
+        # assembly. Without this, a hand transcription of a COMPILED unit could ship as an
+        # assembly source and never pass through the inline-asm check at all.
+        if path.suffix.lower() in (".s", ".asm"):
+            proof = provenance(u["unit"])
+            if not proof["proven"]:
+                print(f"  reject {u['unit']}: assembly source has no provenance "
+                      f"({proof['why']})")
+                rejected.append(u)
+                continue
+            keep.append(u)
             continue
         gate = gate_text(u["unit"], text)
         if gate["has_asm"] and not gate["valid"]:

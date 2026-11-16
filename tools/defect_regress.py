@@ -1324,6 +1324,12 @@ def d32b() -> str:
             "faithful.reject_reason accepted a transcription"
         kept = I.reject_asm([{"unit": "m9:fn_12_330", "src": str(bad)}])
         assert not kept, "install_units.reject_asm kept a transcription"
+        # the same transcript as a `.s` source: no inline block to see, so the gate must ask
+        # the unit's provenance instead of letting an exact assembly source through.
+        bad_s = Path(td) / "fn_12_330.s"
+        bad_s.write_text(".text\n.globl fn_12_330\nfn_12_330:\n\tadd 3,3,4\n\tblr\n")
+        kept = I.reject_asm([{"unit": "m9:fn_12_330", "src": str(bad_s)}])
+        assert not kept, "install_units.reject_asm kept a transcribed .s body"
     kept = I.reject_asm([{"unit": "main:TRKSwapAndGo", "src": str(good)}])
     assert kept, "install_units.reject_asm dropped a proven asm body"
 
