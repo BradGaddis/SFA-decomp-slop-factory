@@ -6556,5 +6556,7 @@
  "main:__OSUnhandledException": "GC/1.0",
  "__OSUnhandledException": "GC/1.0",
  "main:auto_fn_800C6DA0_text": "GC/2.6",
- "auto_fn_800C6DA0_text": "GC/2.6"
+ "auto_fn_800C6DA0_text": "GC/2.6",
+ "main:auto_fn_800EA6A0_text": "GC/2.6",
+ "auto_fn_800EA6A0_text": "GC/2.6"
 }
