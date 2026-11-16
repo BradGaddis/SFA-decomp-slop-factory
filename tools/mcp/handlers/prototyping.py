@@ -273,20 +273,19 @@ def _asm_report(path, unit_name: str | None = None) -> dict:
     rejected there.
     """
     try:
-        from faithful import allow_list, find_asm  # noqa: PLC0415
+        from asm_provenance import asm_gate  # noqa: PLC0415 - one gate, every path
         text = Path(path).read_text(errors="replace")
-        names = find_asm(text)
+        gate = asm_gate(unit_name or Path(path).stem, path)
     except Exception:  # noqa: BLE001 - never fail a measurement over this check
-        names = []
+        return {"asm_blocks": [], "asm_allowed": True}
+    names = [b["name"] for b in gate["blocks"]]
     if not names:
         return {"asm_blocks": [], "asm_allowed": True}
-    try:
-        # the allow-list is keyed by UNIT, not by the scratch file's stem
-        unit_perm = allow_list().get(unit_name or Path(path).stem, [])
-    except Exception:  # noqa: BLE001
-        unit_perm = []
-    allowed = "*" in unit_perm or all(n in unit_perm for n in names)
-    return {"asm_blocks": names, "asm_allowed": allowed}
+    # The verdict is provenance, not the curated allow-list: a block is admissible when the
+    # evidence says the original authors wrote assembly (see tools/asm_provenance.py).
+    return {"asm_blocks": names, "asm_allowed": gate["valid"],
+            "asm_unproven": gate["unproven"],
+            "asm_reasons": {b["name"]: b["reasons"] for b in gate["blocks"]}}
 
 
 def _diag_connect():

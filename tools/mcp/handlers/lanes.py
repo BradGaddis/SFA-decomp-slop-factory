@@ -1063,20 +1063,14 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # gate on provenance FIRST so no unproven transcription can ever be measured into a pass.
     _asm = Path(effective).suffix.lower() in (".s", ".asm")
     if _asm:
-        import json as _json  # noqa: PLC0415
         import subprocess as _sp  # noqa: PLC0415
-        _allow = paths.ROOT / "config" / "GF7E01" / "asm_allowed.json"
-        _listed = False
-        try:
-            _blob = _allow.read_text(errors="replace")
-            _listed = f"{module}:{name}" in _blob or f'"{name}"' in _blob
-        except OSError:
-            _listed = False
-        if not _listed:
+        from asm_provenance import provenance as _prov  # noqa: PLC0415 - one gate
+        _proof = _prov(f"{module}:{name}")
+        if not _proof["proven"]:
             return {"built": False, "unit": name, "module": module, "compiler": "as",
-                    "error": ("an assembly source is only measurable when the unit is on "
-                              f"config/GF7E01/asm_allowed.json (provenance); {module}:{name} "
-                              "is not listed"),
+                    "error": ("an assembly source is only measurable when provenance says the "
+                              f"original was assembly; {module}:{name} is not proven: "
+                              + _proof["why"]),
                     "asm_provenance": False}
         _as = paths.ROOT / "build" / "tools" / "binutils" / "powerpc-eabi-as"
         _fix = paths.ROOT / "build" / "tools" / "bin" / "dtk"

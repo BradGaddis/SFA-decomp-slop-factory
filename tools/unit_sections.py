@@ -233,37 +233,22 @@ def cross_unit_diff(unit: str, obj: Path) -> list[str]:
 
 
 def asm_blocks(source: str, unit: str) -> list[str]:
-    """asm blocks in the candidate that the allow-list does not name.
+    """asm blocks in the candidate that PROVENANCE cannot certify.
 
-    The installer refuses these (`asm block(s) [...] not allow-listed`) but this tool used to
-    report `sections match`, so a drain measured units as installable and the install then
-    rejected them for a reason the measurement never saw. `tu_c16` (8,860 B) and `OSContext`
-    (2,076 B) both looked installable and both carry hand-written asm. Report it here, first,
-    because it is a property of the source and outranks any section difference.
+    The installer refuses unproven blocks but this tool used to report `sections match`, so a
+    drain measured units as installable and the install then rejected them for a reason the
+    measurement never saw. `tu_c16` (8,860 B) and `OSContext` (2,076 B) both looked installable
+    and both carried hand-written asm. Report it here, first, because it is a property of the
+    source and outranks any section difference.
+
+    The decision is `asm_provenance.asm_gate` - is the block the developers' assembly? - not
+    the curated allow-list, which was a claim and could not prove a transcription wasn't one.
     """
-    import json  # noqa: PLC0415
-    import re  # noqa: PLC0415
     path = Path(source)
     if not path.is_file():
         return []
-    text = path.read_text(errors="replace")
-    from faithful import find_asm  # noqa: PLC0415 - one definition of an asm block, not two
-    found = find_asm(text)
-    if not found:
-        return []
-    allowed_cfg = ROOT / "config" / "GF7E01" / "asm_allowed.json"
-    try:
-        allowed = json.loads(allowed_cfg.read_text())
-    except (OSError, ValueError):
-        allowed = {}
-    names = set(allowed.get(unit, []) or allowed.get(unit.rpartition(":")[2], []))
-    # A "*" entry allow-lists every block in that unit. `faithful.py` has honoured this since it
-    # was written (`if "*" in names`); this function did not, so it refused units the installer
-    # and the tree report both accept. 34 units carry "*"; 23 of them have a source with an asm
-    # block, and every one of those measured "not installable" here while being installed work.
-    if "*" in names:
-        return []
-    return [name for name in found if name not in names]
+    from asm_provenance import asm_gate  # noqa: PLC0415 - one definition, every reader
+    return asm_gate(unit, path)["unproven"]
 
 
 _NAMED_SYMBOL = None
@@ -449,7 +434,7 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
     if unlisted:
         # Still measure every section: a lane whose body is exact except for the allow-list
         # must be able to prove that, otherwise the only way to learn it is to read the tool.
-        reasons.append(f"asm block(s) {unlisted} not allow-listed - not installable whatever "
+        reasons.append(f"asm block(s) {unlisted} have no provenance - not installable whatever "
                        f"the sections say")
     diff = compare(module, stem, Path(out["obj"]), retail)
     score = out.get("score") or {}
@@ -556,7 +541,7 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     unlisted = asm_blocks(source, unit)
     if unlisted:
-        print(f"{unit}: asm block(s) {unlisted} not allow-listed - not installable whatever "
+        print(f"{unit}: asm block(s) {unlisted} have no provenance - not installable whatever "
               f"the sections say")
         return 1
     bad_ext = _ignored_extension(source)

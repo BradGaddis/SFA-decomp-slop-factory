@@ -3,24 +3,32 @@
 
 THE RULE
 --------
-An inline-asm transcription only reproduces the original program when the original program was
-assembly. A unit that the retail compiler emitted must be decompiled to C: shipping an asm block
-for it matches the bytes while proving nothing about the source. So asm is allowed if and only if
-one of these holds:
+An inline-asm block inside a C/C++ translation unit is VALID if and only if it is the original
+code the developers wrote. Matching retail's bytes proves nothing on its own: a transcription
+manufactured from the retail listing is byte-exact by construction. So a block is valid when at
+least one independent fact says the original authors wrote assembly:
 
-  * the retail object carries NO CodeWarrior `.comment` stamp (an assembler-produced unit is not
-    stamped by mwcceppc), or
-  * the retail body executes something a C compiler for this target cannot emit from source -
-    a privileged/system instruction (`mfspr`/`mtspr`/`rfi`/`sc`/`sync`/`isync`/`eieio`/
-    `dcbi`/`icbi`/`tlbie`), or
-  * the unit is named in `config/GF7E01/asm_allowed.json` AND one of the two facts above holds.
+  BLOCK evidence (the block itself cannot be compiler output)
+  * it executes an opcode no C compiler for this target can emit from source - a privileged/
+    system instruction (`mfspr`/`mtspr`/`rfi`/`sc`/`sync`/`isync`/`eieio`/`dcbi`/`icbi`/
+    `tlbie`/`mftb`/`mtmsr`...) or the paired-single family (`psq_l`/`psq_st`/`ps_*`), or
+  * the shipped vendor SDK source defines that routine AS ASSEMBLY, or
+  * it is an MSL runtime helper (`__ptmf_*`), or
+  * its instruction stream is the dead tail of a shipped vendor asm block.
 
-WHY
----
-`config/GF7E01/asm_allowed.json` is a CLAIM ("the SDK wrote this in asm"), not proof. It holds 85
-names, and 73 of their retail objects carry a CodeWarrior stamp, so the claim alone cannot be the
-gate. Two units this wave were also classified `asm` purely because their census row was open,
-while their objects are compiler-stamped - they must land as C.
+  OBJECT evidence (the whole unit was assembled, so every block reconstructing it is asm)
+  * the retail object carries NO CodeWarrior `.comment` stamp (assembler-produced), or
+  * assembler-only relocations (R_PPC_ADDR16_HI / R_PPC_REL14 - mwcceppc emits ADDR16_HA and
+    resolves intra-function branches itself), or
+  * the dead-write signature (a standalone `addc` with no carry consumer plus never-read writes).
+
+Everything else is a TRANSCRIPTION and is demoted: the retail object is compiler output and the
+block contains only instructions a C compiler emits, so the asm is ours, not NAMCO's.
+
+`config/GF7E01/asm_allowed.json` is a RECORD of provenance, not the test. It was once used as the
+gate, and a curated claim let 73 compiler-stamped units through; `d32` now requires every entry
+to be proven, and `block_verdicts`/`asm_gate` are what the installer, measurement, MCP surfaces
+and submission guard actually call.
 
     python3 tools/asm_provenance.py                # report every allow-listed unit
     python3 tools/asm_provenance.py --unit U ...   # only these
@@ -54,11 +62,21 @@ PRIVILEGED_XO = {"mfspr", "mtspr", "mftb", "mfmsr", "mtmsr", "rfi", "sc", "sync"
                  "eieio", "dcbi", "icbi", "dcbf", "dcbst", "tlbie", "tlbiel", "dccci", "iccci"}
 
 
+_OBJ_CACHE: dict[str, Path | None] = {}
+
+
 def _obj_for(name: str) -> Path | None:
+    """The retail object, memoised: one rglob over the build per unit is minutes when a
+    census asks about a hundred units, and the answer cannot change inside one run."""
+    if name in _OBJ_CACHE:
+        return _OBJ_CACHE[name]
     nm = name.partition(":")[2] or name
+    found = None
     for p in BUILD.rglob(f"obj/{nm}.o"):
-        return p
-    return None
+        found = p
+        break
+    _OBJ_CACHE[name] = found
+    return found
 
 
 def _comment(obj: Path) -> bytes:
@@ -99,7 +117,18 @@ def _sdk_text() -> str:
     return _SDK_TEXT
 
 
-def _unit_source(unit: str) -> Path | None:
+def _unit_source(unit: str, source: str | Path | None = None) -> Path | None:
+    """The source the caller is judging, else the unit's installed source.
+
+    A CANDIDATE has not been installed yet, so reading `src/GF7E01` would judge a different
+    file (or nothing). Every provenance check that reads source text must therefore accept the
+    candidate path explicitly - otherwise a proven SDK body is scored against the installed
+    tree and reported UNPROVEN for the wrong reason.
+    """
+    if source is not None:
+        p = Path(source)
+        if p.is_file():
+            return p
     module, _, stem = unit.rpartition(":")
     if not stem:
         module, stem = "main", unit
@@ -113,31 +142,32 @@ def _unit_source(unit: str) -> Path | None:
     return None
 
 
-def sdk_blocks(unit: str) -> list[str]:
-    """asm blocks in this unit's source whose NAME is defined in the shipped vendor sources.
+def sdk_blocks(unit: str, source: str | Path | None = None) -> list[str]:
+    """asm blocks in this unit's source whose NAME is defined AS ASM in the shipped vendor sources.
 
-    This is the second, independent provenance category. `provenance()` above certifies a unit
-    whose OBJECT was assembled (no CodeWarrior .comment) or which executes privileged opcodes -
-    it can never certify an `asm void` block inside a C translation unit, because the compiler
+    This is the second, independent provenance category. `provenance()` certifies a unit whose
+    OBJECT was assembled (no CodeWarrior .comment) or which executes privileged opcodes - it
+    can never certify an `asm void` block inside a C translation unit, because the compiler
     stamps that object exactly like C output. But the Dolphin SDK shipped those routines AS
     SOURCE: PSMTXConcat, GXLoadPosMtxImm, TRK_flush_cache, DoCrossTalk, PPCMtmsr and friends are
-    written out in `src/sdk/**`, which is in the tree. A block whose name and body come from that
-    shipped source is as provable as the developer wrote it - the vendor source is the evidence.
+    written out in `src/sdk/**`, which is in the tree. A block whose name comes from an asm
+    definition in that shipped source is as provable as the developer wrote it.
+
+    The check is `sdk_defines`, not "the name appears somewhere in the SDK": `OSInit` and
+    `PSMTXConcat` also have C definitions, and a name collision is not evidence of assembly.
     """
-    src = _unit_source(unit)
+    src = _unit_source(unit, source)
     if src is None or src.suffix == ".s":
         return []
     try:
-        import faithful  # noqa: PLC0415
-        blocks = faithful.find_asm(src.read_text(errors="replace"))
+        return sorted(n for n, _pos in _source_blocks(src) if sdk_defines(n))
     except Exception:  # noqa: BLE001
         return []
-    text = _sdk_text()
-    out = []
-    for name in blocks:
-        if re.search(r"\b" + re.escape(name) + r"\s*\(", text):
-            out.append(name)
-    return out
+
+
+def _source_blocks(src: Path) -> list[tuple[str, int]]:
+    import faithful  # noqa: PLC0415
+    return faithful.find_asm_positions(src.read_text(errors="replace"))
 
 
 #: Metrowerks MSL (the C++ runtime library) ships its pointer-to-member-function support as
@@ -151,17 +181,15 @@ MSL_RUNTIME_ASM = (
 )
 
 
-def msl_blocks(unit: str) -> list[str]:
+def msl_blocks(unit: str, source: str | Path | None = None) -> list[str]:
     """asm blocks in this unit's source whose name is an MSL runtime helper."""
-    src = _unit_source(unit)
+    src = _unit_source(unit, source)
     if src is None or src.suffix == ".s":
         return []
     try:
-        import faithful  # noqa: PLC0415
-        blocks = faithful.find_asm(src.read_text(errors="replace"))
+        return sorted(n for n, _pos in _source_blocks(src) if n in MSL_RUNTIME_ASM)
     except Exception:  # noqa: BLE001
         return []
-    return sorted(n for n in blocks if n in MSL_RUNTIME_ASM)
 
 
 def _asm_insns(text: str) -> list[str]:
@@ -184,37 +212,110 @@ def _asm_insns(text: str) -> list[str]:
     return out
 
 
-def _asm_blocks_of(text: str) -> list[list[str]]:
-    """Normalised instruction lists of every `asm ... { ... }` block in a source."""
-    out = []
-    for m in re.finditer(r"\basm\b[^{;]*\{", text):
-        start = m.end() - 1  # the '{'
-        depth, j = 0, start
-        for j in range(start, len(text)):
-            if text[j] == "{":
-                depth += 1
-            elif text[j] == "}":
-                depth -= 1
-                if depth == 0:
-                    break
-        out.append(_asm_insns(text[start + 1:j]))
+def _matching_brace(text: str, start: int) -> int:
+    """Offset just past the `}` that closes the `{` at `start`."""
+    depth = 0
+    for j in range(start, len(text)):
+        if text[j] == "{":
+            depth += 1
+        elif text[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return j + 1
+    return len(text)
+
+
+def asm_block_texts(text: str) -> list[dict]:
+    """Every asm block in a source, with its allow-list name, line and body.
+
+    THE ONE EXTRACTOR. `faithful.find_asm` names blocks (and is what the installer uses);
+    `_asm_blocks_of` used to find bodies with a second, different regex, so a block could be
+    named by one reader and not seen by the other. Both readers now come from here: the names
+    are faithful's, the body is the brace span behind that name. `__asm {}` and `asm {}` are
+    the same block with a different spelling and the enclosing function's name.
+    """
+    import faithful  # noqa: PLC0415
+
+    spans: list[tuple[str, int, int]] = []
+    for m in faithful.ASM_DEF.finditer(text):
+        if faithful._in_comment(text, m.start()):
+            continue
+        brace = text.find("{", m.end())
+        if brace >= 0:
+            spans.append((m.group(1), m.start(), brace))
+    for m in faithful.ASM_BLOCK.finditer(text):
+        if faithful._in_comment(text, m.start()):
+            continue
+        brace = text.find("{", m.start())
+        if brace >= 0:
+            spans.append((faithful._enclosing_function(text, m.start()), m.start(), brace))
+    out, seen = [], set()
+    for name, start, brace in sorted(spans, key=lambda s: s[1]):
+        if brace in seen:
+            continue
+        seen.add(brace)
+        end = _matching_brace(text, brace)
+        out.append({"name": name, "line": text.count("\n", 0, start) + 1,
+                    "text": text[brace:end], "insns": _asm_insns(text[brace + 1:end - 1])})
     return out
+
+
+def _asm_blocks_of(text: str) -> list[list[str]]:
+    """Normalised instruction lists of every asm block in a source."""
+    return [b["insns"] for b in asm_block_texts(text)]
+
+
+_SDK_BODIES: list[tuple[str, list[str]]] | None = None
+_SDK_DEFS: dict[str, list[str]] | None = None
 
 
 def _sdk_asm_bodies() -> list[tuple[str, list[str]]]:
     """(file stem, normalised instruction list) for every asm block in src/sdk."""
-    out = []
-    for f in sorted(list(SDK_SRC.rglob("*.c")) + list(SDK_SRC.rglob("*.h"))):
-        try:
-            text = f.read_text(errors="replace")
-        except OSError:
-            continue
-        for body in _asm_blocks_of(text):
-            out.append((f.stem, body))
-    return out
+    global _SDK_BODIES
+    if _SDK_BODIES is None:
+        out = []
+        for f in sorted(list(SDK_SRC.rglob("*.c")) + list(SDK_SRC.rglob("*.h"))
+                        + list(SDK_SRC.rglob("*.s"))):
+            try:
+                text = f.read_text(errors="replace")
+            except OSError:
+                continue
+            for body in _asm_blocks_of(text):
+                out.append((f.stem, body))
+        _SDK_BODIES = out
+    return _SDK_BODIES
 
 
-def sdk_asm_suffix(unit: str) -> list[str]:
+def sdk_asm_defs() -> dict[str, list[str]]:
+    """Name -> SDK source files that define it AS ASSEMBLY.
+
+    This is the vendor-source provenance category. A name is in here when the shipped SDK
+    source defines it as an `asm` function or carries an `asm {}` block inside its body. The
+    earlier check matched the name anywhere in the concatenated SDK text, so a C definition
+    with the same name (OSInit, OSReport, PSMTXConcat the C wrapper) counted as asm evidence;
+    that is a claim, not a fact. Only an asm definition is evidence.
+    """
+    global _SDK_DEFS
+    if _SDK_DEFS is None:
+        defs: dict[str, list[str]] = {}
+        for f in sorted(list(SDK_SRC.rglob("*.c")) + list(SDK_SRC.rglob("*.h"))
+                        + list(SDK_SRC.rglob("*.s"))):
+            try:
+                text = f.read_text(errors="replace")
+            except OSError:
+                continue
+            for b in asm_block_texts(text):
+                defs.setdefault(b["name"], []).append(str(f.relative_to(ROOT)))
+        _SDK_DEFS = defs
+    return _SDK_DEFS
+
+
+def sdk_defines(name: str) -> list[str]:
+    """SDK files that define `name` as assembly (empty when it is C or absent)."""
+    return sorted(set(sdk_asm_defs().get(name, [])))
+
+
+def sdk_asm_suffix(unit: str, source: str | Path | None = None) -> list[str]:
     """SDK asm-block file stems whose body this unit's body is a suffix of.
 
     The honest carrier is a dead epilogue the split carved into its own unit: the developers
@@ -223,7 +324,7 @@ def sdk_asm_suffix(unit: str) -> list[str]:
     dead code), and it is the vendor's, so a unit whose instruction stream is a suffix of a
     shipped SDK asm block is proven.
     """
-    src = _unit_source(unit)
+    src = _unit_source(unit, source)
     if src is None or src.suffix == ".s":
         return []
     try:
@@ -258,17 +359,26 @@ ASM_ONLY_OPS = (
 )
 
 
-def asm_only_ops(unit: str) -> list[str]:
-    """Assembler-only opcodes present in this unit's own source asm block."""
-    src = _unit_source(unit)
+def block_ops(block_text: str) -> list[str]:
+    """Assembler-only opcodes present in ONE asm block's own text.
+
+    The unit-level version scanned the whole file, so one real `mtspr` block certified every
+    other block in the same candidate. Validity is a property of a block.
+    """
+    ops = set(re.findall(r"\b([a-z][a-z0-9_.]{1,9})\b", block_text.lower()))
+    return sorted(o for o in ops if o in ASM_ONLY_OPS)
+
+
+def asm_only_ops(unit: str, source: str | Path | None = None) -> list[str]:
+    """Assembler-only opcodes present in this unit's source asm blocks (union)."""
+    src = _unit_source(unit, source)
     if src is None or src.suffix == ".s":
         return []
     try:
         text = src.read_text(errors="replace")
     except OSError:
         return []
-    ops = set(re.findall(r"\b([a-z][a-z0-9_.]{1,9})\b", text))
-    return sorted(o for o in ops if o in ASM_ONLY_OPS)
+    return sorted({o for b in asm_block_texts(text) for o in block_ops(b["text"])})
 
 
 #: Relocation types mwcceppc never emits from C source, so their presence in a retail object
@@ -360,64 +470,268 @@ def dead_ops(unit: str) -> list[str]:
             + ", ".join(f"r{r}" for r in dead)]
 
 
-def provenance(unit: str) -> dict:
+_PROOF_CACHE: dict[str, dict] = {}
+
+
+def _object_proof(unit: str) -> dict:
+    """Facts about the retail OBJECT that prove it was assembled, not compiled from C.
+
+    These are unit-level: if the whole object was produced by an assembler, every instruction
+    in it - and therefore every asm block reconstructing it - is developer-written assembly.
+    Memoised per unit: a census asks the same question for every candidate of a unit.
+    """
+    if unit in _PROOF_CACHE:
+        return _PROOF_CACHE[unit]
     obj = _obj_for(unit)
     if obj is None:
-        return {"unit": unit, "proven": False, "why": "no retail object in the build"}
+        _PROOF_CACHE[unit] = {"object": None, "stamp": None, "privileged": [], "relocs": [],
+                             "dead": [], "reasons": []}
+        return _PROOF_CACHE[unit]
     stamp = b"CodeWarrior" in _comment(obj)
     text = _disasm(obj)
     hits = sorted({m.group(1) for m in re.finditer(
         r"\b(" + "|".join(sorted(PRIVILEGED_XO)) + r")\b", text)})
-    why = []
-    if not stamp:
-        why.append("no CodeWarrior .comment (assembler-produced object)")
-    if hits:
-        why.append("privileged opcodes " + ", ".join(hits))
-    ops = asm_only_ops(unit)
-    if ops:
-        why.append("assembler-only opcodes in the source block: " + ", ".join(ops[:5]))
-    sdk = sdk_blocks(unit)
-    if sdk:
-        why.append("shipped SDK source defines " + ", ".join(sdk[:4])
-                   + (" ..." if len(sdk) > 4 else ""))
-    msl = msl_blocks(unit)
-    if msl:
-        why.append("MSL runtime assembly " + ", ".join(msl))
-    sdk_tail = sdk_asm_suffix(unit)
-    if sdk_tail:
-        why.append("body is the dead tail of a shipped SDK asm block in " + ", ".join(sdk_tail))
     relocs = reloc_signature(obj)
-    if relocs:
-        why.append("assembler-only relocation types " + ", ".join(relocs)
-                   + " (mwcceppc emits ADDR16_HA and resolves intra-function branches, "
-                     "never these)")
     dead = dead_ops(unit)
+    reasons = []
+    if not stamp:
+        reasons.append("no CodeWarrior .comment (assembler-produced object)")
+    if hits:
+        reasons.append("privileged opcodes in the retail object: " + ", ".join(hits))
+    if relocs:
+        reasons.append("assembler-only relocation types " + ", ".join(relocs)
+                       + " (mwcceppc emits ADDR16_HA and resolves intra-function branches, "
+                         "never these)")
     if dead:
-        why.append("; ".join(dead) + " - an optimising compiler deletes dead code, so the "
-                   "original authors wrote this body as assembly")
-    return {"unit": unit, "proven": bool(why), "compiler_stamped": stamp,
-            "privileged": hits, "sdk_source": sdk, "asm_only_ops": ops,
-            "msl_source": msl, "sdk_asm_suffix": sdk_tail,
-            "reloc_signature": relocs, "dead_ops": dead, "why": "; ".join(why) or
-            "compiler-stamped and only ordinary compiled instructions"}
+        reasons.append("; ".join(dead) + " - an optimising compiler deletes dead code, so the "
+                       "original authors wrote this body as assembly")
+    _PROOF_CACHE[unit] = {"object": obj, "stamp": stamp, "privileged": hits,
+                          "relocs": relocs, "dead": dead, "reasons": reasons}
+    return _PROOF_CACHE[unit]
 
 
-ASM_BLOCK = re.compile(r"^\s*(?:__asm\b|asm\s*(?:volatile\s*)?\()", re.MULTILINE)
+_DEFINE_ALIAS = re.compile(r"^\s*#\s*define\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*$", re.M)
+
+
+def symbol_aliases(text: str) -> dict[str, str]:
+    """alias -> canonical name, from `#define canonical alias` in the source.
+
+    The MSL helpers keep their library names in source and are renamed to the split's
+    address-based symbols by a `#define`; the same shim renames SDK routines. A block spelled
+    with the alias is still the vendor routine, so the name lookup must follow the alias or a
+    genuine MSL body is demoted for a spelling difference.
+    """
+    return {m.group(2): m.group(1) for m in _DEFINE_ALIAS.finditer(text)}
+
+
+def _block_proof(unit: str, block: dict, aliases: dict[str, str] | None = None) -> dict:
+    """Facts about ONE asm block that prove the developers wrote that block as assembly."""
+    name, text = block["name"], block["text"]
+    aliases = aliases or {}
+    # A block may be spelled with the split's symbol; the canonical (vendor) name is the one
+    # the shipped source and MSL catalogue use.
+    canonical = aliases.get(name, name)
+    reasons = []
+    ops = block_ops(text)
+    if ops:
+        reasons.append("assembler-only opcode(s) in the block: " + ", ".join(ops[:6])
+                       + (" ..." if len(ops) > 6 else ""))
+    for candidate in dict.fromkeys((name, canonical)):
+        sdk = sdk_defines(candidate)
+        if sdk:
+            reasons.append("shipped SDK source defines " + candidate + " as assembly ("
+                           + ", ".join(sdk[:3]) + (")" if len(sdk) <= 3 else ", ...)"))
+        if candidate in MSL_RUNTIME_ASM:
+            reasons.append("MSL runtime assembly " + candidate)
+    tails = _sdk_suffixes(block["insns"])
+    if tails:
+        reasons.append("body is the dead tail of a shipped SDK asm block in " + ", ".join(tails))
+    return {"name": name, "line": block["line"], "reasons": reasons,
+            "proven": bool(reasons)}
+
+
+_SYM_OPERAND = re.compile(
+    r"(?<![%\w])(?!(?:r|f|cr|qr|vs|v)\d+\b)(?:[A-Za-z_]\w*)"
+    r"(@(?:ha|h|l|loword|hiword|sda21))?\b")
+
+
+def _mask_symbols(insns: list[str]) -> list[str]:
+    """Erase LINK NAMES from a body, keeping the instruction and its addressing form.
+
+    The split renames vendor globals: the SDK's `__OldStack` is the retail object's
+    `lbl_80386704`. The instruction stream is identical and only the symbol spelling differs,
+    so a body comparison that keeps names rejects every copied vendor routine for a reason
+    that has nothing to do with authorship. Registers, immediates, displacements and the `@ha`
+    / `@l` suffix are preserved, so this is still a structural comparison.
+    """
+    out = []
+    for line in insns:
+        op, _, rest = line.partition(" ")
+        # mask only in the operand field; a bare label line was already dropped upstream
+        rest = _SYM_OPERAND.sub(lambda m: "SYM" + (m.group(1) or ""), rest)
+        out.append((op + " " + rest).strip())
+    return out
+
+
+def _sdk_suffixes(insns: list[str]) -> list[str]:
+    n = len(insns)
+    if n < 3:
+        return []
+    key = _mask_symbols(insns)
+    hits = []
+    for stem, sdk_insns in _sdk_asm_bodies():
+        sdk_key = _mask_symbols(sdk_insns)
+        for i in range(len(sdk_key) - n + 1):
+            if sdk_key[i:i + n] == key:
+                hits.append(stem)
+                break
+    return sorted(set(hits))
+
+
+def _source_path_of(unit: str, source: str | Path | None) -> Path | None:
+    return _unit_source(unit, source)
+
+
+def unit_aliases(unit: str, text: str) -> dict[str, str]:
+    """Alias -> canonical names known for this unit, from the candidate AND its installed source.
+
+    A candidate that has already expanded the `#define` still belongs to a unit whose source
+    records the mapping; the tree's own record is evidence, not a guess.
+    """
+    aliases = symbol_aliases(text)
+    src = _unit_source(unit)
+    if src is not None and src.suffix != ".s":
+        try:
+            for alias, canon in symbol_aliases(src.read_text(errors="replace")).items():
+                aliases.setdefault(alias, canon)
+        except OSError:
+            pass
+    return aliases
+
+
+def block_verdicts_text(unit: str, text: str) -> list[dict]:
+    """Validity of every asm block in a source text, block by block.
+
+    A block is VALID the moment any independent category proves the original authors wrote
+    assembly: an assembler-produced retail object, an instruction no C compiler can emit, a
+    vendor SDK asm definition, an MSL runtime helper, or a body that is the dead tail of a
+    vendor asm block. Otherwise it is INVALID: a transcription of compiler output.
+    """
+    obj = _object_proof(unit)
+    aliases = unit_aliases(unit, text)
+    out = []
+    for block in asm_block_texts(text):
+        proof = _block_proof(unit, block, aliases)
+        reasons = list(proof["reasons"]) + list(obj["reasons"])
+        out.append({"unit": unit, "name": proof["name"], "line": proof["line"],
+                    "proven": bool(reasons), "reasons": reasons,
+                    "block_reasons": proof["reasons"], "object_reasons": obj["reasons"]})
+    return out
+
+
+def block_verdicts(unit: str, source: str | Path | None = None) -> list[dict]:
+    """Validity of every asm block in a candidate/installed source."""
+    src = _source_path_of(unit, source)
+    if src is None or src.suffix == ".s":
+        return []
+    try:
+        return block_verdicts_text(unit, src.read_text(errors="replace"))
+    except OSError:
+        return []
+
+
+def gate_text(unit: str, text: str) -> dict:
+    """The gate decision for a source TEXT (a candidate that is not on disk yet)."""
+    verdicts = block_verdicts_text(unit, text)
+    unproven = [v["name"] for v in verdicts if not v["proven"]]
+    return {"unit": unit, "blocks": verdicts, "unproven": unproven,
+            "valid": not unproven, "has_asm": bool(verdicts)}
+
+
+def asm_gate(unit: str, source: str | Path | None = None) -> dict:
+    """The single gate decision: may this source's asm blocks be installed?
+
+    `valid` is true when every block is proven; `unproven` names the blocks that are not.
+    A source with no asm blocks is trivially valid. Callers (installer, measurement, MCP,
+    faithfulness check) all use this so one block cannot pass one path and fail another.
+    """
+    src = _source_path_of(unit, source)
+    if src is None:
+        return {"unit": unit, "src": None, "blocks": [], "unproven": [],
+                "valid": True, "has_asm": False}
+    if src.suffix == ".s":
+        return {"unit": unit, "src": str(src), "blocks": [], "unproven": [],
+                "valid": True, "has_asm": False}
+    try:
+        res = gate_text(unit, src.read_text(errors="replace"))
+    except OSError:
+        return {"unit": unit, "src": str(src), "blocks": [], "unproven": [],
+                "valid": True, "has_asm": False}
+    res["src"] = str(src)
+    return res
+
+
+def provenance(unit: str, source: str | Path | None = None) -> dict:
+    """Unit-level provenance, plus per-block verdicts when a C/C++ source names blocks.
+
+    A retail object is not required: a unit whose shipped SDK source defines the routine as
+    assembly is proven by that source alone. The old early return ("no retail object") marked
+    nine OS/OSContext routines UNPROVEN even though `src/sdk/os/*.c` writes them out as
+    `asm void ...` - it was checking for an object it does not need.
+    """
+    obj = _object_proof(unit)
+    why = list(obj["reasons"])
+    src = _source_path_of(unit, source)
+    blocks = block_verdicts(unit, src) if src is not None and src.suffix != ".s" else []
+    # Per-block evidence also proves the unit; report the reasons once each.
+    for b in blocks:
+        for r in b["block_reasons"]:
+            if r not in why:
+                why.append(r)
+    # A source that is not in the tree yet (an open unit) may still be proven by its NAME.
+    names = [b["name"] for b in blocks] if blocks else [unit.rpartition(":")[2] or unit]
+    if not blocks:
+        for name in names:
+            sdk = sdk_defines(name)
+            if sdk:
+                why.append("shipped SDK source defines " + name + " as assembly ("
+                           + ", ".join(sdk[:3]) + ")")
+            if name in MSL_RUNTIME_ASM:
+                why.append("MSL runtime assembly " + name)
+    return {"unit": unit, "proven": bool(why),
+            "compiler_stamped": obj["stamp"], "privileged": obj["privileged"],
+            "asm_only_ops": asm_only_ops(unit, src),
+            "sdk_source": [n for n in names if sdk_defines(n)],
+            "sdk_defines": [n for n in names if sdk_defines(n)],
+            "reloc_signature": obj["relocs"], "dead_ops": obj["dead"],
+            "blocks": blocks,
+            "why": "; ".join(why) or
+            ("no assembler-produced object, assembler-only opcode, SDK asm definition, MSL "
+             "helper or vendor-asm tail - the retail object is compiler output, so this body "
+             "is a transcription of C")}
 
 
 def scan_src() -> list[dict]:
+    """Every asm block in the installed tree, with the block-level verdict."""
     out = []
     for src in sorted((ROOT / "src").rglob("*")):
         if src.suffix not in (".c", ".cp", ".cpp"):
             continue
-        text = src.read_text(errors="replace")
-        if not ASM_BLOCK.search(text):
+        try:
+            text = src.read_text(errors="replace")
+        except OSError:
+            continue
+        import faithful  # noqa: PLC0415
+        if not faithful.find_asm(text):
             continue
         unit = src.stem
         module = src.parent.name if src.parent.name not in ("src", "GF7E01") else "main"
-        p = provenance(unit if module == "main" else f"{module}:{unit}")
-        out.append({"src": str(src.relative_to(ROOT)), "unit": p["unit"], **{
-            k: p.get(k) for k in ("proven", "compiler_stamped", "privileged", "why")}})
+        key = unit if module == "main" else f"{module}:{unit}"
+        gate = asm_gate(key, src)
+        out.append({"src": str(src.relative_to(ROOT)), "unit": key,
+                    "proven": gate["valid"], "blocks": gate["blocks"],
+                    "unproven": gate["unproven"],
+                    "why": "; ".join(r for b in gate["blocks"] for r in b["reasons"])})
     return out
 
 

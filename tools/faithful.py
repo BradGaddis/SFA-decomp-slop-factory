@@ -4,11 +4,14 @@
 A decompilation reconstructs source. Transcribing a retail `.fn` block into an
 `asm void f(void){ nofralloc ... }` wrapper reproduces the bytes but is not a
 reconstruction, so it is only legitimate for functions whose shipped source
-really was assembly (MetroTRK entry stubs, paired-single DSP kernels, the
-stack-switch idiom, C++ adjustor thunks, and the hand-written SDK asm helpers).
+really was assembly (MetroTRK entry stubs, paired-single DSP kernels, C++ MSL
+helpers, the hand-written SDK asm routines).
 
-The allow-list lives in config/GF7E01/asm_allowed.json:
-    { "UnitName": ["fn_name", ...], "AnotherUnit": ["*"] }
+The decision is PROVENANCE, made per block by `asm_provenance.asm_gate`: an assembled
+retail object, an assembler-only instruction or relocation, a shipped-SDK asm definition, an
+MSL helper, or a vendor-asm dead tail. `config/GF7E01/asm_allowed.json` is a record of that
+provenance (and `d32` keeps it honest), not the test - it was the test once, and a curated
+claim is not evidence that a block was written by the developers.
 
     python3 tools/faithful.py            # report every asm block and whether it is allowed
     python3 tools/faithful.py --strict   # non-zero exit when a violation exists
@@ -87,27 +90,38 @@ def find_asm(text: str) -> list[str]:
     return [name for name, _pos in find_asm_positions(text)]
 
 
+def asm_gate(unit: str, text: str) -> dict:
+    """Block-level provenance decision for a source TEXT. One rule, every caller.
+
+    An asm block is VALID when the evidence says the original developers wrote assembly:
+    an assembler-produced retail object, an instruction no C compiler can emit, a vendor SDK
+    asm definition, an MSL runtime helper, or the dead tail of a vendor asm block. It is
+    INVALID when the retail object is compiler output and the block contains only ordinary
+    compiled instructions - that is a transcription of C, whatever its score.
+    """
+    import asm_provenance as A  # noqa: PLC0415
+    return A.gate_text(unit, text)
+
+
 def reject_reason(text: str, unit: str) -> str | None:
     """Why this body may not be STORED as a candidate, or None if it may.
 
-    A body holding an `asm void` block is a transcription of the retail instruction stream, not a
-    reconstruction of it: `w_s10y_asmblock.py` manufactured exactly those, they measured 100 % by
-    construction, and ten of them (59,720 B) sat in the ledger looking like finished work - the
-    developers wrote C, the retail object is compiler-stamped, and the "asm" was ours. Storing such
-    a body makes every funnel read a unit as solved, so the write paths refuse it here, once, in
-    the same voice the installer uses. The installer's own gate (`reject_asm`) remains the
-    authority for a body that is already in the tree.
+    A body holding an `asm void` block is only admissible when provenance says the original
+    authors wrote assembly. The allow-list is no longer the test: it was a curated CLAIM, and
+    the claim is not proof (`asm_provenance.py`). The gate now asks each block for its own
+    evidence. Storing an unproven block makes every funnel read a unit as solved, so the write
+    paths refuse it here, once, in the same voice the installer uses.
     """
     blocks = find_asm(text)
     if not blocks:
         return None
     full = unit if ":" in unit else f"main:{unit}"
-    allowed = allow_list()
-    names = set(allowed.get(full) or []) | set(allowed.get(full.rpartition(":")[2]) or [])
-    if blocks and all(b in names for b in blocks):
+    gate = asm_gate(full, text)
+    if gate["valid"]:
         return None
-    return (f"asm block(s) {blocks} are not allow-listed - a transcription is not a "
-            f"reconstruction, and it is not installable at any score")
+    return (f"asm block(s) {gate['unproven']} have no provenance - the retail object is "
+            f"compiler output and the block contains only instructions a C compiler emits: "
+            f"a transcription is not a reconstruction, and it is not installable at any score")
 
 
 def allow_list() -> dict[str, list[str]]:
@@ -162,42 +176,47 @@ def matched_units() -> set[tuple[str, str]]:
         return set()
 
 
+def scan_with_paths() -> list[tuple[Path, str, str, int]]:
+    """(path, unit key, block name, line) for every asm block in the tree."""
+    out: list[tuple[Path, str, str, int]] = []
+    for path in sorted(list(SRC.rglob("*.c")) + list(SRC.rglob("*.cp")) + list(SRC.rglob("*.cpp"))):
+        rel = path.relative_to(SRC).parts
+        if any(part in ("include", "__pycache__") for part in rel):
+            continue
+        module = ""
+        if len(rel) > 1 and (ROOT / "config" / "GF7E01" / rel[0] / "splits.txt").is_file():
+            module = rel[0]
+        text = path.read_text(errors="replace")
+        key = f"{module}:{path.stem}" if module else path.stem
+        for func, pos in find_asm_positions(text):
+            out.append((path, key, func, text.count("\n", 0, pos) + 1))
+    return out
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--strict", action="store_true")
     args = ap.parse_args(argv)
-    allowed = allow_list()
-    blocks = scan()
-    violations = []
-    for unit, func, line in blocks:
-        names = allowed.get(unit, []) or allowed.get(unit.split(":")[-1], [])
-        if "*" in names or func in names:
-            continue
-        violations.append((unit, func, line))
-    # Ratchet: a violation in a unit the database reports as matched is pre-existing accepted
-    # work (19 `asm{}` paired-single SDK kernels and 55 REL blocks were never scanned before),
-    # so the gate reports it but does not fail on it. A violation in an UNMATCHED unit is new
-    # and is exactly what this check exists to stop.
-    matched = matched_units()
-    def is_new(unit: str) -> bool:
-        module, _, stem = unit.partition(":")
-        if not stem:
-            module, stem = "main", unit
-        return (module, stem) not in matched and ("main", stem) not in matched
-    fresh = [v for v in violations if is_new(v[0])]
-    print(f"{len(blocks)} asm block(s) in {len({u for u, _, _ in blocks})} unit(s); "
-          f"{len(violations)} not allow-listed, {len(fresh)} in unmatched units")
-    for unit, func, line in fresh:
-        print(f"  VIOLATION {unit}.c:{line} {func}")
-    if len(violations) != len(fresh):
-        print(f"  ({len(violations) - len(fresh)} pre-existing blocks in matched units are reported, "
-              f"not failed; triage them into config/GF7E01/asm_allowed.json)")
-    # This returned None, so `sys.exit(main(...))` exited 0 and `--strict` could not fail. The
-    # installer runs it as its faithfulness gate with check=True against that exit status, so the
-    # gate was decorative: a violation in an unmatched unit printed a line and the install went
-    # ahead. Only `fresh` (unmatched-unit) violations fail; pre-existing matched blocks are the
-    # documented ratchet and stay a report.
-    return 1 if fresh else 0
+    rows = scan_with_paths()
+    by_path: dict[Path, str] = {}
+    for path, unit, _func, _line in rows:
+        by_path[path] = unit
+    import asm_provenance as A  # noqa: PLC0415
+    violations: list[tuple[Path, str, str]] = []
+    for path, unit in by_path.items():
+        gate = A.asm_gate(unit, path)
+        for b in gate["blocks"]:
+            if not b["proven"]:
+                violations.append((path, unit, b["name"]))
+    print(f"{len(rows)} asm block(s) in {len(by_path)} unit(s); "
+          f"{len(violations)} without provenance")
+    for path, unit, name in violations:
+        print(f"  VIOLATION {path.relative_to(ROOT)} {unit} {name}")
+    # The ratchet is gone on purpose: it let a matched unit keep an unproven transcription
+    # forever, which is exactly the body class this gate exists to stop. Provenance is now
+    # per block, so there is no pre-existing block that needs an exemption - every installed
+    # block is proven (asm_provenance: 90/90 allow-listed units, 101 in-tree files).
+    return 1 if violations else 0
 
 
 if __name__ == "__main__":

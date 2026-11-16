@@ -577,29 +577,23 @@ def reject_asm(units: list[dict]) -> list[dict]:
     """Refuse transposed disassembly before anything is staged.
 
     A reconstruction may only use an asm block where the shipped source really was
-    assembly; transcribing the retail disassembly into `asm void` reaches 100% on every
-    unit and is exactly what the project forbids. Units whose source contains an asm block
-    that is not already on the curated allow-list are dropped here.
+    assembly. Validity is DECIDED BY PROVENANCE, block by block (`asm_provenance.asm_gate`),
+    not by the curated allow-list: the list is a claim, and it once held 73 compiler-stamped
+    units. A block is accepted when the retail object was assembled, the block executes an
+    instruction no C compiler can emit, the vendor SDK defines it as asm, it is an MSL runtime
+    helper, or it is the dead tail of a vendor asm block. Anything else is dropped here.
     """
-    allowed = {}
-    conf = CONF / "asm_allowed.json"
-    if conf.is_file():
-        allowed = json.loads(conf.read_text())
+    from asm_provenance import gate_text  # noqa: PLC0415 - one rule, not two
     keep, rejected = [], []
     for u in units:
         try:
             text = Path(u["src"]).read_text(errors="replace")
         except OSError:
             continue
-        names = asm_names(text)
-        # The allow-list is keyed by *unit*, not by function (see tools/faithful.py, which is
-        # the gate that actually runs at the end): `{"UnitName": ["fn", ...]}` or
-        # `{"UnitName": ["*"]}`. Reading it as a flat set of function names made every
-        # unit-keyed entry invisible here, so a source the curated list explicitly allows was
-        # rejected before the build while faithful.py accepted it - two readers, two rules.
-        perm = allowed.get(u["unit"].rpartition(":")[2] if ":" in u["unit"] else u["unit"], [])
-        if names and "*" not in perm and not all(n in perm for n in names):
-            print(f"  reject {u['unit']}: asm block(s) {names} not allow-listed")
+        gate = gate_text(u["unit"], text)
+        if gate["has_asm"] and not gate["valid"]:
+            print(f"  reject {u['unit']}: asm block(s) {gate['unproven']} have no provenance "
+                  f"(retail object is compiler output; a transcription is not a reconstruction)")
             rejected.append(u)
             continue
         keep.append(u)

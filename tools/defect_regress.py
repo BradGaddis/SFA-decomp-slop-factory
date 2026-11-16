@@ -1286,6 +1286,67 @@ def d32() -> str:
             f"no unbaselined src asm block")
 
 
+@check("d32b-inline-asm-is-adjudicated-by-provenance-and-demoted")
+def d32b() -> str:
+    """An inline asm block is valid IFF it is the developers' assembly, and invalid ones demote.
+
+    The old gate asked the allow-list, so a compiler-stamped transcription passed whenever
+    someone added its unit to the config. The gate now asks each block for evidence, and every
+    acceptance path shares it: the installer, unit_sections, the MCP measurement and the
+    submission guard. A body with no evidence is demoted, never parked as "proven asm later".
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import tempfile  # noqa: PLC0415
+    import asm_provenance as A  # noqa: PLC0415
+    import faithful as F  # noqa: PLC0415
+    import install_units as I  # noqa: PLC0415
+
+    # 1. a genuine MetroTRK body (assembled object + privileged opcodes) is VALID.
+    good = ROOT / "src" / "GF7E01" / "TRKSwapAndGo.c"
+    assert good.is_file(), "TRKSwapAndGo.c is missing from the tree"
+    gate = A.asm_gate("main:TRKSwapAndGo", good)
+    assert gate["has_asm"] and gate["valid"], (f"installed TRKSwapAndGo asm is not proven: "
+                                               f"{gate['unproven']}")
+    assert F.reject_reason(good.read_text(), "main:TRKSwapAndGo") is None, \
+        "faithful.reject_reason refused a proven asm body"
+
+    # 2. the same body under a compiler-stamped, ordinary-instruction unit is a TRANSCRIPTION.
+    #    m9:fn_12_330 is the parked unit whose only exact body was our own transcript.
+    with tempfile.TemporaryDirectory(dir=str(ROOT / "scratch" / "tmp")) as td:
+        bad = Path(td) / "fn_12_330.c"
+        bad.write_text("asm void fn_12_330(void) {\n    nofralloc\n    add r3, r3, r4\n"
+                       "    blr\n}\n")
+        g = A.asm_gate("m9:fn_12_330", bad)
+        assert g["has_asm"] and not g["valid"], \
+            "a compiler-stamped body with only `add`/`blr` was accepted as developer assembly"
+        assert F.reject_reason(bad.read_text(), "m9:fn_12_330"), \
+            "faithful.reject_reason accepted a transcription"
+        kept = I.reject_asm([{"unit": "m9:fn_12_330", "src": str(bad)}])
+        assert not kept, "install_units.reject_asm kept a transcription"
+    kept = I.reject_asm([{"unit": "main:TRKSwapAndGo", "src": str(good)}])
+    assert kept, "install_units.reject_asm dropped a proven asm body"
+
+    # 3. the demotion is recorded, and the unit is not parked as a deferred asm install.
+    import json as _json  # noqa: PLC0415
+    import sqlite3 as _sq  # noqa: PLC0415
+    con = _sq.connect(ROOT / "scratch" / "data" / "project.db", timeout=30)
+    try:
+        rows = list(con.execute(
+            "select path, installable from candidate where unit='m9:fn_12_330' "
+            "and path like '%fn_12_330%'"))
+        assert rows, "m9:fn_12_330 has no candidate row to check demotion against"
+        assert all(not r[1] for r in rows), "a transcription candidate is still installable"
+        assert con.execute("select count(*) from asm_demotion where unit='m9:fn_12_330'"
+                           ).fetchone()[0], "no asm_demotion row for m9:fn_12_330"
+    finally:
+        con.close()
+    parked = _json.loads((ROOT / "config" / "GF7E01" / "parked.json").read_text())
+    assert "m9:fn_12_330" not in parked, "a demoted transcription is still parked off-producer"
+    return ("proven MetroTRK asm accepted; a compiler-stamped transcript refused by faithful, "
+            "installer and unit_sections; m9:fn_12_330 demoted and unparked")
+
+
 @check("d33-indexed-address-form-converts-to-displacement")
 def d33() -> str:
     """`addi rI,rI,K; lXx fD,rB,rI` and `add rB,rB,rI; lX K(rB)` are the same address.
@@ -2766,7 +2827,14 @@ def d81() -> str:
     CANONICAL_ORDER. The ordering walked CANONICAL_ORDER only, so a post of just
     `pool_rename lbl_11_rodata_8D0` collapsed to an EMPTY chain while reporting post_ok=true -
     the lane's whole post silently stopped existing and the body measured 86 % (defect #897).
-    They are pre-steps (retarget a symbol / drop a section so the chain can run) and must lead.
+
+    THE CLAIM IS "NOT DROPPED", NOT "ALWAYS FIRST" (2026-11-15). The first fix hoisted every
+    non-canonical step to the front, which broke the opposite request: `fixes=["all","close"]`
+    means "canonical, THEN the adopters", and every adopter is gated on `.text` already
+    equalling retail's, so running one first is a guaranteed refusal (measured: the tier did
+    nothing in 0.4 s when hoisted). order_fixes now cuts the request into segments at each
+    non-canonical step and sorts only the canonical names inside a segment, so a caller who
+    writes a pre-step first still gets it first and a caller who appends one gets it appended.
     """
     import sys as _sys  # noqa: PLC0415
     _sys.path.insert(0, str(ROOT / "tools"))
@@ -2775,13 +2843,17 @@ def d81() -> str:
 
     got, moved = order_fixes(["pool_rename lbl_11_rodata_8D0"])
     assert got == ["pool_rename lbl_11_rodata_8D0"], f"a lone pre-step was dropped: {got}"
-    pre, _ = order_fixes(["reg_split", "pool_rename lbl_1"])
-    assert pre[0] == "pool_rename lbl_1", f"the pre-step did not lead: {pre}"
-    assert pre[1] == "reg_split", pre
+    # A caller who names the pre-step FIRST keeps it first.
+    pre, _ = order_fixes(["pool_rename lbl_1", "reg_split"])
+    assert pre == ["pool_rename lbl_1", "reg_split"], f"a leading pre-step moved: {pre}"
+    # ...and one who appends it keeps it appended: that is the whole point of "all, close".
+    tail, _ = order_fixes(["reg_split", "pool_rename lbl_1"])
+    assert tail == ["reg_split", "pool_rename lbl_1"], f"an appended pre-step was hoisted: {tail}"
+    assert "pool_rename lbl_1" in tail, "the non-canonical step was dropped"
     canon, moved2 = order_fixes(["reg_split", "addr_form_pre"])
     assert canon == [n for n in CANONICAL_ORDER if n in ("reg_split", "addr_form_pre")], canon
     assert moved2, "a reordered canonical chain reported moved=False"
-    return "pre-steps lead, canonical reorders, nothing is dropped"
+    return "pre-steps are kept where the caller put them, canonical reorders, nothing is dropped"
 
 
 @check("d83-a-savereg-unfold-matches-mwccs-real-save-order")

@@ -142,11 +142,17 @@ def one(job) -> dict:
     # reproduces the bytes and reconstructs nothing, so it is not installable and must never be
     # counted as a close: eleven of the first nineteen "exact" rows a fleet sweep found were
     # transcriptions, and only the submit guard caught them.
+    #
+    # The question is provenance, not the mere presence of `asm`: a block the evidence says the
+    # developers wrote (a shipped SDK/MSL asm routine, an assembler-only instruction, an
+    # assembled retail object) IS the original code and installs. `asm_block` keeps its old name
+    # but now means "transcription with no provenance".
     asm_block = False
     if text and record:
         try:
-            import faithful  # noqa: PLC0415
-            asm_block = bool(faithful.find_asm(text))
+            from asm_provenance import gate_text  # noqa: PLC0415
+            g = gate_text(unit, text)
+            asm_block = bool(g["has_asm"] and not g["valid"])
         except Exception:  # noqa: BLE001
             asm_block = False
     if text and record:

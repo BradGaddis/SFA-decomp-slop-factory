@@ -990,9 +990,10 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         "bodies": materialised,
         **({"asm_transcription_bodies": asm_rejected,
             "asm_transcription_note": ("these measured 100/100 but contain an inline-asm "
-                                       "block that is not on config/GF7E01/asm_allowed.json; "
-                                       "unit_sections refuses them and land_manifest drops "
-                                       "them - do NOT use one as a target")}
+                                       "block with NO provenance (the retail object is "
+                                       "compiler output and the block only has compiled "
+                                       "instructions); unit_sections refuses them and "
+                                       "land_manifest drops them - do NOT use one as a target")}
            if asm_rejected else {}),
         # One unambiguous instruction, not a ranked list to interpret: the factory exists to
         # lift code so a lane does not re-derive it, so name the file to OPEN FIRST and what
@@ -1211,14 +1212,13 @@ def _recipe_flag_warning(flags: list, unit: str | None = None) -> str:
 
 
 def _is_asm_transcription(text: str, module: str, name: str) -> bool:
-    """Does this body contain an inline-asm block `unit_sections` would refuse?
+    """Does this body contain an inline-asm block that is NOT the developers' assembly?
 
-    The allow-list lives in config/GF7E01/asm_allowed.json and is keyed by unit; a block that
-    is not listed there is not installable whatever the score says.
+    The question is provenance, not the allow-list: a block is a transcription when the
+    retail object is compiler output and the block contains only instructions a C compiler
+    emits. A block the evidence says was hand-written (a shipped SDK/MSL routine, an
+    assembler-only opcode, an assembled retail object) is the original code and installs.
     """
-    # Three spellings: `__asm`/`asm volatile`/`asm(`, and MWCC's top-level `asm void f(void)`
-    # function definition (an `asm void f(void) { nofralloc ... }` block - the shape a HAND-WRITTEN
-    # asm unit has in the tree; the generator that used to manufacture these was removed).
     if not text:
         return False
     import re as _re  # noqa: PLC0415
@@ -1228,17 +1228,11 @@ def _is_asm_transcription(text: str, module: str, name: str) -> bool:
     if not looks_asm:
         return False
     try:
-        import json as _json  # noqa: PLC0415
-        conf = _json.loads((ROOT / "config" / "GF7E01" / "asm_allowed.json").read_text())
-    except Exception:  # noqa: BLE001 - no allow-list means "assume refused"
-        conf = {}
-    unit = f"{module}:{name}"
-    if unit in conf or name in conf:
+        from asm_provenance import gate_text  # noqa: PLC0415 - one rule, every path
+        gate = gate_text(f"{module}:{name}", text)
+        return bool(gate["has_asm"] and not gate["valid"])
+    except Exception:  # noqa: BLE001 - a failed check must not call real asm a transcription
         return False
-    listed = conf.get("units") or conf.get("allowed") or []
-    if isinstance(listed, list) and (unit in listed or name in listed):
-        return False
-    return True
 
 
 def _label_claim(f):

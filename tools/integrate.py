@@ -133,31 +133,16 @@ def submit(path: Path, wave: str, lane: str | None = None,
     # the unit to the allow-list, which is what happened once: 68 transcribed units were
     # installed that way and inflated the score by 226,624 B before being reverted. The rule
     # belongs here, at the submission, before any wave can build on it.
-    from faithful import ASM_BLOCK, ASM_DEF  # noqa: PLC0415
-    allowed_path = ROOT / "config" / "GF7E01" / "asm_allowed.json"
-    try:
-        allowed = json.loads(allowed_path.read_text())
-    except (OSError, ValueError):
-        allowed = {}
+    from faithful import reject_reason  # noqa: PLC0415 - one rule, provenance
     offending = []
     for e in entries:
         src = Path(e.get("src", ""))
         if not src.is_file() or src.suffix.lower() not in (".c", ".cp", ".cpp", ".cc"):
             continue
         text = src.read_text(errors="replace")
-        # One reader, one rule: `faithful.find_asm` reports a brace block as
-        # `<asm{} block>`, which is the spelling `asm_allowed.json` and install_units use.
-        # The raw regexes here returned the matched text (`asm {`), so an allow-listed
-        # brace block was still refused at submit.
-        from faithful import find_asm  # noqa: PLC0415
-        blocks = find_asm(text)
-        if not blocks:
-            continue
-        unit = e.get("unit", "")
-        stem = unit.rpartition(":")[2] or unit
-        perm = allowed.get(stem, [])
-        if "*" not in perm and not all(b in perm for b in blocks):
-            offending.append(f"{unit} ({', '.join(blocks[:2])})")
+        why = reject_reason(text, e.get("unit", ""))
+        if why:
+            offending.append(f"{e.get('unit', '')}: {why}")
     if offending:
         raise SystemExit(
             "submit: refusing asm-block bodies - a transcription reproduces the bytes but is "

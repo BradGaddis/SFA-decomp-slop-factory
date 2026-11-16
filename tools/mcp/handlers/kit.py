@@ -19,7 +19,7 @@ So these are compositions, not new measurements:
                          classes, prior findings, claim state, next step.
     lane_finish(...)     write the wave's findings, release the claims, say what is left.
     lane_report(lane)    what am I holding, what did I just measure, what is in my dir.
-    asm_scan(...)        is this body an asm transcription (and is the block allowed)?
+    asm_scan(...)        is this body an asm transcription (or the developers' asm)?
     frontier_refresh()   re-measure the best stored body of open units never measured.
 
 Installing is NOT here: a lane never installs. `lane_finish` only releases; promotion is
@@ -95,25 +95,25 @@ def _materialise(unit: str, row: dict, out_dir: Path) -> str:
 
 
 def _asm_info(text: str, unit: str) -> dict:
-    """Asm blocks with line numbers and whether the allow-list covers them."""
+    """Asm blocks with line numbers and whether provenance says the developers wrote them."""
     try:
-        import faithful  # noqa: PLC0415
+        from asm_provenance import gate_text  # noqa: PLC0415 - one gate, every path
     except Exception:  # noqa: BLE001
-        return {"asm_block": False, "blocks": [], "note": "faithful.py unavailable"}
-    allowed = faithful.allow_list()
-    module, _, stem = unit.partition(":")
-    permitted = set(allowed.get(unit) or []) | set(allowed.get(stem) or [])
-    blocks = []
-    for name, pos in faithful.find_asm_positions(text):
-        line = text.count("\n", 0, pos) + 1
-        ok = "*" in permitted or name in permitted
-        blocks.append({"name": name, "line": line, "allowed": ok})
+        return {"asm_block": False, "blocks": [], "note": "asm_provenance unavailable"}
+    try:
+        gate = gate_text(unit, text)
+    except Exception:  # noqa: BLE001
+        return {"asm_block": False, "blocks": [], "note": "provenance check failed"}
+    blocks = [{"name": b["name"], "line": b["line"], "proven": b["proven"],
+               "reasons": b["reasons"]} for b in gate["blocks"]]
     return {"asm_block": bool(blocks), "blocks": blocks,
-            # None (not True) when there is no block: "allow-listed" read as "asm is fine
-            # here" on units whose original was plainly C.
-            "allow_listed": (all(b["allowed"] for b in blocks) if blocks else None),
-            "allow_listed_means": ("the config permits these blocks; it is NOT proof the "
-                                   "original was assembly - faithful.py owns that judgement")}
+            # None (not True) when there is no block: "proven" read as "asm is fine here" on
+            # units whose original was plainly C would be the same mistake in a new spelling.
+            "proven": (all(b["proven"] for b in blocks) if blocks else None),
+            "proven_means": ("these blocks are the original authors' assembly by at least one "
+                             "independent evidence category (assembled object, assembler-only "
+                             "instruction, shipped SDK/MSL source, or a vendor-asm tail); the "
+                             "allow-list is a record, not the test")}
 
 
 # ------------------------------------------------------------------ close_kit
@@ -742,9 +742,9 @@ def asm_scan(src: str | None = None, unit: str | None = None,
     info = _asm_info(body, full)
     return {"unit": full, "src": path, **info,
             "verdict": ("ASM TRANSCRIPTION - not installable; write C"
-                        if info.get("asm_block") and not info.get("allow_listed")
-                        else ("asm block, allow-listed" if info.get("asm_block")
-                              else "no asm block"))}
+                        if info.get("asm_block") and not info.get("proven")
+                        else ("asm block with provenance - installable when byte-exact"
+                              if info.get("asm_block") else "no asm block"))}
 
 
 # ------------------------------------------------------------------ frontier_refresh

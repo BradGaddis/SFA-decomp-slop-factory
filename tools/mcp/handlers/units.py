@@ -41,24 +41,23 @@ def unit_brief(unit: str) -> dict:
     # allow-list. Say it here, up front, with the exact file to edit.
     asm_origin = None
     try:
-        import json as _json  # noqa: PLC0415
-        allow = paths.ROOT / "config" / "GF7E01" / "asm_allowed.json"
-        allowed = set()
-        if allow.is_file():
-            data = _json.loads(allow.read_text() or "{}")
-            allowed = set(data if isinstance(data, list) else (data.get("units") or []))
+        from asm_provenance import asm_gate, provenance as _prov  # noqa: PLC0415
         src = M.unit_paths(module, name)["src"]
-        has_blob = src.is_file() and "__asm__" in src.read_text(errors="replace")
-        listed = f"{module}:{name}" in allowed or name in allowed
-        if row.get("status") == "asm" or has_blob:
+        text = src.read_text(errors="replace") if src.is_file() else ""
+        gate = asm_gate(f"{module}:{name}", src) if text else {"has_asm": False}
+        has_asm = bool(gate.get("has_asm")) or "__asm__" in text
+        if row.get("status") == "asm" or has_asm:
+            proof = _prov(f"{module}:{name}", src if text else None)
             asm_origin = {
                 "asm_origin": True,
-                "assembly_allowed": listed,
-                "means": ("this unit's split entry is an ASM BLOCK, not a C translation unit: "
-                          "a C body can reach 100 % and still be refused at install unless "
-                          "config/GF7E01/asm_allowed.json names it with its provenance. "
-                          "Authoring it as asm is only allowed when the original developer "
-                          "wrote it - record that evidence in the allow-list entry."),
+                "assembly_allowed": bool(proof["proven"]),
+                "evidence": proof["why"],
+                "means": ("this unit's original was ASSEMBLY when the evidence says so: an "
+                          "assembled retail object, an assembler-only instruction, a shipped "
+                          "SDK/MSL asm definition, or a vendor-asm tail. Then keep the asm "
+                          "block and it installs at byte-exactness. When provenance says the "
+                          "retail object is compiler output, the body must be C - an asm "
+                          "block is a transcription and is demoted."),
             }
     except Exception:  # noqa: BLE001 - the note must never break the brief
         asm_origin = None
@@ -1015,7 +1014,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
         asm = _asm_report(source, name)
         if asm["asm_blocks"] and not asm["asm_allowed"]:
             return {"unit": name, "module": module, "built": False, "ok": False,
-                    "verdict": f"asm block(s) {asm['asm_blocks']} not allow-listed - not "
+                    "verdict": f"asm block(s) {asm['asm_blocks']} have no provenance - not "
                                f"installable whatever the sections say",
                     "asm_blocks": asm["asm_blocks"]}
     except Exception:  # noqa: BLE001 - the check must never mask a measurement

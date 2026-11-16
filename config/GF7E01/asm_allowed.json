@@ -283,6 +283,15 @@
  "fn_801ED3F0": [
   "fn_801ED3F0"
  ],
+ "fn_801ED3F8": [
+  "fn_801ED3F8"
+ ],
+ "fn_801ED400": [
+  "fn_801ED400"
+ ],
+ "fn_801ED408": [
+  "fn_801ED408"
+ ],
  "gap_8012F0C4": [
   "DCEnable",
   "DCFlushRange",
