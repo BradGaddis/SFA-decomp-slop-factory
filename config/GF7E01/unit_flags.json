@@ -3092,8 +3092,11 @@
   "-O4,p"
  ],
  "auto_fn_80038E68_text": [
-  "-Cpp_exceptions",
-  "on"
+  "-O4,p",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse"
  ],
  "auto_fn_80039138_text": [
   "-O4,p",
@@ -36460,5 +36463,12 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_80038E68_text": [
+  "-O4,p",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse"
  ]
 }
