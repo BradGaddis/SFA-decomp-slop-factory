@@ -3108,7 +3108,9 @@
   "-use_lmw_stmw",
   "off",
   "-opt",
-  "nocse"
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "auto_fn_80039138_text": [
   "-O4,p",
@@ -4244,7 +4246,9 @@
   "-use_lmw_stmw",
   "off",
   "-opt",
-  "nocse"
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "auto_fn_80064278_text": [
   "-Cpp_exceptions",
@@ -27117,7 +27121,9 @@
   "-use_lmw_stmw",
   "off",
   "-opt",
-  "nocse"
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_8003A290_text": [
   "-O4,p",
@@ -27504,7 +27510,9 @@
   "-use_lmw_stmw",
   "off",
   "-opt",
-  "nocse"
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_80065554_text": [
   "-O4,p",
