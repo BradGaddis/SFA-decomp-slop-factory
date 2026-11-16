@@ -25665,12 +25665,12 @@
  ],
  "m9:fn_12_1E094": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m9:fn_12_1EA4C": [
   "-O4,p"
@@ -37146,5 +37146,14 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_12_1E094": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
