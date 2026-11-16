@@ -6532,5 +6532,7 @@
  "main:fn_801B64DC": "GC/2.6",
  "fn_801B64DC": "GC/2.6",
  "main:fn_8018BE88": "GC/2.6",
- "fn_8018BE88": "GC/2.6"
+ "fn_8018BE88": "GC/2.6",
+ "main:auto_fn_800EEDCC_text": "GC/2.6",
+ "auto_fn_800EEDCC_text": "GC/2.6"
 }
