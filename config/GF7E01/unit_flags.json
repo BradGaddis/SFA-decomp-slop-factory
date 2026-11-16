@@ -36860,5 +36860,15 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_80188D88": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_80188D88": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
