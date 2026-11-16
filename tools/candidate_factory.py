@@ -355,6 +355,114 @@ def _delete_frontier_units(con, units: list[str]) -> int:
     return total
 
 
+def _factory_window(con) -> set[str]:
+    """The LOCKED WINDOW: units the operator asked the sweep to hammer.
+
+    Persisted (not a process variable) so every pass of the supervisor and every restart
+    works the same batch, and pruned of units that have since closed.  Empty set = no
+    window, normal frontier behaviour.
+    """
+    try:
+        con.execute("CREATE TABLE IF NOT EXISTS factory_meta(k TEXT PRIMARY KEY, v REAL)")
+        con.execute("CREATE TABLE IF NOT EXISTS factory_window("
+                    " unit TEXT PRIMARY KEY, added REAL NOT NULL DEFAULT 0,"
+                    " note TEXT NOT NULL DEFAULT '')")
+        row = con.execute("SELECT v FROM factory_meta WHERE k='window_active'").fetchone()
+        if not row or not int(row[0]):
+            return set()
+        con.execute(
+            "DELETE FROM factory_window WHERE unit IN ("
+            "  SELECT w.unit FROM factory_window w JOIN unit u "
+            "    ON u.module||':'||u.name=w.unit WHERE u.status='matched'"
+            "  UNION SELECT w.unit FROM factory_window w JOIN best_candidate b "
+            "    ON b.unit=w.unit WHERE COALESCE(b.installable,0)=1)")
+        con.commit()
+        return {r[0] for r in con.execute("SELECT unit FROM factory_window")}
+    except sqlite3.Error:
+        return set()
+
+
+def window_state(con) -> dict:
+    try:
+        con.execute("CREATE TABLE IF NOT EXISTS factory_meta(k TEXT PRIMARY KEY, v REAL)")
+        con.execute("CREATE TABLE IF NOT EXISTS factory_window("
+                    " unit TEXT PRIMARY KEY, added REAL NOT NULL DEFAULT 0,"
+                    " note TEXT NOT NULL DEFAULT '')")
+        row = con.execute("SELECT v FROM factory_meta WHERE k='window_active'").fetchone()
+        active = bool(row and int(row[0]))
+        units = [r[0] for r in con.execute(
+            "SELECT unit FROM factory_window ORDER BY added")]
+        return {"active": active, "size": len(units), "units": units[:10]}
+    except sqlite3.Error:
+        return {"active": False, "size": 0, "units": []}
+
+
+# The body score the monkey queue uses, so "best"/"worst" mean the same thing in both
+# factories: size/multiset equality dominate, then sequence, folded, and a capped size term.
+_BODY_SCORE = ("(1000.0*COALESCE(size_equal,0) + 300.0*COALESCE(multiset_equal,0) + "
+               "3.0*COALESCE(seq_exact,0) + 2.0*COALESCE(folded_exact,0) + "
+               "min(text_size/1024.0, 100.0))")
+
+
+def make_window(con, n: int = 30, order: str = "worst", module: str | None = None) -> dict:
+    """Lock the sweep onto the N best- or worst-scoring open units."""
+    where = ["u.status IN ('asm','needs-tu')", "u.kind='code'", "u.text_size>0"]
+    args: list = []
+    if module:
+        where.append("u.module=?")
+        args.append(module)
+    direction = "DESC" if order == "best" else "ASC"
+    rows = con.execute(
+        "SELECT u.module||':'||u.name unit, u.text_size FROM unit u "
+        "LEFT JOIN best_candidate b ON b.unit=u.module||':'||u.name "
+        "WHERE " + " AND ".join(where) +
+        f" ORDER BY {_BODY_SCORE.replace('size_equal','b.size_equal').replace('multiset_equal','b.multiset_equal').replace('seq_exact','b.seq_exact').replace('folded_exact','b.folded_exact').replace('text_size/','u.text_size/')} {direction},"
+        " unit LIMIT ?", args + [max(1, int(n))]).fetchall()
+    con.execute("CREATE TABLE IF NOT EXISTS factory_meta(k TEXT PRIMARY KEY, v REAL)")
+    con.execute("CREATE TABLE IF NOT EXISTS factory_window("
+                " unit TEXT PRIMARY KEY, added REAL NOT NULL DEFAULT 0,"
+                " note TEXT NOT NULL DEFAULT '')")
+    con.execute("DELETE FROM factory_window")
+    con.executemany("INSERT OR REPLACE INTO factory_window(unit, added, note) VALUES (?,?,?)",
+                    [(r[0], time.time(), f"size={r[1]}") for r in rows])
+    con.execute("INSERT OR REPLACE INTO factory_meta(k, v) VALUES('window_active', 1)")
+    con.commit()
+    return {"window": len(rows), "order": order,
+            "units": [r[0] for r in rows[:10]]}
+
+
+def clear_window(con) -> int:
+    n = con.execute("SELECT COUNT(*) FROM factory_window").fetchone()[0]
+    con.execute("DELETE FROM factory_window")
+    con.execute("INSERT OR REPLACE INTO factory_meta(k, v) VALUES('window_active', 0)")
+    con.commit()
+    return n
+
+
+def _order_by_body_score(con, rows: list[dict], direction: str = "worst") -> list[dict]:
+    """Order by the same body score the monkey queue uses.
+
+    `best` = the units closest to retail first; `worst` = the ones furthest away, which is
+    the "throw shit at the leftovers" ordering.  One definition in both factories, so the
+    two processes cannot disagree about what "worst" means.
+    """
+    score: dict[str, float] = {}
+    try:
+        for unit, se, me, seq, fold, size in con.execute(
+                "SELECT b.unit, COALESCE(b.size_equal,0), COALESCE(b.multiset_equal,0), "
+                "       COALESCE(b.seq_exact,0), COALESCE(b.folded_exact,0), "
+                "       COALESCE(u.text_size,0) FROM best_candidate b "
+                "LEFT JOIN unit u ON u.module=b.module AND u.name=b.name"):
+            score[unit] = (1000.0 * se + 300.0 * me + 3.0 * seq + 2.0 * fold
+                           + min(size / 1024.0, 100.0))
+    except sqlite3.Error:
+        return rows
+    reverse = direction == "best"
+    return sorted(rows, key=lambda r: (-score.get(f"{r['module']}:{r['name']}", 0.0)
+                                       if reverse
+                                       else score.get(f"{r['module']}:{r['name']}", 0.0)))
+
+
 def _order_by_probability(con, rows: list[dict]) -> list[dict]:
     """Rank a sweep by the smart loop's P(install) snapshot.
 
@@ -470,6 +578,13 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 q += " AND " + " AND ".join(_clauses)
     except Exception:  # noqa: BLE001 - never fail a sweep because the list moved
         pass
+    _window = _factory_window(con)
+    windowed = bool(_window)
+    if windowed:
+        # A LOCKED WINDOW: only those units, and the freshness window does not apply -
+        # the operator asked for this batch to be hammered, not for it to be waited out.
+        q += " AND (module || ':' || name) IN (%s)" % ",".join("?" * len(_window))
+        params.extend(sorted(_window))
     explicit = [u.strip() for u in (getattr(args, "units", None) or []) if u.strip()]
     if explicit:
         # An explicit unit list is a decision, not a filter: `spend` and a repairing
@@ -507,7 +622,11 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 params.extend(sorted(rows))
         except sqlite3.Error:
             pass
-    if args.order == "value":
+    if args.order in ("best", "worst"):
+        # The body score needs best_candidate columns; ordering in SQL would force a join
+        # that makes every bare column ambiguous. Sort the selected rows afterwards.
+        q += " ORDER BY module, name"
+    elif args.order == "value":
         q += " ORDER BY (text_size * text_size * text_size) DESC"
     elif args.order == "size-desc":
         q += " ORDER BY text_size DESC"
@@ -519,6 +638,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     else:
         q += " ORDER BY text_size ASC"
     rows = [dict(r) for r in con.execute(q, params)]
+    if getattr(args, "order", None) in ("best", "worst"):
+        rows = _order_by_body_score(con, rows, args.order)
     if getattr(args, "order", None) == "p":
         rows = _order_by_probability(con, rows)
     if getattr(args, "order", None) == "model":
@@ -560,7 +681,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
         except sqlite3.Error:
             pass
-    elif not args.force and not explicit and not getattr(args, "name", None):
+    elif (not args.force and not explicit and not getattr(args, "name", None)
+          and not windowed):
         try:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
@@ -574,6 +696,10 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 "AND stale=0", (cutoff,))}
         except sqlite3.Error:
             pass
+    if windowed:
+        # Nothing already-searched is excluded inside a window.
+        done = set()
+        stale_units |= _window
     if done and not getattr(args, "no_reopen", False):
         # New knowledge re-opens old walls: the freshness window is about cost, not truth.
         # It must NOT re-open a RESUMED wave's own written units: inferred new information
@@ -699,7 +825,37 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
     # A transcript is never installable, whatever the predicate returned: the submit
     # guard refuses it, and a row that says otherwise is handed to an installer.
     installable = bool(best.get("installable")) and not best.get("asm_block")
-    con.execute(
+    # A candidate row is the wave's BEST answer for the unit, not its last attempt.  A retry
+    # inside one wave re-measures the same source under a different chain and can come back
+    # worse, and the upsert below takes `excluded.*` unconditionally - so the later attempt
+    # won.  Measured on proof_bag100b: 16 of 100 rows persisted a body worse than one the
+    # same wave had already measured from the SAME source (same sha1, higher seq/folded).
+    # Those rows are what the drain and the next wave start from, so the loss compounds.
+    # Keep the better row and update only the bookkeeping that is about the attempt.
+    if best:
+        prior = con.execute(
+            "SELECT size_equal, multiset_equal, seq_exact, folded_exact, residual_blocks "
+            "FROM candidate WHERE wave=? AND unit=?", (wave, unit)).fetchone()
+        if prior is not None:
+            old = cand_search.objective({"size_equal": prior[0], "multiset_equal": prior[1],
+                                         "seq_exact": prior[2], "folded_exact": prior[3],
+                                         "residual_blocks": prior[4]})
+            new = cand_search.objective(best)
+            if new < old or (new == old and not installable):
+                # Worse than what this wave already holds: keep the stored tuple, record
+                # only that the attempt happened (trials/cost/ts drive the freshness window).
+                con.execute(
+                    "UPDATE candidate SET trials=?, cost_s=?, ts=? WHERE wave=? AND unit=?",
+                    (len(out.get("ledger") or []), out.get("cost_s") or 0.0, now, wave, unit))
+                skip_upsert = True
+            else:
+                skip_upsert = False
+        else:
+            skip_upsert = False
+    else:
+        skip_upsert = False
+    if not skip_upsert:
+        con.execute(
         """INSERT INTO candidate(wave, unit, module, name, unit_status, path, sha1, suffix,
                compiler, flags, post, built, size_equal, multiset_equal, seq_exact,
                folded_exact, positional_pct, residual_blocks, installable, not_installable,
@@ -1020,7 +1176,7 @@ def self_test(a) -> int:
                 failures.append(f"blocker {row} -> {got}, want {want}")
         counters = new_counts()
         for key in ("done", "built", "installable", "new_installable", "failed",
-                    "cost_s", "compiles", "skipped_claimed"):
+                    "no_body", "cost_s", "compiles", "skipped_claimed"):
             if key not in counters:
                 failures.append(f"wave counter missing: {key}")
         note = tu_note({}, 5, 5, "main:x")
@@ -1065,7 +1221,12 @@ def new_counts() -> dict:
     with KeyError after persisting every row.
     """
     return {"done": 0, "built": 0, "installable": 0, "new_installable": 0,
-            "failed": 0, "cost_s": 0.0, "compiles": 0, "skipped_claimed": 0,
+            # `failed` is a CRASH, not "the body did not compile".  A unit with no compiling
+            # body is a known, permanent state of this corpus (~1,881 units) and counting it as
+            # a wave failure makes a healthy run report `failed: 4` - the operator cannot tell
+            # a real traceback from a refusal, so the counter stops being read at all.
+            "failed": 0, "no_body": 0,
+            "cost_s": 0.0, "compiles": 0, "skipped_claimed": 0,
             # What the two Wave-A levers saved, so the wave summary can price them
             # instead of leaving the saving invisible inside a lower cost_s.
             "skipped_repeat": 0, "memo_hits": 0, "cache_hits": 0}
@@ -1346,8 +1507,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--no-reopen", action="store_true",
                     help="keep the six-hour freshness window even when new knowledge landed")
     ap.add_argument("--include-claimed", action="store_true")
+    ap.add_argument("--window", type=int, metavar="N",
+                    help="lock this sweep onto the N best/worst open units and exit")
+    ap.add_argument("--window-order", choices=["best", "worst"], default="worst")
+    ap.add_argument("--window-clear", action="store_true")
     ap.add_argument("--order", default="size-asc",
-                    choices=["size-asc", "size-desc", "value", "sample", "model", "p"],
+                    choices=["size-asc", "size-desc", "value", "sample", "model", "p",
+                             "best", "worst"],
                     help="p = rank by the smart loop's P(install) (measured 4.7x better "
                          "per fresh byte than size-asc); model = stat_ranker")
     ap.add_argument("--report", metavar="WAVE", help="print a wave report and exit")
@@ -1366,6 +1532,23 @@ def main(argv: list[str]) -> int:
 
     if a.self_test:
         return self_test(a)
+
+    # LOCKED WINDOW: set or clear it and exit.  The supervisor (and the operator) can
+    # retarget a running sweep from outside; the next pass reads the table.
+    if a.window or a.window_clear:
+        _con = db.connect()
+        db.init(_con)
+        db.ensure_schema(_con)
+        try:
+            if a.window_clear:
+                print(json.dumps({"window": "cleared", "released": clear_window(_con)},
+                                 indent=1))
+            if a.window:
+                print(json.dumps(make_window(_con, a.window, a.window_order,
+                                             module=a.module), indent=1))
+        finally:
+            _con.close()
+        return 0
 
     if a.report:
         print(json.dumps(report(a.report), indent=1, default=str))
@@ -1404,17 +1587,18 @@ def main(argv: list[str]) -> int:
                           "note": "no units left for this wave/filter"}, indent=1))
         return 0
     # A wave name is an ATTRIBUTION, not a scratch space. Two runs using one name mixed 100
-    # rows from an earlier experiment into a later 8-unit run, and `--land` selects
-    # installable=1 rows BY WAVE - it would have submitted the other run's candidates. Refuse
-    # to reopen a wave that already holds rows unless the caller says --force.
+    # rows from an earlier experiment into a later 8-unit run, and `tools/land_handoff.py`
+    # selects installable=1 rows BY WAVE - it would have submitted the other run's candidates.
+    # (This tool has no landing path at all; that is the orchestrator's call.) Refuse to
+    # reopen a wave that already holds rows unless the caller says --force.
     existing = con.execute("SELECT COUNT(*) FROM candidate WHERE wave=?", (a.wave,)).fetchone()
     existing = int(existing[0] if existing else 0)
     if existing and not (a.force or getattr(a, "resume", False)):
         print(json.dumps({
             "wave": a.wave, "selected": 0, "error": "wave already holds rows",
             "rows": existing,
-            "note": ("pick a new --wave name (attribution and --land are keyed by wave), or "
-                     "pass --force to append to this one on purpose")}, indent=1))
+            "note": ("pick a new --wave name (attribution and land_handoff's wave report "
+                     "are keyed by wave), or pass --force to append to this one on purpose")}, indent=1))
         return 2
     now = time.time()
     con.execute(
@@ -1482,7 +1666,11 @@ def main(argv: list[str]) -> int:
                 # the installer.  Count the open subset separately; `--land` uses it.
                 if installable and (out.get("unit_status") or "") != "matched":
                     counts["new_installable"] += 1
-                counts["failed"] += 0 if out.get("built") else 1
+                if not out.get("built"):
+                    if out.get("error"):
+                        counts["failed"] += 1        # a crash/traceback: loud, and rare
+                    else:
+                        counts["no_body"] += 1       # refused: no body of this unit compiles
                 counts["cost_s"] += out.get("cost_s") or 0.0
                 counts["compiles"] += out.get("compiles") or 0
                 counts["skipped_repeat"] += out.get("skipped_repeat") or 0
@@ -1499,6 +1687,7 @@ def main(argv: list[str]) -> int:
                                       "installable": counts["installable"],
                                       "new_installable": counts["new_installable"],
                                       "failed": counts["failed"],
+                                      "no_body": counts["no_body"],
                                       "elapsed_s": round(time.time() - t0, 1)}), flush=True)
                 # A live wave's row used to read `units` from the selection (715) while 1,852
                 # units had candidate rows, and exact/cpu stayed 0 until finish.  Keep the row
