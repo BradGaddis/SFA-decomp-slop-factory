@@ -36504,5 +36504,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801B7E30": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801B7E30": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
