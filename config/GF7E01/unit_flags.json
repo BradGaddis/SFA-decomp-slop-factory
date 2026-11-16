@@ -36940,5 +36940,25 @@
  ],
  "fn_11_40DE4": [
   "-O4,p"
+ ],
+ "main:fn_801ADCF0": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801ADCF0": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "main:auto_fn_8001B7E4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "auto_fn_8001B7E4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
