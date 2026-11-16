@@ -24670,12 +24670,12 @@
  ],
  "m8:fn_11_FB70": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:tu_11_2B5AC": [
   "-O3,p",
@@ -36355,5 +36355,14 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "fn_11_FB70": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
