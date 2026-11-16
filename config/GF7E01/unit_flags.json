@@ -37323,5 +37323,23 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:fn_801B424C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
+ ],
+ "fn_801B424C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocse"
  ]
 }
