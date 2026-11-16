@@ -37161,5 +37161,31 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_80189BA8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_80189BA8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
