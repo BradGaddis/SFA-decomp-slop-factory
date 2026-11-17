@@ -37973,5 +37973,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_8017E8DC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8017E8DC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
