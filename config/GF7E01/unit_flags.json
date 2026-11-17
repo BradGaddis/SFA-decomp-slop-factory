@@ -3095,6 +3095,7 @@
   "on"
  ],
  "auto_fn_8003536C_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37737,5 +37738,10 @@
   "on",
   "-opt",
   "nocse"
+ ],
+ "main:auto_fn_8003536C_text": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
