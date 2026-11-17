@@ -7341,6 +7341,7 @@
   "on"
  ],
  "auto_fn_800E57EC_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37647,5 +37648,10 @@
   "off",
   "-opt",
   "nopropagation"
+ ],
+ "main:auto_fn_800E57EC_text": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
