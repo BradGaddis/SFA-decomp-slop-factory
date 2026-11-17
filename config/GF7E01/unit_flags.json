@@ -37841,5 +37841,27 @@
  "main:auto_fn_800EB2E4_text": [
   "-Cpp_exceptions",
   "on"
+ ],
+ "m8:fn_11_41ADC": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_41ADC": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
