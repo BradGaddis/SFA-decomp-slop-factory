@@ -37837,5 +37837,9 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800EB2E4_text": [
+  "-Cpp_exceptions",
+  "on"
  ]
 }
