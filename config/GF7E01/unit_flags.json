@@ -7242,8 +7242,25 @@
   "on"
  ],
  "auto_fn_800DF928_text": [
+  "-O2,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse"
  ],
  "auto_fn_800DFB3C_text": [
   "-Cpp_exceptions",
@@ -37757,5 +37774,26 @@
   "off",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_800DF928_text": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocse"
  ]
 }
