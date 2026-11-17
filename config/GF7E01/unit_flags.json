@@ -37621,5 +37621,31 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m8:fn_11_BA98": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_11_BA98": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
  ]
 }
