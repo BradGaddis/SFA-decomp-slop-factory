@@ -8825,8 +8825,11 @@
   "on"
  ],
  "auto_fn_8011DADC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nocse"
  ],
  "auto_fn_8011E0B8_text": [
   "-Cpp_exceptions",
@@ -37727,5 +37730,12 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_8011DADC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocse"
  ]
 }
