@@ -37795,5 +37795,15 @@
   "nocse",
   "-opt",
   "nocse"
+ ],
+ "main:fn_801D5DC8": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801D5DC8": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
