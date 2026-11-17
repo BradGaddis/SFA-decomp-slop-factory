@@ -3544,6 +3544,11 @@
   "speed,level=2"
  ],
  "auto_fn_80042BB4_text": [
+  "-O4,s",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37741,6 +37746,15 @@
  ],
  "main:auto_fn_8003536C_text": [
   "-O4,s",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80042BB4_text": [
+  "-O4,s",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ]
