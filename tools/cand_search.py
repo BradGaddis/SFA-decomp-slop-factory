@@ -2336,6 +2336,134 @@ def _stored_size_equal_bodies(unit: str, limit: int = 2) -> list[dict]:
     return out
 
 
+# THE POST-CHAIN MEMO.  Measured on pass cf04 (2026-11-18): 37 of 41 plan chains were exact
+# re-runs of a chain an earlier wave had already run on the same body (same unit, src_sha1 and
+# strategy) - 4,288 CPU-s, 81 % of the post stage and 57 % of the whole pass - and none of the
+# pass's 3 post improvements came from a re-run.  A chain is deterministic in (body text,
+# recipe, requested fixers + order, the code and config the fixers read), so its answer is
+# stored and served.  The re-measure that follows a chain stays memo-first in body_measure, and
+# an exact body is never served from either memo (packaging compiles it for the verdict).
+# SFA_POST_CHAIN_MEMO=0 disables it.
+POST_CHAIN_MEMO = (os.environ.get("SFA_POST_CHAIN_MEMO") or "1") != "0"
+POST_CHAIN_MEMO_KEYS = ("after_ok", "after_pct", "before_pct", "before_ok", "command",
+                        "first_blocking_reason", "before_seq_exact", "after_seq_exact",
+                        "after_folded_exact", "chain_did_nothing", "changed_fixers",
+                        "applied_fixers", "fixes", "error")
+# Everything a fixer chain's OUTPUT depends on beyond its own scripts (memo.fixer_sig covers
+# tools/w_*.py, post_step, local_sym_alias and reloc_canon): defect #1334 recorded `all`
+# drifting 88.61 -> 82.37 on one body+recipe, so the chain logic and the config it reads are
+# part of the key.
+POST_CHAIN_SIG_FILES = ("tools/mcp/handlers/protofast.py", "tools/mcp/handlers/lanes.py",
+                        "tools/match.py", "tools/unit_sections.py", "tools/post_step.py",
+                        "tools/link_alias.py", "tools/reloc_offset_alias.py",
+                        "tools/autopost.py", "config/GF7E01/unit_post.json",
+                        "config/GF7E01/symbols.txt", "config/GF7E01/splits.txt")
+_POST_CHAIN_SIG: list[str] = []
+
+
+def post_chain_sig() -> str:
+    """Fingerprint of every input a chain's result depends on besides body and request."""
+    if _POST_CHAIN_SIG:
+        return _POST_CHAIN_SIG[0]
+    h = hashlib.sha1(f"generator:{GENERATOR_VERSION}".encode())
+    try:
+        import handlers.memo as _MEMO  # noqa: PLC0415
+        h.update(_MEMO.fixer_sig().encode())
+    except Exception:  # noqa: BLE001 - without the fixer fingerprint the key is unique
+        h.update(str(time.time()).encode())
+    for rel in POST_CHAIN_SIG_FILES:
+        try:
+            st = (ROOT / rel).stat()
+            h.update(f"{rel}:{st.st_size}:{int(st.st_mtime)}".encode())
+        except OSError:
+            h.update(f"{rel}:missing".encode())
+    _POST_CHAIN_SIG.append(h.hexdigest()[:20])
+    return _POST_CHAIN_SIG[0]
+
+
+def post_chain_memo_key(unit: str, text: str, fixes, order: str, compiler, flags) -> str:
+    """The cell a chain result belongs to; any input change gives a new key."""
+    import json as _json  # noqa: PLC0415
+    req = _json.dumps({"unit": unit, "src": _sha(text), "fixes": list(fixes or []) if
+                       not isinstance(fixes, str) else [fixes], "order": order or "canonical",
+                       "compiler": compiler or "",
+                       "flags": normalise_flags(" ".join(_flags(flags) or [])),
+                       "sig": post_chain_sig()}, sort_keys=True)
+    return hashlib.sha1(req.encode()).hexdigest()
+
+
+def _post_chain_memo_get(key: str) -> dict | None:
+    import json as _json  # noqa: PLC0415
+    try:
+        con = advisory_connect()
+        try:
+            row = con.execute("SELECT result FROM post_chain_memo WHERE key=?",
+                              (key,)).fetchone()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
+    if not row:
+        return None
+    try:
+        out = _json.loads(row[0])
+    except ValueError:
+        return None
+    out["memo_hit"] = True
+    return out
+
+
+def _post_chain_memo_put(key: str, unit: str, result: dict) -> None:
+    import json as _json  # noqa: PLC0415
+    slim = {k: result.get(k) for k in POST_CHAIN_MEMO_KEYS if k in result}
+    try:
+        con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=5)
+        try:
+            con.execute("CREATE TABLE IF NOT EXISTS post_chain_memo (key TEXT PRIMARY KEY, "
+                        "unit TEXT, ts REAL, sig TEXT, result TEXT)")
+            con.execute("INSERT OR REPLACE INTO post_chain_memo VALUES (?,?,?,?,?)",
+                        (key, unit, time.time(), post_chain_sig(),
+                         _json.dumps(slim, default=str)))
+            con.commit()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        pass  # a cache write must never fail a search
+
+
+def memoised_post_chain(fn, counter: list | None = None):
+    """Wrap protofast.post_chain so a repeated (body, recipe, request, inputs) cell is served."""
+    if not POST_CHAIN_MEMO:
+        return fn
+
+    def _wrapped(unit, src, fixes=None, order="canonical", compiler=None, flags=None, **kw):
+        if kw:
+            return fn(unit, src, fixes=fixes, order=order, compiler=compiler, flags=flags, **kw)
+        try:
+            text = Path(src).read_text(errors="replace")
+        except OSError:
+            return fn(unit, src, fixes=fixes, order=order, compiler=compiler, flags=flags)
+        key = post_chain_memo_key(unit, text, fixes, order, compiler, flags)
+        hit = _post_chain_memo_get(key)
+        if hit is not None:
+            if counter is not None:
+                counter[0] += 1
+            return hit
+        out = fn(unit, src, fixes=fixes, order=order, compiler=compiler, flags=flags)
+        if isinstance(out, dict):
+            _post_chain_memo_put(key, unit, out)
+        return out
+    _wrapped.__wrapped__ = fn
+    return _wrapped
+
+
+def compiler_installed(compiler: str | None) -> bool:
+    """True when this tree can drive `compiler` (match.build's own predicate)."""
+    if not compiler or "/" not in str(compiler):
+        return False
+    return (M.COMPILERS / str(compiler) / "mwcceppc.exe").is_file()
+
+
 def corpus_row_as_body(hb: dict) -> dict:
     """A `_corpus_bodies` row in the shape the post stage's `body` has (`src`, `src_sha1`)."""
     out = dict(hb)
@@ -3248,6 +3376,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     prior = prior_cells(unit, epoch)
     skipped = [0]
     memo_hits = [0]
+    chain_memo_hits = [0]   # post_chain cells served from post_chain_memo
     cache_hits = [0]
 
     def _repeat(stage: str, key: str, sha: str) -> bool:
@@ -3795,6 +3924,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         c for c in recipe_candidates if c != _pr["compiler"]]
             except Exception:  # noqa: BLE001 - a prior is a hint, never a blocker
                 pass
+    # ONLY INSTALLED TOOLCHAINS.  stamp_compilers() passes through retail's `.comment` stamp,
+    # and for an assembled object that stamp is `as`, which is history, not a compiler this
+    # tree can drive.  Measured 2026-11-18: 11,295 `as` recipe trials all-time, 6,961 CPU-s,
+    # ZERO improvements (cf04: 43 trials / 293 s, up to 57 s each through the retry paths).
+    _skipped_uninstalled = [c for c in recipe_candidates if not compiler_installed(c)]
+    recipe_candidates = [c for c in recipe_candidates if compiler_installed(c)]
+    if _skipped_uninstalled:
+        _note("recipe", "skipped-uninstalled:" + ",".join(_skipped_uninstalled)[:80],
+              {"built": False, "error": "not an installed MWCC toolchain: "
+               + ", ".join(_skipped_uninstalled)}, False,
+              (best.get("src_sha1") or "") if best else "", cost=0.0)
     for comp in recipe_candidates:
         if time.time() >= deadline:
             break
@@ -4137,6 +4277,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         try:
             from handlers.protofast import (FIXERS, _CLASS_FIXERS, post_chain,  # noqa: PLC0415
                                                 post_plan)
+            # Repeated chain cells are served from post_chain_memo (cf04: 37 of 41 plan chains
+            # were exact re-runs, 4,288 CPU-s).  Only this stage's calls are wrapped.
+            post_chain = memoised_post_chain(post_chain, chain_memo_hits)
             plan = post_plan(unit, src=body["src"], compiler=body.get("compiler"),
                              flags=_flags(body.get("flags")))
             # Spend the FIRST chain on what has actually closed units of this wall, then on
@@ -4947,6 +5090,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # by an older version of the tools".  `skipped_repeat` counts the dispatches
         # this pass declined to re-run, which is the guard's own yield.
         "epoch": epoch, "skipped_repeat": skipped[0], "memo_hits": memo_hits[0],
+        "chain_memo_hits": chain_memo_hits[0],
         "cache_hits": cache_hits[0],
         "source_kind": source_kind, "residual": residual,
         "residual_class": residual_class, "blocker": blocker,

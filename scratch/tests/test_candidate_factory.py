@@ -578,3 +578,68 @@ def check_a_winning_corpus_body_can_be_packaged():
         raise AssertionError("a row with no file must fail loudly, not package nothing")
     src = (ROOT / "tools" / "cand_search.py").read_text()
     assert "body = hb " not in src and "body = corpus_row_as_body(hb)" in src
+
+
+def check_post_chain_cells_are_memoised():
+    """A repeated (body, recipe, request, inputs) chain cell is served, not re-run.
+
+    Measured on cf04 (2026-11-18): 37 of 41 plan chains were exact re-runs, 4,288 CPU-s (81 % of
+    post), and none of the 3 post improvements came from a re-run.
+    """
+    import sqlite3 as sq
+    import tempfile
+
+    import cand_search as CS
+
+    k = CS.post_chain_memo_key
+    base = k("t:u", "int x;", ["all"], "canonical", "GC/2.6", ["-O4,p"])
+    assert base == k("t:u", "int x;", ["all"], "canonical", "GC/2.6", ["-O4,p"])
+    for other in (k("t:u", "int y;", ["all"], "canonical", "GC/2.6", ["-O4,p"]),
+                  k("t:u", "int x;", ["all", "close"], "canonical", "GC/2.6", ["-O4,p"]),
+                  k("t:u", "int x;", ["all"], "explicit", "GC/2.6", ["-O4,p"]),
+                  k("t:u", "int x;", ["all"], "canonical", "GC/1.3", ["-O4,p"]),
+                  k("t:u", "int x;", ["all"], "canonical", "GC/2.6", ["-O4,s"]),
+                  k("t:v", "int x;", ["all"], "canonical", "GC/2.6", ["-O4,p"])):
+        assert other != base, "a different input must be a different cell"
+    calls = []
+
+    def fake(unit, src, fixes=None, order="canonical", compiler=None, flags=None, **kw):
+        calls.append(fixes)
+        return {"after_ok": False, "after_pct": 42.0, "command": "cmd", "steps": [1] * 99}
+
+    f = tempfile.NamedTemporaryFile("w", suffix=".c", delete=False)
+    f.write("int memo_probe_%d;" % id(calls))
+    f.close()
+    hits = [0]
+    wrapped = CS.memoised_post_chain(fake, hits)
+    try:
+        a = wrapped("test:memo_probe", f.name, fixes=["all"], compiler="GC/2.6", flags=["-O4,p"])
+        b = wrapped("test:memo_probe", f.name, fixes=["all"], compiler="GC/2.6", flags=["-O4,p"])
+        assert len(calls) == 1 and hits[0] == 1, (calls, hits)
+        assert b["memo_hit"] and b["after_pct"] == 42.0 and b["command"] == "cmd"
+        assert "steps" not in b, "the memo stores the slim result only"
+        wrapped("test:memo_probe", f.name, fixes=["close"], compiler="GC/2.6", flags=["-O4,p"])
+        assert len(calls) == 2, "a different request must run"
+    finally:
+        con = sq.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=30)
+        con.execute("DELETE FROM post_chain_memo WHERE unit='test:memo_probe'")
+        con.commit()
+        con.close()
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "post_chain = memoised_post_chain(post_chain, chain_memo_hits)" in src
+
+
+def check_recipe_ladder_skips_uninstalled_toolchains():
+    """`as` (retail's .comment stamp for assembled objects) is not a compiler this tree drives.
+
+    Measured 2026-11-18: 11,295 `as` recipe trials all-time, 6,961 CPU-s, zero improvements.
+    """
+    import cand_search as CS
+
+    assert CS.compiler_installed("as") is False
+    assert CS.compiler_installed(None) is False
+    assert CS.compiler_installed("GC/9.9") is False
+    assert CS.compiler_installed("GC/2.6") is True
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    i = src.index("recipe_candidates = [c for c in recipe_candidates if compiler_installed(c)]")
+    assert i < src.index("for comp in recipe_candidates:", i), "the filter must precede the ladder"
