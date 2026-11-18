@@ -643,3 +643,56 @@ def check_recipe_ladder_skips_uninstalled_toolchains():
     src = (ROOT / "tools" / "cand_search.py").read_text()
     i = src.index("recipe_candidates = [c for c in recipe_candidates if compiler_installed(c)]")
     assert i < src.index("for comp in recipe_candidates:", i), "the filter must precede the ladder"
+
+
+def check_schema_generation_is_derived_not_remembered():
+    """A column added to `_ADDED_COLUMNS` must reach an already-stamped database.
+
+    The generation was a hand-written constant whose comment said "bump this whenever the
+    `added` columns change".  That was forgotten when chain_memo_hits was added: the stamp
+    still matched, ensure_schema returned early, and every wave INSERT failed with
+    "no such column: chain_memo_hits".  The generation is now a hash of the DDL, so the
+    column list IS the version.
+    """
+    import sqlite3 as sq
+    import tempfile
+
+    import db
+
+    tmp = Path(tempfile.mkdtemp()) / "schema_probe.db"
+    real = db.DB_PATH
+    real_gen = db._SCHEMA_GENERATION
+    try:
+        db.DB_PATH = tmp
+        db._SCHEMA_READY.clear()
+        con = db.connect()
+        con.close()
+        # A column that exists only in the dict, as a future edit would look.
+        db._ADDED_COLUMNS["candidate_wave"]["derived_generation_probe"] = \
+            "INTEGER NOT NULL DEFAULT 7"
+        db._SCHEMA_GENERATION = db._schema_generation()
+        assert db._SCHEMA_GENERATION != real_gen, "adding a column must change the stamp"
+        db._SCHEMA_READY.clear()
+        con = db.connect()
+        cols = {r[1] for r in con.execute("PRAGMA table_info(candidate_wave)")}
+        con.close()
+        assert "derived_generation_probe" in cols, cols
+        assert "chain_memo_hits" in cols
+    finally:
+        db._ADDED_COLUMNS["candidate_wave"].pop("derived_generation_probe", None)
+        db.DB_PATH = real
+        db._SCHEMA_GENERATION = real_gen
+        db._SCHEMA_READY.clear()
+
+
+def check_chain_memo_hits_are_stored_per_wave():
+    """post_chain_memo's payoff must be a stored measurement: candidate_wave.chain_memo_hits."""
+    import db
+
+    con = db.connect()
+    cols = {r[1] for r in con.execute("PRAGMA table_info(candidate_wave)")}
+    con.close()
+    assert "chain_memo_hits" in cols
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert 'counts["chain_memo_hits"] += out.get("chain_memo_hits") or 0' in src
+    assert "chain_memo_hits=?," in src.replace("\n", "").replace("  ", " ")

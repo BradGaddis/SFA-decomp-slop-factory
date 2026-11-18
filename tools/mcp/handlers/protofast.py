@@ -1326,6 +1326,13 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
         if "extab" in _names:
             fixers.append("extab_len")
             reasons.append("sections differ (.extab/.extabindex) -> extab_len")
+            # "missing (retail 8 B)" is not a length repair: the compiler never emitted the
+            # pair (a C body has nothing to attach a frame to, an asm-block body cannot name
+            # the section). Only packaging can add it, and only from retail's own bytes.
+            if any("missing" in x for x in _diffs):
+                fixers.append("autolink_extab")
+                reasons.append("retail owns an extab the candidate never emitted -> "
+                               "autolink_extab")
         if any(t in _names for t in (".rodata", ".data", ".sdata")):
             fixers.append("data_split")
             reasons.append("data section differs -> data_split")
@@ -1672,6 +1679,16 @@ FIXERS: dict[str, tuple[str, str]] = {
     # live in the shared canonical chain without stripping a C++ unit's real unwind data
     # (an unconditional drop broke main:auto_fn_800AC854_text's rebuild). "cr" = takes retail.
     "drop_extab": ("w_drop_extab.py", "cr"),
+    # The opposite case: retail OWNS an 8 B extab + 12 B extabindex and the candidate has
+    # NEITHER. A C body compiled under `-lang=c` cannot grow the pair, and an `asm`-block body
+    # CANNOT at all (MWCC rejects any section name outside its fixed set), so packaging is the
+    # only route. w_autolink_extab folds retail's own bytes in with `ld -r`, takes the section
+    # alignment from retail, emits the labels `.local` and patches binding/visibility/type/size
+    # so mwldeppc keeps the pair (a global stub made the linker drop it and moved 2,933
+    # symbols, defect record in w_near90_extab's docstring). Exit 0 only when the result's
+    # sections, relocations and exception-table symbols equal retail's, so it is safe in the
+    # shared chain: it is a no-op ("already carries retail's exception tables") otherwise.
+    "autolink_extab": ("w_autolink_extab.py", "cr"),
     # 2026-11: families found in the near-miss audit.
     "fpr_save_pair": ("w_fpr_save_pair.py", "cr"),
     # lane347: GC/3.0a3+ restores a saved FPR on a 16-byte-aligned frame as
@@ -1897,7 +1914,13 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # already retail's, so it must see the finished body. Repairs the
                    # `.extab` register-save header a text-changing fixer left stale
                    # (defect #1106).
-                   "savereg_extab"]
+                   "savereg_extab",
+                   # ... then give a body that has NO pair at all retail's own
+                   # (main:auto_fn_800C93A0_text is text-exact and refused only on
+                   # "extab: missing (retail 8 B)"). No-op unless retail owns the pair and the
+                   # candidate does not carry it already, and it refuses unless .text is
+                   # byte-identical, so it must be last with savereg_extab.
+                   "autolink_extab"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:

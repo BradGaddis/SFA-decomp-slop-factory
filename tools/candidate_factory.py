@@ -1418,7 +1418,9 @@ def new_counts() -> dict:
             "cost_s": 0.0, "compiles": 0, "skipped_claimed": 0,
             # What the two Wave-A levers saved, so the wave summary can price them
             # instead of leaving the saving invisible inside a lower cost_s.
-            "skipped_repeat": 0, "memo_hits": 0, "cache_hits": 0}
+            "skipped_repeat": 0, "memo_hits": 0, "cache_hits": 0,
+            # post_chain cells served from post_chain_memo (a whole fixer chain not re-run)
+            "chain_memo_hits": 0}
 
 
 def stage_yield(con, wave: str) -> dict:
@@ -1475,10 +1477,12 @@ def stage_yield(con, wave: str) -> dict:
     # honest way to read them: a memo hit would otherwise have been a compile, and a
     # skipped dispatch would otherwise have been a whole permute/m2c run.
     repeat_saving = [dict(r) for r in con.execute(
-        """SELECT wave, memo_hits, skipped_repeat, compiles, ROUND(cpu_s,1) cpu_s
+        """SELECT wave, memo_hits, chain_memo_hits, skipped_repeat, compiles,
+                  ROUND(cpu_s,1) cpu_s
            FROM candidate_wave ORDER BY started DESC LIMIT 12""")]
     repeat_total = dict(con.execute(
         """SELECT COALESCE(SUM(memo_hits),0) memo_hits,
+                  COALESCE(SUM(chain_memo_hits),0) chain_memo_hits,
                   COALESCE(SUM(skipped_repeat),0) skipped_repeat,
                   COALESCE(SUM(cache_hits),0) cache_hits,
                   COALESCE(SUM(compiles),0) compiles
@@ -1890,6 +1894,7 @@ def main(argv: list[str]) -> int:
                 counts["compiles"] += out.get("compiles") or 0
                 counts["skipped_repeat"] += out.get("skipped_repeat") or 0
                 counts["memo_hits"] += out.get("memo_hits") or 0
+                counts["chain_memo_hits"] += out.get("chain_memo_hits") or 0
                 counts["cache_hits"] = counts.get("cache_hits", 0) + (out.get("cache_hits") or 0)
                 try:
                     persist(con, a.wave, out)
@@ -1922,12 +1927,13 @@ def main(argv: list[str]) -> int:
     con.execute(
         "UPDATE candidate_wave SET finished=?, units=(SELECT COUNT(DISTINCT unit) FROM "
         "  candidate WHERE wave=?), exact=?, installable=?, new_installable=?, "
-        "frontier=?, compiles=?, cpu_s=?, memo_hits=?, skipped_repeat=?, cache_hits=? WHERE wave=?",
+        "frontier=?, compiles=?, cpu_s=?, memo_hits=?, chain_memo_hits=?, "
+        "skipped_repeat=?, cache_hits=? WHERE wave=?",
         (time.time(), a.wave, counts["installable"], counts["installable"],
          counts["new_installable"], counts["done"] - counts["installable"],
          counts.get("compiles", 0), round(counts["cost_s"], 2),
-         counts.get("memo_hits", 0), counts.get("skipped_repeat", 0),
-         counts.get("cache_hits", 0), a.wave))
+         counts.get("memo_hits", 0), counts.get("chain_memo_hits", 0),
+         counts.get("skipped_repeat", 0), counts.get("cache_hits", 0), a.wave))
     # A unit a lane matched while this wave was running is not work: drop its frontier row
     # now, so the next reader never sees a matched unit as open.  The persist guard above
     # already skips the row at write time; this catches a unit matched after its row landed.

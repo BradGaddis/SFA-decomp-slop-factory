@@ -294,6 +294,10 @@ CREATE TABLE IF NOT EXISTS candidate_wave (
     -- `skipped_repeat` counts dispatches (m2c matrix, permute) the guard declined to
     -- re-run because this epoch already settled them.
     memo_hits  INTEGER NOT NULL DEFAULT 0,
+    -- `chain_memo_hits` counts post_chain RESULTS served from post_chain_memo instead of
+    -- re-running the fixer chain (each plan chain measured ~94 CPU-s on cf07).  Stored
+    -- separately from memo_hits so the chain memo's payoff is a measurement, not a claim.
+    chain_memo_hits INTEGER NOT NULL DEFAULT 0,
     skipped_repeat INTEGER NOT NULL DEFAULT 0,
     cache_hits INTEGER NOT NULL DEFAULT 0,
     params_json TEXT NOT NULL DEFAULT '{}'
@@ -710,9 +714,7 @@ def init(conn: sqlite3.Connection) -> None:
 # MCP server). Under contention the script could also be observed half-applied and sqlite
 # reported a syntax error for text that was fine. The schema is a fixed artefact: stamp the
 # database with the generation that produced it and skip the whole block when it matches.
-# BUMP _SCHEMA_GENERATION whenever `_EXTRA_SCHEMA`, the `added` columns or the index list
-# below changes - that is the one thing a maintainer has to remember.
-_SCHEMA_GENERATION = "3"
+# The generation is DERIVED from the DDL (see _schema_generation below), not hand-written.
 
 
 _SENTINEL_TABLES = ("candidate", "tool_defect", "lane_claim", "finding_unit",
@@ -771,6 +773,52 @@ def _ensure_companion_schemas(conn: sqlite3.Connection) -> None:
         return
 
 
+# Columns added after a table already exists.  `CREATE TABLE IF NOT EXISTS` never adds
+# one, so they live here and are applied by ALTER; a wave recorded before the column
+# existed would otherwise keep failing its insert.
+#
+# WHY THIS IS MODULE LEVEL AND THE GENERATION IS DERIVED: the generation used to be a
+# hand-written constant with the comment "bump it whenever the `added` columns change".
+# That contract was broken the first time it mattered - `chain_memo_hits` was added here
+# and the database kept its old stamp, so ensure_schema returned early and the column was
+# never created (every writer failed with "no such column" until the ALTER ran by hand).
+# The stamp is now a hash of the DDL and this dict, so adding a column is the whole change.
+_ADDED_COLUMNS = {
+    "unit": {"text_addr": "INTEGER"},
+    "candidate": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
+                  "tu_ready": "INTEGER NOT NULL DEFAULT 0",
+                  "asm_block": "INTEGER NOT NULL DEFAULT 0",
+                  "stale": "INTEGER NOT NULL DEFAULT 0",
+                  "inputs_epoch": "REAL NOT NULL DEFAULT 0"},
+    "candidate_frontier": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
+                           "tu_ready": "INTEGER NOT NULL DEFAULT 0",
+                           "stale": "INTEGER NOT NULL DEFAULT 0"},
+    "candidate_try": {"epoch": "TEXT NOT NULL DEFAULT ''"},
+    "candidate_wave": {"new_installable": "INTEGER NOT NULL DEFAULT 0",
+                       "memo_hits": "INTEGER NOT NULL DEFAULT 0",
+                       "skipped_repeat": "INTEGER NOT NULL DEFAULT 0",
+                       "chain_memo_hits": "INTEGER NOT NULL DEFAULT 0",
+                       "cache_hits": "INTEGER NOT NULL DEFAULT 0"},
+    # Which pool a tool runs on. Declared in the manifest, recorded here so the
+    # inventory explains why a call queued (a db-lane tool must never wait on a
+    # compile) instead of leaving it to be inferred from a side effect.
+    "mcp_tool": {"lane": "TEXT"},
+    "insn_corpus": {"name": "TEXT NOT NULL DEFAULT ''"},
+    "insn_index_state": {"version": "TEXT NOT NULL DEFAULT ''"},
+    "mcp_call": {"unit": "TEXT", "body_sha": "TEXT", "objective": "TEXT",
+                 "verdict": "INTEGER"},
+}
+
+
+def _schema_generation() -> str:
+    import hashlib  # noqa: PLC0415
+    payload = repr((_EXTRA_SCHEMA, _ADDED_COLUMNS))
+    return hashlib.sha1(payload.encode()).hexdigest()[:16]
+
+
+_SCHEMA_GENERATION = _schema_generation()
+
+
 def ensure_schema(conn: sqlite3.Connection) -> None:
     """Apply additions to an EXISTING database (the old init only builds a fresh one).
 
@@ -801,30 +849,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     # Columns added after a table already exists.  `CREATE TABLE IF NOT EXISTS`
     # never adds one, so a wave recorded before the column existed would keep
     # failing the insert.  ALTER is kept here, next to the schema it mirrors.
-    added = {
-        "unit": {"text_addr": "INTEGER"},
-        "candidate": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
-                      "tu_ready": "INTEGER NOT NULL DEFAULT 0",
-                      "asm_block": "INTEGER NOT NULL DEFAULT 0",
-                      "stale": "INTEGER NOT NULL DEFAULT 0",
-                      "inputs_epoch": "REAL NOT NULL DEFAULT 0"},
-        "candidate_frontier": {"tu_members": "INTEGER NOT NULL DEFAULT 0",
-                               "tu_ready": "INTEGER NOT NULL DEFAULT 0",
-                               "stale": "INTEGER NOT NULL DEFAULT 0"},
-        "candidate_try": {"epoch": "TEXT NOT NULL DEFAULT ''"},
-        "candidate_wave": {"new_installable": "INTEGER NOT NULL DEFAULT 0",
-                           "memo_hits": "INTEGER NOT NULL DEFAULT 0",
-                           "skipped_repeat": "INTEGER NOT NULL DEFAULT 0",
-                           "cache_hits": "INTEGER NOT NULL DEFAULT 0"},
-        # Which pool a tool runs on. Declared in the manifest, recorded here so the
-        # inventory explains why a call queued (a db-lane tool must never wait on a
-        # compile) instead of leaving it to be inferred from a side effect.
-        "mcp_tool": {"lane": "TEXT"},
-        "insn_corpus": {"name": "TEXT NOT NULL DEFAULT ''"},
-        "insn_index_state": {"version": "TEXT NOT NULL DEFAULT ''"},
-        "mcp_call": {"unit": "TEXT", "body_sha": "TEXT", "objective": "TEXT",
-                     "verdict": "INTEGER"},
-    }
+    added = _ADDED_COLUMNS
     for table, cols in added.items():
         present = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
         for column, decl in cols.items():

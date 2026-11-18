@@ -89,3 +89,26 @@ def check_chain_variant_gate_pass_is_the_installer_predicate():
     src = (ROOT / "tools" / "chain_variant_sweep.py").read_text()
     assert "if not symtab_equal(out):" in src
     assert "post='{post}'" in src, "the GATE-PASS line must name the post value"
+
+
+def check_autolink_extab_is_registered_after_savereg():
+    """Retail owns an extab the compiler never emitted: only packaging can add it.
+
+    main:auto_fn_800C93A0_text reports "extab: missing (retail 8 B)" on a text-exact body;
+    no compiler flag can make a C or asm-block body grow the pair, so the chain needs the
+    tool that folds retail's own bytes in.  It must run last, with savereg_extab, because it
+    gates on .text being byte-identical and local_sym_alias gates on section equality.
+    """
+    import handlers.protofast as PF
+
+    assert "autolink_extab" in PF.FIXERS
+    script, takes = PF.FIXERS["autolink_extab"][:2]
+    assert script == "w_autolink_extab.py" and takes == "cr"
+    order = list(PF.CANONICAL_ORDER)
+    assert "autolink_extab" in order
+    assert order.index("autolink_extab") > order.index("savereg_extab")
+    assert order.index("autolink_extab") > order.index("local_sym_alias") or \
+        order.index("autolink_extab") == len(order) - 1, order[-3:]
+    assert order[-1] == "autolink_extab", "it must see the finished body"
+    src = (ROOT / "tools" / "mcp" / "handlers" / "protofast.py").read_text()
+    assert 'if any("missing" in x for x in _diffs):' in src
