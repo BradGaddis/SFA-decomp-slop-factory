@@ -809,3 +809,18 @@ def check_block_count_has_one_definition():
     # The older number is kept, but only as a diagnostic - never as `blocks`.
     assert "residual_blocks_insn_diff" in ret
     assert "if blocks is None:\n        blocks = m.get(\"residual_blocks\")" in ret
+
+
+def check_close_tail_budget_caps_expensive_packaging():
+    """A single text-exact-but-stubborn body must not consume the unit budget in close.
+
+    Measured cf08: main:auto_fn_8001915C_text spent 326 CPU-s in close post-tail for 0
+    improvement (stale-metric/exact-looking packaging trap). The per-body tail spend is
+    now bounded by CLOSE_TAIL_BUDGET (default 60 s, overridable).
+    """
+    import cand_search as CS
+
+    assert CS.CLOSE_TAIL_BUDGET == 60.0
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "_tail_deadline = min(deadline - 10, time.time() + CLOSE_TAIL_BUDGET)" in src
+    assert "min(deadline - 10, _tail_deadline)" in src

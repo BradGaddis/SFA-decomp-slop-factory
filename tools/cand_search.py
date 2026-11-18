@@ -1955,6 +1955,12 @@ def _registered_flags(unit: str) -> list[str] | None:
 
 
 CLOSE_REVERIFY_LIMIT = int(os.environ.get("SFA_CLOSE_REVERIFY") or 4)
+# A text-exact-but-uninstallable body can be "packaging-closeable", but the tail chains
+# (3 fixed rungs + chain_variant_sweep variants) are expensive and may never fix a body
+# whose fresh verdict is a stale-metric trap.  Measured cf08: 326 CPU-s on
+# main:auto_fn_8001915C_text (post-tail) for 0 improvement while the recorded text looked
+# exact.  Cap the per-body tail spend so one stubborn cell cannot consume the unit budget.
+CLOSE_TAIL_BUDGET = float(os.environ.get("SFA_CLOSE_TAIL_BUDGET") or 60.0)
 
 
 def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict]:
@@ -3630,6 +3636,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if (row is best and row.get("size_equal")
                     and float(row.get("seq_exact") or 0) >= 99.99
                     and time.time() < deadline - 20):
+                _tail_deadline = min(deadline - 10, time.time() + CLOSE_TAIL_BUDGET)
                 # THE TAIL REPAIR, AND IT RUNS FIRST.  `savereg_extab` may only fire once
                 # `.text` is retail's, and `local_sym_alias` may only fire once every section
                 # is byte-equal - which includes the `.extab` header that `savereg_extab` is
@@ -3675,7 +3682,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         ("tail_surplus", ("surplus_section", "drop_data")),
                         ("tail_short", ("savereg_extab", "surplus_section",
                                         "local_sym_alias"))):
-                    if time.time() >= deadline - 10:
+                    if time.time() >= min(deadline - 10, _tail_deadline):
                         break
                     try:
                         from handlers.protofast import _post_command  # noqa: PLC0415
@@ -3710,7 +3717,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 for _rung in ([r for r in getattr(_CVS, "MEASURED_RUNG_ORDER", ())
                                if r in _all_chains]
                               or ("fixpoint", "fixpoint_sym", "sym_adopt", "double_pass")):
-                    if time.time() >= deadline - 10:
+                    if time.time() >= min(deadline - 10, _tail_deadline):
                         break
                     _spec = _all_chains.get(_rung)
                     if not _spec:
