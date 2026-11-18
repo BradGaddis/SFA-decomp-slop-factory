@@ -2964,6 +2964,9 @@
   "on"
  ],
  "auto_fn_800308B4_text": [
+  "-O4,p",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38065,5 +38068,12 @@
   "on",
   "-use_lmw_stmw",
   "off"
+ ],
+ "main:auto_fn_800308B4_text": [
+  "-O4,p",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }

@@ -6675,5 +6675,7 @@
  "main:fn_8017FE7C": "GC/1.2.5n",
  "fn_8017FE7C": "GC/1.2.5n",
  "main:auto_fn_800F4F34_text": "GC/2.6",
- "auto_fn_800F4F34_text": "GC/2.6"
+ "auto_fn_800F4F34_text": "GC/2.6",
+ "main:auto_fn_800308B4_text": "GC/3.0a3",
+ "auto_fn_800308B4_text": "GC/3.0a3"
 }
