@@ -112,3 +112,20 @@ def check_autolink_extab_is_registered_after_savereg():
     assert order[-1] == "autolink_extab", "it must see the finished body"
     src = (ROOT / "tools" / "mcp" / "handlers" / "protofast.py").read_text()
     assert 'if any("missing" in x for x in _diffs):' in src
+
+
+def check_last_mile_tail_can_add_a_missing_extab():
+    """3.41's packaging tail must be able to give a body retail's extab, not only fix one.
+
+    `extab_len` repairs a pair that exists; a body that never emitted one (a C body with
+    nothing to attach, an asm-block body that cannot name the section) needs
+    `autolink_extab`, and it must run before `local_sym_alias`, which gates on every section
+    matching retail.  It refuses unless .text is byte-identical, so it is a no-op elsewhere.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    block = src[src.index("def _closeable_bodies"):]
+    tail_at = block.index('("tail", (')
+    tail = block[tail_at:tail_at + 900]
+    assert "autolink_extab" in tail, tail[:200]
+    assert tail.index("autolink_extab") < tail.index("local_sym_alias")
+    assert tail.index("savereg_extab") < tail.index("autolink_extab")

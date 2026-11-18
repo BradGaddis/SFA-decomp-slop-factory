@@ -3656,6 +3656,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 # before `local_sym_alias` because that step refuses while a section differs.
                 for _rung, _tail in (
                         ("tail", ("savereg_extab", "extab_fpstate", "extab_len",
+                                  # a body that never emitted the pair can only get retail's
+                                  # own bytes (`autolink_extab`); it refuses unless .text is
+                                  # byte-identical, so it is a no-op for every other member
+                                  "autolink_extab",
                                   "surplus_section", "local_sym_alias", "reloc_canon")),
                         # The class this rung exists for: a byte-exact body that still OWNS
                         # a section retail does not (main:__OSUnhandledException's 64-byte
@@ -4913,6 +4917,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             _lm_base = str(best.get("post") or "").strip()
             for _rung, _tail in (
                     ("tail", ("savereg_extab", "extab_fpstate", "extab_len",
+                              # a body that never emitted the pair at all (a C body with
+                              # nothing to attach, an asm-block body that cannot name the
+                              # section) can only get retail's own bytes; no-op otherwise
+                              "autolink_extab",
                               "surplus_section", "local_sym_alias", "reloc_canon")),
                     ("tail_surplus", ("surplus_section", "drop_data"))):
                 if _is_exact(best) or time.time() >= deadline - 8:
