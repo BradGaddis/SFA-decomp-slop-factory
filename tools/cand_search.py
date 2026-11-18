@@ -4334,7 +4334,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                     "installable": False, "cost_s": 0.0,
                                     "verdict": (lever.get("why") or "")[:300],
                                     "src_sha1": best.get("src_sha1") or ""})
-                if round_no == 1 and best and _structurally_near(best):
+                if round_no <= 2 and best and _structurally_near(best):
                     _sp_stage = f"spell{round_no}"
                     _sp_key = "spell"
                     _bsha0 = best.get("src_sha1") or ""
