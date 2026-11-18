@@ -38013,5 +38013,31 @@
   "nopropagation",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_03_801147AC_text": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
+ ],
+ "auto_03_801147AC_text": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
  ]
 }
