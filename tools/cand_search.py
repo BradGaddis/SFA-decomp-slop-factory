@@ -3505,18 +3505,23 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                        "verdict": (why or "dispatch completed")[:300],
                        "src_sha1": sha, "epoch": epoch})
 
-    def _lever_bases(limit: int = 2) -> list[dict]:
+    # How many alternate acquired bodies to try when a lever's dispatch on the best
+    # body is exhausted.  Measured auto73_174135 (2026-11-18): word levers repeated on
+    # the same best-body sha and produced 0 improvement while other built bodies existed;
+    # trying undispatched alternates creates genuinely new (stage,key,sha) work.
+    LEVER_ALT_BASES = int(os.environ.get("SFA_LEVER_ALT_BASES", "3"))
+
+    def _lever_bases(limit: int | None = None) -> list[dict]:
         """Alternate bases for source levers when `best`'s dispatch is exhausted.
 
-        Measured auto73_174135 (2026-11-18, 47 completed units, 0 seq improvement): on a
-        re-sweep of saturated units the word-moving levers (spell/shape/walllever/classlever/
-        lift) were almost entirely skipped-repeat on the same best-body sha, so no new source
-        variants were explored. `acquired_rows` already holds other built, measured bodies for
-        this unit; trying the same deterministic levers on a different base sha is new work
-        (the repeat key is stage+strategy+sha). Prefer the best-scoring alternates first.
+        Prefer the best-scoring alternates first.  `acquired_rows` holds other built,
+        measured bodies for this unit; running a deterministic lever on a different base
+        sha is new work because the repeat key is (stage,strategy,sha).
         """
         if not best or not acquired_rows:
             return []
+        if limit is None:
+            limit = LEVER_ALT_BASES
         best_sha = best.get("src_sha1") or ""
         # unique alternates, best first, excluding the current best body
         seen_sha = {best_sha}
@@ -4207,7 +4212,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         if not _is_dispatched("classlever", _cl_key, _bsha):
                             _cl_bases = [best]
                         else:
-                            _cl_bases = [b for b in _lever_bases(2)
+                            _cl_bases = [b for b in _lever_bases()
                                          if not _is_dispatched("classlever", _cl_key,
                                                                b.get("src_sha1") or "")]
                             if not _cl_bases:
@@ -4263,7 +4268,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         if not _is_dispatched("walllever", _wl_key, _bsha0):
                             _wl_bases = [best]
                         else:
-                            _wl_bases = [b for b in _lever_bases(2)
+                            _wl_bases = [b for b in _lever_bases()
                                          if not _is_dispatched("walllever", _wl_key,
                                                                b.get("src_sha1") or "")]
                             if not _wl_bases:
@@ -4331,7 +4336,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     if not _is_dispatched(_sp_stage, _sp_key, _bsha0):
                         _sp_bases = [best]
                     else:
-                        _sp_bases = [b for b in _lever_bases(2)
+                        _sp_bases = [b for b in _lever_bases()
                                      if _structurally_near(b)
                                      and not _is_dispatched(_sp_stage, _sp_key,
                                                             b.get("src_sha1") or "")]
@@ -4377,7 +4382,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     if not _is_dispatched(_sh_stage, _sh_key, _bsha0):
                         _sh_bases = [best]
                     else:
-                        _sh_bases = [b for b in _lever_bases(2)
+                        _sh_bases = [b for b in _lever_bases()
                                      if (_structurally_near(b) or (b.get("seq_exact") or 0) >= 60)
                                      and not _is_dispatched(_sh_stage, _sh_key,
                                                             b.get("src_sha1") or "")]
