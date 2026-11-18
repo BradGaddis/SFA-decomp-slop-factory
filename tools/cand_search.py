@@ -3945,7 +3945,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         for row in (matrix.get("rows") or []):
             if not row.get("built"):
                 continue
-            digest = row.get("sha1") or ""
+            digest = row.get("sha1") or row.get("src_sha1") or ""
             if digest in tried:
                 continue
             tried.add(digest)
@@ -3953,6 +3953,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if improved:
                 best = row
                 source_kind = f"lift:{row.get('mode')}"
+            # Keep built, non-exact lift bodies as alternate lever bases: they are
+            # structurally different m2c reconstructions the word levers can permute.
+            if not _is_exact(row):
+                acquired_rows.append(row)
             _note("lift", f"m2c:{row.get('mode')}", row, improved, digest,
                   cost=row.get("cost_s"))
             if _is_exact(best):
