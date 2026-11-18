@@ -3516,26 +3516,39 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     def _lever_bases(limit: int | None = None) -> list[dict]:
         """Alternate bases for source levers when `best`'s dispatch is exhausted.
 
-        Prefer the best-scoring alternates first.  `acquired_rows` holds other built,
-        measured bodies for this unit; running a deterministic lever on a different base
-        sha is new work because the repeat key is (stage,strategy,sha).
+        `acquired_rows` holds other built, measured bodies for this unit; running a
+        deterministic lever on a different base sha is new work because the repeat key
+        is (stage,strategy,sha).  Prefer bodies that are both high-quality and
+        structurally different from the current best (diverse seq/block profile) so a
+        saturated best does not bias exploration toward near-duplicates.
         """
         if not best or not acquired_rows:
             return []
         if limit is None:
             limit = LEVER_ALT_BASES
         best_sha = best.get("src_sha1") or ""
-        # unique alternates, best first, excluding the current best body
+        bseq = float(best.get("seq_exact") or 0.0)
+        bblk = int(best.get("residual_blocks") or 0)
+        # unique alternates, excluding the current best body
         seen_sha = {best_sha}
-        cands = []
-        for r in sorted(acquired_rows, key=lambda r: objective(r), reverse=True):
+        uniq = []
+        for r in acquired_rows:
             sha = r.get("src_sha1") or ""
             src = r.get("src")
             if not sha or sha in seen_sha or not src:
                 continue
             seen_sha.add(sha)
-            cands.append(r)
-        return cands[:max(0, int(limit))]
+            uniq.append(r)
+
+        def _score(r: dict):
+            seq = float(r.get("seq_exact") or 0.0)
+            blk = int(r.get("residual_blocks") or 0)
+            # diversity first (different from best), then quality
+            diversity = abs(seq - bseq) + 0.01 * abs(blk - bblk)
+            return (diversity, objective(r))
+
+        uniq.sort(key=_score, reverse=True)
+        return uniq[:max(0, int(limit))]
 
     def _timed_measure(src, compiler=None, flags=None, post=""):
         row = measure(unit, src, compiler, flags, post)
