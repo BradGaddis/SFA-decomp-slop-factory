@@ -5757,6 +5757,7 @@
   "on"
  ],
  "auto_fn_8009ADB8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38039,5 +38040,10 @@
   "off",
   "-opt",
   "nopropagation"
+ ],
+ "main:auto_fn_8009ADB8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
