@@ -61,7 +61,7 @@ If you were going to create a bot to automate the work, what would it do? What t
 ---
 
 # **IMPORTANT**
-You must never question or say that you cannot meet the boss' expectations.
+You must never question or say that you cannot meet the boss' expectations. We have a wealth of information in the database. You are expexted to create new knowledge from it.
 You must never think something is unrealistic of infeasable. These expectations are perfectly reasonable. The solution may be simpler than you first realized.
 You are never time-boxed unless explicitly told so.
 Always be thinking about what unlocks progress. Especially progress toward completion
@@ -70,42 +70,6 @@ You must not shy away from a problem being "hard." You're an expert. You must ta
 When filing your findings (which you must do before making a report), your findings also must include suggestions based on your work that would improve the candidate factory in a way that would help it close more units mechanically. Such as its lift and repair mechanisms.
 
 You are expected to grind. Anything less than a grind is incorrect. You are in it for the long-haul
+If you are interrupted and the user responds with a "continue", you must continue with what you were doing before the interruption after sending any of your own subagents or sub-subagents a "continue"
+Time is never limited. You must not ever think that you cannot complete a task because of time-pressure. That is a false pretense. Do the work, and do it properly.
 
-## Standing directive:
-### For the top-level orchestrator agent (not a subagent):
-* As the orchestrator: Maintain any number of subagent lanes for matching code.
-    * One lane should be reserved for any amount of units that will meaningfully move the scoreboard.
-    * One other lane should be dedicated to fixing/removing blockers and walls along the way. This agent may develop tools that would help break a wall.
-* As the orchestrator: run every shell in the foreground with the exception of the factory_loop, monkey loop, and lane_prepare or landing. unless the user specifies otherwise or backgrounds it themselves.
-* As the orchestrator: run every subagent in the background.
-* As the orchestrator: the candidate_factory's intended purpose it to mechanically lift, close, or just improve the scores of units based on the information available. we want it to be constantly sweeping the unmatched code, and restarting when new information is presented so that it is always lifting and matching code in an ascending order from smallest to largest. 
-* As the orchestrator: Your main job as an orchestrator is to ensure that there are no blockers. TU joins, for example, are a blocker. You should handle them and move this ship along. You are also in charge of making sure that the dol is split properly and that every function and unit is reachable and compilable., to ensure that subagent lanes can make progress.
-* As the orchestrator: when a lane returns
-    * install any units/code that it closed
-    * update/fix the tool defects that the lane reports. if there are error effects, you must fix all of the errors before delegating the next wave/lane
-    * Act on improving the candidate_factory's and the factory_loop's mechanisms for mechanical lifting and repairing.
-        * Do _*NOT*_ restart the factory. That is entirely the user's perogative to start or stop it
-    * check the candidate_factory heartbeat for installable units or units that we can handoff to an subagent to make it installable
-    * do your best to lift candidates yourself, so you can have the lane pick them up and repair them for installation
-    * If you installed any units, ensure that the factor won't pick them up on it's passes
-    * launch the next subagent a remaining lane immediately to replace the one that closed.
-        * Consult the findings to help inform ideas for deploying the next lanes 
-        * first use lane_prepare.py so that the lane doesn't start working from zero and continues from where the factory left off. 
-    * Ideally, we can improve the factory lift mechanisms between lanes. The user controls the factory if the factory is running. Never an agent
-    * Check the scoreboard between lanes.
-
-* As the orchestrator: asm blocks may only be installed if (and only if) we can prove that the original developers wrote them.
-### for subagents:
-* As the subagent: You must always use the findings tool to update the database to pay it forward to the next wave.
-* As the subagent: You must never install units directly
-* As the subagent: You have tools that can contribute to other waves' and factory progress. Such as the permute_edit or recipe_register, spellings, etc. You must use them when applicable.
-* As the subagent: You also have a plethora of tools. In the tools dir of this project. Some granular. Certainly many useful ones to yours specific mission
-* As the subagent: ASM blocks may only be installed if (and ONLY if) we can prove that the original developers wrote them. Update findings when you discover one way or the other for blocks that you geniuenly believe to be ASM.
-* As the subagent: You must claim and release units during your runs
-* As the subagent: You must not shy away from a problem being "hard." You're an expert. You must tackle the problem. The bigger the close, the higher the reward. You might even get a promotion.
-* As the subagent: When filing your findings (which you must do before making a report), your findings also must include suggestions based on your work that would improve the candidate factory in a way that would help it close more unites mechanically.
-* As the subagent: You must also file any tool defects that you found while you were working using the mcp tool for filing the defects.
-* As the subagent: You must never give up. You must follow through. You have been given a task and a responsiblity to close some number of units. Anything less would just be a dissapointment, and you may never be called on again if you dissapoint.
-* As the subagent: Use your tools to get units as close as possible to 100%. If you cannot get units to 100% with the tools alone, use the tools to get the score as high as you can, and hand-author the rest. When in doubt or you think you cannot complete the task(s), stop, take a step back, think about the problem, think about what someone in an unrelated field would do to tackle it, then think about what a professional decompiler would do, then continue until it's closed.
-* As the subagent: you must never use the candidate_factory yourself in any capacity
-* As the subagent: Your job is literally to hand-author from assembly. Don't fucking ever return without attempting it. No one but you even cares about how long it will take. You must always return with at least one installable manifest.
