@@ -713,9 +713,11 @@ def check_post_chains_are_costed_individually():
     block = src[start:end]
     assert "def _chain(label" in block
     assert "def _chain_residual" in block
-    # No chain call in the block may bypass the timer.
+    # No chain call OUTSIDE the helper may bypass the timer.
     import re
-    raw = [m.start() for m in re.finditer(r"(?<!_)= post_chain\(", block)]
+    body_start = block.index("def _chain_residual")
+    after_helper = block[block.index("return max(0.0", body_start):]
+    raw = [m.start() for m in re.finditer(r"(?<!_)= post_chain\(", after_helper)]
     assert not raw, f"{len(raw)} chain call(s) bypass _chain in the post block"
     assert "_chain_residual(time.time() - post_t0)" in block
     assert "if _lab.startswith((\"rung:\", \"corpus:\"))" in block

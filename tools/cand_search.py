@@ -4290,14 +4290,19 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             _chain_spend: list[tuple[str, float]] = []
 
             def _chain(label, *a, **k):
+                # (role, seconds, closed?).  `closed` is the chain's own install verdict,
+                # so a later wave can price each role without re-deriving it.
                 _t = time.time()
+                _closed = False
                 try:
-                    return post_chain(*a, **k)
+                    _r = post_chain(*a, **k)
+                    _closed = bool(isinstance(_r, dict) and _r.get("after_ok"))
+                    return _r
                 finally:
-                    _chain_spend.append((label, round(time.time() - _t, 2)))
+                    _chain_spend.append((label, round(time.time() - _t, 2), _closed))
 
             def _chain_residual(total: float) -> float:
-                return max(0.0, round(total - sum(c for _, c in _chain_spend), 2))
+                return max(0.0, round(total - sum(c for _, c, _ in _chain_spend), 2))
             plan = post_plan(unit, src=body["src"], compiler=body.get("compiler"),
                              flags=_flags(body.get("flags")))
             # Spend the FIRST chain on what has actually closed units of this wall, then on
@@ -4716,12 +4721,12 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 # question being unanswerable because both rows look identical.
                 tag = ("+".join(fixers) if not rank
                        else f"alt{rank}+" + "+".join(fixers))
-                for _lab, _c in _chain_spend:
+                for _lab, _c, _closed in _chain_spend:
                     if _lab.startswith(("rung:", "corpus:")):
                         continue   # that row already carries its own measured cost
                     ledger.append({"stage": "post", "strategy": f"chain:{_lab}",
                                    "built": True, "objective": list(objective(body)),
-                                   "improved": False, "installable": False,
+                                   "improved": _closed, "installable": _closed,
                                    "verdict": f"chain attempt: {_lab}"[:300],
                                    "cost_s": _c, "src_sha1": body_sha1})
                 if chain.get("after_ok") or improved_by_all:
