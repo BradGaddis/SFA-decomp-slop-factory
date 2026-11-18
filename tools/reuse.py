@@ -524,8 +524,9 @@ def unit(unit: str, limit: int = 8, verify: bool = False) -> dict:
                 "post": (bodies[0].get("post") if bodies else None),
                 "seq_exact": base.get("seq_exact"),
                 "placeholder_recipe": (bodies[0].get("placeholder_recipe") if bodies else None),
-                "seq_exact_means": ("sequence-aligned percentage with register names "
-                                    "folded; NOT the positional text_pct that diff_report "
+                "seq_exact_means": ("sequence-aligned percentage on UNFOLDED operands; the "
+                                    "gap between seq_exact and folded_exact is register-only "
+                                    "differences; NOT the positional text_pct that diff_report "
                                     "prints"),
                 "ts": base.get("best_ts"),
             } if bodies or base.get("best_ts") else None),
@@ -1249,6 +1250,60 @@ def _rewrite(text: str, mapping: dict[str, str]) -> tuple[str, list[str], list[s
     return text, used, []
 
 
+def _carry_recipe(fm: str, fn: str, module: str, name: str) -> dict:
+    """The donor's compiler, flags and the post chain that actually closed it.
+
+    A transplant is a claim about the SOURCE, but the source only scores when it is built the
+    way the donor was: the twin's registered recipe is usually absent (nothing was ever
+    installed) and the donor's chain is the half of the record that made its body exact.
+    Without this, a byte-identical twin measured 71.93 % while the donor it was copied from
+    measured 100 % under GC/1.3.2 plus a 32 kB fixer chain.
+
+    The chain's object paths name the DONOR unit, and `_retarget_post` only rewrites paths that
+    match the target's own spelling - so they are rewritten here, donor spelling to target
+    spelling, in both the src and obj form (REL and main layouts).
+    """
+    conf = ROOT / "config" / "GF7E01"
+
+    def _load(fn_: str) -> dict:
+        try:
+            return json.loads((conf / fn_).read_text())
+        except (OSError, ValueError):
+            return {}
+
+    mw, flags_map = _load("unit_mw.json"), _load("unit_flags.json")
+    compiler = mw.get(f"{fm}:{fn}") or mw.get(fn)
+    flags = flags_map.get(f"{fm}:{fn}") or flags_map.get(fn)
+    post = _load("unit_post.json").get(f"{fm}:{fn}") or _load("unit_post.json").get(fn) or ""
+    if not post:
+        # The registered chain is the build's; the chain that MEASURED the donor's best body
+        # is often longer (a lane's repair pass). Prefer the registered one, else the shortest
+        # stored chain among the donor's best-scoring rows - shortest because it is the
+        # cheapest chain that still reached the same score.
+        try:
+            con = connect()
+            try:
+                row = con.execute(
+                    "SELECT post FROM body_measure WHERE unit=? AND coalesce(post,'')!='' "
+                    "  AND seq_exact=(SELECT max(seq_exact) FROM body_measure WHERE unit=?) "
+                    "ORDER BY length(post) ASC LIMIT 1", (f"{fm}:{fn}", f"{fm}:{fn}")).fetchone()
+            finally:
+                con.close()
+            post = (row["post"] if row else "") or ""
+        except Exception:  # noqa: BLE001 - a missing chain is not a reason to refuse
+            post = ""
+    if post:
+        for old, new in (
+            (f"build/GF7E01/{fm}/src/{fn}.o", f"build/GF7E01/{module}/src/{name}.o"),
+            (f"build/GF7E01/{fm}/obj/{fn}.o", f"build/GF7E01/{module}/obj/{name}.o"),
+            (f"build/GF7E01/src/{fn}.o", f"build/GF7E01/src/{name}.o"),
+            (f"build/GF7E01/obj/{fn}.o", f"build/GF7E01/obj/{name}.o"),
+        ):
+            post = post.replace(old, new)
+    return {"compiler": compiler, "flags": flags, "post": post,
+            "from": f"{fm}:{fn}", "carried_post_bytes": len(post)}
+
+
 def transplant(unit: str, from_unit: str | None = None, out_dir: str | None = None,
                measure: bool = True, write: bool = True) -> dict:
     """Rewrite an installed sibling's source for `unit` and measure it.
@@ -1346,8 +1401,12 @@ def transplant(unit: str, from_unit: str | None = None, out_dir: str | None = No
     import handlers.lanes as L  # noqa: PLC0415
     from pathlib import Path as _P  # noqa: PLC0415
 
+    recipe = _carry_recipe(fm, fn, module, name)
+    result["recipe"] = {"compiler": recipe["compiler"], "flags": recipe["flags"],
+                        "post_bytes": recipe["carried_post_bytes"], "from": recipe["from"]}
     try:
-        out = L.prepare_candidate(key, str(dest.relative_to(ROOT)), None, None, "")
+        out = L.prepare_candidate(key, str(dest.relative_to(ROOT)), recipe["compiler"],
+                                  recipe["flags"], recipe["post"])
     except Exception as exc:  # noqa: BLE001
         result["reason"] = f"compile failed: {type(exc).__name__}: {exc}"
         return result

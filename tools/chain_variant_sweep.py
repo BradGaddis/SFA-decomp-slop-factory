@@ -58,16 +58,43 @@ def best_bodies(unit: str, limit: int = 1) -> list[tuple[str, str, list[str]]]:
     con = db.connect()
     try:
         rows = con.execute(
-            "SELECT b.compiler, b.flags, c.path FROM body_measure b "
+            "SELECT b.compiler, b.flags, c.path, w.src FROM body_measure b "
             "LEFT JOIN candidate c ON c.unit = b.unit AND c.sha1 = b.sha1 "
+            "LEFT JOIN w_cand_src w ON w.unit = b.unit AND w.sha1 = b.sha1 "
             "WHERE b.unit=? "
             "ORDER BY b.size_equal DESC, COALESCE(b.seq_exact,-1) DESC, "
             "COALESCE(b.folded_exact,-1) DESC, b.ts DESC LIMIT ?",
             (unit, max(1, limit))).fetchall()
-        for compiler, flags, path in rows:
-            if path and Path(path).is_file() and str(path) not in seen:
-                seen.add(str(path))
-                out.append((str(path), compiler or "GC/1.3", _flags(flags)))
+        for compiler, flags, path, text in rows:
+            src = str(path) if path and Path(path).is_file() else ""
+            if src and src in seen:
+                continue
+            if not src:
+                # A RECORDED PATH IS NOT THE BODY.  The sweep used to skip any cell whose
+                # `candidate.path` was missing or had been reaped, which discarded most of the
+                # history: 50 196 size-equal cells have no file on disk at all.  The DB holds
+                # their SOURCE TEXT in `w_cand_src` (266 016 bodies), so rebuild the file the
+                # same way `cand_search._corpus_bodies` does and the cell is usable again.
+                if not text:
+                    continue
+                import tempfile  # noqa: PLC0415
+                d = ROOT / "build" / "scratch" / "chainvar-db"
+                d.mkdir(parents=True, exist_ok=True)
+                suffix = ".cp" if ('extern "C"' in text or "template<" in text
+                                   or "class " in text) else ".c"
+                # Deterministic name: `hash()` is salted per process, so the same body would
+                # land under a new filename on every sweep and the scratch dir would grow
+                # without bound for a value that already has a stable identity.
+                import hashlib  # noqa: PLC0415
+                _h = hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()[:12]
+                f = d / f"{unit.replace(':','_')}_{len(seen)}_{_h}{suffix}"
+                if not f.is_file():
+                    f.write_text(text)
+                src = str(f)
+            seen.add(src)
+            out.append((src, compiler or "GC/1.3", _flags(flags)))
+            if len(out) >= max(1, limit):
+                break
     finally:
         con.close()
     if out:
@@ -98,7 +125,39 @@ def open_units(min_folded: float, limit: int) -> list[str]:
     return rows
 
 
-def chains(unit: str, try_all: bool = False) -> dict[str, str]:
+# THE MEASURED RUNG ORDER, in one place.
+#
+# WHY THIS EXISTS
+# ---------------
+# `cand_search` loads `chains()` and then hand-picks six names out of it, so the factory's
+# ladder and this tool drift apart.  Measured 2026-11-17 the factory's six were
+# ("fixpoint", "fixpoint_sym", "sym_adopt", "double_pass", "double_pass_adopt", "reloc_adopt")
+# and they omit `all`, `double_pass_1`, `all_extab_sym` and `reg_copy_split` - the last of which
+# this file's own docstring records as "the single cheapest close for a stored body whose
+# folded_exact is high" (main:fn_801FC0C8: folded 99.55 -> exact), and the first of which the
+# corpus measurement ranks as the single highest-yield chain of all (31 of 1100+ open units).
+# A ladder that does not contain the best rung cannot be tuned into one.
+#
+# Ordering is CHEAPEST-CLOSER FIRST, from laneP_extab's one-compile-per-cell sweep over 1,100+
+# open units: all 31, registered 25-27, all+addr_form_mixed+pool_externalize 18, fixpoint 6,
+# order_adopt 1.  The expensive double passes sit after the cheap adopters so a unit that a
+# single pass closes never pays for them.
+MEASURED_RUNG_ORDER = (
+    "all",               # 31 units, one pass - the highest-yield chain measured
+    "all_extab_sym",     # all + the extab tail (savereg/alias/reloc_canon)
+    "reg_copy_split",    # the cheapest close for a high-folded body: pure colouring
+    "reg_split",
+    "fixpoint",
+    "fixpoint_sym",
+    "sym_adopt",
+    "double_pass_1",     # all, <pass>, all - the 11,636 B shape, one pass cheaper
+    "double_pass",
+    "double_pass_adopt",
+    "extab_sym_reloc",
+    "reloc_adopt",
+)
+
+def _static_chains() -> dict[str, str]:
     out = {"all": "all"}
     # reg_copy adopts retail's register fields when only the colouring differs; reg_split
     # applies the bijection + reorder and is the single cheapest close for a stored body whose
@@ -112,6 +171,21 @@ def chains(unit: str, try_all: bool = False) -> dict[str, str]:
     # it is worth asking of every candidate (the fixpoint driver is the expensive part and exits
     # after one run when the body owes no pairs).
     out["fixpoint"] = "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+    # laneQ's close rule: the FIVE chain leaves a .text-exact body refused on a stale fn size,
+    # and `sym_size_fix` is what repairs the symtab without touching text.  The second variant
+    # is the "sections and relocations equal, only symbol values/sizes differ" shape, where the
+    # adopters are the whole repair.
+    out["fixpoint_sym"] = "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal,sym_size_fix"
+    out["sym_adopt"] = "sym_value_adopt,sym_size_fix"
+    # THE EXTAB-TAIL CLASS.  `local_sym_alias` gates on every section being byte-equal to
+    # retail, including `.extab`, and the only fixer that repairs a stale `.extab` register-save
+    # header is `savereg_extab`.  A body can therefore be .text-exact, refused on
+    # "extab: contents differ" + "relocations differ", and be closed by those two steps alone in
+    # that order.  Measured on main:auto_fn_8003D47C_text: header 0x50080000 -> 0x48080000,
+    # reloc @46 -> @etb_80006218, verdict True with no reasons.
+    out["extab_sym"] = "savereg_extab,local_sym_alias"
+    out["extab_sym_reloc"] = "savereg_extab,local_sym_alias,reloc_canon"
+    out["all_extab_sym"] = "all,savereg_extab,local_sym_alias,reloc_canon"
     # DEFECT #1266: the chain that actually closes units is a DOUBLE pass, with addr_form_pre
     # BEFORE reg_copy and a trailing `all`. The trailing pass is load-bearing: every .text-gated
     # fixer (savereg_extab, extab_len, reloc_canon, branch_split's size gate) refuses while
@@ -120,6 +194,19 @@ def chains(unit: str, try_all: bool = False) -> dict[str, str]:
     _pass = "insdel_to_fixpoint,addr_form_pre,reg_copy,order_adopt,reloc_adopt_equal"
     out["double_pass"] = f"all,{_pass},{_pass},all"
     out["double_pass_1"] = f"all,{_pass},all"
+    # DEFECT #1280: a body that needs a word inserted/deleted or a long transposition comes out
+    # .text-exact and is still refused on relocations, because the word move does not carry its
+    # ADDR16_LO relocation. `reloc_canon` runs earlier in the canonical order and cannot pair the
+    # streams; appending `reloc_adopt_equal` AFTER the size-changing fixers repairs it completely
+    # (m4:fn_8_4AA88: 100% text + 'relocations differ' -> installable). Any unit in that shape is
+    # text-exact and invisible to a text-only tally, so it is worth one cheap trailing variant.
+    out["reloc_adopt"] = "all,reloc_adopt_equal"
+    out["double_pass_adopt"] = f"all,{_pass},{_pass},all,reloc_adopt_equal"
+    return out
+
+
+def chains(unit: str, try_all: bool = False) -> dict[str, str]:
+    out = _static_chains()
     try:
         stored = MB.stored_post(unit)
     except Exception:  # noqa: BLE001
@@ -129,13 +216,38 @@ def chains(unit: str, try_all: bool = False) -> dict[str, str]:
     return out
 
 
+def named_chains() -> dict[str, str]:
+    """The unit-independent chain names (`double_pass`, `fixpoint`, ...) and their specs.
+
+    DEFECT #1318: post_chain rejected these names with "no known fixer in the request", so a
+    lane told "run the double_pass chain" had to hand-expand it.  post_chain resolves them
+    through this map; `explicit` is per-unit (the stored chain) and is not a name.
+    """
+    out = _static_chains()
+    out.pop("all", None)
+    return out
+
+
 def _sweep_one(unit, a, rows, skipped, tally, units, i):
     """Measure the unit's stored bodies under each chain; record rows/skips for the caller."""
     bodies = best_bodies(unit, getattr(a, "bodies", 1))
     if not bodies:
         skipped.append({"unit": unit, "why": "no stored body"})
         return
-    tried = {"all": "all"} if a.verify_only else chains(unit, getattr(a, "try_all", False))
+    if a.verify_only:
+        tried = {"all": "all"}
+    else:
+        tried = chains(unit, getattr(a, "try_all", False))
+        want = [n.strip() for n in (getattr(a, "chains", "") or "").split(",") if n.strip()]
+        if want:
+            missing = [n for n in want if n not in tried]
+            if missing:
+                print(f"chain_variant_sweep: unknown chain name(s) {missing}; have "
+                      f"{sorted(tried)}", file=sys.stderr)
+            tried = {n: tried[n] for n in want if n in tried}
+    if not tried:
+        skipped.append({"unit": unit, "why": "no chain selected"})
+        return
     winner = None
     for src, compiler, flags in bodies:
         for name, post in tried.items():
@@ -177,6 +289,13 @@ def main(argv: list[str]) -> int:
                     help="stored bodies to try per unit (default 1: the best)")
     ap.add_argument("--all", action="store_true", dest="try_all",
                     help="try every chain (the lane instructions name this spelling)")
+    ap.add_argument("--chains", default="",
+                    help="comma-separated NAMES from chains() to try, in order, instead of the "
+                         "whole set. 3 bodies x 15 chains is 45 compiles before a unit is called "
+                         "closed, which measured 20-45 min per FAILING unit on the <=2-residual "
+                         "pool. The corpus measurement already ranks them (registered 25-27 "
+                         "units, all 31, all+addr_form_mixed+pool_externalize 18, fixpoint 6, "
+                         "order_adopt 1), so spend the head of that list first")
     ap.add_argument("--verify-only", action="store_true",
                     help="measure the chain the body was recorded under, nothing else")
     a = ap.parse_args(argv)

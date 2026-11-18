@@ -92,6 +92,10 @@ def parse(argv: list[str]):
     ap.add_argument("--context", type=int, default=0,
                     help="matching words to show around each block")
     ap.add_argument("--max", type=int, default=40, help="max differing blocks to print")
+    ap.add_argument("--multiset", action="store_true",
+                    help="print the register-masked instruction-multiset delta "
+                         "(cand-minus-retail and retail-minus-cand) instead of the block diff; "
+                         "this is what names the extra statements when the candidate is BIGGER")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--quiet", action="store_true", help="summary line only")
     a, extra = ap.parse_known_args(argv)
@@ -144,6 +148,16 @@ def main() -> int:
         return 2
     m = R.measure(a.unit, src, a.compiler, a.flag_list, a.post, seq=True)
     if not m.get("built"):
+        # DEFECT #1299: with --json a body that does not compile printed a plain-text banner, so
+        # any caller doing json.loads(stdout) died with a JSONDecodeError on exactly the rows it
+        # most needed to see. The --json contract is "always one JSON object on stdout".
+        if a.json:
+            print(json.dumps({"unit": a.unit, "built": False, "identical": False,
+                              "why": m.get("why"),
+                              "report": (m.get("report") or "")[-3000:],
+                              "compiler": a.compiler, "flags": a.flag_list,
+                              "post": a.post}, indent=1))
+            return 2
         print(f"NOT BUILT: {m.get('why')}", file=sys.stderr)
         print((m.get("report") or "")[-3000:], file=sys.stderr)
         return 2
@@ -162,6 +176,12 @@ def main() -> int:
         pass
 
     want = {s.strip() for s in a.mask.split(",") if s.strip()}
+    # DEFECT #1278: every lane brief tells the lane to "find the extra statements first
+    # (multiset delta)" when the candidate is bigger than retail, and the aligned diff hides a
+    # 16-word excess inside 49 replace-blocks. Mask registers by default in this mode: the
+    # question is which instructions are surplus, not which register holds them.
+    if a.multiset and not want:
+        want = {"regs", "fpr"}
     key_r, key_c = masked(rw, "regs" in want, "fpr" in want, "cr" in want), masked(
         cw, "regs" in want, "fpr" in want, "cr" in want)
 
@@ -179,6 +199,42 @@ def main() -> int:
         "flags_source": getattr(a, "flags_source", "caller"),
         "pct_means": "positional (fixed-offset); rank on seq_exact/folded_exact",
     }
+
+    if a.multiset:
+        from collections import Counter
+
+        cr, cc = Counter(key_r), Counter(key_c)
+        surplus = cc - cr      # instructions the candidate has and retail does not
+        missing = cr - cc      # instructions retail has and the candidate does not
+        out_r = [{"insn": k, "n": v} for k, v in
+                 sorted(missing.items(), key=lambda kv: (-kv[1], kv[0]))]
+        out_c = [{"insn": k, "n": v} for k, v in
+                 sorted(surplus.items(), key=lambda kv: (-kv[1], kv[0]))]
+        equal = not surplus and not missing and len(rw) == len(cw)
+        if a.json:
+            print(json.dumps({**summary, "multiset_equal": equal,
+                              "cand_only": out_c, "retail_only": out_r,
+                              "cand_only_words": sum(surplus.values()),
+                              "retail_only_words": sum(missing.values()),
+                              "mask": sorted(want)}, indent=1))
+            return 0 if equal else 1
+        print(f"{a.unit}: multiset {len(rw)} retail / {len(cw)} cand words  "
+              f"seq={seq} folded={folded}  mask={sorted(want) or 'none'}  "
+              f"[{a.compiler} {' '.join(a.flag_list)}"
+              f"{(' post=' + a.post) if a.post else ''}]")
+        if equal:
+            print("MULTISET EQUAL: the two streams hold the same instructions "
+                  "(a pure order/register difference)")
+            return 0
+        for label, rows in (("retail only", out_r), ("cand only", out_c)):
+            print(f"## {label}  ({sum(r['n'] for r in rows)} word(s), "
+                  f"{len(rows)} distinct)")
+            for r in rows[:a.max]:
+                print(f"   {r['n']:4d} x  {r['insn']}")
+            if len(rows) > a.max:
+                print(f"   ... {len(rows) - a.max} more distinct instruction(s) "
+                      f"suppressed by --max")
+        return 1
 
     if a.json:
         rows = [{"kind": k, "retail_index": i1, "retail_off": f"0x{i1 * 4:X}",

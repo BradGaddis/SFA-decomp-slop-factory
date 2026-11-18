@@ -537,6 +537,63 @@ ERROR_RE = re.compile(r"#\s+(\d+):\s(.*)")
 CONV_RE = re.compile(r"illegal implicit conversion from '[^']*' to '([^']*)'")
 
 
+#: m2c leaves a stack slot as a FILE-SCOPE extern when its frame model gives up:
+#: `extern M2C_UNK arg_sp0;`, `extern u8 var_sp1C[8];`.  `cand_store.frame_destroyed`
+#: refuses to publish such a body (correctly - it would install a slot nobody owns), so
+#: every unit whose lift produced one ended with NO body at all: 6 of the 50 lowest-scoring
+#: open units in wave low50_proof were refused this way, and their score stayed at 0.
+#: The slot is a local of the function that uses it, so declare it there instead of
+#: refusing. This is a move, not an invention: same name, same type, same size.
+_FRAME_GLOBAL = re.compile(
+    r"(?m)^[ \t]*extern[ \t]+(?P<type>[A-Za-z_][\w \t\*]*?)[ \t]+"
+    r"(?P<name>(?:arg|var)_sp[0-9A-Fa-f]+)[ \t]*(?P<size>\[[^\]]*\])?[ \t]*;[ \t]*$")
+
+
+def localise_frame_globals(text: str) -> tuple[str, list[str]]:
+    """Move each frame-slot extern into the function that uses it. Returns (text, moved)."""
+    moved: list[str] = []
+    for m in list(_FRAME_GLOBAL.finditer(text or "")):
+        name = m.group("name")
+        decl = f"{m.group('type').strip()} {name}{m.group('size') or ''};"
+        out = text[:m.start()] + text[m.end():]
+        inserted = False
+        for fm in list(re.finditer(r"(?m)^([A-Za-z_][\w \t\*]*\b([A-Za-z_]\w*)\s*\([^;{]*\)\s*\{)\s*$",
+                                   out)):
+            body_start = fm.end()
+            nxt = re.search(r"(?m)^\}", out[body_start:])
+            body = out[body_start:body_start + (nxt.start() if nxt else len(out))]
+            if not re.search(rf"\b{re.escape(name)}\b", body):
+                continue
+            out = out[:body_start] + "\n    " + decl + out[body_start:]
+            inserted = True
+        if inserted:
+            text = out
+            moved.append(decl)
+    return text, moved
+
+
+def _scratch_path(out: Path | str, tag: str, suffix: str) -> Path:
+    """A scratch companion for a lift, kept OUT of the source tree.
+
+    `lift()` defaults `out` to src/GF7E01/<unit>.c, and every probe in this module used to be
+    a SIBLING of it: `str(out) + ".probe.o"`, `out.with_suffix(".autofix.c")`,
+    `<out>.ctxdata.c`, `<out>.liftypes.c`. That wrote four build artefacts into src/ for one
+    unit (auto_fn_8005AE7C_text: .o, .c.probe.o, .autofix.c, .autofix.o), and defect check
+    d153 caught the .autofix.c as an ORPHANED SOURCE - a file in src/ whose stem is not a
+    unit. Scratch belongs under WORK, where no source scan and no unit table can see it. The
+    parent name is kept in the path so two modules' same-named units cannot collide.
+    """
+    out = Path(out)
+    try:
+        where = out.resolve().relative_to(ROOT).parent.as_posix().replace("/", "_")
+    except (ValueError, OSError):
+        where = out.parent.name or "flat"
+    d = WORK / "scratch" / where
+    d.mkdir(parents=True, exist_ok=True)
+    clean = out.stem.replace(".", "_")
+    return d / f"{clean}.{tag}{suffix}" if suffix else d / f"{clean}.{tag}"
+
+
 def autofix_compile(text: str, compiler: str = "GC/2.6",
                     extra: list[str] | None = None, rounds: int = 24,
                     work: Path | str | None = None) -> str:
@@ -933,7 +990,7 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     # rejects, and the lane got `built:false` and no score. A body handed to a caller is a body
     # that compiles: run the same repair pass relift_unit does, and say when it still fails.
     try:
-        text = autofix_compile(text, "GC/2.6", work=out)
+        text = autofix_compile(text, "GC/2.6", work=_scratch_path(out, "autofix", ""))
     except Exception as exc:  # noqa: BLE001 - a repair pass must never lose the body
         print(f"{module}:{unit}: autofix_compile failed ({type(exc).__name__}: {exc}); "
               f"the body may not compile", file=sys.stderr)
@@ -943,12 +1000,17 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     # the split. Measured: this is a multi-round repair, so the retry alone does not guarantee a
     # compiling body - but it moves the failure class forward, and it costs nothing for the ~1,300
     # units whose plain lift already compiles (checked before the retry, not after).
+    text, _moved = localise_frame_globals(text)
+    if _moved:
+        print(f"{module}:{unit}: frame slots declared as file-scope externs moved into "
+              f"their function(s): {', '.join(m if isinstance(m, str) else m for m in _moved)}",
+              file=sys.stderr)
     out.write_text(text)
     _merged_ctx = ROOT / "build" / "GF7E01" / "ctx_merged.h"
     if ((unit, module) not in _MERGED_RETRY and _merged_ctx.is_file()
             and os.environ.get("SFA_CTX_MERGED") != "1"):
         try:
-            ok_now, _log = build(out, Path(str(out) + ".probe.o"), "GC/2.6", ["-O4,p"])
+            ok_now, _log = build(out, _scratch_path(out, "probe", ".o"), "GC/2.6", ["-O4,p"])
         except Exception:  # noqa: BLE001 - a probe build must never lose the body
             ok_now = True
         if not ok_now:
@@ -958,10 +1020,10 @@ def lift(module: str, unit: str, out: Path | str | None = None,
             try:
                 # Write the retry BESIDE the first body: if it does not compile, the caller must
                 # keep the body it already had, not the second attempt.
-                _alt_path = Path(str(out) + ".ctxdata" + (out.suffix or ".c"))
+                _alt_path = _scratch_path(out, "ctxdata", out.suffix or ".c")
                 alt = lift(module, unit, _alt_path, switches, frame, m2c_args)
                 if alt.is_file():
-                    _alt_ok, _ = build(alt, Path(str(alt) + ".probe.o"), "GC/2.6", ["-O4,p"])
+                    _alt_ok, _ = build(alt, _scratch_path(out, "altprobe", ".o"), "GC/2.6", ["-O4,p"])
                     if _alt_ok:
                         out.write_text(alt.read_text(errors="replace"))
                         return out
@@ -982,7 +1044,7 @@ def lift(module: str, unit: str, out: Path | str | None = None,
     # Only replaces a body that does not compile: units that already build keep their exact
     # text, so no existing measurement moves.
     try:
-        ok_final, _ = build(out, Path(str(out) + ".probe.o"), "GC/2.6", ["-O4,p"])
+        ok_final, _ = build(out, _scratch_path(out, "probefinal", ".o"), "GC/2.6", ["-O4,p"])
     except Exception:  # noqa: BLE001
         ok_final = True
     if not ok_final:
@@ -992,9 +1054,9 @@ def lift(module: str, unit: str, out: Path | str | None = None,
                 text, WORK / f"liftypes_{module}_{unit}", "GC/2.6",
                 with_module_flags(module, ["-O4,p"]))
             if fixed and fixed != text:
-                _probe = Path(str(out) + ".liftypes" + (out.suffix or ".c"))
+                _probe = _scratch_path(out, "liftypes", out.suffix or ".c")
                 _probe.write_text(fixed)
-                _ok2, _ = build(_probe, Path(str(_probe) + ".o"), "GC/2.6", ["-O4,p"])
+                _ok2, _ = build(_probe, _scratch_path(out, "liftypesprobe", ".o"), "GC/2.6", ["-O4,p"])
                 if _ok2:
                     out.write_text(fixed)
                     return out
@@ -1509,6 +1571,38 @@ def section_map(obj: Path) -> dict[str, tuple[str, int, bytes]]:
         size = int(size, 16)
         data = b"" if typ == "NOBITS" else raw[int(off, 16):int(off, 16) + size]
         out[name] = (typ, size, data)
+    return out
+
+
+def section_layout(obj: Path) -> dict[str, tuple[str, str, int, int, int]]:
+    """name -> (type, flags, size, align, entsize) for every allocatable section.
+
+    WHY THIS EXISTS
+    ---------------
+    `section_map` compares a section's contents and size, and that is not enough to make the
+    link output unmovable: `.text` sh_addralign=8 where retail's split objects are all 4 makes
+    the LINKER insert padding BEFORE the section, shifting the function and every address
+    after it - 550,679 bytes of main.dol moved by one alignment field while every allocatable
+    section was byte-equal (main:fn_8015DE64, whose recipe carried -func_align 8).  The same
+    blindness hid a FUNC value/size pair 8 bytes off (main:auto_03_8001C51C_text) because the
+    bytes and the sizes matched.  Type, flags, size, entsize and align together are the
+    properties the linker actually reads.
+
+    readelf -SW columns: Name Type Addr Off Size ES Flg Lk Inf Al.
+    """
+    out: dict[str, tuple[str, str, int, int, int]] = {}
+    hdr = run([str(BIN / "powerpc-eabi-readelf"), "-SW", str(obj)])
+    pat = re.compile(r"\s*\[\s*\d+\]\s+(\S+)\s+(\S+)\s+([0-9A-Fa-f]+)\s+"
+                     r"([0-9A-Fa-f]+)\s+([0-9A-Fa-f]+)\s+([0-9A-Fa-f]+)\s+(\S+)\s+"
+                     r"([0-9A-Fa-f]+)\s+([0-9A-Fa-f]+)\s+([0-9A-Fa-f]+)\s*$")
+    for line in hdr.stdout.splitlines():
+        m = pat.match(line)
+        if not m:
+            continue
+        name, typ, _addr, _off, size, es, flags, _lk, _inf, align = m.groups()
+        if "A" not in flags:
+            continue
+        out[name] = (typ, flags, int(size, 16), int(align, 16), int(es, 16))
     return out
 
 
@@ -2105,7 +2199,7 @@ def main(argv: list[str]) -> int:
         try:
             text = Path(p).read_text()
             fixed = autofix_compile(text, args.compiler,
-                                    work=Path(p).with_suffix(".autofix" + Path(p).suffix))
+                                    work=_scratch_path(p, "autofix", ""))
             if fixed != text:
                 Path(p).write_text(fixed)
                 print(f"autofix: repaired the compiler-reported conversions in {p}",

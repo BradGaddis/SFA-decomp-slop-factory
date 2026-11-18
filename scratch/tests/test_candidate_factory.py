@@ -18,23 +18,31 @@ def check_select_units_excludes_known_build_breaking():
     seq 100% and was still uninstallable (stale split row). It must not be selected at all.
     """
     import candidate_factory as CF
-    from unit_sections import KNOWN_BUILD_BREAKING as KBB
+    import unit_sections
 
-    assert KBB, "the known-bad list is empty - the fixture lost its subject"
-    bad = sorted(KBB)[0]
-    module, name = bad.split(":", 1)
+    # The deny table is DATA: it empties out as the units on it get fixed, and when it did
+    # this test failed with "the fixture lost its subject" instead of testing the filter. Pin
+    # the subject for the duration of the call (select_units imports the name at call time).
+    saved = unit_sections.KNOWN_BUILD_BREAKING
+    bad = "main:__known_bad_test"
+    unit_sections.KNOWN_BUILD_BREAKING = {bad, "main:__also_bad_test"}
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
     con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
                 " functions INT)")
-    con.execute("INSERT INTO unit VALUES (?,?, 'asm', 100, 1)", (module, name))
+    con.execute("INSERT INTO unit VALUES ('main', '__known_bad_test', 'asm', 100, 1)")
+    con.execute("INSERT INTO unit VALUES ('main', '__also_bad_test', 'asm', 100, 1)")
     con.execute("INSERT INTO unit VALUES ('main', '__ok_test', 'asm', 100, 1)")
     args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
                               wave="unittest_wave", force=True, include_claimed=True,
                               limit=0)
-    rows = CF.select_units(con, args)
+    try:
+        rows = CF.select_units(con, args)
+    finally:
+        unit_sections.KNOWN_BUILD_BREAKING = saved
     names = {f"{r['module']}:{r['name']}" for r in rows}
     assert bad not in names, names
+    assert "main:__also_bad_test" not in names, names
     assert "main:__ok_test" in names, names
 
 
@@ -62,15 +70,511 @@ def check_select_units_skips_a_recently_searched_unit():
     con.row_factory = sqlite3.Row
     con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
                 " functions INT)")
-    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL)")
+    # The freshness query filters `stale=0`, so the fixture must carry that column: without
+    # it the query raised OperationalError, the blanket except swallowed it, `done` stayed
+    # empty and the test passed for the wrong reason while the exclusion was untested.
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
     con.execute("INSERT INTO unit VALUES ('main', '__fresh_test', 'asm', 100, 1)")
-    con.execute("INSERT INTO candidate VALUES ('oldwave', 'main:__fresh_test', ?)",
+    # A second, NEVER-searched unit: when the fresh set exhausts the factory re-sweeps
+    # oldest-first ON PURPOSE (the cycle), so a one-unit fixture always comes back and would
+    # assert the opposite of the current design. With a fresh unit present the window applies.
+    con.execute("INSERT INTO unit VALUES ('main', '__stale_test', 'asm', 120, 1)")
+    con.execute("INSERT INTO candidate VALUES ('oldwave', 'main:__fresh_test', ?, 0)",
                 (time.time() - 60,))
     args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
                               wave="freshness_wave", force=False, include_claimed=True,
                               limit=0)
     rows = CF.select_units(con, args)
-    assert "__fresh_test" not in {r["name"] for r in rows}, rows
+    names = {r["name"] for r in rows}
+    assert "__fresh_test" not in names, rows
+    assert "__stale_test" in names, rows
     args.force = True
     rows = CF.select_units(con, args)
     assert "__fresh_test" in {r["name"] for r in rows}, rows
+
+
+def check_post_allowed_reads_the_absolute_size_gap():
+    """A few words on a SMALL function is the fixpoint driver's job, not a refusal.
+
+    Measured on wave factory10d (2026-11-17): the ratio gate (4 %) refuses a 96-byte body
+    four words long, which is exactly the population `insdel_to_fixpoint` closes.  The gate
+    must refuse the 17-word body (452 vs 384 B) that the same wave proved no chain can fix,
+    and allow the 8-word one.
+    """
+    import cand_search as CS
+
+    def body(cand, retail, blocks=None):
+        return {"size": {"cand": cand, "retail": retail}, "residual_blocks": blocks,
+                "size_equal": 0, "seq_exact": 40.0}
+
+    assert CS.post_allowed(body(100, 96)) is True, "4-byte gap on a small body was refused"
+    assert CS.post_allowed(body(128, 96)) is True, "32-byte (8-word) gap was refused"
+    assert CS.post_allowed(body(129, 96)) is False, "33-byte gap must stay refused"
+    assert CS.post_allowed(body(452, 384)) is False, "17-word gap must stay refused"
+    # The refusal has to NAME the measurement that refused it; the old ledger row said
+    # "None residual blocks > 12" for every size-gap refusal.
+    why = CS.post_refusal_reason(body(452, 384))
+    assert "452" in why and "384" in why, why
+
+
+def check_near_close_bodies_get_a_longer_climb():
+    """The reserved and spent climb budget must agree, and only >=95 earns the long climb.
+
+    All 589 climb trials, banded by entry seq: >=95 is the only band that ever installed
+    (5 installs / 9 improvements / 98 trials); 85-95 spent 187,461 CPU-s for 10 improvements
+    and no install, so it must NOT get the long budget or the eligibility.
+    """
+    import cand_search as CS
+
+    assert CS.WORD_CLIMB_MIN_SEQ == 95.0, CS.WORD_CLIMB_MIN_SEQ
+    assert CS.word_climb_budget({"seq_exact": 94.9, "size_equal": 1}) == CS.WORD_CLIMB_BUDGET
+    assert CS.word_climb_budget({"seq_exact": 95.0, "size_equal": 1}) == CS.WORD_CLIMB_BUDGET_NEAR
+    assert CS.word_climb_budget({"seq_exact": 95.0, "size_equal": 0}) == CS.WORD_CLIMB_BUDGET
+    assert CS.WORD_CLIMB_BUDGET_NEAR > CS.WORD_CLIMB_BUDGET
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "word_climb_budget(best) + 25.0" in src, "the post reserve and the spend drifted"
+    assert "seq>=95   98 trials   9 improved   5 installs" in src, "the band table is gone"
+
+
+def check_body_text_suffix_uses_the_c_spelling():
+    """A multi-function body with one linkage wrapper must compile as C, not C++.
+
+    main:auto_03_801147AC_text: the `.cp` compile mangled all eight functions; stripping the
+    single `extern "C"` and compiling as C defined every symbol with none missing/extra.
+    """
+    import cand_search as CS
+
+    multi = ('extern u8 *g;\nextern "C" s32 fn_A(void) { return 0; }\n'
+             'u32 fn_B(void) { return 1; }\n')
+    text, suffix = CS.body_text_suffix(multi)
+    assert suffix == ".c", suffix
+    assert 'extern "C"' not in text
+    cpp = 'class A { public: int x; };\nextern "C" int fn(void) { return 0; }\n'
+    assert CS.body_text_suffix(cpp)[1] == ".cp"
+    plain = "int fn(void) { return 0; }\n"
+    assert CS.body_text_suffix(plain) == (plain, ".c")
+    block = 'extern "C" {\nint fn(void) { return 0; }\n}\n'
+    assert CS.body_text_suffix(block)[1] == ".cp", "a linkage block must not be stripped"
+
+
+def check_close_tier_leads_on_low_sequence_size_equal_bodies():
+    """The `all,close` tier must be the FIRST experiment on its own population.
+
+    Measured 2026-11-17 over every `auto*` post row: the tier improved 18 of the 18 times it
+    ran (1 install) against 2,284 improvements in 55,516 rows (4.1 %) for every other chain,
+    and 14 of 14 on this band.  The band is also the stage's largest cost bucket (11,301
+    chains, 495 improvements, 107,507 CPU-s, 217 CPU per improvement).  Pass auto59_195014
+    spent 1,656 s of its 2,004 s post CPU on seven of them and reached the tier on none.
+    """
+    import cand_search as CS
+
+    base = {"size_equal": 1, "multiset_equal": 0, "seq_exact": 54.71}
+    assert CS.close_tier_first(base) is True
+    assert CS.close_tier_first({**base, "seq_exact": 79.99}) is True
+    assert CS.close_tier_first({**base, "seq_exact": 80.0}) is False
+    assert CS.close_tier_first({**base, "multiset_equal": 1}) is False
+    assert CS.close_tier_first({**base, "size_equal": 0}) is False
+    assert CS.close_tier_first(None) is False
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert 'primary_fixes, primary_order = ["all", "close"], "explicit"' in src, \
+        "the close tier no longer leads on its population"
+    # ... and the chain that did NOT run becomes the fallback: repeating the tier is waste.
+    assert "_fb_fixes = (fixers or None) if _tier_first else None" in src, \
+        "the fallback repeats the tier instead of running the plan chain"
+
+
+def check_same_cell_requires_the_recipe():
+    """Same text is not the same cell: the recipe decides size equality.
+
+    m5:fn_9_F18's prior-best body and its size-equal cell share sha1 d8996a18; only the
+    GC/1.3 -O4,p -sdata 0 -sdata2 0 recipe plus that cell's chain measured 565 B == retail.
+    """
+    import cand_search as CS
+
+    a = {"sha1": "aa", "compiler": "GC/1.3", "flags": ["-O4,p"], "post": ""}
+    assert CS.same_cell(a, dict(a)) is True
+    assert CS.same_cell(a, {**a, "flags": ["-O4,s"]}) is False
+    assert CS.same_cell(a, {**a, "compiler": "GC/2.6"}) is False
+    assert CS.same_cell(a, {**a, "post": "all"}) is False
+    assert CS.same_cell(a, {**a, "sha1": "bb"}) is False
+
+
+def check_stored_size_equal_body_is_adopted():
+    """A size-unequal unit with a stored size-equal body must adopt it before the ladder.
+
+    22 of 787 open size-unequal units already own a body measured at retail's length; the
+    post corpus loop rejected them on positional pct before the tuple was consulted.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "A STORED SIZE-EQUAL BODY BEATS ANY EDIT" in src
+    assert "_stored_size_equal_bodies" in src, "the chain-inclusive corpus helper is gone"
+    assert "corpus-size-equal" in src, "the adoption step is gone"
+    # Both materialisers must carry the stale-path fallback: m5:fn_9_F18 owns two
+    # size-equal cells reachable only through the climb store.
+    assert src.count('_climb_glob(row["sha1"], row["path"])') >= 2, \
+        "a materialiser lost the climb-store fallback"
+
+
+def check_size_gap_tiers_the_sweep_order():
+    """Size-unequal bodies within 32 B of retail must come before far ones.
+
+    788 of 1,042 open units are size-unequal; 530 are within 32 B. Only those can be made
+    installable by the size-fixing chain, so sequence alone must not outrank the gap.
+    """
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE best_candidate(unit TEXT, module TEXT, name TEXT,"
+                " size_equal INT, multiset_equal INT, seq_exact REAL, folded_exact REAL)")
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, text_size INT)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, ts REAL, size_cand INT, size_retail INT)")
+    for unit, se, seq, gap in (("main:C", 1, 50.0, None),
+                               ("main:B", 0, 70.0, 4),
+                               ("main:A", 0, 85.0, 60)):
+        con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?)",
+                    (unit, "main", unit.split(":")[1], se, 0, seq, seq))
+        con.execute("INSERT INTO unit VALUES ('main', ?, 512)", (unit.split(":")[1],))
+        if gap is not None:
+            con.execute("INSERT INTO body_measure VALUES (?,?,?,?)",
+                        (unit, 1.0, 512 + gap, 512))
+    rows = [{"module": "main", "name": n, "text_size": 512} for n in ("A", "B", "C")]
+    best = CF._order_by_body_score(con, rows, "best")
+    assert [r["name"] for r in best] == ["C", "B", "A"], [r["name"] for r in best]
+    worst = CF._order_by_body_score(con, rows, "worst")
+    assert [r["name"] for r in worst] == ["A", "B", "C"], [r["name"] for r in worst]
+
+
+def check_size_unequal_bodies_get_the_size_levers():
+    """A size-unequal body must get the fixpoint and the size-changing recipe/flag ladder.
+
+    No word-level fixer can install a body whose .text is the wrong LENGTH; the fixpoint
+    trades words, and a different compiler/flags can change the emitted size.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert 'fixers.insert(0, "insdel_to_fixpoint")' in src, "size fix no longer runs first"
+    assert 'or not best.get("size_equal"))' in src, "recipe/flags are still gated on shape"
+
+
+def check_lift_modes_cover_the_mid_sequence_band():
+    """Every band must be explicit; a missing `else` used to fall back to six modes.
+
+    Measured on pass auto50_155947: 42 of 50 units sat at 60-80 % and got no reconstruction
+    at all. The 60-80 band now gets passes3+no-frame; >=80 gets none (word-level, the climb's
+    job); a far size gap keeps its own set.
+    """
+    import cand_search as CS
+
+    assert CS.lift_modes_for(None) == ["gotos", "passes1", "void", "no-andor", "no-frame"]
+    assert CS.lift_modes_for({"built": True, "seq_exact": 30}) == \
+        ["gotos", "passes1", "passes3", "no-spill", "no-unk", "no-frame"]
+    assert CS.lift_modes_for({"built": True, "seq_exact": 75, "size_equal": 1}) == \
+        ["passes3", "no-frame"]
+    assert CS.lift_modes_for({"built": True, "seq_exact": 85, "size_equal": 1}) == []
+    assert CS.lift_modes_for({"built": True, "seq_exact": 75, "size_equal": 0,
+                              "size": {"cand": 452, "retail": 384}}) == \
+        ["passes3", "no-unk", "no-frame"]
+
+
+def check_size_far_body_gets_a_relift():
+    """A sequence-near body whose .text is far from retail's length must still get m2c modes.
+
+    Before this gate, `lift_modes` was empty for every body at seq >= 40, so a 75 % body that
+    was 17 words long could never be reconstructed again.  The modes are ~1-2 s each.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "lift_modes_for" in src, "the size-gap lift gate is gone"
+    assert "POST_SMALL_GAP_BYTES" in src, "the absolute gap bound is gone"
+    assert "_small_size_gap" in src, "the fixpoint rung gate is gone"
+
+
+def check_winning_body_is_materialised_under_scratch_cand():
+    """A winner produced by permute_run must be copied into scratch/cand before it is persisted.
+
+    Candidate rows pointing at tools/scratch/permute/... are what `factory_audit` reports as
+    `scratch-only` errors, and a cleanup of that directory can delete the body an installable
+    row names.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "EVERY FACTORY ARTIFACT LIVES UNDER" in src, "the materialisation step is gone"
+
+
+def check_normalise_flags_collapses_repeated_groups():
+    """A ladder line must not carry the same flag group N times.
+
+    factory40b closed main:fn_801D919C with `-sdata 0 -sdata2 0` repeated eleven times: the
+    ladder appends a fragment per rung, so the winner's flag string grew.  measure() keys its
+    cells on the exact string, so each copy is a separate compile and a separate rate row.
+    """
+    import cand_search as CS
+
+    dup = ("-O4,s -Cpp_exceptions off -opt nopropagation -sdata 0 -sdata2 0 "
+           "-sdata 0 -sdata2 0 -fp_contract off -sdata 0 -sdata2 0")
+    assert CS.normalise_flags(dup) == \
+        "-O4,s -Cpp_exceptions off -opt nopropagation -sdata 0 -sdata2 0 -fp_contract off"
+    # Different values of the same switch are NOT duplicates.
+    assert CS.normalise_flags("-opt nopropagation -opt nocse") == \
+        "-opt nopropagation -opt nocse"
+    assert CS.normalise_flags("-O4,p") == "-O4,p"
+    assert CS.normalise_flags("") == ""
+
+
+def check_alternate_post_body_is_off_by_default():
+    """The worst-yield lever must stay off unless asked for.
+
+    Eight waves, 135 alternate chains, 20,502 CPU-s: two tuple improvements, zero installs.
+    The best body's chains produced every improvement and all three closures in the same
+    waves, and the post stage is 88 % of a pass's CPU.
+    """
+    import cand_search as CS
+
+    assert CS.POST_EXTRA_BODIES == 0, "the alternate-body chain came back on by default"
+    assert CS.POST_SMALL_GAP_BYTES == 32, "the small-gap allowance changed silently"
+
+
+def check_exc_on_flags_turns_the_pair_on():
+    """`-Cpp_exceptions off` must become `on`, not be skipped because the token exists.
+
+    factory1k: the stored recipe carries the OFF pair, so a token test skipped the one lever
+    that can make the compiler emit the `.extab`/`.extabindex` retail owns.
+    """
+    import cand_search as CS
+
+    assert CS.exc_on_flags(["-O4,p", "-Cpp_exceptions", "off"]) == \
+        ["-O4,p", "-Cpp_exceptions", "on"]
+    assert CS.exc_on_flags(["-O4,p"]) == ["-O4,p", "-Cpp_exceptions", "on"]
+    assert CS.exc_on_flags(["-O4,p", "-Cpp_exceptions", "on"]) is None
+    assert CS.exc_on_flags(["-O4,s", "-Cpp_exceptions", "off", "-sdata", "0"]) == \
+        ["-O4,s", "-sdata", "0", "-Cpp_exceptions", "on"]
+    assert CS.exc_on_flags([]) == ["-Cpp_exceptions", "on"]
+
+
+def check_exact_body_gets_the_last_mile_after_post():
+    """A body that post makes byte-exact must get the exception flag and the packaging tail.
+
+    Measured on factory20c: main:auto_fn_800C93A0_text reached size+multiset equal, seq 100
+    inside `post: all+close` and was persisted with blocker `extab` because stage 0 (which
+    owns the tail) runs before the body exists, and because `-Cpp_exceptions off` cannot
+    emit the exception tables retail owns.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "THE LAST MILE ON A BODY THIS WAVE JUST MADE EXACT" in src
+    assert '"exc-on"' in src, "the exception-flag lever is gone"
+    assert '"post-tail:' in src, "the packaging tail after post is gone"
+    assert "_text_exact" in src, "the post chain is allowed to run on a text-exact body"
+
+
+def check_word_climb_budget_is_reserved_from_the_post_stage():
+    """The source climb must be eligible exactly on the size-equal near-exact population.
+
+    Measured on wave factory10e (2026-11-17): eight size-equal bodies at 86-97 % sequence
+    had `word_climb` run on NONE of them, because two full post chains per unit consumed the
+    420 s budget first.  The predicate below is what the post stage consults to reserve the
+    climb's budget and skip its low-yield alternate body.
+    """
+    import cand_search as CS
+
+    def body(se=1, seq=97.0, cand=None, retail=None):
+        b = {"size_equal": se, "seq_exact": seq}
+        if cand is not None:
+            b["size"] = {"cand": cand, "retail": retail}
+        return b
+
+    assert CS.word_climb_eligible(body()) is True
+    assert CS.word_climb_eligible(body(se=0, seq=97.0)) is False, "size-equal gate"
+    assert CS.word_climb_eligible(body(se=1, seq=94.9)) is False, "sequence gate"
+    assert CS.word_climb_eligible(body(se=1, seq=95.0)) is True, "the >=95 band is climbable"
+    assert CS.word_climb_eligible(body(), stage_on=False) is False, "stage gate"
+    # The 80-95 band is NOT climbable: 474 trials there bought 14 improvements and 0 installs
+    # for 199 k CPU-s, while every climb install came from >=95.
+    assert CS.word_climb_eligible(body(se=1, seq=80.0)) is False
+    # A few words off retail is NOT climbable either: the climb cannot change length, so on
+    # a size-unequal body it cannot install (98 climbs / 10,708 s / 2 improvements / 0
+    # installs over two passes).  Size-unequal bodies keep the size levers instead.
+    assert CS.word_climb_eligible(body(se=0, seq=80.0, cand=100, retail=96)) is False
+    assert CS.word_climb_eligible(body(se=1, seq=95.0)) is True
+    assert CS.word_climb_eligible(body(se=0, seq=71.9, cand=100, retail=96)) is False
+    assert CS.word_climb_eligible(body(se=0, seq=92.0, cand=452, retail=384)) is False
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "wc_pending" in src, "the post stage does not reserve the climb budget"
+    assert "not wc_pending" in src, "the low-yield alternate body is not skipped"
+
+
+def check_saturated_units_get_a_new_experiment_not_a_skip():
+    """A unit saturated for the current chain must be re-ranked, never dropped.
+
+    Measured 2026-11-18: 101,392 size-equal bodies are measured and never chained (2,030
+    units); only 291 units have a body that has ever been chained.  So saturation on the
+    current body is a reason to try an UNCHAINED one first, not to skip the unit.
+    """
+    import sqlite3 as sq
+
+    import candidate_factory as CF
+
+    assert CF.SATURATED_STREAK == 3, CF.SATURATED_STREAK
+    con = sq.connect(":memory:")
+    con.execute("CREATE TABLE candidate(unit TEXT, ts REAL, size_equal INT, "
+                "multiset_equal INT, seq_exact REAL, folded_exact REAL)")
+    for i in range(3):
+        con.execute("INSERT INTO candidate VALUES(?,?,?,?,?,?)",
+                    ("m:flat", 1000.0 + i, 1, 0, 54.71, 54.71))
+    for i, seq in enumerate((50.0, 55.0, 60.0)):
+        con.execute("INSERT INTO candidate VALUES(?,?,?,?,?,?)",
+                    ("m:climbing", 1000.0 + i, 1, 0, seq, seq))
+    old = CF._fixer_mtimes
+    try:
+        CF._fixer_mtimes = lambda: {"some_fixer": 1.0}          # older than every attempt
+        assert CF._ladder_saturated_units(con) == {"m:flat"}
+        CF._fixer_mtimes = lambda: {"some_fixer": 9999.0}       # a fixer changed after them
+        assert CF._ladder_saturated_units(con) == set(), "a touched fixer must re-open them"
+    finally:
+        CF._fixer_mtimes = old
+
+    con2 = sq.connect(":memory:")
+    con2.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, size_cand INT, "
+                 "size_retail INT, post TEXT)")
+    con2.execute("INSERT INTO body_measure VALUES('m:flat','a',100,100,'')")
+    con2.execute("INSERT INTO body_measure VALUES('m:climbing','b',100,100,'all+close')")
+    assert CF._units_with_unchained_bodies(con2) == {"m:flat"}
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "ranked first" in src, "saturated units are not re-ranked by untried experiment"
+    assert "if full in saturated:\n                continue" not in src, \
+        "saturated units are being skipped instead of re-ranked"
+    cs = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "never had a chain run on them" in cs, "the corpus-window measurement is gone"
+
+
+def check_rung_attempts_are_recorded():
+    """A measured chain rung must leave a row, or the ledger cannot say what was tried.
+
+    Measured 2026-11-18: 1,027 of 1,027 units showed 5-7 named rungs absent from their
+    strategy strings, and an untried rung was indistinguishable from a tried-and-refused one
+    because the post row keeps the plan chain's name.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert '"strategy": f"rung:{_rung}"' in src, "a rung attempt writes no ledger row"
+    # The rung row must be written before the after_ok branch, so a refused rung is recorded.
+    i_rung = src.index('"strategy": f"rung:{_rung}"')
+    i_ok = src.index('if _lt.get("after_ok"):', i_rung)
+    assert i_rung < i_ok, "the rung row is written only on success"
+    # The corpus window (92 % improvement rate) must not be starved by the rung ladder:
+    # measured on auto66_083102, 24 rung rows and 0 improvements left the corpus stage no time.
+    assert "_corpus_reserve" in src, "the rung ladder can starve the corpus stage"
+    assert src.count("deadline - _corpus_reserve") >= 2, \
+        "the reserve is computed but neither the gate nor the loop honours it"
+
+
+def check_p_order_falls_back_to_the_live_body_tuple():
+    """`--order p` with a stale snapshot must not silently become size-ascending.
+
+    Measured 2026-11-17 (wave factory10d): the snapshot was 3.5 h old, so `--order p` opened
+    the ten smallest units - the order the smart-loop audit measures as the worst of the
+    three.  The fallback must prefer the CURRENT body tuple: a 900-byte size-equal body is a
+    better bet than a 100-byte far one.
+    """
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE smart_loop_unit_state(unit TEXT, p_install REAL, updated REAL)")
+    con.execute("CREATE TABLE best_candidate(unit TEXT, module TEXT, name TEXT,"
+                " size_equal INT, multiset_equal INT, seq_exact REAL, folded_exact REAL)")
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, text_size INT)")
+    # Snapshot is five hours old: stale by the two-hour rule.
+    con.execute("INSERT INTO smart_loop_unit_state VALUES ('main:far', 0.99, ?)",
+                (__import__("time").time() - 5 * 3600,))
+    con.execute("INSERT INTO best_candidate VALUES ('main:far','main','far',0,0,10,0)")
+    con.execute("INSERT INTO best_candidate VALUES ('main:near','main','near',1,1,100,100)")
+    con.execute("INSERT INTO unit VALUES ('main','far',100)")
+    con.execute("INSERT INTO unit VALUES ('main','near',900)")
+    rows = [{"module": "main", "name": "far", "text_size": 100},
+            {"module": "main", "name": "near", "text_size": 900}]
+    out = CF._order_by_probability(con, rows)
+    assert out[0]["name"] == "near", out
+    # A FRESH snapshot is evidence and wins: p_install says `far`, so `far` goes first.
+    con.execute("UPDATE smart_loop_unit_state SET updated=?",
+                (__import__("time").time(),))
+    out = CF._order_by_probability(con, rows)
+    assert out[0]["name"] == "far", out
+
+
+
+def check_corpus_window_is_diverse_and_advances():
+    """The post corpus window must draw one body per raw tuple and never re-chain a body.
+
+    Measured 2026-11-18 (wave cf01): 80 corpus chains over 10 units, every unit's eight bodies
+    from ONE raw (seq, folded) class, each landing on an identical tuple, 0 improved.  On
+    m8:fn_11_39544 one body per class chained to 87.45/87.64/88.03/88.42 against best 87.64.
+    And 269 (unit, body) pairs had been re-chained in two or more waves.
+    """
+    import cand_search as CS
+
+    rows = ([{"seq": 36.49, "folded": 76.25, "sha1": f"a{i}"} for i in range(52)]
+            + [{"seq": 36.29, "folded": 76.83, "sha1": "b"},
+               {"seq": 36.29, "folded": 76.45, "sha1": "c"},
+               {"seq": 36.1, "folded": 75.87, "sha1": "d"}])
+    out = CS.diverse_by_raw_tuple(rows, 4)
+    keys = [(r["seq"], r["folded"]) for r in out]
+    assert len(set(keys)) == 4, keys
+    assert keys[0] == (36.29, 76.83), "the best raw folded score must lead"
+    # a thin inventory still fills the window from the tail
+    assert len(CS.diverse_by_raw_tuple(rows[:3], 3)) == 3
+    assert CS.diverse_by_raw_tuple(rows, 0) == []
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "diverse=True" in src and "skip_prefixes=corpus_chained_prefixes(unit)" in src, \
+        "the post corpus window is not diverse or does not skip chained bodies"
+    assert "_better(_cand, _incumbent)" in src, \
+        "a stored-body chain is compared with the entry best, so a weaker later win replaces a stronger one"
+
+
+def check_corpus_window_groups_by_object_and_stops_on_a_fixpoint():
+    """Stored bodies are grouped by compiled object, and the window stops at a fixpoint.
+
+    Measured 2026-11-18: 101,550 unchained size-equal bodies are ~12,608 objects (scores +
+    opcode bag), and 58 of 74 historical corpus windows landed every chain on one tuple.
+    """
+    import cand_search as CS
+
+    a = {"seq": 50.0, "folded": 60.0, "pct": 70.0, "classes": "{x}", "obj_sha": None}
+    b = dict(a, classes="{y}")                     # same scores, different opcode bag
+    c = dict(a, obj_sha="o1")
+    d = dict(b, obj_sha="o1")                      # different proxy, same stored object
+    assert CS.object_key(a) != CS.object_key(b)
+    assert CS.object_key(c) == CS.object_key(d)
+    out = CS.diverse_by_raw_tuple([a, b, dict(a)], 2)
+    assert {CS.object_key(r) for r in out} == {CS.object_key(a), CS.object_key(b)}
+
+    t = (1, 0, 87.64, 87.64)
+    assert not CS.corpus_window_converged([(t, False), (t, False)], 3)
+    assert CS.corpus_window_converged([(t, False)] * 3, 3)
+    assert not CS.corpus_window_converged([(t, False), (t, True), (t, False)], 3)
+    assert not CS.corpus_window_converged([(t, False), ((1, 0, 88.0, 88.0), False),
+                                           (t, False)], 3)
+    assert not CS.corpus_window_converged([(t, False)] * 5, 0), "0 disables the stop"
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "corpus_window_converged(_corpus_seen)" in src
+    bs = (ROOT / "tools" / "body_sweep.py").read_text()
+    assert bs.index('m["obj_sha"] = obj_sha') < bs.index("MEMO.record("), \
+        "obj_sha must be computed before the memo write or body_measure never stores it"
+
+
+def check_a_winning_corpus_body_can_be_packaged():
+    """A stored body that wins the corpus window must carry `src` into packaging.
+
+    Measured on cf02 (2026-11-18): main:auto_fn_80103C58_text's stored body b66b49e1 chained
+    to ok=True / 100 % and the close was lost to `KeyError: 'src'` because the corpus row only
+    had `path`.
+    """
+    import cand_search as CS
+
+    b = CS.corpus_row_as_body({"path": "x/y.c", "sha1": "abc", "compiler": "GC/2.6"})
+    assert b["src"] == "x/y.c" and b["src_sha1"] == "abc" and b["compiler"] == "GC/2.6"
+    try:
+        CS.corpus_row_as_body({"sha1": "abc"})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a row with no file must fail loudly, not package nothing")
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "body = hb " not in src and "body = corpus_row_as_body(hb)" in src

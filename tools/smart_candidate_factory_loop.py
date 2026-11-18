@@ -707,9 +707,10 @@ def handoff(con, run_id: int, unit: str, best: dict | None) -> dict:
 def run_once(units: int = 4, budget_s: float = 40.0, cpu_budget_s: float = 1200.0,
              policy: str = "p", dry_run: bool = False, module: str | None = None,
              run_reconcile: bool = True, snapshot: bool = True,
-             snapshot_age: float = 300.0, repair_slots: int = 2,
+             snapshot_age: float = 900.0, repair_slots: int = 2,
              repair_min_close: float = 0.45, rechain_days: float = 3.0,
-             repair_explore: int = 2) -> dict:
+             repair_explore: int = 2, portfolio: bool = False,
+             repair_jobs: int = 1, control_share: float = 0.0) -> dict:
     """One bounded turn.  Never installs, never lands, never builds the tree."""
     started = _now()
     con = connect()
@@ -737,13 +738,21 @@ def run_once(units: int = 4, budget_s: float = 40.0, cpu_budget_s: float = 1200.
         close_rows = LS.closure_ready(con, limit=max(1, int(units)))
         if module:
             close_rows = [r for r in close_rows if r["unit"].split(":")[0] == module]
-        picks = select(con, max(1, int(units)), policy=policy, epoch=epoch)
+        # SEARCH SLOTS ARE NOW OPTIONAL AND DEFAULT TO ZERO.  Measured over 422 repair
+        # attempts and 369 search attempts: the search pass published 10 of 369 (2.7%,
+        # all of them exploration draws) and the frontier slice published 0 of 223.  Repair
+        # publishes 64%.  The search pass is therefore a CPU tax on the productive pass.
+        picks = select(con, int(units), policy=policy, epoch=epoch) if units > 0 else []
         if module:
             picks = [p for p in picks if p["module"] == module]
-        if not picks and not close_rows:
+        # A TURN IS NOT IDLE IF THERE IS REPAIR WORK.  With `--units 0` (search off, the
+        # measured default) this check used to return "no candidate unit to rank" and skip
+        # the repair pass entirely, so the loop looked dead while 1,300 open bodies sat in
+        # the queue - the watcher was right and the loop was wrong.
+        if not picks and not close_rows and not repair_slots:
             _heartbeat(con, "idle", None, "no candidate unit to rank")
             return {"tool": "smart_loop", "status": "idle", "snapshot": snap,
-                    "picks": 0}
+                    "picks": 0, "repair_slots": repair_slots}
         if dry_run:
             return {"tool": "smart_loop", "status": "dry-run", "snapshot": snap,
                     "policy": policy, "alloc": _alloc(units),
@@ -812,16 +821,66 @@ def run_once(units: int = 4, budget_s: float = 40.0, cpu_budget_s: float = 1200.
                                     repair_units.append(_u)
                     except Exception:  # noqa: BLE001
                         repair_units = []
+                    # REPAIR IN PARALLEL.  A repair is a compile plus a fixer chain
+                    # (~23 s measured); running the slots one at a time is the reason a
+                    # turn took five minutes.  Each job gets its OWN connection (a sqlite
+                    # connection is not thread-safe) and the claims/releases stay on the
+                    # main connection, so the lease semantics are unchanged.
+                    # CONTROL ARM: a deterministic share of candidates is skipped and
+                    # recorded, so a later comparison has a counterfactual.  It is a hash
+                    # of the unit name, not RNG, so a restart holds out the same units.
+                    if control_share > 0 and repair_units:
+                        _kept = []
+                        for _u in repair_units:
+                            if LS.hrand(f"control:{_u}") < control_share:
+                                try:
+                                    con.execute("INSERT OR REPLACE INTO smart_control"
+                                                "(unit, ts, note) VALUES(?,?,?)",
+                                                (_u, _now(), "held out of repair"))
+                                except sqlite3.Error:
+                                    pass
+                            else:
+                                _kept.append(_u)
+                        try:
+                            con.commit()
+                        except sqlite3.Error:
+                            pass
+                        repair_units = _kept
+                    claimed: list[tuple[str, str]] = []
                     for unit in repair_units:
                         if cpu >= cpu_budget_s:
                             break
                         token = claim(con, unit, run_id)
-                        if not token:
-                            continue
-                        try:
-                            _progress(con, run_id, unit, "repair", "search",
-                                      "chaining the stored body", [])
-                            rep = SR.repair_unit(con, unit, publish=True, run_id=run_id)
+                        if token:
+                            claimed.append((unit, token))
+                    if claimed:
+                        def _one(item):
+                            _u, _t = item
+                            c = connect()
+                            try:
+                                return _u, SR.repair_unit(c, _u, publish=True,
+                                                          run_id=run_id,
+                                                          portfolio=portfolio)
+                            except Exception as exc:  # noqa: BLE001
+                                return _u, {"unit": _u, "action": "error",
+                                            "reason": f"{type(exc).__name__}: {exc}"[:300]}
+                            finally:
+                                c.close()
+                        # IN-FLIGHT ROWS.  Repair used to write only a terminal row, so the
+                        # SMART WORK table was empty for the whole ~140 s a turn spends
+                        # chaining bodies - the watcher could not tell the loop from a hung
+                        # process (and rendered "1/0" for the empty table).
+                        for unit, _tok in claimed:
+                            _progress(con, run_id, unit, "repair", "chain",
+                                      "chaining the stored body", None, 0.0)
+                        jobs = max(1, min(int(repair_jobs or 1), len(claimed)))
+                        if jobs == 1:
+                            outs = [_one(it) for it in claimed]
+                        else:
+                            from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+                            with ThreadPoolExecutor(max_workers=jobs) as pool:
+                                outs = list(pool.map(_one, claimed))
+                        for unit, rep in outs:
                             cpu += float(rep.get("cost_s") or 0.0)
                             attempts += 1
                             if rep.get("installable"):
@@ -835,10 +894,7 @@ def run_once(units: int = 4, budget_s: float = 40.0, cpu_budget_s: float = 1200.
                                       rep.get("after") or [], rep.get("cost_s") or 0.0)
                             results.append(rep)
                             _refresh_one(con, unit)
-                        except Exception as exc:  # noqa: BLE001
-                            results.append({"unit": unit, "action": "error",
-                                            "reason": f"{type(exc).__name__}: {exc}"[:300]})
-                        finally:
+                        for unit, token in claimed:
                             release(con, unit, token)
                 for item in picks:
                     if cpu >= cpu_budget_s:
@@ -955,14 +1011,18 @@ def _refresh_one(con, unit: str) -> None:
                     "       COALESCE(size_equal,0), COALESCE(multiset_equal,0), "
                     "       COALESCE(installable,0) FROM candidate WHERE unit=? "
                     "ORDER BY ts", (unit,))]
-        # Count this loop's own fruitless turns; the candidate ledger never sees them.
-        st_misses = LS.loop_misses(con).get(unit, 0)
-        if st_misses:
-            st["attempts_since_gain"] = max(int(st["attempts_since_gain"]), st_misses)
         tu = LS.tu_map(con).get(unit)
         lane = LS.lane_map(con).get(unit)
         st = LS.derive_state(unit, int(row["text_size"] or 0), row["status"], best,
                              hist, tu, lane)
+        # Count this loop's own fruitless turns; the candidate ledger never sees them.
+        # DEFECT fixed: this merge used to run BEFORE derive_state(), so it read `st`
+        # before assignment and every turn died with UnboundLocalError - the loop served
+        # no work at all (smart_loop_run 1001-1003: attempts 0, phase error) while the
+        # watcher showed an empty SMART WORK table.
+        st_misses = LS.loop_misses(con).get(unit, 0)
+        if st_misses:
+            st["attempts_since_gain"] = max(int(st["attempts_since_gain"]), st_misses)
         weights = LS.load_weights(con, LS.DEFAULT_POLICY)
         st["p_install"] = round(LS.score(st, weights), 6)
         st["ev"] = round(LS.expected_value(st, weights), 6)
@@ -1016,7 +1076,9 @@ def loop(idle_sleep: float = 30.0, units: int = 4, budget_s: float = 40.0,
          while_factory: bool = False, factory_max_age: float = 120.0,
          max_runs: int | None = None, module: str | None = None,
          repair_slots: int = 2, repair_min_close: float = 0.45,
-         rechain_days: float = 3.0, repair_explore: int = 2) -> dict:
+         rechain_days: float = 3.0, repair_explore: int = 2,
+         portfolio: bool = False, repair_jobs: int = 1,
+         control_share: float = 0.0) -> dict:
     runs = 0
     last: dict = {}
     while max_runs is None or runs < max_runs:
@@ -1030,7 +1092,9 @@ def loop(idle_sleep: float = 30.0, units: int = 4, budget_s: float = 40.0,
                             policy=policy, module=module, repair_slots=repair_slots,
                             repair_min_close=repair_min_close,
                             rechain_days=rechain_days,
-                            repair_explore=repair_explore)
+                            repair_explore=repair_explore,
+                            portfolio=portfolio, repair_jobs=repair_jobs,
+                            control_share=control_share)
         except sqlite3.OperationalError as exc:
             if "locked" not in str(exc).lower() and "busy" not in str(exc).lower():
                 raise
@@ -1325,6 +1389,40 @@ def contract_test() -> dict:
     return {"tool": "smart_loop", "contract": checks, "ok": all(checks.values())}
 
 
+def _control_report(con) -> dict:
+    """Treated vs held-out: did the factory close the control units anyway?
+
+    This is the only counterfactual the loop can offer.  A held-out unit that the factory
+    takes to installable without the repair pass is evidence the repair pass was not what
+    did the work.
+    """
+    try:
+        held = [r[0] for r in con.execute("SELECT unit FROM smart_control")]
+    except sqlite3.Error:
+        return {"held_out": 0}
+    if not held:
+        return {"held_out": 0}
+    closed = 0
+    improved = 0
+    try:
+        for unit in held:
+            row = con.execute(
+                "SELECT COALESCE(b.installable,0), COALESCE(b.seq_exact,0), u.status "
+                "FROM best_candidate b LEFT JOIN unit u ON u.module=b.module AND u.name=b.name "
+                "WHERE b.unit=?", (unit,)).fetchone()
+            if not row:
+                continue
+            if int(row[0] or 0) or (row[2] == "matched"):
+                closed += 1
+            elif float(row[1] or 0) >= 99.5:
+                improved += 1
+    except sqlite3.Error:
+        pass
+    return {"held_out": len(held), "closed_without_repair": closed,
+            "text_exact_without_repair": improved,
+            "closed_rate": round(closed / len(held), 4) if held else 0.0}
+
+
 def proof(con) -> dict:
     """The end-to-end evidence: closures, improvements, autonomy, and factory pick-up.
 
@@ -1339,12 +1437,17 @@ def proof(con) -> dict:
         except sqlite3.Error:
             return []
 
-    # --- primary: units closed (installable repair + hand-off for the lander)
-    closed = _q("SELECT c.unit, c.seq_exact, c.folded_exact, c.ts, "
-                "       (SELECT COUNT(*) FROM installable_handoff h WHERE h.unit=c.unit "
-                "          AND h.detail LIKE '%smart_repair%') AS handoff "
-                "FROM candidate c WHERE c.wave LIKE 'smart_repair%' AND c.installable=1 "
-                "ORDER BY c.ts")
+    # --- primary: units this loop took to installable.  The hand-off row can be
+    # OVERWRITTEN by the factory's own writer (it rewrites the row with reason
+    # 'installable' and a different detail), so the honest test is the row's EXISTENCE,
+    # not its text, and a unit that has since been matched counts as closed too.
+    closed = _q(
+        "SELECT c.unit, MAX(c.seq_exact) AS seq_exact, MAX(c.folded_exact) AS folded_exact, "
+        "       MAX(c.ts) AS ts, "
+        "       (SELECT COUNT(*) FROM installable_handoff h WHERE h.unit=c.unit) AS handoff, "
+        "       (SELECT u.status FROM unit u WHERE u.module||':'||u.name=c.unit) AS status "
+        "FROM candidate c WHERE c.wave LIKE 'smart_repair%' AND c.installable=1 "
+        "GROUP BY c.unit ORDER BY ts")
     # --- secondary: published improvements and their deltas
     rows = _q("SELECT unit, parent_tuple, child_tuple, published, run_id, ts "
               "FROM smart_loop_result WHERE slice='repair' ORDER BY ts")
@@ -1404,6 +1507,9 @@ def proof(con) -> dict:
     return {
         "primary": {"closed_units": [c["unit"] for c in closed],
                     "handoffs_written": sum(int(c["handoff"] or 0) for c in closed),
+                    "landed": sum(1 for c in closed if c.get("status") == "matched"),
+                    "awaiting_lander": sum(1 for c in closed
+                                           if c.get("status") != "matched"),
                     "count": len(closed)},
         "secondary": {"units_improved": len(improved),
                       "mean_delta_seq": round(sum(ds) / len(ds), 2) if ds else 0.0,
@@ -1418,6 +1524,9 @@ def proof(con) -> dict:
                      "runs_without_explicit_unit_list": len(auto_runs)},
         "pickup": {"units_shown": len(picked), "examples": picked[:8]},
         "coverage": {"open_bodies": pool, "reachable_by_repair_queue": reachable},
+        "closure": {"attempts": attempted, "installable": len(closed),
+                    "rate": round(len(closed) / attempted, 4) if attempted else 0.0},
+        "control": _control_report(con),
     }
 
 
@@ -1433,7 +1542,17 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--contract-test", action="store_true")
     ap.add_argument("--proof", action="store_true",
                     help="print the closure / improvement / autonomy / pickup evidence")
-    ap.add_argument("--units", type=int, default=4, help="units per turn")
+    ap.add_argument("--units", type=int, default=0,
+                    help="DISCOVERY search slots per turn (default 0: the search pass "
+                         "published 10 of 369 attempts; repair publishes about two thirds)")
+    ap.add_argument("--control-share", type=float, default=0.0,
+                    help="fraction of repair candidates held out and recorded, for a "
+                         "counterfactual (0 = none)")
+    ap.add_argument("--repair-jobs", type=int, default=1,
+                    help="repair slots to run in parallel (each gets its own DB connection)")
+    ap.add_argument("--portfolio", action="store_true",
+                    help="also try the proven-chain portfolio after `all` (0 wins in 270 "
+                         "publishes, so it is off by default)")
     ap.add_argument("--budget-seconds", type=float, default=40.0,
                     help="per-unit search budget (a lane runs ~30-45 s)")
     ap.add_argument("--cpu-budget-seconds", type=float, default=1200.0,
@@ -1500,14 +1619,18 @@ def main(argv: list[str]) -> int:
                               module=a.module, repair_slots=a.repair_slots,
                               repair_min_close=a.repair_min_close,
                               rechain_days=a.rechain_days,
-                              repair_explore=a.repair_explore),
+                              repair_explore=a.repair_explore,
+                              portfolio=a.portfolio, repair_jobs=a.repair_jobs,
+                   control_share=a.control_share),
               indent=1, default=str))
         return 0
     out = run_once(units=a.units, budget_s=a.budget_seconds,
                    cpu_budget_s=a.cpu_budget_seconds, policy=a.policy,
                    dry_run=a.dry_run, module=a.module,
                    repair_slots=a.repair_slots, repair_min_close=a.repair_min_close,
-                   rechain_days=a.rechain_days, repair_explore=a.repair_explore)
+                   rechain_days=a.rechain_days, repair_explore=a.repair_explore,
+                   portfolio=a.portfolio, repair_jobs=a.repair_jobs,
+                   control_share=a.control_share)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out.get("status") in ("done", "idle", "dry-run") else 1
 

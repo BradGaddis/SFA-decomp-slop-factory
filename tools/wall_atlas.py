@@ -52,7 +52,15 @@ import match as M  # noqa: E402
 
 try:
     from capstone import Cs, CS_ARCH_PPC, CS_MODE_32, CS_MODE_BIG_ENDIAN
-    _MD = Cs(CS_ARCH_PPC, CS_MODE_32 + CS_MODE_BIG_ENDIAN)
+    # DEFECT #1455: without CS_MODE_PS capstone decodes a Gekko PAIRED-SINGLE instruction as
+    # its VMX128 (Wii) namesake - ps_add -> xsaddsp, ps_sel -> xxsel, ps_cmpu1 -> xscmpgtdp,
+    # ps_mul -> xvmulsp.  `body_report` builds the opcode bag through `W.dis`, and that bag is
+    # what `body_measure.classes` stores, so every unit containing ps arithmetic carried a
+    # residual class named after an instruction the GameCube does not have.  32 units were
+    # affected (22 open, 10 matched) and the error was silent - nothing raised, the class name
+    # was just wrong, which is exactly the kind of lie a class-keyed lever acts on.
+    _MD = Cs(CS_ARCH_PPC, CS_MODE_32 + CS_MODE_BIG_ENDIAN
+             + getattr(__import__("capstone"), "CS_MODE_PS", 0))
 except Exception:  # pragma: no cover - capstone is present in this environment
     _MD = None
 

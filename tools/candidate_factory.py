@@ -439,28 +439,141 @@ def clear_window(con) -> int:
     return n
 
 
+def _size_gaps(con, units: list[str]) -> dict[str, int]:
+    """unit -> |size_cand - size_retail| from the NEWEST body_measure row.
+
+    The sweep order needs it to put the bodies a size-fixing chain can actually bridge ahead
+    of the ones it cannot: 530 of 763 open size-unequal units are within 32 B of retail's
+    length, and no word-level fixer makes a body installable while its .text is the wrong
+    length.  One bounded query over the units being ordered (MAX(ts) per unit), not a scan of
+    the 900 k-row table.
+    """
+    if not units:
+        return {}
+    out: dict[str, int] = {}
+    try:
+        q = ",".join("?" * len(units))
+        rows = con.execute(
+            "SELECT b.unit, b.size_cand, b.size_retail FROM body_measure b "
+            "JOIN (SELECT unit, MAX(ts) ts FROM body_measure WHERE unit IN (%s) "
+            "      GROUP BY unit) m ON m.unit=b.unit AND m.ts=b.ts" % q, list(units))
+        for unit, cand, retail in rows:
+            try:
+                if cand and retail:
+                    out[unit] = abs(int(cand) - int(retail))
+            except (TypeError, ValueError):
+                continue
+    except sqlite3.Error:
+        return {}
+    return out
+
+
 def _order_by_body_score(con, rows: list[dict], direction: str = "worst") -> list[dict]:
     """Order by the same body score the monkey queue uses.
 
     `best` = the units closest to retail first; `worst` = the ones furthest away, which is
     the "throw shit at the leftovers" ordering.  One definition in both factories, so the
     two processes cannot disagree about what "worst" means.
+
+    THE SIZE-GAP TIER IS NEW (2026-11-17).  After the size-equal units, a size-unequal body
+    inside 32 B of retail's length is the next closest thing to installable, because the
+    fixpoint chain can trade its words; a body 128 B off needs a re-lift lottery.  Ordering
+    the whole size-unequal pool by sequence alone spent passes on bodies no chain could
+    make installable (788 of 1,042 open units are size-unequal; 530 are inside 32 B).
     """
-    score: dict[str, float] = {}
+    feats: dict[str, tuple] = {}
     try:
         for unit, se, me, seq, fold, size in con.execute(
                 "SELECT b.unit, COALESCE(b.size_equal,0), COALESCE(b.multiset_equal,0), "
                 "       COALESCE(b.seq_exact,0), COALESCE(b.folded_exact,0), "
                 "       COALESCE(u.text_size,0) FROM best_candidate b "
                 "LEFT JOIN unit u ON u.module=b.module AND u.name=b.name"):
-            score[unit] = (1000.0 * se + 300.0 * me + 3.0 * seq + 2.0 * fold
-                           + min(size / 1024.0, 100.0))
+            feats[unit] = (int(se), int(me), float(seq), float(fold), float(size))
     except sqlite3.Error:
         return rows
-    reverse = direction == "best"
-    return sorted(rows, key=lambda r: (-score.get(f"{r['module']}:{r['name']}", 0.0)
-                                       if reverse
-                                       else score.get(f"{r['module']}:{r['name']}", 0.0)))
+    gaps = _size_gaps(con, [f"{r['module']}:{r['name']}" for r in rows])
+    import cand_search as _CS  # noqa: PLC0415 - one constant, shared with the post gate
+
+    def _key(r):
+        unit = f"{r['module']}:{r['name']}"
+        se, me, seq, fold, size = feats.get(unit, (0, 0, 0.0, 0.0, 0.0))
+        gap = gaps.get(unit)
+        tier = 0 if se else (1 if gap is not None and gap <= _CS.POST_SMALL_GAP_BYTES else 2)
+        return (tier, -me, -round(seq, 2), -round(fold, 2),
+                -min(size / 1024.0, 100.0), (gap if gap is not None else 10 ** 9))
+
+    return sorted(rows, key=_key, reverse=(direction != "best"))
+
+
+# Consecutive identical attempts after which a unit is considered ladder_saturated (see below).
+SATURATED_STREAK = 3
+
+
+def _units_with_unchained_bodies(con) -> set[str]:
+    """Units that own a size-equal body which was MEASURED and never chained.
+
+    This is the largest untried experiment the ledger owns: 101,392 size-equal bodies over
+    2,030 units (2026-11-18), against 12,731 bodies that have ever had a fixer chain run on
+    them.  A chain is ~25 s and needs no compile, because the body is already measured.  A
+    unit that is saturated for the current chain usually still owns one - 289 of the 1,027
+    units in the wall atlas own at least one, 281 of them own ten or more - which is why
+    saturation is a reason to CHANGE the experiment, never to drop the unit.
+    """
+    try:
+        return {r[0] for r in con.execute(
+            "SELECT DISTINCT unit FROM body_measure "
+            "WHERE size_cand=size_retail AND size_cand>0 "
+            "  AND (post IS NULL OR post='')")}
+    except sqlite3.Error:
+        return set()
+
+
+def _ladder_saturated_units(con, streak: int = SATURATED_STREAK) -> set[str]:
+    """Units on which the CURRENT chain reproduces the same tuple.
+
+    This is a statement about the experiment, not about the unit.  When the ladder is
+    deterministic and nothing in `tools/` has changed, a unit whose last `streak` attempts
+    produced an identical (size_equal, multiset_equal, seq_exact, folded_exact) tuple has
+    nothing new to try *on the body the chain keeps being handed* - and the ledger owns the
+    next experiment: 101,392 size-equal bodies measured and never chained.  So this set is
+    used to RANK a pass (unchained-body owners first, see `_units_with_unchained_bodies`),
+    never to drop a unit.
+
+    Measured 2026-11-18: five full sweeps of 1,027 units (auto63_231417.._061828) bought 15,
+    5, 2 then 1 unit-level seq gains; the four units auto64 then re-selected had each been
+    swept 6-7 times at their best-ever tuple (100.00, 90.48, 86.93, 86.22).  A pass over
+    untouched units yields ~2.7 % gains (auto63 pass 1: 15/563); a repeat pass over the same
+    bodies yields 0.1 % (1/1,027).
+
+    The tool clock is what makes this safe: the classification only holds while the newest
+    fixer mtime is OLDER than the oldest attempt in the streak, so touching any fixer
+    re-classifies the whole population.
+    """
+    try:
+        newest_fixer = max(_fixer_mtimes().values(), default=0.0)
+        rows = con.execute(
+            "SELECT unit, ts, size_equal, multiset_equal, seq_exact, folded_exact "
+            "FROM candidate WHERE ts IS NOT NULL ORDER BY unit, ts DESC").fetchall()
+    except sqlite3.Error:
+        return set()
+    out: set[str] = set()
+    cur_unit = None
+    seen: list[tuple] = []
+    for unit, ts, se, me, seq, folded in rows:
+        if unit != cur_unit:
+            cur_unit = unit
+            seen = []
+        if len(seen) >= streak:
+            continue
+        seen.append((round(float(seq or 0.0), 2), round(float(folded or 0.0), 2),
+                     int(se or 0), int(me or 0), float(ts or 0.0)))
+        if len(seen) == streak:
+            tuples = {s[:4] for s in seen}
+            oldest = min(s[4] for s in seen)
+            # Same result every time, and no fixer has been touched since the first of them.
+            if len(tuples) == 1 and newest_fixer <= oldest:
+                out.add(unit)
+    return out
 
 
 def _order_by_probability(con, rows: list[dict]) -> list[dict]:
@@ -473,8 +586,15 @@ def _order_by_probability(con, rows: list[dict]) -> list[dict]:
     That is the largest single lever measured in this audit, and it lives in the factory's
     own sweep rather than in the companion loop.
 
-    The snapshot carries the score; when it is missing or older than two hours this falls
-    back to size ascending, because a stale ranking is not evidence.
+    The snapshot carries the score.  When it is missing or older than two hours this used to
+    return the rows UNCHANGED, i.e. the size-ascending order the paragraph above measures as
+    the worst of the three - silently, because `--order p` still looked like it had been
+    honoured.  Measured 2026-11-17 (wave factory10d): the snapshot was 3.5 h old, so the
+    operator's `--order p` was really `--order size-asc` and the wave opened the ten
+    smallest units.  A stale ranking is not evidence, but size is not the only live evidence:
+    the body tuple in `best_candidate` is CURRENT and it is the same structure the snapshot
+    is built from (19.5 % install for size+multiset equal, 0.43 % for size-equal only).  So
+    the fallback is the live body-score order, and it says so out loud.
     """
     try:
         state = {r[0]: (float(r[1] or 0.0), float(r[2] or 0.0))
@@ -482,11 +602,15 @@ def _order_by_probability(con, rows: list[dict]) -> list[dict]:
                                       "FROM smart_loop_unit_state")}
     except sqlite3.Error:
         state = {}
-    if not state:
-        return rows
-    newest = max(ts for _, ts in state.values())
-    if time.time() - newest > 2 * 3600:
-        return rows
+    stale = True
+    if state:
+        newest = max(ts for _, ts in state.values())
+        stale = time.time() - newest > 2 * 3600
+    if stale:
+        print("order p: smart-loop snapshot is missing or stale; ranking by the live "
+              "body tuple instead of size-ascending (the measured worst order)",
+              flush=True)
+        return _order_by_body_score(con, rows, "best")
     return sorted(rows, key=lambda r: (
         -state.get(f"{r['module']}:{r['name']}", (0.0, 0.0))[0], r["text_size"],
         r["name"]))
@@ -714,6 +838,16 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         done -= stale_units
     blocked = _blacklist()
     live = _claimed(con) if not args.include_claimed else set()
+    # THE LADDER, NOT THE UNIT.  `_ladder_saturated_units` names units on which the CURRENT
+    # chain reproduces the same tuple.  That is a statement about one experiment, not about the
+    # unit, and it is not a reason to drop it: the ledger holds 101,392 size-equal bodies that
+    # were MEASURED and never chained (2,030 units own one; only 291 units have a body that has
+    # ever been chained).  So a saturated unit is not skipped - it is ranked by which untried
+    # experiment it still owns: one with an UNCHAINED stored body goes first, one without goes
+    # last (never dropped), and a non-saturated unit keeps its requested position in between.
+    # Measured 2026-11-18.
+    saturated = set() if getattr(args, "force", False) else _ladder_saturated_units(con)
+    unchained = _units_with_unchained_bodies(con) if saturated else set()
     out = []
     for row in rows:
         full = f"{row['module']}:{row['name']}"
@@ -739,8 +873,23 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                                  r["text_size"], r["name"]))
         out = aged
         if getattr(args, "log_reopen", True):
-            print(f"cycle: fresh set exhausted ({len(done)} searched recently); "
-                  f"re-sweeping {len(out)} units oldest-first", flush=True)
+            print(f"cycle: fresh set searched ({len(done)}); re-sweeping {len(out)} units "
+                  f"oldest-first", flush=True)
+    if saturated and out:
+        # Stable re-rank: keep the caller's order inside each tier.
+        def _lever_tier(row):
+            full = f"{row['module']}:{row['name']}"
+            if full in saturated:
+                return 0 if full in unchained else 2
+            return 1
+        out.sort(key=_lever_tier)
+        n_first = sum(1 for r in out
+                      if f"{r['module']}:{r['name']}" in saturated
+                      and f"{r['module']}:{r['name']}" in unchained)
+        print(f"selection: {len(saturated)} unit(s) saturated for the current chain; "
+              f"{n_first} start from an UNCHAINED stored body and are ranked first "
+              f"({len(unchained)} units own one)", flush=True)
+
     # Knowledge that arrived since the last pass goes first WITHIN the requested order:
     # the order is still ascending size (or the caller's value/sample), but a unit that
     # an explicit invalidation or a lane finding reopened is spent before more of the same.
@@ -918,6 +1067,44 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
              # The search's own fingerprint: what makes "this cell was already settled"
              # a true statement rather than a guess (see cand_search.inputs_epoch).
              row.get("epoch") or out.get("epoch") or ""))
+    if installable and os.environ.get("SFA_IMAGE_SCREEN", "1") != "0":
+        # THE IMAGE PROOF BELONGS TO THE UNIT THAT CLAIMS INSTALLABILITY.  A body can pass
+        # every per-unit check and still move the linked artifact: two units differed from
+        # retail only in four REL relocation-record fields (0x44 vs 0x3C, a symbol 8 bytes
+        # off, same file size) with all unit gates green.  Screening here means the factory
+        # never hands off a unit the drain will reject - the same proof, one step earlier.
+        _why = ""
+        try:
+            import link_screen as _LS  # noqa: PLC0415
+            _row = {"unit": unit, "src": best.get("src"),
+                    "compiler": best.get("compiler") or best.get("effective_compiler") or "",
+                    "flags": list(best.get("flags") or best.get("effective_flags") or []),
+                    "post": best.get("post") or ""}
+            _kept = _LS.screen_entries([_row])
+            if not _kept:
+                _why = _LS.LAST_ERRORS.get(unit) or "image hash differs"
+                if "NOT-ATTRIBUTABLE" in _why:
+                    # The image moved outside this unit: the tree is not at its green
+                    # baseline, so the screen cannot judge the candidate. Do not hand it a
+                    # blocker it did not earn.
+                    print(f"  image screen: {unit} not screened (tree moved outside the "
+                          f"unit): {_why[:120]}", file=sys.stderr, flush=True)
+                    _why = ""
+        except Exception as exc:  # noqa: BLE001 - a screen that cannot run must not block
+            _why = ""
+            print(f"  image screen unavailable for {unit}: {type(exc).__name__}: {exc}",
+                  file=sys.stderr, flush=True)
+        if _why:
+            installable = False
+            con.execute(
+                "INSERT OR REPLACE INTO candidate_frontier(wave, unit, best_path, objective, "
+                "installable, residual_class, blocker, next_lever, needs_new_fixer, tu_cluster, "
+                "note, ts, tu_members, tu_ready, stale) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (wave, unit, _rel(best.get("src")), "[]", 1, "image", "image",
+                 f"image: {_why}"[:400], 0, out.get("tu_cluster"), "", now, 0, 0, 0))
+            con.commit()
+            print(f"  image screen refused {unit}: {_why}", file=sys.stderr, flush=True)
     if installable:
         # Hand-off queue for the gated lander (D2).  Writing it here keeps the factory
         # and the installer decoupled: the factory only ever produces installable rows,
@@ -970,6 +1157,8 @@ def worker(job: dict) -> dict:
         return cand_search.run_unit(
             job["unit"], wave=job["wave"], budget_s=job["budget_s"],
             shape_budget=job["shape_budget"], spell_budget=job["spell_budget"],
+            flag_budget=job.get("flag_budget", 5),
+            compiler_budget=job.get("compiler_budget", 4),
             deep=job["deep"], jobs=job["jobs"], rounds=job.get("rounds", 2),
             priors=job.get("priors") or {},
             allow_claimed=bool(job.get("allow_claimed")))
@@ -1494,6 +1683,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--budget-seconds", type=float, default=600.0)
     ap.add_argument("--shape-budget", type=int, default=48)
     ap.add_argument("--spell-budget", type=int, default=24)
+    ap.add_argument("--flag-budget", type=int, default=5,
+                    help="flag-ladder attempts per unit. Measured on full_sweep8: 1,210 flag "
+                         "tries produced 116 improvements (9.6%%), the second-best stage after "
+                         "post, so raising this buys more per try than spell/classlever")
+    ap.add_argument("--compiler-budget", type=int, default=4,
+                    help="compiler-ladder attempts per unit")
     ap.add_argument("--jobs", type=int, default=None,
                     help="threads inside one unit search (default: auto, so that "
                          "--workers * --jobs fills the machine exactly once)")
@@ -1609,6 +1804,7 @@ def main(argv: list[str]) -> int:
          json.dumps({"status": a.status, "module": a.module, "class": a.class_,
                      "budget_s": a.budget_seconds, "shape_budget": a.shape_budget,
                      "spell_budget": a.spell_budget, "workers": a.workers,
+                     "flag_budget": a.flag_budget, "compiler_budget": a.compiler_budget,
                      # `jobs` is the derived compile pool per worker; recording the
                      # product makes the box utilisation auditable after the fact.
                      "jobs": a.jobs, "concurrent_compiles": a.workers * a.jobs,
@@ -1626,6 +1822,7 @@ def main(argv: list[str]) -> int:
     jobs = [{"unit": unit, "wave": a.wave,
              "budget_s": a.budget_seconds, "shape_budget": a.shape_budget,
              "spell_budget": a.spell_budget, "deep": not a.shallow,
+             "flag_budget": a.flag_budget, "compiler_budget": a.compiler_budget,
              "jobs": a.jobs, "rounds": a.rounds,
              # --include-claimed means the caller WANTS claimed units searched (a lane-scoped
              # pass lifts a body for the unit a lane is working on). Without this the worker
@@ -1637,6 +1834,24 @@ def main(argv: list[str]) -> int:
     print(json.dumps({"wave": a.wave, "selected": len(units), "workers": a.workers,
                       "jobs": a.jobs, "concurrent_compiles": a.workers * a.jobs,
                       "cores": os.cpu_count(), "order": a.order}), flush=True)
+    # Record the SELECTION so a watcher can show real progress. Without this the only trace
+    # of "how far along is the sweep" is the wave log's stdout, and a dashboard can count
+    # finished rows but not the denominator. `wave_plan` is one row per wave; the watcher
+    # reads the newest.
+    try:
+        _pc = db.connect()
+        try:
+            _pc.execute("CREATE TABLE IF NOT EXISTS wave_plan("
+                        "wave TEXT PRIMARY KEY, ts REAL, selected INTEGER, workers INTEGER,"
+                        " budget_s REAL, rounds TEXT, order_ TEXT, module TEXT)")
+            _pc.execute("INSERT OR REPLACE INTO wave_plan VALUES (?,?,?,?,?,?,?,?)",
+                        (a.wave, time.time(), len(units), a.workers, a.budget_seconds,
+                         str(a.rounds), a.order, a.module or ""))
+            _pc.commit()
+        finally:
+            _pc.close()
+    except sqlite3.Error:
+        pass
 
     counts = new_counts()
     t0 = time.time()

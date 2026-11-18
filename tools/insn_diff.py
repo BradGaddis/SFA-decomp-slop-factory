@@ -35,7 +35,11 @@ except Exception:  # pragma: no cover - optional dependency
 
 
 def _text(obj: Path) -> bytes:
-    return M.section_bytes(obj).get(".text", b"")
+    # `instructions()` takes a path like the rest of the module, and half the callers pass a
+    # `str` (they get it from a JSON tool result).  `diff()` was hardened for that in lane161
+    # but the lower-level helper was not, so `instructions(str)` raised
+    # `AttributeError: 'str' object has no attribute 'read_bytes'` - a harness defect.
+    return M.section_bytes(Path(obj)).get(".text", b"")
 
 
 def _capstone(code: bytes) -> list[str]:

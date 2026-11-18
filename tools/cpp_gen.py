@@ -735,6 +735,16 @@ def _coerce_calls(text: str, name: str, params: list[str]) -> str:
     return text
 
 
+# m2c's LOCALS, not callees.  Declaring one as a function is not a harmless extra
+# declaration: it changes what the identifier IS, so every later use of the slot becomes
+# an implicit call and the body stops compiling for a reason that has nothing to do with
+# the original diagnostic.  m4:fn_8_16BE0's stored body carried
+# `extern "C" M2C_UNK sp10(void);` - an m2c stack slot promoted to a function by a repair
+# that answered `undefined identifier 'sp10'` with a CALLEE declaration.  13 of the 22
+# units with no compiling body were in that state.
+_LOCAL_SHAPED = re.compile(r"^(?:unk)?(?:sp|var|temp|saved_reg|arg)\w*$")
+
+
 def _callee_decl(text: str, name: str) -> str:
     """Exact-arity, type-inferred declaration for an undeclared callee.
 
@@ -745,6 +755,8 @@ def _callee_decl(text: str, name: str) -> str:
     `f32` - and the widest type seen at each position wins, so one declaration covers
     every call of that symbol in the unit.
     """
+    if _LOCAL_SHAPED.match(name):
+        return ""            # a stack slot / temp: a prototype would make it a function
     calls = _call_args(text, name)
     if not calls:
         return 'extern "C" M2C_UNK %s(void);' % name
@@ -820,6 +832,8 @@ def _cpp_guard(text: str) -> str:
         text = _coerce_void_to_pointer(text, n, plist)
     for n in missing:
         decl = _callee_decl(text, n)
+        if not decl:
+            continue
         lines.append(decl)
         params = re.search(r"\(([^)]*)\)", decl)
         if params:
@@ -881,8 +895,10 @@ def _patch_diagnostic(text: str, log: str) -> str | None:
             return patched
     if ident and not conv:
         name = ident.group(1)
-        if re.fullmatch(r"[A-Za-z_]\w*", name):
-            return _insert_after_includes(text, [_callee_decl(text, name)])
+        if re.fullmatch(r"[A-Za-z_]\w*", name) and not _LOCAL_SHAPED.match(name):
+            decl = _callee_decl(text, name)
+            if decl:
+                return _insert_after_includes(text, [decl])
         return None
     if not (line_no and conv):
         return None

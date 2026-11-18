@@ -30,6 +30,8 @@ USAGE
     python3 tools/monkey_factory.py --status
     python3 tools/monkey_factory.py --report
     python3 tools/monkey_factory.py --reconcile
+    python3 tools/monkey_factory.py --window 30          # lock onto the 30 worst units
+    python3 tools/monkey_factory.py --window-clear       # release the lock
     python3 tools/monkey_factory.py --self-test
 """
 from __future__ import annotations
@@ -57,8 +59,42 @@ from permute_kinds import RECIPE_KINDS, RECALL_KINDS  # noqa: E402
 
 MONKEY = ROOT / "scratch" / "monkey"
 LOCK = ROOT / "build" / "scratch" / "queue" / "monkey.lock"
+
+
+def lock_path(worker: int = 0) -> Path:
+    """One lock per worker.  `monkey.lock` stays the default worker's path so existing
+    readers (factory_watch, monkey_factory.factory_running) keep working."""
+    return LOCK if not worker else LOCK.with_name(f"monkey.w{int(worker)}.lock")
 MAX_ATTEMPTS = 3
 LEASE_SECONDS = 180
+# THROUGHPUT.  The philosophy is "throw variants at the wall": the unit of progress is an
+# ATTEMPT, not a carefully chosen one.  Measured 2026-11-14: `refresh_queue` costs 2.2 s
+# and one attempt costs 1-3 s, so a single worker spent ~half its life rebuilding a queue
+# it had just rebuilt.  Two knobs fix that: refresh every `REFRESH_EVERY_S` seconds
+# instead of every run, and shard the queue across N worker processes so the compiles run
+# in parallel (the old single global lock serialised the whole thing).
+REFRESH_EVERY_S = 120.0
+# The lease claim is a WRITE.  It used to run on every selection, i.e. roughly once a
+# second per worker: eight workers produced ~8 write-lock acquisitions a second against the
+# factory and the smart loop, and under contention the workers sat in `refresh_queue`
+# without ever reaching a heartbeat.  One attempt per this many seconds is plenty.
+REFRESH_TRY_EVERY_S = 45.0
+# Below this many open rows the queue is refilled from best_candidate; above it, the existing
+# rows are reused.  Refreshing is a 1,300-row transaction and is only worth its lock.
+QUEUE_LOW_WATER = 200
+_LAST_REFRESH_TRY = 0.0
+# Measured on 26,219 results (2026-11-14).  Replaying a stored body rather than mutating
+# the parent is the monkey's best lever by every measure:
+#   * durable (still the unit's best afterwards): 1.65% vs 0.63% of attempts (z~7.8);
+#   * UNIT CLOSURES: 14 of the 15 matched units whose installed source is a monkey body
+#     came from `replay_stored` - 2.75 closures per 1,000 attempts against 0.047 for
+#     mutation, ~58x;
+#   * and the lead holds in the most recent 24-h window (38.9 durable per 1k).
+# The old share was 15%, i.e. the best lever was the least-used one.
+REPLAY_SHARE = float(os.environ.get("SFA_MONKEY_REPLAY", "0.50"))
+# An operator with this many tries and no adoption is not worth another second; the list
+# is computed from the ledger, so it is empty until the evidence accumulates.
+RETIRE_MIN_TRIES = 2000
 
 # Anything that would reach a tree build or an install.  A single-body compile
 # through mwcc is allowed; these are not.
@@ -235,10 +271,40 @@ def _better(child: dict, parent: dict | None) -> bool:
     return True
 
 
+_DB_READY = False
+
+
 def connect() -> sqlite3.Connection:
+    global _DB_READY
     con = db.connect()
-    db.init(con)
-    db.ensure_schema(con)
+    # DDL ONCE PER PROCESS, not once per run.  `db.init`/`ensure_schema` are dozens of
+    # CREATE TABLE IF NOT EXISTS statements, and every one of them needs the write lock even
+    # when the table already exists.  With eight workers opening a connection per run, that
+    # was several hundred lock acquisitions a minute against the factory and the smart loop
+    # - and when the lock was held, the connect() call sat in a 120 s busy wait, which is
+    # exactly how the pool went silent while 1,356 units were queued.
+    if not _DB_READY:
+        db.init(con)
+        db.ensure_schema(con)
+        # These two are OUR tables, and they are created once per process with the rest of
+        # the DDL.  Leaving them outside the guard made every connect() a writer: two
+        # CREATE TABLE IF NOT EXISTS statements, each needing SQLite's single write lock,
+        # at roughly one connect per run per worker.  Under load that is the whole pool
+        # queueing for a lock it never gets.
+        try:
+            con.execute("CREATE TABLE IF NOT EXISTS monkey_meta(k TEXT PRIMARY KEY, v REAL)")
+            con.execute("CREATE TABLE IF NOT EXISTS monkey_window("
+                        " unit TEXT PRIMARY KEY, added REAL NOT NULL DEFAULT 0,"
+                        " note TEXT NOT NULL DEFAULT '')")
+            con.commit()
+        except sqlite3.Error:
+            pass
+        _DB_READY = True
+    # Fail fast and retry in the loop instead of hanging for two minutes on a writer.
+    try:
+        con.execute("PRAGMA busy_timeout=30000")
+    except sqlite3.Error:
+        pass
     return con
 
 
@@ -258,10 +324,18 @@ def _heartbeat(con, phase: str, run_id: int | None = None, note: str = "") -> No
         pass
 
 
+_PROGRESS_N = 0
+PROGRESS_EVERY = 4   # telemetry is sampled: every write competes for SQLite's single writer
+
+
 def _progress(con, run_id: int, unit: str, stage: str, operator: str = "",
               parent_sha: str = "", child_sha: str = "", body_path: str = "",
               tuple_value=None, detail: str = "") -> None:
     """One upsert per stage for factory_watch; never allowed to break a run."""
+    global _PROGRESS_N
+    _PROGRESS_N += 1
+    if PROGRESS_EVERY > 1 and (_PROGRESS_N % PROGRESS_EVERY) != 1:
+        return
     try:
         con.execute(
             "INSERT INTO monkey_progress(ts, run_id, pid, unit, stage, operator, "
@@ -287,8 +361,10 @@ def _pid_alive(pid: int) -> bool:
         return False
 
 
-def acquire_lock() -> bool:
-    LOCK.parent.mkdir(parents=True, exist_ok=True)
+def acquire_lock(worker: int = 0) -> bool:
+    lock = lock_path(worker)
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    LOCK = lock  # local alias for the body below
     try:
         if LOCK.is_file():
             try:
@@ -304,7 +380,8 @@ def acquire_lock() -> bool:
         return False
 
 
-def release_lock() -> None:
+def release_lock(worker: int = 0) -> None:
+    LOCK = lock_path(worker)
     try:
         if LOCK.is_file():
             try:
@@ -385,13 +462,202 @@ def _live_claim(con, unit: str) -> bool:
         return False
 
 
-def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]:
-    """Refresh the persistent queue from the candidate factory's best bodies."""
+def make_window(con, n: int = 30, order: str = "worst", module: str | None = None) -> dict:
+    """Lock the monkey onto the N worst-scoring open units and keep it there.
+
+    "Worst" is the same body score the queue uses: size_equal, multiset_equal, sequence,
+    folded, plus a size term.  The window is a table, not a process variable, so every
+    worker in the pool and every restart works the SAME batch.
+    """
+    where = ["u.status<>'matched'", "u.kind='code'", "u.text_size>=8",
+             "c.path IS NOT NULL", "c.path<>''", "COALESCE(c.built,0)=1",
+             "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0",
+             "COALESCE(c.seq_exact,-1) > 0"]
+    args: list = []
+    if module:
+        where.append("c.module=?")
+        args.append(module)
+    direction = "DESC" if order == "best" else "ASC"
+    rows = con.execute(
+        "SELECT c.unit, c.module, c.seq_exact, c.folded_exact FROM best_candidate c "
+        "JOIN unit u ON u.module=c.module AND u.name=c.name WHERE " + " AND ".join(where) +
+        f" ORDER BY (1000.0*COALESCE(c.size_equal,0) + 300.0*COALESCE(c.multiset_equal,0) "
+        f"        + 3.0*COALESCE(c.seq_exact,0) + 2.0*COALESCE(c.folded_exact,0)) {direction},"
+        " c.unit LIMIT ?", args + [max(1, int(n))]).fetchall()
+    con.execute("DELETE FROM monkey_window")
+    con.executemany("INSERT OR REPLACE INTO monkey_window(unit, added, note) VALUES (?,?,?)",
+                    [(r[0], _now(), f"seq={r[2]} fold={r[3]}") for r in rows])
+    con.execute("INSERT OR REPLACE INTO monkey_meta(k, v) VALUES('window_active', 1)")
+    con.commit()
+    return {"window": len(rows), "order": order,
+            "units": [r[0] for r in rows[:10]]}
+
+
+def clear_window(con) -> int:
+    n = con.execute("SELECT COUNT(*) FROM monkey_window").fetchone()[0]
+    con.execute("DELETE FROM monkey_window")
+    con.execute("INSERT OR REPLACE INTO monkey_meta(k, v) VALUES('window_active', 0)")
+    con.commit()
+    return n
+
+
+def window_state(con) -> dict:
+    try:
+        active = con.execute("SELECT v FROM monkey_meta WHERE k='window_active'").fetchone()
+        active = bool(active and int(active[0])) if active else False
+        units = [r[0] for r in con.execute("SELECT unit FROM monkey_window ORDER BY added")]
+        return {"active": active, "size": len(units), "units": units[:10]}
+    except sqlite3.Error:
+        return {"active": False, "size": 0, "units": []}
+
+
+def _window_active(con) -> bool:
+    """Is a LOCKED WINDOW in force?  An EMPTY window is not a window.
+
+    The batch drains as units close; the flag would otherwise stay 1 over an empty table
+    and every worker would select nothing and idle forever.  A drained window therefore
+    falls back to the normal frontier, which is what an operator means by "the batch is
+    done, carry on".
+    """
+    try:
+        row = con.execute("SELECT v FROM monkey_meta WHERE k='window_active'").fetchone()
+        if not row or not int(row[0]):
+            return False
+        return con.execute("SELECT 1 FROM monkey_window LIMIT 1").fetchone() is not None
+    except sqlite3.Error:
+        return False
+
+
+def _queue_diagnostic(con) -> dict:
+    """Counts that explain an empty selection instead of guessing."""
+    now = _now()
+    out: dict = {}
+    try:
+        out["queue_open"] = con.execute(
+            "SELECT COUNT(*) FROM monkey_queue WHERE state='open'").fetchone()[0]
+        out["queue_running"] = con.execute(
+            "SELECT COUNT(*) FROM monkey_queue WHERE state='running'").fetchone()[0]
+        out["cooling_down"] = con.execute(
+            "SELECT COUNT(*) FROM monkey_queue WHERE state='open' AND next_ts > ?",
+            (now,)).fetchone()[0]
+        out["exhausted"] = con.execute(
+            "SELECT COUNT(*) FROM monkey_queue WHERE state='open' AND attempts >= ?",
+            (MAX_ATTEMPTS,)).fetchone()[0]
+        out["claimed"] = con.execute(
+            "SELECT COUNT(*) FROM monkey_queue q JOIN lane_claim l ON l.unit=q.unit "
+            "WHERE l.expires_at > ?", (now,)).fetchone()[0]
+        out["window"] = window_state(con)
+    except sqlite3.Error as exc:
+        out["error"] = str(exc)[:200]
+    return out
+
+
+def _select_queue(con, now, limit, shard, in_window, attempt_cap, window_clause,
+                  order, blocked):
+    """The selection half of refresh_queue, usable without touching the rebuild.
+
+    A STALE `running` ROW IS SELECTABLE.  A run killed mid-unit left its queue row
+    'running'; the selection only looked at `state='open'`, so those units were invisible
+    until a rebuild happened to run - and under write contention the rebuild itself could
+    stall, which is exactly how the whole pool went quiet with 1,356 eligible units on the
+    board.  Past the lease the row is work again, no rebuild required.
+    """
+    q = [dict(r) for r in con.execute(
+        "SELECT q.*, u.text_size, COALESCE(s.close_score, 0.5) AS close_score "
+        "FROM monkey_queue q "
+    "JOIN unit u ON u.module=q.module AND u.name=substr(q.unit, instr(q.unit, ':')+1) "
+    "LEFT JOIN smart_loop_unit_state s ON s.unit=q.unit "
+    "WHERE (q.state='open' OR (q.state='running' AND q.last_ts < ?)) "
+    "  AND q.attempts < ? AND (q.next_ts IS NULL OR q.next_ts<=?) "
+    "  AND u.status<>'matched' "
+    "  AND ((s.close_score IS NULL OR s.close_score < 0.75) OR ? = 1) "
+    "  AND EXISTS (SELECT 1 FROM best_candidate b2 WHERE b2.unit=q.unit "
+    "            AND COALESCE(b2.seq_exact,-1) > 0) "
+    "  AND NOT EXISTS (SELECT 1 FROM lane_claim l WHERE l.unit=q.unit "
+    "                  AND l.expires_at > ?) " + window_clause + shard +
+    # THROW-SHIT ORDERING (default `worst`): the lowest-scoring bodies first, so the
+    # shotgun spends its attempts on what no other process will touch.  The ledger is
+    # explicit about the trade - durable wins per 1,000 attempts by parent sequence are
+    # 3.20 (seq<20), 9.43 (20-50), 9.06 (50-80), 20.20 (80+) - so `--queue-order best`
+    # is the higher-yield setting and `worst` is the coverage setting.  Both are one
+    # flag apart; the default follows the operator's stated philosophy.
+    " ORDER BY " + (
+        "q.priority ASC, COALESCE(s.close_score, 0.5) ASC" if order == "worst"
+        else "q.priority DESC, COALESCE(s.close_score, 0.5) ASC" if order == "best"
+        else "COALESCE(s.close_score, 0.5) ASC, q.priority ASC") +
+    ", q.unit LIMIT ?",
+    # Parameter order follows the placeholders: stale-lease cut, attempt cap, next_ts now,
+    # the window bypass, the claim cut, the limit.
+    (now - LEASE_SECONDS, attempt_cap, now, 1 if in_window else 0, now,
+     max(1, limit)))]
+    return [row for row in q if row["unit"] not in blocked]
+
+
+def refresh_queue(con, limit: int = 50, module: str | None = None,
+                  workers: int = 1, worker: int = 0, order: str = "worst") -> list[dict]:
+    """Refresh the persistent queue from the candidate factory's best bodies.
+
+    `workers`/`worker` SHARD the frontier by stable queue rowid, so N monkey processes
+    compile in parallel instead of serialising behind one global lock.  Observed
+    throughput was ~10 attempts/minute for one worker; the work is compile-bound and
+    embarrassingly parallel, so this is the lever that matters most.
+    """
+    now = _now()
+    workers = max(1, int(workers))
+    worker = max(0, int(worker)) % workers
+    # `rowid` is stable for a TEXT-keyed table that is upserted, and it splits the queue
+    # evenly (a character hash clustered 49/518 on this corpus; rowid is 1.0 by design).
+    shard = " AND (q.rowid %% %d) = %d" % (workers, worker) if workers > 1 else ""
+    # ONE refresh per window across the whole pool, claimed ATOMICALLY.  The first
+    # version read a timestamp and then rebuilt, so eight workers all read "due" and all
+    # rebuilt 1,300 rows at once - 10,400 write-lock acquisitions every window, which is
+    # what made eight workers slower than one (measured 12 attempts/min against 27).
+    # A locked window changes the contract: only those units, and a much higher attempt
+    # cap.  These are computed BEFORE the early-return path so a throttled worker still
+    # selects from the right population.
+    in_window = _window_active(con)
+    attempt_cap = 100000 if in_window else MAX_ATTEMPTS
+    window_clause = (" AND q.unit IN (SELECT unit FROM monkey_window) "
+                     if in_window else "")
+    global _LAST_REFRESH_TRY
+    due = True
+    # THE QUEUE IS A CACHE, NOT A MIRROR.  Rebuilding it costs one transaction over ~1,300
+    # upserts, and under write contention (factory + smart loop + eight workers) that
+    # transaction is what stalled the whole pool: workers sat inside `refresh_queue` and
+    # never reached a heartbeat while 1,356 eligible bodies were already queued.  A queue
+    # with plenty of open rows does not need a refresh at all - refresh when it runs low,
+    # or every REFRESH_EVERY_S at most.
+    if workers > 1:
+        try:
+            open_n = con.execute(
+                "SELECT COUNT(*) FROM monkey_queue WHERE state='open'").fetchone()[0]
+        except sqlite3.Error:
+            open_n = 0
+        if open_n >= QUEUE_LOW_WATER:
+            return _select_queue(con, now, limit, shard, in_window, attempt_cap,
+                                 window_clause, order, _denied_units())
+        if now - _LAST_REFRESH_TRY < REFRESH_TRY_EVERY_S:
+            return _select_queue(con, now, limit, shard, in_window, attempt_cap,
+                                 window_clause, order, _denied_units())
+        _LAST_REFRESH_TRY = now
+        try:
+            con.execute("INSERT OR IGNORE INTO monkey_meta(k, v) VALUES('queue_refresh', 0)")
+            cur = con.execute(
+                "UPDATE monkey_meta SET v=? WHERE k='queue_refresh' AND v < ?",
+                (now, now - REFRESH_EVERY_S))
+            con.commit()
+            due = (cur.rowcount or 0) > 0
+        except sqlite3.Error:
+            due = True
     where = ["u.status <> 'matched'",
              "u.kind='code'", "u.text_size>=8",
              "c.path IS NOT NULL", "c.path <> ''",
              "COALESCE(c.built,0)=1",
-             "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0"]
+             "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0",
+             # A parent with no measurable instruction sequence is not a mutation base:
+             # 2,741 attempts (10.5% of the ledger) produced ZERO accepted results and
+             # ZERO adoptions.  Measured 2026-11-14, so the filter is free money.
+             "COALESCE(c.seq_exact,-1) > 0"]
     args: list = []
     if module:
         where.append("c.module=?")
@@ -403,7 +669,6 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
         "WHERE " + " AND ".join(where) +
         " ORDER BY c.size_equal DESC, c.multiset_equal DESC, c.seq_exact DESC, "
         "          c.folded_exact DESC, c.ts DESC", args)]
-    now = _now()
     blocked = _denied_units()
     if blocked:
         # Close rows an older build queued and this build must not work: the factory will
@@ -423,7 +688,7 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
             "  SELECT unit FROM best_candidate WHERE COALESCE(built,0)=0)")
     except sqlite3.Error:
         pass
-    for row in rows:
+    for row in (rows if due else []):
         unit = row["unit"]
         if unit in blocked:
             continue
@@ -441,8 +706,15 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
             attempts = int(prior.get("attempts") or 0) if same_parent else 0
             improvements = int(prior.get("improvements") or 0) if same_parent else 0
             if same_parent and prior.get("state") == "running":
-                state = "running"
-                next_ts = _f(prior.get("next_ts"))
+                # LEASE, not a permanent flag.  A killed run left its rows 'running' and
+                # refresh_queue preserved that state, so the unit could never be selected
+                # again (`reset_cycle` only reopens done/open).  16 such rows existed, the
+                # oldest 3.6 days old.  Past the lease the row is open again.
+                if now - _f(prior.get("last_ts")) > LEASE_SECONDS:
+                    state = "open"
+                else:
+                    state = "running"
+                    next_ts = _f(prior.get("next_ts"))
             elif same_parent and attempts >= MAX_ATTEMPTS:
                 state = "done"
         reason = []
@@ -465,16 +737,35 @@ def refresh_queue(con, limit: int = 50, module: str | None = None) -> list[dict]
              "; ".join(x for x in reason if x)[:300], attempts, improvements, state,
              now, next_ts))
     con.commit()
-    q = [dict(r) for r in con.execute(
-        "SELECT q.*, u.text_size FROM monkey_queue q "
-        "JOIN unit u ON u.module=q.module AND u.name=substr(q.unit, instr(q.unit, ':')+1) "
-        "WHERE q.state='open' AND q.attempts < ? AND (q.next_ts IS NULL OR q.next_ts<=?) "
-        "  AND u.status<>'matched' "
-        "  AND NOT EXISTS (SELECT 1 FROM lane_claim l WHERE l.unit=q.unit "
-        "                  AND l.expires_at > ?) "
-        "ORDER BY u.text_size ASC, q.priority DESC, q.unit LIMIT ?",
-        (MAX_ATTEMPTS, now, now, max(1, limit)))]
-    return [row for row in q if row["unit"] not in blocked]
+    # ORDERING AND EXCLUSION ARE MEASURED, not inherited.  Durable wins per 1,000
+    # attempts by the unit's close_score band (26,219 results, still-best afterwards):
+    #     0.00-0.20  9.55   |  0.45-0.75  8.12  |  0.20-0.45  3.47  |  0.75+  0.00 (0/188)
+    # So the far corpus is the monkey's best ground, and the units the repair pass owns
+    # (close >= 0.75) are a measured dead end for source mutation - excluded outright.
+    # Size-ascending, the old order, is not correlated with any of this.
+    #
+    # `order='worst'` (the default) throws variants at the LOWEST-scoring bodies first:
+    # those are the units no other process will spend a turn on, which is the point of a
+    # shotgun.  The ledger is honest about the trade: durable wins per 1,000 attempts by
+    # parent sequence are 3.20 (seq<20), 9.43 (20-50), 9.06 (50-80), 20.20 (80+), so
+    # `--queue-order best` is the higher-yield setting and `worst` is the coverage setting.
+    # Both are one flag apart; the default follows the operator's stated philosophy.
+    # A locked window is a different contract: only those units, and a much higher attempt
+    # cap, because "go to town" means keep throwing until the batch closes.
+    if in_window:
+        # A closed unit leaves the window: the batch is a work list, not a museum.
+        try:
+            con.execute(
+                "DELETE FROM monkey_window WHERE unit IN ("
+                "  SELECT w.unit FROM monkey_window w JOIN unit u "
+                "    ON u.module||':'||u.name=w.unit WHERE u.status='matched'"
+                "  UNION SELECT w.unit FROM monkey_window w JOIN best_candidate b "
+                "    ON b.unit=w.unit WHERE COALESCE(b.installable,0)=1)")
+            con.commit()
+        except sqlite3.Error:
+            pass
+    return _select_queue(con, now, limit, shard, in_window, attempt_cap,
+                         window_clause, order, blocked)
 
 
 def _parent_row(con, unit: str) -> dict | None:
@@ -485,7 +776,11 @@ def _parent_row(con, unit: str) -> dict | None:
 def has_candidates(con, module: str | None = None) -> bool:
     where = ["u.status <> 'matched'", "u.kind='code'", "u.text_size>=8",
              "c.path IS NOT NULL", "c.path <> ''",
-             "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0"]
+             "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0",
+             # A parent with no measurable instruction sequence is not a mutation base:
+             # 2,741 attempts (10.5% of the ledger) produced ZERO accepted results and
+             # ZERO adoptions.  Measured 2026-11-14, so the filter is free money.
+             "COALESCE(c.seq_exact,-1) > 0"]
     args: list = []
     if module:
         where.append("c.module=?")
@@ -500,7 +795,11 @@ def peek_queue(con, limit: int = 20, module: str | None = None) -> list[dict]:
     """Read-only view of what refresh_queue would select; no writes."""
     where = ["u.status <> 'matched'", "u.kind='code'", "u.text_size>=8",
              "c.path IS NOT NULL", "c.path <> ''",
-             "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0"]
+             "COALESCE(c.installable,0)=0", "COALESCE(c.asm_block,0)=0",
+             # A parent with no measurable instruction sequence is not a mutation base:
+             # 2,741 attempts (10.5% of the ledger) produced ZERO accepted results and
+             # ZERO adoptions.  Measured 2026-11-14, so the filter is free money.
+             "COALESCE(c.seq_exact,-1) > 0"]
     args: list = []
     if module:
         where.append("c.module=?")
@@ -575,6 +874,65 @@ def reset_cycle(con, cooldown: float = 300.0, module: str | None = None) -> int:
 
 # ------------------------------------------------------------------ operators
 
+def _retired_operators(con, min_tries: int = RETIRE_MIN_TRIES) -> set[str]:
+    """Operators with a large sample and ZERO adoptions.
+
+    Data-driven, like the loop's zero-yield stage list: on 2026-11-14 the set is EMPTY
+    (0 of 275 operators), so this changes nothing today - it exists so that the day an
+    operator reaches 2,000 tries without a single adoption the monkey stops paying for it
+    automatically instead of after an audit.
+    """
+    if (_POLICY_CACHE["retired"] is not None
+            and time.time() - _POLICY_CACHE["ts"] < 300):
+        return _POLICY_CACHE["retired"]
+    try:
+        out = {r[0] for r in con.execute(
+            "SELECT operator FROM monkey_operator_effect WHERE operator NOT LIKE '%,%' "
+            "GROUP BY operator HAVING SUM(tries) >= ? AND SUM(adopted) = 0",
+            (max(1, int(min_tries)),))}
+    except sqlite3.Error:
+        return set()
+    _POLICY_CACHE.update({"retired": out})
+    return out
+
+
+_POLICY_CACHE: dict = {"ts": 0.0, "share": None, "retired": None}
+
+
+def _replay_share(con) -> float:
+    """Adaptive slice of the budget for `replay_stored`, from the last day's hit rates.
+
+    Replay is the shotgun's best barrel by a wide margin (14 of the 15 installed monkey
+    bodies came from it; 2.75 closures per 1,000 attempts against 0.047 for mutation), but
+    it has a finite pool - it resurrects stored bodies that are not the current best, and
+    that pool drains as the store is re-measured.  A fixed 50/50 keeps paying for a barrel
+    that may be empty.  This allocates by the measured acceptance rate of the last 24 h,
+    with Laplace smoothing so a quiet hour cannot swing it to zero, and clamps it to
+    [0.15, 0.75] so neither strategy is ever starved (the "throw shit at it" floor).
+    """
+    if (_POLICY_CACHE["share"] is not None
+            and time.time() - _POLICY_CACHE["ts"] < 300):
+        return _POLICY_CACHE["share"]
+    try:
+        rows = con.execute(
+            "SELECT CASE WHEN operator LIKE 'replay_stored%' THEN 1 ELSE 0 END AS rep, "
+            "       COUNT(*) n, COALESCE(SUM(accepted),0) a "
+            "FROM monkey_result WHERE ts > ? GROUP BY rep",
+            (time.time() - 86400,)).fetchall()
+    except sqlite3.Error:
+        return REPLAY_SHARE
+    stats = {int(r["rep"]): (int(r["n"]), int(r["a"])) for r in rows}
+    n_r, a_r = stats.get(1, (0, 0))
+    n_m, a_m = stats.get(0, (0, 0))
+    rate_r = (a_r + 2.0) / (n_r + 20.0)
+    rate_m = (a_m + 2.0) / (n_m + 20.0)
+    if rate_r + rate_m <= 0:
+        return REPLAY_SHARE
+    share = max(0.15, min(0.75, rate_r / (rate_r + rate_m)))
+    _POLICY_CACHE.update({"ts": time.time(), "share": share})
+    return share
+
+
 def _operator_candidates(con, module: str) -> list[str]:
     try:
         rows = [dict(r) for r in con.execute(
@@ -594,6 +952,9 @@ def _operator_candidates(con, module: str) -> list[str]:
     rows = [r for r in rows if (r.get("kind") or "") not in RECIPE_KINDS
             and (r.get("kind") or "") not in RECALL_KINDS]
     rows = [r for r in rows if r["name"] not in ("body",)]
+    retired = _retired_operators(con)
+    if retired:
+        rows = [r for r in rows if r["name"] not in retired]
     rows.sort(key=lambda r: (-_f(r["mnet"]), -_f(r["net"]), -_f(r["bp"]), -_f(r["tries"]),
                              r["name"]))
     return [r["name"] for r in rows]
@@ -631,7 +992,7 @@ def choose_strategies(con, unit: str, module: str, rng: random.Random,
         return ["local_decl_swap", "local_commutative_swap"][:count]
     # Occasionally resurrect a stored body instead of mutating: the store holds
     # 179k measured bodies and the current best is not always the best one.
-    if rng.random() < 0.15:
+    if rng.random() < _replay_share(con):
         return ["replay_stored"]
     # Always pair the best measured operator with a broad seed transform: most
     # registered names are highly specific and produce no variant for a given body,
@@ -639,6 +1000,17 @@ def choose_strategies(con, unit: str, module: str, rng: random.Random,
     # makes a bounded turn spend its budget on a real trial.
     seeds = [n for n in ("spellings", "decl_order", "array_grow4") if n in names]
     primary = names[0] if names else ""
+    # EPSILON-GREEDY ON THE PRIMARY, 25% of turns.  The old exploration branch APPENDED a
+    # random operator and then truncated to `out[:max(2, count+1)]`, i.e. two entries for
+    # the default count=1 - so it was always dropped and the policy was pure exploitation
+    # of `names[0]`.  Measured over 4 days: one pair took 46% of all attempts while only 31
+    # of 100+ registered operators were ever tried as a primary, and daily operator
+    # diversity fell 107 -> 34.  Exploration now replaces the primary (budget unchanged)
+    # and draws from the tail of the ledger's ranking, which is where untried operators
+    # live; a name that produces no variant already falls back to the local transforms.
+    if names and len(names) > 3 and rng.random() < 0.25:
+        tail = names[min(5, len(names) - 1):] or names
+        primary = rng.choice(tail)
     picked = [primary] if primary else []
     if seeds:
         # Prefer the pair the monkey's own ledger says pays.  Measured: 9,276 tries of
@@ -654,8 +1026,6 @@ def choose_strategies(con, unit: str, module: str, rng: random.Random,
             picked.append(rng.choice(keep or [max(scored)[1]]))
         else:
             picked.append(rng.choice(seeds))
-    if len(names) > 2 and rng.random() < 0.25:
-        picked.append(rng.choice(names[:min(20, len(names))]))
     out = []
     for name in picked:
         if name and name not in out:
@@ -1154,14 +1524,24 @@ def _queue_state(con, unit: str, **fields) -> None:
 def run_once(units: int = 2, budget: int = 4, seed: int | None = None,
              module: str | None = None, dry_run: bool = False,
              strategies: list[str] | None = None, run_reconcile: bool = True,
-             allow_empty: bool = False, unit: str | None = None) -> dict:
+             allow_empty: bool = False, unit: str | None = None,
+             workers: int = 1, worker: int = 0, order: str = "worst") -> dict:
     """Measure one bounded monkey turn.  Never installs, lands or builds."""
     started = _now()
     seed = int(seed if seed is not None else time.time_ns() & 0xFFFFFFFF)
     rng = random.Random(seed)
     con = connect()
     try:
-        queue = refresh_queue(con, limit=max(1, units), module=module)
+        # A run killed mid-flight (a restarted pool) must not sit "running" forever: it
+        # hides real throughput and pollutes every rate computed from monkey_run.
+        try:
+            con.execute("UPDATE monkey_run SET status='stale' WHERE status='running' "
+                        "AND ts < ?", (_now() - 900,))
+            con.commit()
+        except sqlite3.Error:
+            pass
+        queue = refresh_queue(con, limit=max(1, units), module=module,
+                              workers=workers, worker=worker, order=order)
         if unit:
             row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
                               _split(unit)).fetchone()
@@ -1175,16 +1555,23 @@ def run_once(units: int = 2, budget: int = 4, seed: int | None = None,
             else:
                 queue = []
         if not queue:
-            _heartbeat(con, "idle", None, "no candidate body to monkey-fy")
+            # Say WHY, with counts.  "no candidate body to monkey-fy" was printed while
+            # 1,356 eligible bodies sat in the queue, because the real blockers were stale
+            # leases and per-unit cooldowns - a message that sends the reader to the wrong
+            # place is worse than no message.
+            why = _queue_diagnostic(con)
+            _heartbeat(con, "idle", None, "no unit selectable: " + json.dumps(why))
             return {"tool": "monkey_factory", "status": "idle", "seed": seed,
-                    "queue": 0, "results": [], "note":
-                    "the candidate factory has not published a body with headroom"}
+                    "queue": 0, "why": why,
+                    "state": window_state(con),
+                    "note": ("no unit selectable right now; see `why` "
+                             "(cooldown, stale lease, claim, window or shard)")}
         if dry_run:
             return {"tool": "monkey_factory", "status": "dry-run", "seed": seed,
                     "queue": queue[:units], "results": []}
-        if not acquire_lock():
+        if not acquire_lock(worker):
             return {"tool": "monkey_factory", "status": "locked", "seed": seed,
-                    "error": "another monkey run holds the lock"}
+                    "error": f"another monkey run holds worker {worker}'s lock"}
         cur = con.execute(
             "INSERT INTO monkey_run(ts, seed, units, status) VALUES (?,?,?,?)",
             (started, seed, min(len(queue), units), "running"))
@@ -1321,7 +1708,7 @@ def run_once(units: int = 2, budget: int = 4, seed: int | None = None,
                     "seed": seed, "error": f"{type(exc).__name__}: {exc}",
                     "seconds": round(_now() - started, 2)}
         finally:
-            release_lock()
+            release_lock(worker)
     finally:
         con.close()
 
@@ -1331,7 +1718,8 @@ def loop(idle_sleep: float = 30.0, units: int = 2, budget: int = 4,
          strategies: list[str] | None = None, max_runs: int | None = None,
          unit: str | None = None, while_factory: bool = False,
          factory_max_age: float = 120.0, cycle: bool = True,
-         cycle_cooldown: float = 300.0) -> dict:
+         cycle_cooldown: float = 300.0, workers: int = 1, worker: int = 0,
+         order: str = "worst", standalone: bool = False) -> dict:
     """Run bounded turns forever, idling when there is no candidate body.
 
     With `while_factory`, stop as soon as the candidate-factory supervisor stops: the
@@ -1345,7 +1733,12 @@ def loop(idle_sleep: float = 30.0, units: int = 2, budget: int = 4,
     runs = 0
     last: dict = {}
     while max_runs is None or runs < max_runs:
-        if while_factory:
+        # `--standalone` ignores the candidate factory's heartbeat entirely: the monkey
+        # works the unmatched corpus whether or not a factory pass is running.  It is a
+        # peer process with its own queue, its own lock and its own ledger, so tying its
+        # liveness to another supervisor's heartbeat was always a policy choice, not a
+        # technical requirement.
+        if while_factory and not standalone:
             state = factory_running(max_age=factory_max_age)
             if not state.get("running"):
                 return {"tool": "monkey_factory", "status": "factory-stopped",
@@ -1356,7 +1749,8 @@ def loop(idle_sleep: float = 30.0, units: int = 2, budget: int = 4,
         # 2026-11-11). Wait, then try again; a real error still propagates.
         try:
             last = run_once(units=units, budget=budget, seed=seed, module=module,
-                            strategies=strategies, unit=unit)
+                            strategies=strategies, unit=unit, workers=workers,
+                            worker=worker, order=order)
         except sqlite3.OperationalError as exc:
             if "locked" not in str(exc).lower() and "busy" not in str(exc).lower():
                 raise
@@ -1394,6 +1788,40 @@ def loop(idle_sleep: float = 30.0, units: int = 2, budget: int = 4,
 
 # ------------------------------------------------------------------ reporting
 
+def closures_from_monkey(con) -> dict:
+    """Units whose INSTALLED source is a monkey body - the monkey's strongest KPI.
+
+    A candidate row is a suggestion; an installed, matched unit whose source hashes to a
+    monkey child is proof the mutation reached the tree.  Measured 2026-11-14: 15 units /
+    7,612 B, 14 of them `replay_stored`.
+    """
+    import hashlib as _hl  # noqa: PLC0415
+    out = {"units": 0, "bytes": 0, "examples": []}
+    try:
+        rows = list(con.execute(
+            "SELECT r.unit, r.child_sha, u.c_path, u.text_size "
+            "FROM monkey_result r JOIN unit u ON u.module||':'||u.name=r.unit "
+            "WHERE r.accepted=1 AND u.status='matched'"))
+    except sqlite3.Error:
+        return out
+    seen: set[str] = set()
+    for unit, sha, cpath, size in rows:
+        if unit in seen or not cpath:
+            continue
+        p = Path(cpath) if Path(cpath).is_absolute() else ROOT / cpath
+        try:
+            if _hl.sha1(p.read_bytes()).hexdigest() != sha:
+                continue
+        except OSError:
+            continue
+        seen.add(unit)
+        out["units"] += 1
+        out["bytes"] += int(size or 0)
+        if len(out["examples"]) < 8:
+            out["examples"].append(unit)
+    return out
+
+
 def status() -> dict:
     con = connect()
     try:
@@ -1404,13 +1832,26 @@ def status() -> dict:
         res = con.execute("SELECT COUNT(*), COALESCE(SUM(accepted),0) "
                           "FROM monkey_result").fetchone()
         adopted = _adopted_count(con)
+        # DURABLE adoption is the honest number: an accepted body that is STILL the unit's
+        # best.  Measured 2026-11-14: 218 of 1,230 accepted (17.7%), against 895 'adopted'
+        # - most adoptions are later beaten by the factory or the repair pass.
+        durable = con.execute(
+            "SELECT COUNT(*) FROM monkey_result r JOIN best_candidate b ON b.unit=r.unit "
+            "WHERE r.accepted=1 AND b.sha1=r.child_sha").fetchone()[0]
         lock = LOCK.is_file()
         return {"tool": "monkey_factory", "status": "ok", "lock": lock,
                 "heartbeat": dict(beat) if beat else None,
                 "last_run": dict(run) if run else None,
+                "window": window_state(con),
                 "queue_open": open_q, "queue_total": q,
                 "factory": factory_running(),
-                "results": {"rows": res[0], "accepted": res[1], "adopted": adopted},
+                "results": {"rows": res[0], "accepted": res[1], "adopted": adopted,
+                            "durable_still_best": durable,
+                            "durable_rate": (round(durable / res[1], 4)
+                                             if res[1] else 0.0),
+                            "closures": closures_from_monkey(con),
+                            "policy": {"replay_share": round(_replay_share(con), 3),
+                                       "retired_operators": sorted(_retired_operators(con))}}, 
                 "next": ("running" if lock else
                          "idle; start with --loop or --once" if not run else "stopped"),
                 }
@@ -1451,7 +1892,14 @@ def report(run_id: int | None = None, limit: int = 20) -> dict:
             "tries DESC LIMIT ?", (max(1, limit),))]
         adopted = _adopted_count(con)
         accepted = con.execute("SELECT COUNT(*) FROM monkey_result WHERE accepted=1").fetchone()[0]
+        durable = con.execute(
+            "SELECT COUNT(*) FROM monkey_result r JOIN best_candidate b ON b.unit=r.unit "
+            "WHERE r.accepted=1 AND b.sha1=r.child_sha").fetchone()[0]
         return {"tool": "monkey_factory", "run_id": run_id, "runs": runs,
+                "durable": {"accepted": accepted, "adopted": adopted,
+                            "still_best": durable,
+                            "rate": round(durable / accepted, 4) if accepted else 0.0},
+                "closures": closures_from_monkey(con),
                 "results": results, "operators": ops,
                 "precision": {"accepted": accepted, "adopted": adopted,
                               "rate": round(adopted / accepted, 3) if accepted else None},
@@ -1640,11 +2088,41 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--no-cycle", action="store_true",
                     help="stop after one smallest-to-largest sweep instead of reopening it")
     ap.add_argument("--max-runs", type=int)
+    ap.add_argument("--workers", type=int, default=1,
+                    help="number of monkey PROCESSES sharing the frontier (sharded)")
+    ap.add_argument("--worker", type=int, default=0,
+                    help="this process's shard index, 0..workers-1")
+    ap.add_argument("--window", type=int, metavar="N",
+                    help="LOCK the monkey onto the N worst-scoring open units and exit; "
+                         "every worker then hammers only that batch")
+    ap.add_argument("--standalone", action="store_true",
+                    help="work the unmatched corpus regardless of the candidate "
+                         "factory's heartbeat (overrides --while-factory)")
+    ap.add_argument("--window-clear", action="store_true",
+                    help="release the locked window and return to the whole frontier")
+    ap.add_argument("--window-order", choices=("worst", "best"), default="worst",
+                    help="which end of the corpus to take the window from")
+    ap.add_argument("--queue-order", choices=("worst", "best", "unit"), default="worst",
+                    help="worst = throw variants at the lowest-scoring bodies first "
+                         "(coverage); best = highest-scoring first (measured higher yield)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     strategies = [s.strip() for s in (a.strategies or "").split(",") if s.strip()] or None
     if a.self_test:
         return self_test()
+    if a.window_clear or a.window:
+        con = connect()
+        try:
+            if a.window_clear:
+                n = clear_window(con)
+                print(json.dumps({"window": "cleared", "released": n}, indent=1))
+            if a.window:
+                print(json.dumps(make_window(con, a.window, a.window_order,
+                                             module=a.module), indent=1))
+        finally:
+            con.close()
+        if not a.loop and not a.once:
+            return 0
     if a.status:
         print(json.dumps(status(), indent=1, default=str))
         return 0
@@ -1665,12 +2143,15 @@ def main(argv: list[str]) -> int:
                               while_factory=a.while_factory,
                               factory_max_age=a.factory_max_age,
                               cycle=not a.no_cycle,
-                              cycle_cooldown=a.cycle_cooldown),
+                              cycle_cooldown=a.cycle_cooldown,
+                              workers=a.workers, worker=a.worker,
+                              order=a.queue_order, standalone=a.standalone),
                          indent=1, default=str))
         return 0
     # --once is the default
     out = run_once(units=a.units, budget=a.budget, seed=a.seed, module=a.module,
-                   dry_run=a.dry_run, strategies=strategies, unit=a.unit)
+                   dry_run=a.dry_run, strategies=strategies, unit=a.unit,
+                   workers=a.workers, worker=a.worker, order=a.queue_order)
     print(json.dumps(out, indent=1, default=str))
     return 0 if out.get("status") in ("done", "idle", "dry-run") else 1
 

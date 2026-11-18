@@ -52,13 +52,14 @@ def lost_bodies(min_folded: float) -> list[dict]:
     con.row_factory = sqlite3.Row
     rows = con.execute("""
         SELECT b.unit, b.sha1, b.compiler, b.flags, b.post, b.size_equal, b.multiset_equal,
-               b.seq_exact, b.folded_exact, b.size_cand, b.size_retail
+               b.seq_exact, b.folded_exact, b.size_cand, b.size_retail, b.classes
         FROM body_measure b
         JOIN unit u ON u.module||':'||u.name = b.unit
         WHERE u.status != 'matched' AND b.size_equal = 1 AND b.folded_exact >= ?
           AND NOT EXISTS (SELECT 1 FROM candidate c
                           WHERE c.unit=b.unit AND c.sha1=b.sha1 AND c.path IS NOT NULL)
-        ORDER BY b.multiset_equal DESC, b.folded_exact DESC, b.ts DESC
+        ORDER BY CASE WHEN coalesce(b.classes,'') IN ('{}','') THEN 0 ELSE 1 END,
+                 b.multiset_equal DESC, b.folded_exact DESC, b.ts DESC
     """, (min_folded,)).fetchall()
     con.close()
     out, seen = [], set()
@@ -111,31 +112,46 @@ def main(argv: list[str]) -> int:
         if src is None:
             refused.append({"unit": b["unit"], "why": "source not found"})
             continue
-        if a.dry_run:
-            good.append({"unit": b["unit"], "src": str(src.relative_to(ROOT))})
-            print(f"  DRY {b['unit']:32s} folded {b['folded_exact']:6.2f} "
-                  f"-> {src.relative_to(ROOT)}", file=sys.stderr)
+        # A measured-exact body was exact under ITS OWN post chain (`body_measure.post`). Verifying
+        # it with a different chain measures a different object and reports "contents differ" for a
+        # body the project already proved exact. The recorded chain may be EMPTY (raw compile),
+        # which is a real choice and must be tried before `all`.
+        posts = [b["post"] or ""]
+        if "all" not in posts:
+            posts.append("all")
+        ok = False
+        for post in posts:
+            try:
+                out = L.prepare_candidate(b["unit"], str(src), b["compiler"],
+                                          _flags(b["flags"]), post)
+            except Exception as exc:  # noqa: BLE001 - one bad unit must not stop the sweep
+                refused.append({"unit": b["unit"], "why": f"{type(exc).__name__}: {exc}"})
+                ok = None
+                break
+            if not out.get("built"):
+                why = ["does not compile"]
+                continue
+            good_here, why = US.verdict(b["unit"], str(src), out, post)
+            if good_here:
+                good.append({"unit": b["unit"], "src": str(src), "compiler": b["compiler"],
+                             "flags": _flags(b["flags"]), "post": post})
+                print(f"{'DRY-PASS' if a.dry_run else 'PASS'} {b['unit']} "
+                      f"(post={'recorded' if post != 'all' else 'all'})", file=sys.stderr)
+                ok = True
+                break
+        if ok is None:
             continue
-        try:
-            out = L.prepare_candidate(b["unit"], str(src), b["compiler"],
-                                      _flags(b["flags"]), "all")
-        except Exception as exc:  # noqa: BLE001 - one bad unit must not stop the sweep
-            refused.append({"unit": b["unit"], "why": f"{type(exc).__name__}: {exc}"})
-            continue
-        if not out.get("built"):
-            refused.append({"unit": b["unit"], "why": "does not compile"})
-            continue
-        ok, why = US.verdict(b["unit"], str(src), out, "all")
-        if ok:
-            good.append({"unit": b["unit"], "src": str(src), "compiler": b["compiler"],
-                         "flags": _flags(b["flags"]), "post": "all"})
-            print(f"PASS {b['unit']}", file=sys.stderr)
-        else:
+        if not ok:
             refused.append({"unit": b["unit"], "why": (why or [""])[0][:110]})
             print(f"FAIL {b['unit']}: {why[0][:100] if why else ''}", file=sys.stderr)
-    if a.out:
+    if a.out and not a.dry_run:
         Path(a.out).write_text(json.dumps(good, indent=1) + "\n")
-    print(json.dumps({"checked": len(bodies), "pass": len(good), "refused": len(refused),
+    # `candidates` is what the old dry-run printed as `pass`: the number of rows that HAD a
+    # source on disk. That count is meaningless on its own - every one of the 11 rows selected
+    # at --min-folded 95 carried a 1-2 opcode residual and was refused by the gate - so it is
+    # now named for what it is and the gate is always run.
+    print(json.dumps({"checked": len(bodies), "candidates": len(good) + len(refused),
+                      "pass": len(good), "refused": len(refused), "dry_run": bool(a.dry_run),
                       "manifest": a.out, "refused_examples": refused[:10]}, indent=1))
     return 0 if good else 1
 

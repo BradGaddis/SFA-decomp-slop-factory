@@ -147,6 +147,23 @@ def one(job) -> dict:
     # developers wrote (a shipped SDK/MSL asm routine, an assembler-only instruction, an
     # assembled retail object) IS the original code and installs. `asm_block` keeps its old name
     # but now means "transcription with no provenance".
+    try:
+        import hashlib as _h  # noqa: PLC0415
+        # Object IDENTITY, not file bytes: MWCC embeds the source path in `.comment`, so two
+        # bodies with identical sections landed in different files and the duplicate-object
+        # report never fired (dup_a.c vs dup_b.c). Sections + relocs + symbols are what "same
+        # object" means for a sweep.  Computed BEFORE the memo write so body_measure stores it:
+        # the post corpus window groups stored bodies by the object they compile to (2026-11-18:
+        # 101,550 unchained size-equal bodies are only ~12,600 distinct objects).
+        import match as _M  # noqa: PLC0415
+        o = P(out["obj"])
+        sig = (_M.section_bytes(o) or {},
+               tuple(sorted((k, tuple(v)) for k, v in (_M.relocations(o) or {}).items())),
+               tuple(sorted(_M.defined_symbols(o))))
+        obj_sha = _h.sha1(repr(sig).encode()).hexdigest()
+    except OSError:
+        obj_sha = ""
+    m["obj_sha"] = obj_sha
     asm_block = False
     if text and record:
         try:
@@ -176,20 +193,6 @@ def one(job) -> dict:
     # memory model, exceptions retry) go in their own fields. Reporting only the effective
     # pair made two distinct cells look like the same row and made a mis-requested cell
     # impossible to reproduce: a lane saw "GC/1.3" twice and every compiler identical.
-    try:
-        import hashlib as _h  # noqa: PLC0415
-        # Object IDENTITY, not file bytes: MWCC embeds the source path in `.comment`, so two
-        # bodies with identical sections landed in different files and the duplicate-object
-        # report never fired (dup_a.c vs dup_b.c). Sections + relocs + symbols are what "same
-        # object" means for a sweep.
-        import match as _M  # noqa: PLC0415
-        o = P(out["obj"])
-        sig = (_M.section_bytes(o) or {},
-               tuple(sorted((k, tuple(v)) for k, v in (_M.relocations(o) or {}).items())),
-               tuple(sorted(_M.defined_symbols(o))))
-        obj_sha = _h.sha1(repr(sig).encode()).hexdigest()
-    except OSError:
-        obj_sha = ""
     if suggestion_id:
         try:
             import db as _db  # noqa: PLC0415

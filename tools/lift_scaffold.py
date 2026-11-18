@@ -187,6 +187,37 @@ def parse_errors(log: str) -> list[dict]:
     return out
 
 
+def caret_in_line(e: dict, line: str) -> int | None:
+    """The diagnostic's caret column, mapped into the FULL source line.
+
+    `parse_errors` reads the caret out of the `#   N: <source>` block, but mwcc WRAPS a
+    long source line: the printed block is a *fragment* (`, 0), f32 (*)(void *, ...`),
+    and the caret index is relative to that fragment.  Using it as a column of the full
+    line points at the wrong subexpression, or past its end, and the cast rule then
+    silently did nothing - which is exactly why m4:fn_8_16BE0 and 13 other units sat
+    "uncompilable" on `illegal implicit conversion from 'int' to 'void *'` with a rule
+    that already handles that diagnostic.
+
+    Returns None when the fragment cannot be located: a wrong column is worse than no
+    column, and every caller treats None as "use the structural path instead".
+    """
+    caret = e.get("caret")
+    if caret is None:
+        return None
+    frag = e.get("code") or ""
+    stripped = frag.strip()
+    if not stripped:
+        return None
+    at = line.find(stripped)
+    if at < 0:
+        # mwcc may break the line at a different point than the file's own text (tabs
+        # expanded), in which case there is no honest mapping.
+        return None
+    lead = len(frag) - len(frag.lstrip())
+    cols = at + caret - lead
+    return cols if 0 <= cols < len(line) else None
+
+
 def classify(msg: str) -> str:
     if msg.startswith("undefined identifier"):
         return "undef-ident"
@@ -496,6 +527,19 @@ def add_cast(line: str, pos: int, ty: str) -> str | None:
     if span is None:
         return None
     s, e = span
+    # A CAST WRAPS THE WHOLE OPERAND, NOT THE NAME INSIDE IT.  `operand_span` snaps to the
+    # identifier, so a diagnostic pointing at `&sp3C` produced `&(void *) sp3C` - the
+    # address of a cast, which mwcc rejects on the NEXT round instead of this one, leaving
+    # the body with the same error count forever (m4:fn_8_16BE0 and its block).  Extend
+    # left over unary prefix operators so the cast goes outside them.
+    while True:
+        t = s
+        while t > 0 and line[t - 1] == " ":
+            t -= 1
+        if t > 0 and line[t - 1] in "&*":
+            s = t - 1
+            continue
+        break
     if is_assign_target(line, e) or in_field_arg(s, line):
         return None
     tok = re.match(r"(\*?)\s*([A-Za-z_]\w*)", line[s:])
@@ -583,6 +627,8 @@ class Ctx:
         # same diagnostic until the *edit* is right, and re-applying the same
         # edit forever is what burned the round budget before.
         self.tried: set = set()
+        # insertion order of `tried`, so restore() can undo exactly the burns after a mark
+        self.burned: list = []
 
     def defer(self, at: int, decl: str) -> None:
         self.pending.append((at, decl))
@@ -602,7 +648,30 @@ class Ctx:
         if k in self.tried:
             return False
         self.tried.add(k)
+        self.burned.append(k)
         return True
+
+    def mark(self) -> int:
+        """How many edits have been burned so far, so a revert can un-burn them."""
+        return len(self.burned)
+
+    def restore(self, mark: int) -> None:
+        """Release the burn of a round that was REVERTED.
+
+        `repair()` reverts a round whose error count jumped, but the keys of the edits it
+        made stayed in `tried` - and a key is per (line text, diagnostic).  So after a
+        revert the same edit could never be tried again, and a body whose ONLY applicable
+        edit had been in the reverted round deadlocked at "no rule for line N" and fell
+        through to the declaration fallback.  That is what kept m4:fn_8_16BE0 and its
+        block uncompilable while `rule_cast` fixed its diagnostic on a clean line.
+
+        `tried` is a set, so the burns are not ordered; undo them by dropping every key
+        added after the mark.  They are (rule, key) tuples and `tried` preserves no order,
+        so the driver keeps the ordered list instead (see `burned`).
+        """
+        for k in reversed(self.burned[mark:]):
+            self.tried.discard(k)
+        del self.burned[mark:]
 
 
 CANON = {"s8": "char", "signed char": "char", "char": "char",
@@ -1179,8 +1248,19 @@ def rule_cast(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
                 continue
             if f"(u32)" in line:
                 continue
-        if line.count("(") > 40:
-            continue  # already mangled by earlier casts; a deeper nest cannot help
+        # A LINE THAT ALREADY NAMES THE TARGET TYPE IS NOT A CAST PROBLEM ANY MORE.
+        # Each round used to wrap the previous round's cast - m4:fn_8_16BE0 ended with
+        # `temp_f1 = (u8 *)((((((M2C_FIELD(...)((int) temp, ...)))))))` and the SAME
+        # diagnostic - because once the line is mangled the wrapped caret lands on the
+        # closing parens, and the "revert when it gets worse" rule compares the error
+        # COUNT, which never rose.  A cast stack six deep is the engine fighting itself,
+        # so stop before it starts: 25 parens is already twice a normal line, and a line
+        # that already contains the demanded type has had its chance.
+        if line.count("(") > 25:
+            continue
+        if line.count("(") > 12 and re.search(
+                rf"\(\s*{re.escape(dst.strip())}\s*\*?\s*\)", line):
+            continue
         new = None
         span = rhs_span(line)
         if span is not None:
@@ -1200,8 +1280,8 @@ def rule_cast(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
                 if not head.endswith(f"({dst})"):
                     new = line[:s0] + f"({dst}) (" + line[s0:e0] + ")" + tail
         if new is None:
-            caret = e["caret"]
-            if caret is not None and 0 <= caret < len(line) and not in_span(caret, type_arg_span(line)):
+            caret = caret_in_line(e, line)
+            if caret is not None and not in_span(caret, type_arg_span(line)):
                 tok = re.match(r"\s*([A-Za-z_]\w*)", line[caret:])
                 if not (tok and tok.group(1) in TYPE_WORDS):
                     new = add_cast(line, caret, dst)
@@ -1221,6 +1301,29 @@ def rule_cast(lines: list[str], errors: list[dict], ctx: Ctx) -> bool:
                             continue
                         new = line[:s0] + f"({dst}) " + line[s0:]
                         break
+        if caret is not None:
+            # THE OPERAND THAT ALREADY CARRIES THE SOURCE TYPE IS THE ONE TO CONVERT.
+            # mwcc points its caret at the END of a call expression for an argument
+            # conversion (`... ((int) temp_r3_2, arg0 + 0x84, &sp3C)` and the caret under
+            # the closing paren), so the caret alone names the wrong operand: casting
+            # there produced `(void *) &sp3C` and the SAME diagnostic came back next round,
+            # forever.  When the line already contains a cast to the SOURCE type, rewriting
+            # THAT cast is the exact edit mwcc is asking for.  Nearest match to the caret,
+            # and only within the call it points into.
+            best_at = None
+            for m_old in re.finditer(rf"\(\s*{re.escape(src.strip())}\s*\)\s*(?=[A-Za-z_(])",
+                                     line):
+                d = abs(m_old.start() - caret)
+                if d < 60 and (best_at is None or d < best_at[0]):
+                    best_at = (d, m_old)
+            if best_at is not None:
+                m_old = best_at[1]
+                cand = line[:m_old.start()] + f"({dst}) " + line[m_old.end():]
+                if cand.count("(") == cand.count(")") and cand != line:
+                    lines[idx] = cand
+                    ctx.hit("cast-rewrite", f"{src}->{dst} @{e['line']}")
+                    changed = True
+                    continue
         if new is None or new == line:
             continue
         if new.count("(") != new.count(")"):
@@ -2271,6 +2374,7 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
     log = ""
     best_n: int | None = None
     best_lines: list[str] | None = None
+    best_mark: int | None = None
     for _round in range(max_rounds):
         normalize_memcpy(lines)
         work.write_text("\n".join(lines) + "\n")
@@ -2291,8 +2395,14 @@ def repair(text: str, work: Path, compiler: str, flags: list[str],
         n = len(errors)
         if best_n is not None and n > best_n + 3:
             lines[:] = best_lines
+            if best_mark is not None:
+                # The edits of the reverted round never landed, so their keys must not
+                # stay burned: otherwise the only rule that applies to this body is the
+                # one the revert just undid, and the loop ends on "no rule for line N".
+                ctx.restore(best_mark)
             continue
         best_n, best_lines = n, list(lines)
+        best_mark = ctx.mark()
         before = "\n".join(lines)
         for _name, fn in RULES[len(PROLOGUE):]:
             try:

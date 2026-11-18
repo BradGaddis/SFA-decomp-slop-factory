@@ -691,6 +691,17 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
             path = target / f"{row['sha1'][:10]}{suffix}"
             if not path.is_file() or path.read_text(errors="replace") != row["src"]:
                 path.write_text(row["src"])
+            # The stored score is the product of a FIXER CHAIN, and the chain is not the
+            # source: handing a lane the source with `post` empty gave it a 57.55% compile
+            # where the factory had already reached 98.56% (prove20: fn_800267A4). Carry the
+            # chain of the measurement we are advertising, and only when that row is the one
+            # that produced the advertised score - a chain from a worse run is not a baseline.
+            _pm, _pwhy = _bm_pick(row.get("sha1") or "")
+            _pm_post = (_pm.get("post") or "")
+            _pm_ok = bool(_pm_post) and (
+                row.get("folded_exact") is None
+                or _pm.get("folded_exact") is None
+                or abs(float(_pm.get("folded_exact")) - float(row.get("folded_exact"))) < 0.005)
             materialised.append({"src": str(path.relative_to(ROOT)),
                                  "sha1": row["sha1"], "pct": row.get("pct"),
                                  "seq_exact": row.get("seq_exact"),
@@ -709,6 +720,15 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                                  "compiler": row.get("compiler"),
                                  "flags": _flags_list(row.get("flags")),
                                  "flags_text": row.get("flags"),
+                                 # Empty when the score was not produced by a chain, or when
+                                 # the only chain on record belongs to a different score.
+                                 "post": _pm_post if _pm_ok else "",
+                                 "post_source": ("body_measure" if _pm_ok else ""),
+                                 "post_dropped": ("" if _pm_ok else
+                                                  ("a stored chain exists but belongs to a "
+                                                   "different score; re-measure before use"
+                                                   if _pm_post else "")),
+                                 "tuple_folded_exact": _pm.get("folded_exact") if _pm_ok else None,
                                  # The stored score cannot see a WRONG IMMEDIATE: a body whose
                                  # `s16 *` step is `+= 2` instead of `+= 1` scores 97 folded and
                                  # led a lane to "fix" a body that was already wrong (lane136
@@ -1048,6 +1068,14 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
                            or materialised[0].get("tuple_flags")
                            or materialised[0].get("flags")),
             "post": materialised[0].get("post"),
+            "post_means": ("the fixer chain the recorded score was measured WITH; compile "
+                           "this body with this chain (prepare_candidate/post_chain) before "
+                           "editing, or you start from the un-chained source and a lower "
+                           "score"),
+            **({"post_source": materialised[0]["post_source"]}
+               if materialised[0].get("post_source") else {}),
+            **({"post_dropped": materialised[0]["post_dropped"]}
+               if materialised[0].get("post_dropped") else {}),
             "flags_has_opt_level": any(
                 str(f).startswith("-O") for f in
                 ((materialised[0].get("tuple_flags") or materialised[0].get("flags") or [])

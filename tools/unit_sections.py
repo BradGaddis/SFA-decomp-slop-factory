@@ -480,6 +480,12 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
         named = _externs_named_in(src_text)
         ctx = _cross_ctx(module)
         defined_here = M.defined_symbols(Path(out["obj"]))
+        referenced_here = M.referenced_symbols(Path(out["obj"]))
+        # The object's own reference set: a source name that is absent from it cannot reach
+        # the linker, so it is not a missing reference. A post step may rename the reference
+        # in the OBJECT rather than in the source (`surplus_section`/`link_alias` point
+        # `lbl_80262EE8` at the split's `@13_80262EE8`, which no C identifier can spell).
+        referenced_here = M.referenced_symbols(Path(out["obj"]))
         import re as _re  # noqa: PLC0415
         renamed = {m.group(1) for m in _re.finditer(r"--redefine-sym\s+(\w+)=\w+", post or "")}
         # A hand-written asm body names its own branch labels (`lbl_loop:`, `lbl_ret:`). They
@@ -499,7 +505,12 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
         unknown = sorted(n for n in named
                          if n not in ctx["declared"] and n not in ctx["split"]
                          and n not in defined_here and n != stem and n not in renamed
-                         and n not in local_labels and not _alias_of_known(n))
+                         and n not in local_labels and not _alias_of_known(n)
+                         # A name the post chain retargeted is not a missing reference: the
+                         # built object no longer mentions it (`surplus_section`/`link_alias`
+                         # rename `lbl_80262EE8` to the split's `@13_80262EE8`, which no C
+                         # identifier can spell). Ask the object, not the source text.
+                         and n in referenced_here)
         if unknown:
             diff.append("the source names " + ", ".join(unknown[:4])
                         + ", which nothing in the tree defines")

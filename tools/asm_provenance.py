@@ -63,18 +63,33 @@ PRIVILEGED_XO = {"mfspr", "mtspr", "mftb", "mfmsr", "mtmsr", "rfi", "sc", "sync"
 
 
 _OBJ_CACHE: dict[str, Path | None] = {}
+_OBJ_INDEX: dict[str, Path] | None = None
+
+
+def _obj_index() -> dict[str, Path]:
+    """stem -> retail object, built from ONE walk of the build.
+
+    A per-unit `rglob("obj/<name>.o")` walks the whole build every time; a census of a thousand
+    candidate bodies then spends most of its life in the filesystem. The tree is static for the
+    life of a process, so index it once.
+    """
+    global _OBJ_INDEX
+    if _OBJ_INDEX is None:
+        idx: dict[str, Path] = {}
+        if BUILD.is_dir():
+            for p in BUILD.rglob("*.o"):
+                if p.parent.name == "obj" and p.stem not in idx:
+                    idx[p.stem] = p
+        _OBJ_INDEX = idx
+    return _OBJ_INDEX
 
 
 def _obj_for(name: str) -> Path | None:
-    """The retail object, memoised: one rglob over the build per unit is minutes when a
-    census asks about a hundred units, and the answer cannot change inside one run."""
+    """The retail object, memoised through a one-walk index."""
     if name in _OBJ_CACHE:
         return _OBJ_CACHE[name]
     nm = name.partition(":")[2] or name
-    found = None
-    for p in BUILD.rglob(f"obj/{nm}.o"):
-        found = p
-        break
+    found = _obj_index().get(nm)
     _OBJ_CACHE[name] = found
     return found
 

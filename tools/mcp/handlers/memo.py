@@ -84,6 +84,11 @@ def _connect() -> sqlite3.Connection:
         # fe-ordered pool query and is uninstallable by definition. Mark the kind.
         if "source_kind" not in present:
             con.execute("ALTER TABLE body_measure ADD COLUMN source_kind TEXT")
+        # Object identity (body_sweep's sections+relocs+symbols hash).  Many stored bodies are
+        # text variants of ONE object, and a post chain's result follows the object: measured
+        # 2026-11-18, 101,550 unchained size-equal bodies are ~12,600 distinct objects.
+        if "obj_sha" not in present:
+            con.execute("ALTER TABLE body_measure ADD COLUMN obj_sha TEXT")
         try:
             con.execute("CREATE VIEW IF NOT EXISTS body_measure_current AS "
                         "SELECT * FROM body_measure WHERE replace(coalesce(fixer_sig,''), "
@@ -125,8 +130,8 @@ def flush() -> None:
                 "INSERT OR REPLACE INTO body_measure"
                 "(unit, sha1, compiler, flags, post, pct, size_cand, size_retail, size_equal,"
                 " seq_exact, folded_exact, multiset_equal, classes, ts, tool, blocks, section_gap,"
-                " fixer_sig, source_kind) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+                " fixer_sig, source_kind, obj_sha) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
             con.commit()
         finally:
             con.close()
@@ -215,7 +220,8 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
          # C3: how many install-predicate sections still fail.  A body that matches
          # .text but has the wrong extab/symtab/relocs ranks below an installable one.
          measure.get("section_gap"),
-         fixer_sig(), measure.get("source_kind") or "c"))
+         fixer_sig(), measure.get("source_kind") or "c",
+         measure.get("obj_sha") or None))
     if len(_PENDING) >= _FLUSH_AT or (time.time() - _FLUSH_TS) >= _FLUSH_EVERY_S:
         flush()
 

@@ -64,8 +64,45 @@ def section_bytes(path: Path) -> dict[str, bytes]:
         return out
 
 
+def section_names(path: Path) -> dict[int, str]:
+    """{section index: name} for the object's real sections.
+
+    A compiled object orders its sections (.text first) differently from dtk's split object
+    (extab, extabindex, .text), so the SAME section has a different index on each side. The
+    index is object bookkeeping; the name is the identity, and every comparison below is made
+    on names. Without this, every extab-owning unit looked like "a symbol in another section"
+    and its stale FUNC value was never adopted (main:auto_fn_8003536C_text: fn at 0xc while
+    retail has 0, image shifted 12 B).
+    """
+    from elftools.elf.elffile import ELFFile  # noqa: PLC0415
+    with path.open("rb") as fh:
+        elf = ELFFile(fh)
+        return {i: sec.name for i, sec in enumerate(elf.iter_sections())}
+
+
+def _secname(names: dict[int, str], shndx):
+    """Section NAME for a symbol's st_shndx; special indices pass through.
+
+    Symbols are matched across a compiled object and a dtk split object by section NAME, not
+    index: the two order their sections differently (.text first vs extab first), so the same
+    section has a different index on each side and an index comparison refused every
+    extab-owning unit (`fn_8003536C` at shndx 1 vs 3).
+    """
+    if isinstance(shndx, int):
+        return names.get(shndx)
+    return shndx
+
+
 def relocs(path: Path) -> list[tuple[str, int, int, str]]:
-    """(section, offset, type, symbol name) - indices are object-local."""
+    """(section, offset, type, symbol name) - indices are object-local.
+
+    SORTED, because a compiled object's relocation SECTION order differs from dtk's split
+    object (a `.cp`/`.c` compile puts `.rela.text` first, the split object puts
+    `.relaextabindex` first). The file order is header bookkeeping; the linker reads targets
+    and offsets, so a positional comparison refused every unit that owns extab - measured on
+    main:auto_fn_8003536C_text, where `.text` and the extab pair were already byte-equal and
+    only the relocation section ORDER differed.
+    """
     with path.open("rb") as fh:
         elf = ELFFile(fh)
         symtab = elf.get_section_by_name(".symtab")
@@ -79,6 +116,7 @@ def relocs(path: Path) -> list[tuple[str, int, int, str]]:
                 idx = rel["r_info_sym"]
                 out.append((target, rel["r_offset"], rel["r_info_type"],
                             names[idx] if idx < len(names) else ""))
+        out.sort()
         return out
 
 
@@ -110,6 +148,7 @@ def main(argv: list[str]) -> int:
         print("w_sym_size_fix: relocations differ from retail - not a size problem")
         return 1
 
+    cnames, rnames = section_names(cand), section_names(retail)
     cs, rs = symbols(cand), symbols(retail)
     rmap = {s["name"]: s for s in rs if s["name"]}
     patches = []
@@ -117,7 +156,8 @@ def main(argv: list[str]) -> int:
         r = rmap.get(s["name"])
         if r is None or not s["name"]:
             continue
-        if s["value"] != r["value"] or s["shndx"] != r["shndx"]:
+        if s["value"] != r["value"] or \
+                _secname(cnames, s["shndx"]) != _secname(rnames, r["shndx"]):
             continue  # a moved symbol is a different defect
         if s["size"] != r["size"]:
             patches.append((s, r))
@@ -138,7 +178,8 @@ def main(argv: list[str]) -> int:
     amap = {s["name"]: s for s in after if s["name"]}
     for r in rs:
         a = amap.get(r["name"])
-        if a is not None and (a["value"], a["shndx"]) == (r["value"], r["shndx"]) \
+        if a is not None and a["value"] == r["value"] \
+                and _secname(cnames, a["shndx"]) == _secname(rnames, r["shndx"]) \
                 and a["size"] != r["size"]:
             print(f"w_sym_size_fix: {r['name']} still differs")
             return 1

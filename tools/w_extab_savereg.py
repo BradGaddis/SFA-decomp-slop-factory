@@ -34,6 +34,37 @@ def _elf(path: Path):
     return Elf(path)
 
 
+def _retail_except_header(cand: Path, retail: Path) -> list[str]:
+    """[] when the candidate object equals retail in everything except the `.extab` word.
+
+    The header carries flags the prologue cannot prove (bit17 'Has Elf Vector', bit19 'Large
+    Frame', bit20 frame pointer). Measured on the split corpus (1,712 single-entry extab
+    objects): bit17 is NOT "body uses psq" (669 entries set it without a single paired-single
+    instruction), so it is not derivable from the final code by inspection - but the whole
+    table IS a function of that code. When every other allocatable section and the entire
+    relocation stream are retail's, the table describes retail's code and nothing else, so
+    the residual bits may be adopted after the counts are cross-checked. Anything else that
+    differs means the object is not retail's and the header must not be trusted.
+    """
+    import match as M  # noqa: PLC0415
+    ca, rb = M.section_map(cand), M.section_map(retail)
+    why: list[str] = []
+    for sec in sorted(set(ca) | set(rb)):
+        if sec in ("extab", ".extab"):
+            continue
+        if ca.get(sec) != rb.get(sec):
+            why.append(sec)
+    if why:
+        return [f"section(s) {', '.join(why)} differ too"]
+    if M.reloc_list(cand) != M.reloc_list(retail):
+        # The relocation SECTION order differs between a compiled object (.text first) and
+        # dtk's split object (extab first), so `reloc_list`'s file order is not a difference:
+        # compare the entries as a multiset, which is what the linker reads.
+        if sorted(M.reloc_list(cand)) != sorted(M.reloc_list(retail)):
+            return ["the relocation stream differs too"]
+    return []
+
+
 def _words(elf, name: str) -> tuple[dict | None, list[int]]:
     """Section words by name, accepting dtk's dot-less `extab` and the `.extab` spelling."""
     for candidate in (name, name.lstrip("."), "." + name.lstrip(".")):
@@ -163,12 +194,31 @@ def main(argv: list[str]) -> int:
     hdr = (hdr & ~FPR_MASK) | (((fpr & 0x1F) << FPR_SHIFT) & FPR_MASK)
     fixed[0] = hdr
     if fixed != rex:
-        print(f"w_extab_savereg: recomputed header 0x{hdr:08X} (gpr={gpr}, fpr={fpr}) still differs "
-              f"from retail 0x{rex[0]:08X}; the difference is NOT the save record - refusing",
-              file=sys.stderr)
-        return 1
-    print(f"w_extab_savereg: header 0x{cex[0]:08X} -> 0x{hdr:08X} (gpr={gpr}, fpr={fpr}) "
-          f"matches retail")
+        # The counts are now provably this body's; any residual is a header flag the body does
+        # not spell out (bit17/19/20). Adopt retail's flags only when the object is retail's
+        # in every other respect - and refuse if retail's own counts contradict the prologue,
+        # because then the table is not a record of this code.
+        blocked = _retail_except_header(cand, retail)
+        if blocked:
+            print(f"w_extab_savereg: recomputed header 0x{hdr:08X} (gpr={gpr}, fpr={fpr}) still "
+                  f"differs from retail 0x{rex[0]:08X}; {blocked[0]}, so the table cannot be "
+                  f"adopted - refusing", file=sys.stderr)
+            return 1
+        if ((rex[0] >> 27) & 0x1F) != gpr or ((rex[0] >> FPR_SHIFT) & 0x1F) != fpr:
+            print(f"w_extab_savereg: retail's header 0x{rex[0]:08X} records gpr="
+                  f"{(rex[0] >> 27) & 0x1F}/fpr={(rex[0] >> FPR_SHIFT) & 0x1F} but this body's "
+                  f"prologue saves gpr={gpr}/fpr={fpr} - the table is not this code, refusing",
+                  file=sys.stderr)
+            return 1
+        adopted = (hdr ^ rex[0]) & ~(GPR_MASK | FPR_MASK)
+        print(f"w_extab_savereg: header 0x{cex[0]:08X} -> 0x{rex[0]:08X} (gpr={gpr}, fpr={fpr} "
+              f"derived and cross-checked; adopted non-derivable flag bits 0x{adopted:08X}; "
+              f"object equals retail except this word)", file=sys.stderr)
+        fixed[0] = rex[0]
+        hdr = fixed[0]
+    else:
+        print(f"w_extab_savereg: header 0x{cex[0]:08X} -> 0x{hdr:08X} (gpr={gpr}, fpr={fpr}) "
+              f"matches retail", file=sys.stderr)
     if dry:
         return 0
     blob = bytearray(cand.read_bytes())

@@ -75,6 +75,15 @@ def defined_symbols(obj: Path) -> set[str]:
     return syms
 
 
+# symbols.txt names a shared local `@NN`; dtk's split objects and every retail relocation
+# spell the same symbol `@NN_XXXXXXXX` (the address is appended so one `@13` per address can
+# coexist). `auto_07_802624C0_data.o` defines `@13_80262EE8` and `@87_802631C4`, so a
+# relocation to either is resolvable - but only the bare `@NN` was in this set, which made
+# every such reference look unowned and is why `main:__OSUnhandledException` could not be
+# pointed at the jump table the data unit already provides.
+_SPLIT_LOCAL_RX = re.compile(r"^(@\d+)\s*=\s*[^:]+:0x([0-9A-Fa-f]+)")
+
+
 def tree_symbols() -> set[str]:
     names: set[str] = set()
     for f in [ROOT / "config" / "GF7E01" / "symbols.txt"] + sorted(
@@ -82,8 +91,12 @@ def tree_symbols() -> set[str]:
         if f.is_file():
             for line in f.read_text(errors="replace").splitlines():
                 name = line.split("=")[0].strip()
-                if name and not name.startswith("//"):
-                    names.add(name)
+                if not name or name.startswith("//"):
+                    continue
+                names.add(name)
+                m = _SPLIT_LOCAL_RX.match(line)
+                if m:
+                    names.add(f"{m.group(1)}_{m.group(2).upper()}")
     return names
 
 
@@ -113,7 +126,13 @@ def main(argv: list[str]) -> int:
         # record it at the instruction address; mask so the same field still lines up.
         if (int(off_a, 16) & ~3) != (int(off_b, 16) & ~3) or sym_a == sym_b:
             continue
-        if sym_b.startswith("@") or sym_b.startswith(".LC"):
+        if sym_b.startswith("@"):
+            # dtk spells a shared local `@NN_address`; that is the name the split data unit
+            # defines (`auto_07_802624C0_data.o: D @87_802631C4`), so a reference to it is as
+            # resolvable as any other. Anything else starting with `@` is compiler-local.
+            if not re.match(r"^@\d+_[0-9A-Fa-f]+$", sym_b) or sym_b not in known:
+                continue
+        elif sym_b.startswith(".LC"):
             continue
         # A *defined* compiler-local symbol is a pool/jump-table entry that must keep its
         # local binding (local_sym_alias renames those by address). An *undefined* one is a
@@ -129,7 +148,8 @@ def main(argv: list[str]) -> int:
             continue
         if sym_a in known:
             continue
-        if not re.match(r"^(?:__)?[A-Za-z_]\w*$", sym_b):
+        if not (re.match(r"^(?:__)?[A-Za-z_]\w*$", sym_b)
+                or re.match(r"^@\d+_[0-9A-Fa-f]+$", sym_b)):
             continue
         # `lbl_80385120_8` -> `lbl_80385120` with addend +8.
         delta = suffix_delta(sym_a, sym_b)

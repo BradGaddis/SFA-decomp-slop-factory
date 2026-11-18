@@ -40,11 +40,19 @@ import sys
 
 
 # A step that failed to START looks identical to a step that found nothing to do, because
-# neither changes the object. These markers mean the command itself was wrong.
+# neither changes the object. These markers mean the COMMAND was wrong, so they are argparse's
+# own wording and nothing else.
+#
+# They used to include the bare fragments "argument ", "takes " and "required:", which turned
+# an ordinary refusal into a chain-stopping "did not run": every fixer that says what it looked
+# for - `w_dead_arg_pair: no dead stack-address argument pair is retail-only` - matched on the
+# word "argument", and dead_arg_pair therefore truncated the close tier at step 90 of 96 on
+# every unit that reached it (measured 2026-11-15, main:fn_801E7858 lost main6_relign and stayed
+# refused at 100 % text). A refusal is a refusal; only argparse's own diagnostics are usage.
 _USAGE_MARKERS = (
     "usage:", "unrecognized arguments", "the following arguments are required",
-    "unknown option", "invalid arguments", "error: argument", "expected one argument",
-    "no such option", "missing required", "takes ", "required:", "argument ",
+    "error: argument", "expected one argument", "invalid choice", "unrecognized option",
+    "no such option", "invalid arguments",
 )
 
 

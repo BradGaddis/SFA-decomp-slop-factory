@@ -622,6 +622,10 @@ def main(argv: list[str]) -> int:
                 max_ins = int(value)
             else:
                 max_sub = int(value)
+        elif a in ("--help", "-h"):
+            print("usage: w_ins_word_fix.py <candidate.o> <retail.o> [--dry-run] [--strict] "
+                  "[--max-ins N] [--max-sub N] [--no-chain-check]")
+            return 0
         elif a.startswith("--"):
             sys.exit(f"w_ins_word_fix: unknown option {a}")
         else:

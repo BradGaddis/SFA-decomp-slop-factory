@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+"""body_try_piece.py -- replace the SOURCE LINE that owns a wrong word, for every word.
+
+THE IDEA
+--------
+A residual is a handful of instructions. `body_piece_map` already answers "which source
+line owns this word" for one body; `piece_edit` already answers "what happens if I replace
+that line". What was missing is the middle: WHERE DOES A BETTER LINE COME FROM?
+
+The project has measured ~266,000 bodies for the 1,206 open units, and for most units
+several of them are close. Two near bodies of one unit frequently differ from retail in
+DIFFERENT words: body A gets the addressing right and the register wrong, body B the
+opposite. So the line that produces retail's word is often sitting in another measured
+body of the same unit.
+
+This tool globs out exactly that:
+
+  1. compile the BASE body with -g and map every source line to the word range it owns;
+  2. for every word where the base differs from retail, look at each DONOR body (an
+     already-measured body of the same unit, nearest first) at the SAME offset;
+  3. a donor word that equals retail's word names a donor LINE that reproduces it;
+  4. offer those lines as replacements for the base line that owns the offset, and let
+     `piece_edit`'s variant mode compile and rank them.
+
+`-g` is measurement-neutral (CodeWarrior emits the same .text with and without it), and the
+ranking is done on the normal measurement, not on the -g object, so an "improvement" here
+is the same improvement the factory's tuple reports.
+
+    python3 tools/body_try_piece.py main:fn_8015D660 --dry-run     # what it would try
+    python3 tools/body_try_piece.py main:fn_8015D660 --try 8       # compile the variants
+    python3 tools/body_try_piece.py main:fn_8015D660 --index       # add to the word corpus
+
+`--index` writes (word, line text, source) rows into `body_piece`, the project's word ->
+source-line corpus, so later units can glob a word they have never seen in their own
+history.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(TOOLS / "mcp"))
+
+import paths  # noqa: E402
+
+sys.path.insert(0, str(paths.TOOLS))
+ROOT = paths.ROOT
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS body_piece (
+    word    TEXT NOT NULL,          -- the 8-hex-digit instruction word this line produces
+    unit    TEXT NOT NULL,
+    line_no INTEGER NOT NULL,
+    text    TEXT NOT NULL,          -- the source line, stripped
+    kind    TEXT NOT NULL DEFAULT '',   -- prologue / body / epilogue
+    class   TEXT NOT NULL DEFAULT '',
+    ts      REAL NOT NULL,
+    PRIMARY KEY (word, unit, line_no)
+);
+CREATE INDEX IF NOT EXISTS body_piece_word ON body_piece(word);
+"""
+
+
+def _connect():
+    con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=120)
+    con.row_factory = sqlite3.Row
+    con.executescript(SCHEMA)
+    return con
+
+
+def _pmap(text: str, unit: str, compiler: str | None, flags: list[str] | None,
+          suffix: str, tag: str):
+    """Compile with -g and return (line -> (start, end), words, retail words, pieces)."""
+    from handlers import piece as P  # noqa: PLC0415
+    import match as M  # noqa: PLC0415
+
+    module, name = unit.split(":", 1)
+    out, _stage = P._build(unit, module, name, text, compiler, flags, "", tag, suffix)
+    if not out.get("built"):
+        return None, (out.get("error") or "compile failed")[:300]
+    obj = Path(out["obj"])
+    retail = M.retail_obj(name, module)
+    records, _diag = P.line_table(obj)
+    pieces, _pdiag = P._pieces(obj, retail, records, text.splitlines(), 400)
+    spans: dict[int, tuple[int, int]] = {}
+    for p in pieces:
+        if p.get("line"):
+            spans[int(p["line"])] = (p["start"], p["end"])
+    return {"spans": spans, "words": P._words(obj), "retail": P._words(retail),
+            "pieces": pieces, "obj": obj}, ""
+
+
+def _donors(unit: str, base_sha: str, limit: int) -> list[dict]:
+    """Nearest already-measured bodies of this unit, from the DB's own source store."""
+    con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=120)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = con.execute(
+            """SELECT w.sha1, w.src, MAX(m.seq_exact) seq, MAX(m.compiler) compiler,
+                      MAX(m.flags) flags
+                 FROM w_cand_src w
+                 JOIN body_measure m ON m.unit=w.unit AND m.sha1=w.sha1
+                WHERE w.unit=? AND w.sha1<>?
+                  AND COALESCE(m.seq_exact,0)>=60
+                GROUP BY w.sha1
+                ORDER BY seq DESC LIMIT ?""", (unit, base_sha, limit)).fetchall()
+    finally:
+        con.close()
+    return [dict(r) for r in rows]
+
+
+def _suffix(text: str) -> str:
+    return ".cp" if ('extern "C"' in text or "\nclass " in text) else ".c"
+
+
+def analyse(unit: str, best_path: str | None = None, donors: int = 4) -> dict:
+    """The piece plan: per base line, the donor lines that would fix a differing word."""
+    con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=120)
+    con.row_factory = sqlite3.Row
+    try:
+        row = con.execute("SELECT * FROM best_candidate WHERE unit=?", (unit,)).fetchone()
+    finally:
+        con.close()
+    if not row and not best_path:
+        return {"unit": unit, "error": "no best candidate and no --source"}
+    base = dict(row) if row else {}
+    src = best_path or base.get("path")
+    if not src or not Path(ROOT / src).is_file():
+        return {"unit": unit, "error": f"base body missing: {src}"}
+    text = (ROOT / src).read_text(errors="replace")
+    compiler, flags = base.get("compiler"), base.get("flags")
+    try:
+        flags = json.loads(flags) if isinstance(flags, str) and flags.startswith("[") else flags
+    except Exception:  # noqa: BLE001
+        flags = None
+    bmap, err = _pmap(text, unit, compiler, flags, _suffix(text), "basetry")
+    if bmap is None:
+        return {"unit": unit, "error": f"base does not compile: {err}"}
+    bw, rw = bmap["words"], bmap["retail"]
+    lines = text.splitlines()
+    base_sha = base.get("sha1") or ""
+    diffs = [off for off in range(0, min(len(bw), len(rw)), 4)
+             if bw[off:off + 4] != rw[off:off + 4]]
+    plan: dict[int, dict] = {}
+    for d in _donors(unit, base_sha, donors):
+        if not (d.get("src") or "").strip():
+            continue
+        dmap, _e = _pmap(d["src"], unit, d.get("compiler"), None,
+                         _suffix(d["src"]), "donortry")
+        if dmap is None:
+            continue
+        dtext = d["src"].splitlines()
+        dw = dmap["words"]
+        for off in diffs:
+            if off + 4 > len(dw):
+                continue
+            if dw[off:off + 4] != rw[off:off + 4]:
+                continue        # this donor is not right here either
+            owner = None
+            for ln, (s, e) in dmap["spans"].items():
+                if s <= off < e:
+                    owner = ln
+                    break
+            if not owner or not (0 < owner <= len(dtext)):
+                continue
+            dline = dtext[owner - 1].strip()
+            if not dline:
+                continue
+            for bln, (s, e) in bmap["spans"].items():
+                if s <= off < e:
+                    if not (0 < bln <= len(lines)) or lines[bln - 1].strip() == dline:
+                        break
+                    slot = plan.setdefault(bln, {"line": bln,
+                                                 "text": lines[bln - 1].strip(),
+                                                 "variants": [],
+                                                 "words": []})
+                    if dline not in slot["variants"]:
+                        slot["variants"].append(dline)
+                        slot["words"].append(f"{off:#x}")
+                    break
+    return {"unit": unit, "base": src, "words": len(rw) // 4,
+            "residual_words": len(diffs), "plan": sorted(plan.values(),
+                                                         key=lambda p: -len(p["variants"]))}
+
+
+def index(unit: str, best_path: str | None = None) -> dict:
+    """Add this body's (word -> source line) rows to the corpus."""
+    con = _connect()
+    try:
+        row = con.execute("SELECT * FROM best_candidate WHERE unit=?", (unit,)).fetchone()
+    finally:
+        con.close()
+    src = best_path or (row["path"] if row else None)
+    if not src or not Path(ROOT / src).is_file():
+        return {"unit": unit, "error": f"body missing: {src}"}
+    text = (ROOT / src).read_text(errors="replace")
+    m, err = _pmap(text, unit, (row["compiler"] if row else None),
+                   None, _suffix(text), "indextry")
+    if m is None:
+        return {"unit": unit, "error": err}
+    lines = text.splitlines()
+    rows = []
+    now = time.time()
+    for p in m["pieces"]:
+        ln = p.get("line")
+        if not ln or not (0 < ln <= len(lines)):
+            continue
+        words = [m["words"][o:o + 4].hex() for o in range(p["start"], p["end"], 4)]
+        body = " ".join(p.get("instructions") or []).lower()
+        kind = ("prologue" if p["start"] == 0 and "stwu" in body else
+                "epilogue" if "blr" in body else "body")
+        for w in words:
+            rows.append((w, unit, int(ln), lines[ln - 1].strip(), kind,
+                         ",".join(sorted(p.get("classes") or {})), now))
+    _ensure_lang()
+    con = _connect()
+    try:
+        con.executemany(
+            "INSERT OR REPLACE INTO body_piece (word, unit, line_no, text, kind, class, ts, "
+            "lang) VALUES (?,?,?,?,?,?,?,?)",
+            [r + (_suffix(text),) for r in rows])
+        con.commit()
+    finally:
+        con.close()
+    return {"unit": unit, "indexed": len(rows)}
+
+
+def _ensure_lang() -> None:
+    """`body_piece` gets a LANGUAGE column; this project is a mix of C and C++.
+
+    Measured 2026-11-17: of the 6,234 matched units, 5,616 are C and 607 (9.8 %) are C++.
+    A donor line is spliced into the TARGET's body, so a `class` member access or an
+    `extern "C"`-style line lifted from a C++ unit does not compile in a C unit, and a C
+    donor can be a poor fit in a C++ unit whose members are typed. Without the tag the
+    repair proposes dialect-mismatched lines and spends compiles finding out, which is the
+    most expensive way to learn something the index already knew at build time.
+    """
+    con = _connect()
+    try:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(body_piece)")}
+        if "lang" not in cols:
+            con.execute("ALTER TABLE body_piece ADD COLUMN lang TEXT NOT NULL DEFAULT ''")
+            con.commit()
+    except Exception:  # noqa: BLE001 - a read-only corpus must not break the caller
+        pass
+    finally:
+        con.close()
+
+
+def glob_word(word: str, limit: int = 8, lang: str = "") -> list[dict]:
+    """Every source line the corpus knows that produces this exact instruction word.
+
+    `lang` ('.c' / '.cp' / '') prefers donors in the target's own dialect. Rows indexed
+    before the language column existed carry '' and are still eligible as a fallback, so an
+    un-refreshed corpus degrades to the old behaviour instead of returning nothing.
+    """
+    _ensure_lang()
+    con = _connect()
+    try:
+        if lang:
+            rows = con.execute(
+                "SELECT word, unit, line_no, text, kind, lang FROM body_piece "
+                "WHERE word=? AND kind='body' AND (lang=? OR lang='') "
+                "ORDER BY (lang=?) DESC, ts DESC LIMIT ?",
+                (word, lang, lang, limit)).fetchall()
+        else:
+            rows = con.execute(
+                "SELECT word, unit, line_no, text, kind, lang FROM body_piece "
+                "WHERE word=? AND kind='body' ORDER BY ts DESC LIMIT ?",
+                (word, limit)).fetchall()
+    finally:
+        con.close()
+    return [dict(r) for r in rows]
+
+
+def glob_plan(unit: str, base: dict, limit: int = 6) -> list[dict]:
+    """For every differing word, glob the CORPUS for a source line that produces retail's.
+
+    The donor scan can only reuse a line that already sits at the same offset in another
+    body of this unit.  The corpus does not care about offsets: it maps an instruction
+    word to every source line the project has ever produced it from, so a word retail
+    keeps - `rlwinm` where the candidate emits `andi.`, `lwz` where it emits `addi` - can
+    be answered by a line from a completely different function.
+    """
+    text = (ROOT / base["base"]).read_text(errors="replace")
+    lines = text.splitlines()
+    m, err = _pmap(text, unit, base.get("compiler"), base.get("flags"),
+                   _suffix(text), "globtry")
+    if m is None:
+        return []
+    bw, rw = m["words"], m["retail"]
+    plan: dict[int, dict] = {}
+    for off in range(0, min(len(bw), len(rw)), 4):
+        if bw[off:off + 4] == rw[off:off + 4]:
+            continue
+        word = rw[off:off + 4].hex()
+        hits = glob_word(word, limit, _suffix(text))
+        if not hits:
+            continue
+        for bln, (s, e) in m["spans"].items():
+            if not (s <= off < e):
+                continue
+            if not (0 < bln <= len(lines)):
+                break
+            slot = plan.setdefault(bln, {"line": bln, "text": lines[bln - 1].strip(),
+                                         "variants": [], "words": []})
+            for h in hits:
+                t = (h.get("text") or "").strip()
+                if not t or t == lines[bln - 1].strip() or t in slot["variants"]:
+                    continue
+                # Only a STATEMENT can replace a statement: a declaration or control
+                # keyword borrowed from another unit would not compile here.
+                if t.endswith((";", "}", "{")) or "(" in t:
+                    slot["variants"].append(t)
+                    slot["words"].append(f"{off:#x}")
+            break
+    return sorted(plan.values(), key=lambda p: -len(p["variants"]))
+
+
+def try_plan(unit: str, plan: list[dict], limit: int = 8) -> dict:
+    """Compile the planned replacements with piece_edit and keep what improves."""
+    from handlers import piece as P  # noqa: PLC0415
+    out = []
+    for slot in plan[:limit]:
+        variants = slot["variants"][:4]
+        if not variants:
+            continue
+        try:
+            res = P.piece_edit(unit, line=slot["line"], variants=variants,
+                               limit=len(variants))
+        except Exception as exc:  # noqa: BLE001
+            out.append({"line": slot["line"], "error": f"{type(exc).__name__}: {exc}"})
+            continue
+        summary = res.get("summary") or {}
+        # The factory needs a FILE and a tuple, not a verdict: hand back the best variant's
+        # source path so the caller can re-measure it without -g (which is what installs).
+        best_src = None
+        for v in ((res.get("diff") or {}).get("results") or []):
+            if v.get("built") and v.get("improved"):
+                best_src = v.get("source")
+                break
+        out.append({"line": slot["line"], "tried": len(variants),
+                    "base_tuple": summary.get("base_tuple"),
+                    "source": best_src, "best": summary.get("best")})
+    return {"unit": unit, "results": out}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("unit")
+    ap.add_argument("--source", default=None, help="base body (default: best candidate)")
+    ap.add_argument("--donors", type=int, default=4)
+    ap.add_argument("--try", dest="tries", type=int, default=0, metavar="N",
+                    help="compile up to N planned line replacements")
+    ap.add_argument("--index", action="store_true", help="add this body to the word corpus")
+    ap.add_argument("--glob", default=None, metavar="WORD",
+                    help="look a word up in the corpus and exit")
+    ap.add_argument("--glob-plan", action="store_true",
+                    help="for each differing word, glob the corpus for a line that produces "
+                         "retail's word (see --index)")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args(argv)
+    if a.glob:
+        print(json.dumps(glob_word(a.glob), indent=1))
+        return 0
+    if a.index:
+        print(json.dumps(index(a.unit, a.source), indent=1))
+        return 0
+    plan = analyse(a.unit, a.source, a.donors)
+    if plan.get("error"):
+        print(json.dumps(plan, indent=1))
+        return 1
+    if a.glob_plan:
+        plan["glob"] = glob_plan(a.unit, plan)
+        if a.tries and not a.dry_run:
+            plan["attempt"] = try_plan(a.unit, plan["glob"], a.tries)
+    elif a.tries and not a.dry_run:
+        plan["attempt"] = try_plan(a.unit, plan["plan"], a.tries)
+    print(json.dumps(plan, indent=1)[:20000])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

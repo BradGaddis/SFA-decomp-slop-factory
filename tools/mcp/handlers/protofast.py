@@ -1267,6 +1267,12 @@ _CLASS_FIXERS = {
     "prologue": ["prologue_move"],
     "operand": ["slot_perm", "reg_split"],
     "schedule": ["slot_perm", "reg_split"],
+    # The dominant residuals of a whole-corpus sweep, and the only two classes with no plan:
+    # `displacement` (right shape, wrong offset) and `semantic` (same shape, different
+    # operand). Naming the rungs that can move each turns "inspect displacement" into a plan.
+    "displacement": ["indexed_disp", "slot_perm", "frame_shift", "addr_form_pre",
+                     "base_mat", "reloc_placement", "stack_subobj"],
+    "semantic": ["insdel_word", "addr_form_pre", "base_mat", "reg_copy", "branch_flip"],
     "extab": ["extab_len"],
     "body": [],
 }
@@ -1493,10 +1499,32 @@ FIXERS: dict[str, tuple[str, str]] = {
     # fails the symtab bar (and the image proof, because mwldeppc reads .symtab). Metadata
     # only: it copies retail's size once every section and relocation already match.
     "sym_size_fix": ("w_sym_size_fix.py", "cr"),
+    # laneQ_near_G: after the canonical chain made .text, every section and every relocation
+    # equal retail, ONE FUNC symbol still sat 4 bytes early on main:auto_03_80029520_text
+    # (fn_800295EC @0xc8/0x0c vs retail @0xcc/0x08), which fails the symtab bar. A symbol
+    # value is metadata; with bytes and relocations already equal the retail offset is the
+    # correct one. Very gated: alloc section bytes and relocations must be equal first.
+    "sym_value_adopt": ("w_sym_value_adopt.py", "cr"),
+    # laneX: retail names a unit's exception-table blocks by address (`@etb_80005E28`,
+    # `@eti_800098BC`) while MWCC emits plain local `@N`. Nothing refers to the index symbol,
+    # so `local_sym_alias` (gated on a relocation difference) never touches it, and mwldeppc
+    # then inserts a 4-byte gap after the unrecognised extabindex block and shifts the whole
+    # image - the unit was byte-exact in every section and relocation and the LINK still
+    # refused it (main:auto_fn_80029620_text). The name is derived from retail's object, never
+    # guessed, so the chain can express it.
+    "extab_sym_name": ("w_extab_sym_name.py", "cr"),
     # `--allow-reorder` by default: the fixer still proves the final .text and canonical
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
     "addr_form_pre": ("w_addr_form_fix.py", "cr", ["--allow-reorder"]),
+    # The multi-shape sibling of addr_form_pre: the same per-site fold/unfold/collapse
+    # plan with the multiset and per-symbol-relocation-type gates demoted to warnings.
+    # Those gates exist to stop a WRONG single-shape plan, and they refuse a correct
+    # multi-shape one because each shape's words are the other's "unexplained" delta.
+    # The final proof is unchanged: reg_split must reproduce retail .text word for word
+    # and the canonical .rela.text must equal retail's (measured on m8:fn_11_13240,
+    # where the plan mixes MAT->FOLD, FOLD->MAT and a copy-chain collapse).
+    "addr_form_mixed": ("w_addr_form_fix.py", "cr", ["--allow-reorder", "--mixed"]),
     # Size-neutral indexed -> displacement conversion: `addi rI,rI,K; lXx fD,rB,rI` becomes
     # retail's `add rD,rA,rI; lX K(rD)`. It changes the instruction multiset by construction,
     # so addr_form_pre refuses it and reg_split cannot survive it: it must run BEFORE those
@@ -1506,7 +1534,16 @@ FIXERS: dict[str, tuple[str, str]] = {
     # takes "c" (object only); the new symbol name arrives as a per-call flag.
     "pool_rename": ("w_pool_sym_rename.py", "c"),
     "data_extern": ("data_extern.py", "c"),
-    "drop_data": ("w_repair2_drop_sections.py", "c"),
+    # `cr` since 2026-11-15: given the retail object and no section names the tool DROPS
+    # EVERY ALLOC SECTION RETAIL DOES NOT OWN, which is its stated purpose. Before this the
+    # chain could not name a section it did not know, so a bare `drop_data` was an argparse
+    # usage error (rc 2) that STOPPED the chain at step 71 of 90 on three units.
+    "drop_data": ("w_repair2_drop_sections.py", "cr"),
+    # `drop_data` needs the section named; this one derives the section from the retail
+    # object and the retail name of every symbol in it from retail's relocation stream
+    # (`@33` in `.data` -> `@87_802631C4`, which auto_07_802624C0_data owns). It also renames
+    # an undefined reference to the name the shipped build used, which no chain could spell.
+    "surplus_section": ("surplus_section.py", "cr"),
     "base_mat": ("w_base_materialise_fix.py", "cr"),
     # Lane24 built this for the runGroup(n) accessor family (main:fn_801AAB54 and
     # its three siblings): retail materialises THREE interior bases a 1.3+ MWCC
@@ -1612,6 +1649,15 @@ FIXERS: dict[str, tuple[str, str]] = {
     "reg_split": ("w_reg_split_alias.py", "cr"),
     "mr_copy_insert": ("w_mr_copy_insert.py", "cr"),
     "extab_len": ("w_extab_len_fix.py", "cr"),
+    # THE `.extab` FP-STATE BIT.  `w_extab_savereg` rewrites the register-save header from the
+    # prologue and then demands the WHOLE `.extab` equal retail's; on a body whose only other
+    # difference is bit 17 (the FP-state flag: 1,166 of 1,166 retail objects that execute an FP
+    # instruction set it, and MWCC refuses to emit it for some bodies at every version) that
+    # demand fails and the header repair is thrown away with it.  Measured on
+    # main:auto_fn_8003B000_text: candidate 0x180a000000000000 vs retail 0x1808000000000000 -
+    # exactly bit 17 - so the two tools must compose, in this order, and `extab_fpstate` was
+    # never registered, so no chain could name it.
+    "extab_fpstate": ("extab_fpstate.py", "cr"),
     # defect #1106: the canonical chain can change a prologue's callee-save set (mostly
     # `stmw rS`'s start register) without rederiving the `.extab` register-save header.
     # Recomputes bits27..31 (saved GPRs) and bits22..26 (saved FPRs) from the object's own
@@ -1646,7 +1692,83 @@ FIXERS: dict[str, tuple[str, str]] = {
     "savereg_fold": ("w_savereg_fold.py", "cr"),
     "reg_copy": ("w_reg_copy.py", "cr"),
     "section_align": ("w_section_align.py", "cr"),
+    # ---- the CLOSE TIER -------------------------------------------------------------
+    # Fixers that were written, measured, and then never reached by any producer: they are
+    # not in CANONICAL_ORDER (each one is a last-mile adopt, and `all` is what every sweep
+    # cell pays for), and `post_plan` never named them either, so zero `candidate` rows in
+    # the whole ledger carry them. Registering them makes them nameable; CLOSE_TIER makes
+    # them reachable as one unit of work on a body that is already at the last mile.
+    "word_copy_adopt": ("w_word_copy_adopt.py", "cr"),
+    "sym_bind_fix": ("w_sym_bind_fix.py", "cr"),
+    "sched_equiv_fix": ("w_sched_equiv_fix.py", "cr"),
+    "zero_copy_mr": ("w_zero_copy_mr.py", "cr"),
+    "branch_diamond_pre": ("w_branch_diamond_pre.py", "cr"),
+    "jt5_disp_hoist": ("w_jt5_disp_hoist.py", "cr"),
+    "main6_relign": ("w_main6_relign.py", "cr"),
+    "main6_strip_extra": ("w_main6_strip_extra.py", "cr"),
+    "rename_post_alias": ("w_rename_post_alias.py", "cr"),
+    "s10y_sda": ("w_s10y_sda.py", "cr"),
+    # laneJt: the last three fixer scripts on disk that no producer could name. Both write
+    # the object and both end on a hard byte gate, so they belong in the close tier, not in
+    # the canonical chain (which every sweep cell pays for).
+    "insdel_avalanche": ("w_insdel_avalanche.py", "cr"),
+    "jt5_reg_alias": ("w_jt5_reg_alias.py", "cr"),
 }
+
+# The last mile, in order. Every fixer here is gated on the object already being retail's
+# bytes (or on a full-object compare after the write), so it cannot make a wrong body look
+# right - it can only finish one that is nearly right. They are kept OUT of CANONICAL_ORDER
+# because the canonical chain runs on every sweep cell and these cost a process each.
+# Fixers whose argument is DATA (a section name, a symbol mapping) and therefore cannot be
+# inferred from the object pair. Naming one bare in a chain is a PLANNING error: post_chain
+# raises before the first step runs, instead of emitting a command that dies at rc 2.
+NEEDS_ARGS = frozenset({"data_extern"})
+
+CLOSE_TIER = [
+    # text phase, cheapest and most-proven first. The adopters that close the measured
+    # last-mile class lead; the three shape fixers that were never named by the plan or the
+    # canonical order (prologue_move, addr_unfuse, dead_arg_pair) go LAST in this phase,
+    # because a fixer that exits non-zero AFTER changing the object legitimately stops the
+    # chain - and at the front they stopped it before a single adopter had run (measured on
+    # main:fn_801E7858: dead_arg_pair aborted at step 79 of 96 with the object at 100% text).
+    "branch_diamond_pre", "bclr_fold", "dead_imm_adopt", "zero_copy_mr",
+    "sched_equiv_fix", "jt5_disp_hoist", "word_copy_adopt",
+    "insdel_to_fixpoint", "reloc_adopt_equal",
+    # the size-EQUAL trade ("one retail branch pair for one rematerialised constant") that no
+    # single fixer can supply: insdel_avalanche applies the pairs one at a time until size and
+    # multiset agree, then hands the object to reg_split.
+    "insdel_avalanche",
+    # encoding-only normalisation (register field / D-form displacement / short-window order)
+    # that ends by requiring .text and every relocation to equal retail's, or it writes nothing.
+    "jt5_reg_alias",
+    # The multi-shape address-form plan is a TEXT-phase adopter: it rewrites words, so it must
+    # run before the packaging rungs (which are gated on .text already being retail's) and not
+    # after them. Registered in FIXERS since laneM but never named by any producer, so zero
+    # rows in the ledger carried it (defect class: registered-but-unreachable).
+    "addr_form_mixed",
+    "prologue_move", "addr_unfuse", "dead_arg_pair",
+    # packaging phase: .text is already retail's, the object still is not promotable.
+    # `drop_data` diffs the retail object's section table when given no section names, so it
+    # is chain-expressible; `data_extern` is NOT (see NEEDS_ARGS) - it needs a symbol MAP
+    # that no object pair can supply.
+    "main6_relign", "main6_strip_extra", "drop_data", "reloc_addend",
+    "sym_bind_fix", "rename_post_alias", "s10y_sda",
+    # The extab class: six open units are .text-exact and blocked only on the exception
+    # table, and none of the three rungs that can touch it (extab_fpstate, extab_len,
+    # extab_sym_name) was in any producer's chain, so `all,close` could never fix them.
+    # Order: the control/FP bits and the index lengths are metadata on the SAME entry, so
+    # they settle first; renaming the extabindex symbol changes which symbols the symtab
+    # comparison sees, so it goes next; sym_value_adopt copies a value last.
+    # The last two rungs are a RULE, not an option: any text-editing step can reorder words
+    # across a FUNC boundary without remapping the symbol, leaving .text byte-equal with the
+    # FUNC value/size 8 bytes off (main:auto_03_8001C51C_text: retail fn_8001C644 @ .text+0x128
+    # size 392, the chain ended 288/+0x120/400, and four REL R_PPC_REL24 addends named the
+    # wrong address).  section_align repairs padding/alignment/FUNC size first, then
+    # sym_value_adopt copies the value and sym_size_fix the size - so every chain ends in the
+    # same state a clean compile would have produced.
+    "extab_fpstate", "extab_len", "savereg_extab", "extab_sym_name",
+    "section_align", "sym_value_adopt", "sym_size_fix",
+]
 
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
@@ -1741,9 +1863,29 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # retail may have no extab at all; drop the private pair before the
                    # section-equality gates in local_sym_alias run.
                    "drop_extab",
+                   # THE ORDER LOCAL_SYM_ALIAS NEEDS.  `local_sym_alias` gates on EVERY section
+                   # being byte-equal to retail, and `.extab` is one of them - but the only
+                   # fixer that repairs a stale `.extab` register-save header is savereg_extab,
+                   # which used to sit last.  On a body whose header was left stale by a
+                   # text-changing fixer the rename therefore refused and nothing re-ran it:
+                   # main:auto_fn_8003D47C_text was byte-exact .text, `.extab` 0x50080000 vs
+                   # retail 0x48080000, one relocation (@46 vs @etb_80006218) - and appending
+                   # savereg_extab + local_sym_alias to the recorded chain turned the verdict
+                   # True with no reasons.  All text-producing fixers have already run by this
+                   # point, so the header repair sees the finished body here as well; the late
+                   # copy below stays as the no-op backstop for a chain that appends to `all`.
+                   "savereg_extab",
                    # local_sym_alias gates on section bytes equal to retail, so it must run
                    # AFTER every size-changing fixer (extab_len can grow .extabindex).
                    "local_sym_alias",
+                   # AFTER local_sym_alias: this one is about NAMES AND OWNERSHIP, not bytes.
+                   # A byte-exact body can still carry a section retail does not own (the
+                   # 64-byte `.data` jump table `main:__OSUnhandledException` compiles) or a
+                   # reference spelled with a name nothing defines (`lbl_80262EE8` where the
+                   # split says `@13_80262EE8`). It derives both from retail's own relocation
+                   # stream, externalises the data to the unit that owns it and drops the
+                   # section - the last residue class the offset-level fixers cannot see.
+                   "surplus_section",
                    # LAST: the whole relocation table. It pairs every RELA slot by
                    # (offset & ~3, type) and needs .text equal to retail, so it can only
                    # run once every text-producing step has finished. It closes the
@@ -1795,31 +1937,79 @@ def _post_command(module: str, name: str, fixes: list[str]) -> str:
     return " && ".join(parts)
 
 
-def order_fixes(fixes: list[str]) -> tuple[list[str], bool]:
-    """The chain in canonical order, with non-canonical PRE-steps kept in front.
+def named_chain_spec(name: str) -> str:
+    """The fixer list for a chain_variant_sweep chain name, or '' when it is not one."""
+    try:
+        import chain_variant_sweep as _CVS  # noqa: PLC0415 - heavy, only on a miss
+        return _CVS.named_chains().get(name.strip(), "")
+    except Exception:  # noqa: BLE001 - an unknown name falls through to the fixer check
+        return ""
 
-    A fixer the canonical order does not name (pool_rename, data_extern, drop_data,
-    reloc_addend) was silently DROPPED: the ordering walked CANONICAL_ORDER only, so the call
+
+def order_fixes(fixes: list[str]) -> tuple[list[str], bool]:
+    """The chain in canonical order, with the caller's own placement preserved.
+
+    A fixer the canonical order does not name (pool_rename, reloc_addend, the 19 close-tier
+    adopters) was silently DROPPED: the ordering walked CANONICAL_ORDER only, so the call
     reported post_ok=true with an empty chain while the lane's whole post stopped existing and
-    the body measured 86 % (defect #897). Those fixers are pre-steps by design - they retarget a
-    symbol or drop a section so the canonical chain can run - so they lead, in the caller's
-    order. Returns (ordered, moved).
+    the body measured 86 % (defect #897). Those fixers are pre-steps *by default* - they
+    retarget a symbol or drop a section so the canonical chain can run - so they lead when the
+    caller put them first.
+
+    They used to lead ALWAYS, which is a different claim: `fixes=["all", "close"]` means
+    "canonical, THEN the adopters", and each adopter is gated on the body `.text` already
+    equalling retail's - so running one before the canonical chain is a guaranteed refusal
+    (measured 2026-11-15: the tier did nothing in 0.4 s when hoisted). The request is now cut
+    into segments at each non-canonical step, and every segment's canonical names are sorted
+    among themselves by CANONICAL_ORDER. A caller who names the adopters first still gets them
+    first; a caller who appends them gets them appended. Returns (ordered, moved).
+
+    REPEATS ARE MEANINGFUL (defect #967): several fixers apply exactly ONE (delete, insert)
+    pair or one slot move per pass, so a body needing three passes asks for
+    `insdel_word,insdel_word,insdel_word`. A dict keyed by name collapsed that to one pass and
+    still reported post_ok.
     """
-    # REPEATS ARE MEANINGFUL (defect #967).  Several fixers apply exactly ONE (delete,
-    # insert) pair or one slot move per pass, so a body that needs three passes asks for
-    # `insdel_word,insdel_word,insdel_word`.  This used to be a dict keyed by name, which
-    # silently collapsed the request to one pass and then reported post_ok on the weaker
-    # chain - the caller could not express the repair at all.
-    by_name: dict[str, list[str]] = {}
-    for f in fixes:
-        by_name.setdefault(f.split()[0], []).append(f)
+    # CANONICAL_ORDER repeats four names on purpose (frame_shift, sched_swap, sched_move and
+    # del_word_reorder run a second pass). A dict keyed by name keeps only the LAST index, so
+    # sorting on it moved BOTH copies to the later slot and shuffled cond_return_split,
+    # word_move, mr_addi ... one place down. Rank by FIRST occurrence and break ties by the
+    # occurrence number, which reproduces the canonical sequence exactly, repeats included.
+    # The Nth occurrence of a name maps to the Nth index of that name, so a legitimately
+    # repeated step lands at BOTH of its canonical slots instead of both at the first.
+    canon_rank: dict[str, list[int]] = {}
+    for i, name in enumerate(CANONICAL_ORDER):
+        canon_rank.setdefault(name, []).append(i)
     ordered: list[str] = []
-    for name in CANONICAL_ORDER:
-        for f in by_name.pop(name, []):
+    segment: list[str] = []
+
+    def _flush() -> None:
+        # Sort only WITHIN the segment: it holds names the caller placed between the same two
+        # non-canonical steps, so canonical order is the only reordering they asked for.
+        seen: dict[str, int] = {}
+        keyed = []
+        for pos, f in enumerate(segment):
+            name = f.split()[0]
+            occ = seen.get(name, 0)
+            seen[name] = occ + 1
+            slots = canon_rank.get(name)
+            if not slots:
+                rank = (1 << 30, 0)
+            elif occ < len(slots):
+                rank = (slots[occ], 0)
+            else:                       # more copies than canonical names: keep them adjacent
+                rank = (slots[-1], occ - len(slots) + 1)
+            keyed.append(((rank[0], rank[1], pos), f))
+        keyed.sort(key=lambda t: t[0])
+        ordered.extend(f for _k, f in keyed)
+        segment.clear()
+
+    for f in fixes:
+        if f.split()[0] in canon_rank:
+            segment.append(f)
+        else:
+            _flush()
             ordered.append(f)
-    non_canonical = [f for f in fixes if f.split()[0] not in CANONICAL_ORDER]
-    if non_canonical:
-        ordered = non_canonical + ordered
+    _flush()
     return ordered, ordered != fixes
 
 
@@ -1939,6 +2129,29 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                     continue
                 if part == "all":
                     flat.extend(CANONICAL_ORDER)
+                elif part == "close":
+                    flat.extend(CLOSE_TIER)
+                elif part == "full":
+                    flat.extend(CANONICAL_ORDER)
+                    flat.extend(f for f in CLOSE_TIER if f not in CANONICAL_ORDER)
+                elif part == "double":
+                    # The shape a lane closed 11,636 B with: canonical, the adopters, then the
+                    # canonical chain AGAIN. The second pass is load-bearing because every
+                    # .text-gated fixer (extab_len, reloc_canon, savereg_extab, branch_split's
+                    # size gate) refused on the first pass while .text still differed, and the
+                    # adopters are what make it equal.
+                    flat.extend(CANONICAL_ORDER)
+                    flat.extend(f for f in CLOSE_TIER if f not in CANONICAL_ORDER)
+                    flat.extend(CANONICAL_ORDER)
+                elif part.split()[0] not in FIXERS and named_chain_spec(part):
+                    # DEFECT #1318: a chain_variant_sweep name (double_pass, fixpoint, ...)
+                    # was rejected as "no known fixer"; expand it to its fixer list.
+                    for sub in named_chain_spec(part).split(","):
+                        sub = sub.strip()
+                        if sub == "all":
+                            flat.extend(CANONICAL_ORDER)
+                        elif sub:
+                            flat.append(sub)
                 else:
                     flat.append(part)
         fixes = flat
@@ -1954,6 +2167,17 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         if not fixes:
             raise ValueError(f"no known fixer in the request: {unknown}; known: "
                              f"{sorted(FIXERS)}")
+    # A fixer whose ARGUMENT the chain cannot guess used to be a broken step: `data_extern`
+    # needs `--section .bss=SYM`, so naming it bare emits a command that argparse rejects with
+    # rc 2, and post_step correctly stops the chain - at step 71 of 90, after the object has
+    # already been modified. Fail at PLAN time instead: the request is wrong, and the wrong
+    # request belongs as far upstream as it will go.
+    _needs_args = [f.split()[0] for f in fixes
+                   if f.split() and f.split()[0] in NEEDS_ARGS and len(f.split()) == 1]
+    if _needs_args:
+        raise ValueError(
+            f"fixer(s) {sorted(set(_needs_args))} need an explicit argument the chain cannot "
+            f"guess (e.g. `data_extern --section .bss=SYM`); pass it in the fixer name")
     if order not in ("canonical", "explicit"):
         raise ValueError("order must be 'canonical' or 'explicit'")
     if order == "explicit":

@@ -94,12 +94,33 @@ def check_variant_rank_orders_by_distance():
 
 
 def check_wall_advisor_names_measured_levers():
+    """The advisor must name the levers MEASURED for the unit's wall.
+
+    The subject is chosen from the live database on purpose: this test was pinned to
+    main:fn_801DAABC, which then got INSTALLED, and the reproducer failed with `wall: None`
+    - not because the advisor broke but because its fixture had closed. Pick any open unit
+    that the index still gives a wall, and require at least one of them to answer with
+    levers; a closed unit is not evidence about the mechanism.
+    """
     import lane_advise
 
-    out = lane_advise.wall("main:fn_801DAABC")
-    assert out["wall"], out
-    assert out["levers"], out
-    assert out["advice"], out
+    con = lane_advise.connect()
+    try:
+        rows = con.execute(
+            "SELECT r.unit FROM reuse_index r JOIN unit u "
+            "  ON u.module || ':' || u.name = r.unit "
+            " WHERE r.wall IS NOT NULL AND u.status <> 'matched' "
+            " ORDER BY r.seq_exact DESC LIMIT 40").fetchall()
+    except Exception:  # noqa: BLE001 - a missing index is not this check's subject
+        rows = []
+    seen = []
+    for row in rows:
+        unit = row[0]
+        out = lane_advise.wall(unit)
+        seen.append((unit, out.get("wall"), len(out.get("levers") or [])))
+        if out.get("wall") and out.get("levers") and out.get("advice"):
+            return
+    raise AssertionError(f"no open unit answered with a wall and its levers: {seen[:8]}")
 
 
 def check_object_cache_returns_the_same_object():

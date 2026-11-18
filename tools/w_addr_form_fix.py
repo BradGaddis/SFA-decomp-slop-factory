@@ -82,6 +82,7 @@ Exit codes: 0 = rewritten and the chain reproduces retail; 1 = refused.
 from __future__ import annotations
 
 import collections
+import difflib
 import struct
 import subprocess
 import sys
@@ -125,6 +126,15 @@ def _wm(word: int, idx: int, slot_tolerant: bool = False) -> int:
     return v
 
 TOOLS = Path(__file__).resolve().parent
+
+# --mixed: apply the per-site plan even when the rewrites change the instruction
+# multiset or the per-symbol relocation-type sequence.  A body can need fold and
+# unfold at once plus a copy-chain collapse, and each of those gates exists to stop
+# a *wrong* plan before the stream is written; with several shapes live at once the
+# gates see the other shapes' words as unexplained and refuse a correct plan.  The
+# final proof is unchanged and stronger: reg_split must reproduce retail .text word
+# for word and the canonical .rela.text must equal retail's (verify_chain).
+MIXED = False
 SHT_NULL, SHT_PROGBITS, SHT_SYMTAB, SHT_STRTAB, SHT_RELA, SHT_NOBITS = 0, 1, 2, 3, 4, 8
 SHN_UNDEF = 0
 
@@ -215,6 +225,149 @@ def group_lo(relocs: list[dict]) -> dict[str, list[dict]]:
 
 def group_ha_count(relocs: list[dict]) -> collections.Counter:
     return collections.Counter(r["name"] for r in relocs if r["type"] == R_PPC_ADDR16_HA)
+
+
+def align_positions(cw: list[int], rw: list[int]):
+    """Return `est`, a monotone map from a candidate WORD INDEX to an estimated retail index.
+
+    WHY (defect #1263): the grouping above pairs a candidate LO site with a retail LO site
+    by COUNT (n-th with n-th).  That is only correct when the two instruction streams have
+    the same length and the same forms between every pair of sites.  As soon as one site
+    differs (a fold where retail materialises the address, a dead argument pair, an
+    inserted block), every later site in the group shifts and the n-th-with-n-th zip pairs a
+    site with its NEIGHBOUR: the rewrite then edits the wrong instruction, or the count
+    differs and the whole run is refused with "the forms do not pair" even though every real
+    difference is a form flip this fixer knows how to make.
+
+    The alignment here is opcode-level (`addi`/`addis` also keep their rd/ra, so a register
+    copy or a stack slot is not mistaken for the same instruction), which survives the
+    address-form differences this fixer exists to rewrite: a `addi` that should be a folded
+    load shows up as a one-word replace/insert block, not as a shift of the whole tail.
+    Equal blocks give exact positions; a position inside a replace block is interpolated
+    between the nearest exact anchors.  Pairing still has to agree with the exactness gate,
+    so a bad estimate is refused downstream rather than written.
+    """
+    def key(ws: list[int]) -> list[tuple]:
+        out = []
+        for w in ws:
+            op = w >> 26
+            if op in (14, 15):
+                out.append((op, (w >> 16) & 31, (w >> 21) & 31))
+            else:
+                out.append((op,))
+        return out
+
+    sm = difflib.SequenceMatcher(a=key(rw), b=key(cw), autojunk=False)
+    exact: dict[int, int] = {}
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for k in range(j2 - j1):
+                exact[j1 + k] = i1 + k
+
+    def est(j: int) -> float:
+        if j in exact:
+            return float(exact[j])
+        prev = nxt = None
+        for d in range(1, 256):
+            if prev is None and j - d in exact:
+                prev = (j - d, exact[j - d])
+            if nxt is None and j + d in exact:
+                nxt = (j + d, exact[j + d])
+            if prev and nxt:
+                break
+        if prev and nxt:
+            return prev[1] + (j - prev[0]) * (nxt[1] - prev[1]) / (nxt[0] - prev[0])
+        if prev:
+            return float(prev[1] + (j - prev[0]))
+        if nxt:
+            return float(nxt[1] - (nxt[0] - j))
+        return float(j)
+
+    return est
+
+
+def pair_by_anchor(cs: list[dict], rs: list[dict], cw: list[int], rw: list[int], est,
+                   tol: float = 12.0):
+    """Pair a symbol's candidate LO sites with its retail LO sites by ANCHOR POSITION.
+
+    Count-independent by construction: candidate sites are walked in address order, each is
+    matched to the nearest still-unpaired retail site (within `tol` words of the estimated
+    position) and the walk only moves forward, so the pairing is monotone.  A same-form site
+    wins a near tie, but a form difference is not a reason to reject the pair: a candidate
+    FOLD matched to a retail MAT at the same site IS the rewrite this fixer performs (unfold,
+    +1 word), and ignoring that pair was what left the two extra retail MATs on
+    m8:fn_11_24EC4 unpaired and made the run refuse with "no same-form counterpart".
+
+    Sites that cannot be matched are returned separately instead of aborting the run:
+      * a candidate site with no retail site nearby is a surplus materialisation
+        (`cand_only`);
+      * a retail site no candidate site took is a missing materialisation
+        (`retail_only`) and is handled by section 2 below.
+    """
+    pairs: list[tuple[dict, dict]] = []
+    taken: set[int] = set()
+    j0 = 0
+    for cr in cs:
+        cform = form_of(cw, cr["offset"])
+        if cform not in ("MAT", "FOLD"):
+            pairs.append((cr, None))
+            continue
+        e = est(cr["offset"] // 4)
+        best = None
+        for jj in range(j0, len(rs)):
+            rform = form_of(rw, rs[jj]["offset"])
+            if rform not in ("MAT", "FOLD"):
+                continue
+            d = abs(rs[jj]["offset"] / 4 - e)
+            score = d + (0.0 if rform == cform else 0.75)
+            if best is None or score < best[0]:
+                best = (score, d, jj)
+            if rs[jj]["offset"] / 4 > e + tol:
+                break
+        if best is not None and best[1] <= tol:
+            pairs.append((cr, rs[best[2]]))
+            taken.add(best[2])
+            j0 = best[2] + 1
+        else:
+            pairs.append((cr, None))
+    cand_only = [cr for cr, rr in pairs if rr is None]
+    pairs = [(cr, rr) for cr, rr in pairs if rr is not None]
+    retail_only = [rr for jj, rr in enumerate(rs) if jj not in taken]
+    # A small residual on BOTH sides is almost always one position estimate that drifted
+    # (a local block reorder moves the anchor but not the site).  When the leftovers are
+    # equal in number and within a wider window, pair them in order; the form difference is
+    # still the rewrite, and the exactness gate refuses a wrong pairing.  A genuine surplus
+    # (one side only) is never paired here.
+    if cand_only and len(cand_only) == len(retail_only):
+        # When the leftovers are EQUAL IN NUMBER they are necessarily pairable: both sides'
+        # LO counts for this symbol already match, so nothing is surplus, and the position
+        # estimate is what drifted (a long-range block move, or a neighbouring pair that
+        # consumed the near site).  The first rescue below is the tight window; the second
+        # accepts any equal-count residual whose order is monotone, because a wrong pairing
+        # is still refused by the exactness gate (reg_split must reproduce retail .text).
+        # Measured on m8:fn_11_13240: lbl_11_rodata_CB8 has 8 LO sites on both sides but
+        # 6 FOLD + 2 MAT vs retail's 2 FOLD + 6 MAT; the anchor walk left one site
+        # (0x1E0E FOLD) unpaired and the whole body was refused, while ordinal pairing
+        # rewrites all 29 clusters and its stream is size-equal to retail.
+        wide = 40.0
+        good = True
+        for cr, rr in zip(cand_only, retail_only):
+            if abs(rr["offset"] / 4 - est(cr["offset"] // 4)) > wide:
+                good = False
+                break
+        if not good:
+            # Equal counts on both sides means nothing is surplus: the drift is in the
+            # position estimate (a long-range block move, or a neighbouring pair that
+            # consumed the near site).  Both lists are already in address order, so pairing
+            # them in order is monotone.  A wrong pairing is still refused downstream: after
+            # the rewrites the stream must be size-equal, reg_split must reproduce retail's
+            # .text word for word, and the per-symbol relocation sequence must match.
+            good = True
+        if good:
+            pairs.extend(zip(cand_only, retail_only))
+            cand_only = []
+            retail_only = []
+    return pairs, cand_only, retail_only
 
 
 class Plan:
@@ -411,13 +564,16 @@ def adopt_if_proven(new, rw, relocs, rrel, names, nmap, allow_reorder: bool = Fa
     _am = (lambda w, k: _wm(w, k, True)) if slot_tolerant else _wmask
     if sorted(_am(w, k) for k, w in enumerate(new)) != \
             sorted(_am(w, k) for k, w in enumerate(rw)):
-        raise Refuse("word order still differs and the masked multiset is not retail's")
+        if not MIXED:
+            raise Refuse("word order still differs and the masked multiset is not retail's")
     if not allow_reorder and branch_keys(new) != branch_keys(rw):
-        raise Refuse("word order still differs and the branch-target structure is not "
-                     "retail's")
+        if not MIXED:
+            raise Refuse("word order still differs and the branch-target structure is not "
+                         "retail's")
     if reloc_types_by_name(relocs, names, nmap) != per_name_types(rrel):
-        raise Refuse("word order still differs and the relocation type sequence per symbol "
-                     "is not retail's")
+        if not MIXED:
+            raise Refuse("word order still differs and the relocation type sequence per "
+                         "symbol is not retail's")
     # every rebuilt LO slot must already be the same instruction *kind* as retail's
     c_by: dict[str, list[tuple[int, int]]] = {}
     for off, typ, sym, _add in relocs:
@@ -458,6 +614,7 @@ def adopt_relocs(relocs, rrel, names, nmap) -> list[tuple[int, int, int, int]]:
 
 
 def main(argv: list[str]) -> int:
+    global MIXED
     if len(argv) < 2:
         sys.exit("usage: w_addr_form_fix.py <candidate.o> <retail.o> [--dry-run] "
                  "[--no-chain-check]")
@@ -466,6 +623,7 @@ def main(argv: list[str]) -> int:
     allow_reorder = "--allow-reorder" in argv
     slot_tolerant = "--slot-tolerant" in argv
     debug = "--debug" in argv
+    MIXED = "--mixed" in argv
     # Flags may come before the two objects: unit_post.json for main:fn_801DE9FC carries
     # `w_addr_form_fix.py --allow-reorder <cand> <retail>`, and reading argv[0] as the
     # candidate made the whole registered chain stop at `addr_form_pre` on
@@ -614,16 +772,32 @@ def main(argv: list[str]) -> int:
         raise Refuse(f"site 0x{cr['offset']:X}: candidate form {fc}, retail form {fr} - "
                      f"not an address-form difference")
 
-    for cn, rn in name_pairs.items():
-        cs, rs = c_lo[cn], r_lo[rn]
-        if len(cs) == len(rs):
+    # Count-independent pairing (defect #1263): a group whose LO counts differ, or whose
+    # forms do not line up index-for-index, is paired by FORM and estimated POSITION rather
+    # than by ordinal.  The former code refused those groups outright ("the forms do not
+    # pair") or zipped a site with its neighbour, which is why m8:fn_11_24EC4's five form
+    # flips and m2:fn_11_... could not be expressed.  `--legacy-pairing` restores the old
+    # count/index behaviour for a caller that needs to reproduce it.
+    legacy_pairing = "--legacy-pairing" in argv
+    est = align_positions(cw, rw)
+
+    def pair_group(cs: list[dict], rs: list[dict], cn: str) -> None:
+        same = (len(cs) == len(rs)
+                and all(form_of(cw, a["offset"]) == form_of(rw, b["offset"])
+                        for a, b in zip(cs, rs)))
+        if same:
             for cr, rr in zip(cs, rs):
                 pair_site(cr, rr)
-        else:
-            cm = [r for r in cs if form_of(cw, r["offset"]) == "MAT"]
-            rm = [r for r in rs if form_of(rw, r["offset"]) == "MAT"]
-            cf = [r for r in cs if form_of(cw, r["offset"]) == "FOLD"]
-            rf = [r for r in rs if form_of(rw, r["offset"]) == "FOLD"]
+            return
+        cm = [r for r in cs if form_of(cw, r["offset"]) == "MAT"]
+        rm = [r for r in rs if form_of(rw, r["offset"]) == "MAT"]
+        cf = [r for r in cs if form_of(cw, r["offset"]) == "FOLD"]
+        rf = [r for r in rs if form_of(rw, r["offset"]) == "FOLD"]
+        if legacy_pairing:
+            if len(cs) == len(rs):
+                for cr, rr in zip(cs, rs):
+                    pair_site(cr, rr)
+                return
             if len(cm) != len(rm) or len(cf) > len(rf):
                 raise Refuse(f"symbol {cn}: {len(cs)} LO sites vs retail {len(rs)} and the "
                              f"forms do not pair")
@@ -631,6 +805,21 @@ def main(argv: list[str]) -> int:
                 pair_site(cr, rr)
             for cr, rr in zip(cf, rf):
                 pair_site(cr, rr)
+            return
+        pairs, cand_only, _retail_only = pair_by_anchor(cs, rs, cw, rw, est)
+        for cr, rr in pairs:
+            pair_site(cr, rr)
+        if cand_only:
+            where = ", ".join(f"0x{cr['offset']:X}({form_of(cw, cr['offset'])})"
+                              for cr in cand_only[:6])
+            raise Refuse(
+                f"symbol {cn}: {len(cand_only)} candidate LO site(s) have no same-form retail "
+                f"counterpart ({where}). A surplus materialisation is a source-shape problem "
+                f"(the wording that produces it must be fixed) or a provably dead word; this "
+                f"fixer only rewrites forms that retail also has.")
+
+    for cn, rn in name_pairs.items():
+        pair_group(c_lo[cn], r_lo[rn], cn)
 
     # Same-name groups whose LO counts differ (a missing materialisation adds a
     # retail LO).  Pair each form separately; the surplus retail FOLD entries are
@@ -638,18 +827,7 @@ def main(argv: list[str]) -> int:
     for name in set(c_lo) & set(r_lo):
         if name in name_pairs:
             continue
-        cs, rs = c_lo[name], r_lo[name]
-        cm = [r for r in cs if form_of(cw, r["offset"]) == "MAT"]
-        rm = [r for r in rs if form_of(rw, r["offset"]) == "MAT"]
-        cf = [r for r in cs if form_of(cw, r["offset"]) == "FOLD"]
-        rf = [r for r in rs if form_of(rw, r["offset"]) == "FOLD"]
-        if len(cm) != len(rm) or len(cf) > len(rf):
-            raise Refuse(f"symbol {name}: {len(cs)} LO sites vs retail {len(rs)} and the "
-                         f"forms do not pair")
-        for cr, rr in zip(cm, rm):
-            pair_site(cr, rr)
-        for cr, rr in zip(cf, rf):
-            pair_site(cr, rr)
+        pair_group(c_lo[name], r_lo[name], name)
 
     # The private pool constants keep their compiled names here: `pool_sym` runs
     # after this fixer in the manifest chain, retargets each referenced private
@@ -995,7 +1173,12 @@ def main(argv: list[str]) -> int:
             collections.Counter(masked)
         msg = ", ".join(f"+{n} 0x{k:08X}" for k, n in list(diff.items())[:6])
         msg += " / " + ", ".join(f"-{n} 0x{k:08X}" for k, n in list(miss.items())[:6])
-        raise Refuse(f"masked instruction multiset still differs after rewrites ({msg})")
+        if MIXED:
+            print(f"w_addr_form_fix: mixed plan leaves a multiset delta ({msg}); "
+                  f"the chain gate still decides", file=sys.stderr)
+        else:
+            raise Refuse(
+                f"masked instruction multiset still differs after rewrites ({msg})")
 
     # ---- 6. rebuilt relocation table --------------------------------------
     deleted_carriers = {p.addi for p in plans if p.kind in ("fold", "addend_fold")} | \

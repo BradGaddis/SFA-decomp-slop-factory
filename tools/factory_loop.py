@@ -416,6 +416,17 @@ def _claimed_units(limit: int = 8) -> list[str]:
         return []
 
 
+def lane_scope_enabled(a) -> bool:
+    """Should a pass start with the small lane-scoped sweep?
+
+    An operator asking for a FIFTY-UNIT pass wants fifty units, not a six-unit lane warm-up
+    first: `lane_scope_pass` runs before `one_pass` on every pass, so the newest `wave_plan`
+    row is the lane wave and the watch shows 6/6 while the requested sweep has not started.
+    `--no-lane-scope` turns it off; the default keeps the original behaviour.
+    """
+    return not bool(getattr(a, "no_lane_scope", False))
+
+
 def lane_scope_pass(a, index: int) -> dict | None:
     """Sweep the units live lanes are holding BEFORE the global ascending pass.
 
@@ -609,9 +620,19 @@ def main(argv: list[str]) -> int:
                     help="keep the freshness window even when new knowledge landed")
     ap.add_argument("--include-claimed", action="store_true",
                     help="allow the factory onto units a lane holds (default: never)")
+    ap.add_argument("--window", type=int, metavar="N",
+                    help="lock the sweep onto the N best/worst open units; every pass "
+                         "works only that batch")
+    ap.add_argument("--window-order", choices=["best", "worst"], default="worst")
+    ap.add_argument("--window-clear", action="store_true",
+                    help="release the locked window and return to the whole frontier")
     ap.add_argument("--order", default="size-asc",
-                    choices=["size-asc", "size-desc", "value", "sample", "model", "p"],
+                    choices=["size-asc", "size-desc", "value", "sample", "model", "p",
+                             "best", "worst"],
                     help="forwarded to the factory; `p` ranks by P(install)")
+    ap.add_argument("--no-lane-scope", action="store_true", dest="no_lane_scope",
+                    help="skip the small lane-scoped pass that runs before every global pass, "
+                         "so each pass is exactly the requested --limit sweep")
     ap.add_argument("--interval", type=float, default=60.0)
     # The factory NEVER lands.  It searches and writes installable_handoff; landing is the
     # orchestrator's call (tools/land_handoff.py), never the factory's.
@@ -641,6 +662,15 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"error": "landing removed from the factory; call land_manifest "
                                    "explicitly (the factory only searches and hands off)"}))
         return 2
+    # A locked window is set/cleared through the SAME CLI the operator would use, so the
+    # behaviour cannot drift between the supervisor and a direct call.
+    if a.window or a.window_clear:
+        cmd = [PY, str(ROOT / "tools" / "candidate_factory.py")]
+        cmd += (["--window", str(a.window), "--window-order", a.window_order]
+                if a.window else ["--window-clear"])
+        if getattr(a, "module", None):
+            cmd += ["--module", a.module]
+        subprocess.run(cmd, cwd=str(ROOT))
 
     if a.audit:
         state = {}
@@ -728,11 +758,12 @@ def main(argv: list[str]) -> int:
                 except Exception as exc:  # noqa: BLE001 - a prune must not stop the sweep
                     print(json.dumps({"prune_error": f"{type(exc).__name__}: {exc}"}),
                           flush=True)
-            try:
-                lane_scope_pass(a, index)
-            except Exception as exc:  # noqa: BLE001 - a scoped pass must never stop the loop
-                print(json.dumps({"lane_scope_error": f"{type(exc).__name__}: {exc}"}),
-                      flush=True)
+            if lane_scope_enabled(a):
+                try:
+                    lane_scope_pass(a, index)
+                except Exception as exc:  # noqa: BLE001 - a scoped pass must never stop the loop
+                    print(json.dumps({"lane_scope_error": f"{type(exc).__name__}: {exc}"}),
+                          flush=True)
             row = one_pass(a, index)
             print(json.dumps(row, indent=1), flush=True)
             if a.once or (a.max_passes and index >= a.max_passes):

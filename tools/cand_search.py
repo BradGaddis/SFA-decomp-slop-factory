@@ -80,6 +80,14 @@ RESIDUAL_LEVER = {
     "operand": "slot_perm",
     "schedule": "sched_swap / slot_perm",
     "extab": "extab_len",
+    # `displacement` and `semantic` are the TWO most common residuals of a whole-corpus
+    # sweep (104 of 133 units in full_sweep4 were `text`; every near-exact one read
+    # `displacement`), and neither had an entry - so the next_lever for the dominant blocker
+    # was the dead end "inspect displacement" no matter what the ledger had measured. These
+    # are the rungs that actually move a displacement or a same-shape operand.
+    "displacement": "indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / "
+                    "reloc_placement",
+    "semantic": "insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip",
     "body": "source rewrite (see residual_class verdict)",
 }
 
@@ -482,6 +490,41 @@ def _uses_savegpr(unit: str | None) -> bool:
     return answer
 
 
+def normalise_flags(line: str) -> str:
+    """Drop repeated identical flag groups from a ladder line.
+
+    MEASURED on wave factory40b (2026-11-17): main:fn_801D919C closed at
+    `-O4,s -Cpp_exceptions off -opt nopropagation -sdata 0 -sdata2 0 ... -fp_contract off`
+    with `-sdata 0 -sdata2 0` repeated ELEVEN times.  The repetition is harmless to mwcc but
+    it is not harmless to the ledger: every `measure` cell is keyed on the exact flags string,
+    so N copies of the same set are N cells, N compiles and N rate rows for one recipe.  The
+    ladder appends a fragment to the current winner each rung, so the duplicates accumulate.
+    Only EXACT repeats are removed (`-opt` still keeps two different values), so the recipe
+    semantics are unchanged.
+    """
+    toks = str(line or "").split()
+    out: list[str] = []
+    seen: set[tuple] = set()
+    i = 0
+    while i < len(toks):
+        if i + 1 < len(toks) and toks[i].startswith("-") and not toks[i + 1].startswith("-"):
+            key = (toks[i].lower(), toks[i + 1].lower())
+            i += 2
+            if key in seen:
+                continue
+            seen.add(key)
+            out.extend(toks[i - 2:i])
+            continue
+        key = (toks[i].lower(),)
+        if key in seen:
+            i += 1
+            continue
+        seen.add(key)
+        out.append(toks[i])
+        i += 1
+    return " ".join(out)
+
+
 def flag_ladder(default: str = "", limit: int = 5,
                 con: sqlite3.Connection | None = None,
                 unit: str | None = None) -> list[str]:
@@ -500,7 +543,7 @@ def flag_ladder(default: str = "", limit: int = 5,
     every measured canonical set and never be tried.
     """
     global _FLAG_RATES
-    default = " ".join(_flags(default) or [])
+    default = normalise_flags(" ".join(_flags(default) or []))
     own = con is None
     rates: dict[str, tuple[int, int]] = _FLAG_RATES or {}
     registered: list[str] = []
@@ -519,9 +562,9 @@ def flag_ladder(default: str = "", limit: int = 5,
     finally:
         if own and con is not None:
             con.close()
-    canonical = [f for f in CANONICAL_FLAGSETS if f != default]
+    canonical = [f for f in (normalise_flags(x) for x in CANONICAL_FLAGSETS) if f != default]
     known = set(canonical)
-    extra = [f for f in registered if f != default and f not in known]
+    extra = [f for f in (normalise_flags(x) for x in registered) if f != default and f not in known]
     order = {f: i for i, f in enumerate(CANONICAL_FLAGSETS)}
     extra_pos = {f: i for i, f in enumerate(extra)}
     # At most two first looks per ladder.  Boosting every unmeasured contribution would
@@ -560,6 +603,34 @@ def flag_ladder(default: str = "", limit: int = 5,
                 order.get(flags, len(order) + extra_pos.get(flags, 0)))
 
     return sorted(canonical + extra, key=_key)[:max(0, int(limit))]
+
+
+_CXX_MARKERS = ("class ", "template<", "virtual ", "namespace ", "::")
+
+
+def body_text_suffix(text: str) -> tuple[str, str]:
+    """(text, suffix) for a stored body, choosing the C spelling when only a linkage wrapper
+    makes it look like C++.
+
+    A multi-function unit body lifted by m2c often carries ONE `extern "C"` on one function.
+    Materialising the file as `.cp` to satisfy that wrapper makes the compiler MANGLl every
+    other function's symbol, so `unit_sections` reports "replaces its split object but does
+    not define fn_X, fn_Y, ..." while the .text is byte-exact.  Measured on
+    main:auto_03_801147AC_text (8 functions, 620 B): the `.cp` compile defined none of the
+    four global symbols; stripping the wrapper and compiling as C defined all eight with no
+    extra/missing symbols.  Bodies that use real C++ (class, template, virtual, namespace)
+    keep the `.cp` spelling.
+    """
+    if text and 'extern "C"' in text:
+        if 'extern "C" {' in text:
+            # A linkage BLOCK cannot be stripped: `{ ... }` at file scope is not C.
+            return text, ".cp"
+        stripped = text.replace('extern "C"', "")
+        if not any(m in stripped for m in _CXX_MARKERS):
+            return stripped, ".c"
+    if text and any(m in text for m in ('extern "C"', "class ", "template<")):
+        return text, ".cp"
+    return text, ".c"
 
 
 def _sha(text: str) -> str:
@@ -664,6 +735,38 @@ def auto_jobs(workers: int = 1, ncpu: int | None = None) -> int:
 # the only distance the factory carries; the threshold is deliberately conservative and
 # overridable while it is calibrated.
 POST_MAX_RESIDUAL_BLOCKS = int(os.environ.get("SFA_POST_MAX_BLOCKS") or 12)
+# How far the .text SIZE may be from retail before a fixer chain is refused outright. The
+# fixers that change size (ins_word/insdel_word/del_word) move one or two words; on a 1 KB
+# function (250 words) that is 0.8 %, so anything past a few percent is a different program
+# and the chain cannot bridge it. Used only when the block count is unknown.
+POST_MAX_SIZE_GAP = float(os.environ.get("SFA_POST_MAX_SIZE_GAP") or 0.04)
+# A few extra words on a SMALL function is a percentage the gate above rejects and a job the
+# fixpoint driver can actually do.  Measured on wave factory10d (2026-11-17): the gate's
+# ratio alone refuses every body under 800 B whose .text is 4 words long, which is exactly
+# the population `insdel_to_fixpoint` (one delete/insert pair per pass) was written for.
+# Eight words is the budget of ONE fixpoint run's cheapest pairs and is deliberately small:
+# a body 17 words long (main:fn_4_3B60, 452 vs 384 B) is a different reconstruction and the
+# chain measurably does nothing on it.
+POST_SMALL_GAP_BYTES = int(os.environ.get("SFA_POST_SMALL_GAP_BYTES") or 32)
+
+
+def size_gap(best) -> tuple[int, int, float] | None:
+    """(candidate_bytes, retail_bytes, size_gap_bytes) for a measured body, else None."""
+    size = (best or {}).get("size") or {}
+    cand, retail = size.get("cand"), size.get("retail")
+    try:
+        cand, retail = int(cand), int(retail)
+    except (TypeError, ValueError):
+        return None
+    if cand <= 0 or retail <= 0:
+        return None
+    return cand, retail, abs(cand - retail)
+
+
+def _small_size_gap(best) -> bool:
+    """A nonzero size difference the fixpoint chain can plausibly bridge (<= 8 words)."""
+    gap = size_gap(best)
+    return bool(gap and 0 < gap[2] <= POST_SMALL_GAP_BYTES)
 
 
 def _structurally_near(best) -> bool:
@@ -690,6 +793,19 @@ def post_allowed(best) -> bool:
     """
     blocks = (best or {}).get("residual_blocks")
     if blocks is None:
+        # DEFECT (measured on wave factory10b, 2026-11-17): an UNKNOWN block count used to
+        # mean "allowed", and 8 of that wave's 10 bodies had no block count. The post stage
+        # then spent 651 s of a 1,294 s CPU budget running 79-fixer chains on bodies whose
+        # .text was 6-32 % larger than retail, and the chain's first fixer said so every
+        # time ("w_mr_addi_fix: size differs (1716 vs 1436)"). No fixer in the catalogue
+        # removes 280 bytes; the budget belonged to lift/acquire. Fall back to the one
+        # measurement the row does carry: the .text SIZE GAP.
+        gap = size_gap(best)
+        if gap:
+            cand, retail, gap_bytes = gap
+            if (gap_bytes / max(1, retail) > POST_MAX_SIZE_GAP
+                    and gap_bytes > POST_SMALL_GAP_BYTES):
+                return False
         return True
     if int(blocks) <= POST_MAX_RESIDUAL_BLOCKS:
         return True
@@ -705,15 +821,69 @@ def post_allowed(best) -> bool:
     return (best.get("seq_exact") or 0.0) >= 85.0
 
 
-# How many bodies BEYOND the best one get a fixer chain.  A real chain costs 2.91 s
-# measured (12,393 chains / 36,119 s of stage cost) and needs no compile here - the
-# alternates are bodies acquire already built.  1 is the setting the measured pool
-# supports: 401 open units own more than one size-equal body, 37,126
-# size-equal cells in body_measure carry post='', and post is the best-yield heavy stage
-# (1.72 installs per 1000 s, 582.6 s per install).  The lever is reported separately by
-# candidate_factory.stage_yield -> `post_bodies` so it can be judged on its own numbers.
-# Set SFA_POST_EXTRA_BODIES=0 to restore best-only behaviour.
-POST_EXTRA_BODIES = int(os.environ.get("SFA_POST_EXTRA_BODIES") or 1)
+# THE CLOSE TIER LEADS on a size-equal, multiset-unequal body below seq 80.
+# Measured 2026-11-17 over every `auto*` post row: whenever `all,close` actually RAN it
+# improved the tuple - 18 chains, 18 improved, 1 installable, 4,059 CPU-s - against 2,284
+# improvements in 55,516 rows (4.1 %) for every other post chain.  On this band specifically
+# it is 14 chains / 14 improved.  It is the highest-precision lever in the stage and it was
+# reachable only as the LAST fallback, after the plan's 35-41 fixer chain had spent the
+# budget: the band it owns (size-equal, multiset-unequal, seq<80) is the stage's largest
+# cost bucket - 11,301 chains, 495 improvements, 107,507 CPU-s, 217 CPU per improvement,
+# ~236 s a body under load.  Pass auto59_195014 ran seven of them for 1,656 s, reached the
+# tier on none and improved none.  A/B on those seven (2026-11-17, rounds 3, 7 workers):
+# tier-first 816 s vs tier-last 870 s, same tuples - so leading with it does not cost a
+# tuple, and the ledger says it is the chain most likely to move one.
+CLOSE_TIER_FIRST_MAX_SEQ = float(os.environ.get("SFA_CLOSE_TIER_FIRST_MAX_SEQ") or 80.0)
+
+
+def close_tier_first(best) -> bool:
+    """True when `all,close` should run BEFORE the plan's chain on this body.
+
+    Exactly the population the tier's fixers can act on: size equal (no length change
+    needed), multiset unequal (words to trade) and below the sequence band where the word
+    climb owns the work.  A body at >= 80 is a word-level residual the climb closes; a
+    multiset-equal body has nothing to trade and its own path.
+    """
+    if not best:
+        return False
+    return bool(best.get("size_equal") and not best.get("multiset_equal")
+                and float(best.get("seq_exact") or 0) < CLOSE_TIER_FIRST_MAX_SEQ)
+
+
+def post_refusal_reason(best) -> str:
+    """Why post_allowed() said no, in the terms the gate actually used.
+
+    The old ledger row said "None residual blocks > 12" for every refusal, including the
+    ones refused by the SIZE GAP.  That is the text the next operator reads when asking
+    why a wave did not chain a body, so it has to name the measurement that refused it.
+    """
+    blocks = (best or {}).get("residual_blocks")
+    if blocks is None:
+        gap = size_gap(best)
+        if gap:
+            cand, retail, gap_bytes = gap
+            pct = 100.0 * gap_bytes / max(1, retail)
+            return (f".text {cand} B vs retail {retail} B ({gap_bytes} B, {pct:.1f} %); "
+                    f"no fixer in the catalogue removes that many words, so the budget "
+                    f"belongs to lift/acquire")
+        return ("residual blocks and .text size are both unknown, so the chain cannot be "
+                "priced; the budget belongs to lift/acquire")
+    return (f"{blocks} residual blocks > {POST_MAX_RESIDUAL_BLOCKS} and the body is not "
+            f"size-equal or sequence-near; a post fixer cannot close this")
+
+
+# How many bodies BEYOND the best one get a fixer chain.
+#
+# MEASURED, and the default is now ZERO: across the eight waves this operator ran
+# (auto50_155947, auto50_151114, factory40a/b, factory20b/c, factory10e/h) the alternate
+# body cost 20,502 CPU-s in 135 chains for TWO tuple improvements and ZERO installs, while
+# the best body's chains produced every improvement and all three closures in the same
+# waves.  All-time the lever is 38 installs / 27,630 chains / 809,932 s - 21,300 s per
+# install against 4,300 for the best body, i.e. the worst-yield lever in the report.  The
+# post stage is 88 % of a pass's CPU (20,418 of 23,275 s on auto50_155947), so halving it
+# is what lets one pass cover twice as many units.
+# `SFA_POST_EXTRA_BODIES=1` restores the old behaviour without a code change.
+POST_EXTRA_BODIES = int(os.environ.get("SFA_POST_EXTRA_BODIES") or 0)
 
 
 # How many HISTORICAL size-equal bodies the post stage chains beyond the current best.
@@ -725,7 +895,144 @@ POST_EXTRA_BODIES = int(os.environ.get("SFA_POST_EXTRA_BODIES") or 1)
 # `_corpus_bodies` (the acquire ranker's own corpus window) is reused, with a small cap:
 # acquire wants DIVERSITY to score, post wants ONE body it can close.
 # Set SFA_POST_CORPUS_BODIES=0 to disable.
-POST_CORPUS_BODIES = int(os.environ.get("SFA_POST_CORPUS_BODIES") or 2)
+# The corpus window is the ledger's own measured bodies: 101,392 size-equal bodies over 2,030
+# units have NEVER had a chain run on them, against 12,731 that have (measured 2026-11-18).
+# Of every stage in the report this one has the best record: 25 runs, 23 improved (92 %), for
+# ~25 s a chain and no compile.  The inventory is lopsided - median 4 unchained bodies per unit
+# but p90 164 and max 997 - so a narrow window spends the pass on the thin tail.  Eight gives a
+# saturated unit eight untried bodies per pass; each chained body leaves the window because the
+# query returns `post=''` cells only, so the next pass takes the next eight.
+# Set SFA_POST_CORPUS_BODIES=2 to restore the older, narrower window.
+POST_CORPUS_BODIES = int(os.environ.get("SFA_POST_CORPUS_BODIES") or 8)
+# The word-driven climb (stage 3.45) is the only stage that edits the SOURCE from the word
+# diff.  It is gated to bodies whose text is already the right size and whose word sequence is
+# nearly right: below that the residual is a shape error, and a one-token edit cannot move it.
+#
+# THE FLOOR IS 95, NOT 80, AND THAT IS THE WHOLE MEASUREMENT (2026-11-17, all 589 climb trials
+# in the ledger, banded by the entry tuple's seq_exact):
+#     seq>=95   98 trials   9 improved   5 installs    36,410 CPU-s   4,046 CPU/improvement
+#     seq 85-95 352 trials 10 improved   0 installs  187,461 CPU-s  18,746 CPU/improvement
+#     seq 75-85 122 trials  4 improved   0 installs   11,452 CPU-s   2,863 CPU/improvement
+#     seq<75     17 trials  0 improved   0 installs    1,170 CPU-s
+# EVERY install the climb has ever produced came from a >=95 body, and the 85-95 band - the
+# one that gets the LONG 150 s budget - has never installed a unit while costing 187 k CPU-s,
+# 115x the post stage's 162 CPU-s per improvement.  The old 80 floor was set when the stage
+# had 334 trials / 19 improvements and was priced against the alternate post body, which is
+# now off.  Raising it gives the 80-95 population its post budget back (post reserves
+# `word_climb_budget(best) + 25` s whenever the climb is pending).
+# `SFA_WORD_CLIMB_MIN_SEQ=80` restores the old floor without a code change.
+WORD_CLIMB_MIN_SEQ = float(os.environ.get("SFA_WORD_CLIMB_MIN_SEQ") or 95.0)
+# SUPERSEDED by the band table above: the 80-95 floor was set on the supervisor's first
+# 50-unit pass (auto50_151114) when the stage had 334 trials, and priced against the
+# alternate post body, which is now off (`POST_EXTRA_BODIES=0`).  The 187 k CPU-s / 0 installs
+# record of the 85-95 band is what replaces it.
+WORD_CLIMB_BUDGET = float(os.environ.get("SFA_WORD_CLIMB_BUDGET") or 60.0)
+# A near-close body earns a longer climb.  The climb stops after ~5 tries at 60 s (measured:
+# 5 tries / 56.6 s on mb10a:fn_18_1D88, 43/329 -> 44/329 words), and it is the only stage
+# that edits the SOURCE from the diff - the population at 85-93 % is precisely the one it can
+# close.  With the alternate post body now off (~7.6 k CPU-s saved per 50-unit pass), the
+# extra ~90 s per near-close unit is paid for.
+WORD_CLIMB_BUDGET_NEAR = float(os.environ.get("SFA_WORD_CLIMB_BUDGET_NEAR") or 150.0)
+
+
+def word_climb_budget(best) -> float:
+    """Seconds of source climb this body is worth (one number for reserve and spend).
+
+    The long budget belongs to the NEAR-CLOSE, SIZE-EQUAL body only.  Measured on pass
+    auto52_172820 (2026-11-17): the 150 s budget was spent on 39 units - nearly all small-gap
+    size-unequal bodies at seq 80-87 - for 6,178 CPU-s and ONE tuple improvement, while their
+    climb verdicts report big POSITIONAL gains (+70 of 137 words on main:fn_801FFD60) that do
+    not survive alignment.  Size-unequal bodies keep the 60 s budget; only `size_equal` at
+    >= WORD_CLIMB_MIN_SEQ earns the long climb.
+    """
+    seq = float((best or {}).get("seq_exact") or 0.0)
+    if bool((best or {}).get("size_equal")) and seq >= WORD_CLIMB_MIN_SEQ:
+        return WORD_CLIMB_BUDGET_NEAR
+    return WORD_CLIMB_BUDGET
+WORD_CLIMB_TRIES = int(os.environ.get("SFA_WORD_CLIMB_TRIES") or 300)
+
+
+def exc_on_flags(flags) -> list[str] | None:
+    """The same flag list with `-Cpp_exceptions on`, or None when it is already on.
+
+    The switch is a two-token pair, so the first version of the last-mile block tested for the
+    TOKEN and skipped the lever on the one unit it was written for (factory1k: the stored
+    recipe carries `-Cpp_exceptions off`).  An object compiled without the switch cannot own
+    the `.extab`/`.extabindex` retail has, which is what `tools/extab_hand_lift.py` exists for.
+    """
+    fl = [str(x) for x in (flags or [])]
+    for _i, _tok in enumerate(fl):
+        if _tok == "-Cpp_exceptions" and _i + 1 < len(fl) \
+                and str(fl[_i + 1]).lower() == "on":
+            return None
+    out: list[str] = []
+    _i = 0
+    while _i < len(fl):
+        if fl[_i] == "-Cpp_exceptions":
+            _i += 2 if _i + 1 < len(fl) else 1
+            continue
+        out.append(fl[_i])
+        _i += 1
+    return out + ["-Cpp_exceptions", "on"]
+
+
+def word_climb_eligible(best, stage_on: bool = True) -> bool:
+    """Is this the body the word-driven climb can close, and is the stage enabled?
+
+    Measured on wave factory10e (2026-11-17): eight size-equal bodies at 86-97 % sequence
+    entered the post stage, which spent 250-350 s per body on two full 79-fixer chains, and
+    the 420 s unit budget was gone before stage 3.45 (the source climb) was reached.  The
+    climb ran on ZERO of them, although it is the one stage whose gate this population
+    exactly satisfies.  Asking the question here lets the post stage reserve the climb's
+    budget and skip its low-yield alternate body instead of consuming both.
+
+    A body that is size-unequal by a few words is admitted too (`_small_size_gap`): the
+    climb's moves are length-preserving and seq is alignment-based, and factory20a showed
+    that class (17/20 units at seq 77-83, gap 2-25 B) getting no climb at all.
+    """
+    if not (stage_on and best and not _is_exact(best)):
+        return False
+    seq = float(best.get("seq_exact") or 0.0)
+    # SIZE-EQUAL ONLY.  The climb's moves are length-preserving, so on a size-unequal body
+    # it cannot make the unit installable; measured over two passes (auto52_172820 and
+    # auto55, 2026-11-17) the small-gap size-unequal class cost 98 climbs / 10,708 CPU-s for
+    # TWO tuple improvements and ZERO installs, while the same CPU on post bought 6-7
+    # improvements.  Those bodies keep the size levers (fixpoint, recipe/flags, lift); the
+    # climb is reserved for the population it can actually close.
+    return bool(best.get("size_equal")) and seq >= WORD_CLIMB_MIN_SEQ
+
+
+def lift_modes_for(best) -> list[str]:
+    """Which m2c reconstruction modes are worth asking for on this body.
+
+    A BODY THAT IS WRONG IN SHAPE NEEDS A DIFFERENT SHAPE, NOT ANOTHER EDIT.  Below seq 40
+    the control flow itself is wrong and m2c's own knobs are the only lever: `--passes 3`
+    restructures, `--no-stack-spill` changes the frame model, `--no-unk-inference` types the
+    temporaries differently.  The six modes cost ~1-2 s each against a 25 s fixer chain.
+
+    Two more cases were measured on this corpus:
+      * a sequence-near body whose .text is far from retail's LENGTH still has the wrong
+        program (main:fn_4_3B60, folded 75 %, 452 vs 384 B), and no fixer removes 17 words;
+      * the 60-80 % band is the UNTOUCHED population: on pass auto50_155947, 8 of 50 units
+        improved and 0 closed, and the other 42 sat there with "semantic + missing/extra
+        word" residuals where the chain cannot move a shape and the source climb is not
+        allowed in.  `passes3` + `no-frame` are the two structural knobs (~2 s each; lift's
+        all-time rate is 3.1 % improvements at 0.93 s/trial).
+    A body at seq >= 80 that is not size-far gets none: it is a word-level problem and the
+    climb owns it.
+    """
+    if not best or not best.get("built"):
+        return ["gotos", "passes1", "void", "no-andor", "no-frame"]
+    seq = float(best.get("seq_exact") or 0.0)
+    if seq < 40:
+        return ["gotos", "passes1", "passes3", "no-spill", "no-unk", "no-frame"]
+    gap = size_gap(best)
+    if gap and gap[2] > POST_SMALL_GAP_BYTES \
+            and gap[2] / max(1, gap[1]) > POST_MAX_SIZE_GAP:
+        return ["passes3", "no-unk", "no-frame"]
+    if seq < 80:
+        return ["passes3", "no-frame"]
+    return []
 
 
 def _post_alternates(best, rows: list, limit: int) -> list:
@@ -816,6 +1123,13 @@ _PRECISION_CACHE: dict | None = None
 # its first day of live data (loop_counter_declared_first) - so the budget belongs here
 # rather than in the generic sweep.  6 levers is 24 variants, still half of shape's 48.
 WALL_LEVER_LIMIT = int(os.environ.get("SFA_WALL_LEVERS") or 6)
+
+# How many CLASS-evidenced transforms one round applies.  Measured on full_sweep8:
+# `classlever` spent 6,567 trials across 880 units and returned 35 improvements (0.5%), the
+# worst per-try yield of any stage, while `flags` returned 9.6% and `cpp` 19.3% on 5-40x
+# fewer compiles.  The transforms are ordered by evidence, so the head of the list is where
+# the gain is; the tail is what paid the bill.
+CLASS_LEVER_LIMIT = int(os.environ.get("SFA_CLASS_LEVERS") or 2)
 
 # Below this many observations a strategy's fixed/broke ratio is noise, not evidence.
 _PRECISION_MIN_TRIES = 20
@@ -1187,7 +1501,7 @@ EPOCH_FILES = (
 # DEFECT #1102: the ONE thing a maintainer must bump when a change alters what a trial
 # PRODUCES (a new generator stage, a different scoring rule, a changed repair ladder). A
 # cosmetic edit to any of these modules must NOT invalidate the memo.
-GENERATOR_VERSION = "2026-11-14.1"
+GENERATOR_VERSION = "2026-11-17.2"
 
 _EPOCH_CACHE: dict[str, str] = {}
 # Kill switch: SFA_REPEAT_GUARD=0 re-runs every dispatch every wave.
@@ -1237,6 +1551,24 @@ def inputs_epoch(budgets: tuple | None = None) -> str:
         from handlers.protofast import FIXERS  # noqa: PLC0415
         h.update("|".join(sorted(FIXERS)).encode())
     except Exception:  # noqa: BLE001 - the fixer list is part of the fingerprint, not a gate
+        pass
+    # THE ORDER AND THE CLASS MAPS ARE INPUTS TOO.  Bumping GENERATOR_VERSION covers a logic
+    # change, but adding a rung to CLOSE_TIER or a class to the lever/plan maps changes what a
+    # trial produces without touching any frozen constant - and the repeat guard then serves
+    # the OLD answer, so a sweep after a factory change measures nothing.  That is exactly what
+    # happened between full_sweep4 and full_sweep6 (194 of 235 units "unchanged", 15.6 trials
+    # each).  Hashing these three declarations is cheap, curated, and cannot invalidate the
+    # whole corpus the way file hashing did (defect #1102).
+    try:
+        from handlers import protofast as _PF  # noqa: PLC0415
+        h.update(("close:" + ",".join(getattr(_PF, "CLOSE_TIER", []) or [])).encode())
+        h.update(("canon:" + ",".join(getattr(_PF, "CANONICAL_ORDER", []) or [])).encode())
+        h.update(json.dumps(getattr(_PF, "_CLASS_FIXERS", {}), sort_keys=True).encode())
+    except Exception:  # noqa: BLE001 - the plan tables are part of the fingerprint, not a gate
+        pass
+    try:
+        h.update(json.dumps(RESIDUAL_LEVER, sort_keys=True).encode())
+    except Exception:  # noqa: BLE001
         pass
     try:
         con = db.connect()
@@ -1534,6 +1866,116 @@ def _registered_flags(unit: str) -> list[str] | None:
         return None
 
 
+
+CLOSE_REVERIFY_LIMIT = int(os.environ.get("SFA_CLOSE_REVERIFY") or 4)
+
+
+def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict]:
+    """Bodies the ledger ALREADY measured at retail's sequence, in the order to re-verify.
+
+    THE CLOSE RULE THE LEDGER ALREADY PROVED.  A lane closed 54 units / 50 724 bytes with one
+    predicate - `body_measure` has a row with `seq_exact >= 99 AND size_equal = 1` - and asked
+    for it to be the first pass of every wave; it was still yielding when that lane ended.  The
+    factory never ran it: `best_candidate` is built from `candidate` rows, and a 100 % cell in
+    `body_measure` is not one.  22 open units are in exactly that state right now, e.g.
+    main:auto_03_8001C51C_text has a 100.00/100.00 measured body (172 B, byte-identical under
+    its recorded chain) while its best candidate row sits at 21.5 %.
+
+    Every row returned here is cheap: the body's text comes from `w_cand_src` (the DB copy), the
+    compile is memo-first, and the chain is the one that produced the 100 % cell.  What was
+    missing is the INSTALL VERDICT - relocations, symbol table, extra sections - which the memo
+    deliberately does not serve.  Rows with an empty `post` come first because they need no chain
+    at all.
+    """
+    if limit <= 0:
+        return []
+    try:
+        con = advisory_connect()
+        try:
+            rows = con.execute(
+                "SELECT bm.sha1, bm.compiler, bm.flags, bm.post, bm.seq_exact, bm.folded_exact,"
+                "       MAX(c.path) path, MAX(w.src) src "
+                "FROM body_measure bm "
+                "LEFT JOIN candidate c ON c.unit=bm.unit AND c.sha1=bm.sha1 "
+                "     AND COALESCE(c.built,0)=1 AND COALESCE(c.asm_block,0)=0 "
+                "LEFT JOIN w_cand_src w ON w.unit=bm.unit AND w.sha1=bm.sha1 "
+                "WHERE bm.unit=? AND bm.size_equal=1 AND COALESCE(bm.seq_exact,0)>=99 "
+                "GROUP BY bm.sha1, bm.compiler, bm.flags, bm.post "
+                "ORDER BY (COALESCE(bm.post,'')<>''), COALESCE(bm.folded_exact,0) DESC, "
+                "         bm.ts DESC LIMIT ?", (unit, int(limit) * 3)).fetchall()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - an empty list is not a failure
+        return []
+    out: list[dict] = []
+    for row in rows:
+        text = (row["src"] or "").strip()
+        path = row["path"]
+        if not text and path:
+            cand = Path(path)
+            if not cand.is_absolute():
+                cand = ROOT / cand
+            try:
+                text = cand.read_text(errors="replace")
+            except OSError:
+                text = ""
+        if not text:
+            continue
+        out.append({"sha1": row["sha1"], "compiler": row["compiler"],
+                    "flags": row["flags"], "post": row["post"] or "",
+                    "seq_exact": row["seq_exact"], "folded_exact": row["folded_exact"],
+                    "text": text})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _prior_best_body(unit: str) -> dict | None:
+    """The best body the ledger already knows for this unit, with its own recipe and chain.
+
+    WHY THIS EXISTS
+    ---------------
+    `acquire` materialises what the corpus/donor/twin paths hold, which is NOT always the
+    unit's best measured body: a lane's body can sit in a scratch path that never reached
+    cand_store.  On a random 100-unit sample the factory then could not reproduce the prior
+    best for 7 of the 25 units it finished (main:fn_801AB8C8 77.01 -> 55.29) and came out
+    exactly equal on 18 more - so a run that found a genuinely better body still looked like
+    "no improvement", and a run that started from a worse body regressed the ledger.
+    Measuring this first makes a wave monotone: it begins where the last one ended.
+    """
+    con = advisory_connect()
+    try:
+        row = con.execute(
+            "SELECT path, compiler, flags, post FROM candidate "
+            "WHERE unit=? AND built=1 AND path IS NOT NULL "
+            "ORDER BY size_equal DESC, coalesce(multiset_equal,-1) DESC, "
+            "         coalesce(seq_exact,-1) DESC LIMIT 1", (unit,)).fetchone()
+        if row:
+            p = Path(row[0])
+            if p.is_file():
+                text = p.read_text(errors="replace")
+                text, suffix = body_text_suffix(text)
+                return {"text": text, "suffix": suffix, "compiler": row[1],
+                        "flags": row[2], "post": row[3] or "", "sha1": _sha(text)}
+        # The corpus copy is content-addressed, so it survives a wave's scratch cleanup.
+        module = unit.split(":", 1)[0]
+        row2 = con.execute(
+            "SELECT sha1, compiler, flags FROM body_measure WHERE unit=? "
+            "ORDER BY size_equal DESC, coalesce(multiset_equal,-1) DESC, "
+            "         coalesce(seq_exact,-1) DESC LIMIT 1", (unit,)).fetchone()
+        if row2 and row2[0]:
+            for suf in (".c", ".cp"):
+                p = ROOT / "scratch" / "cand" / "corpus" / module / f"{row2[0][:12]}{suf}"
+                if p.is_file():
+                    text = p.read_text(errors="replace")
+                    text, suffix = body_text_suffix(text)
+                    return {"text": text, "suffix": suffix, "compiler": row2[1],
+                            "flags": row2[2], "post": "", "sha1": _sha(text)}
+    finally:
+        con.close()
+    return None
+
+
 def _stored_sources(unit: str) -> list[dict]:
     """Every body the tree already holds for this unit, best-positional first.
 
@@ -1791,8 +2233,232 @@ def _climb_glob(sha: str, hint: str | None = None) -> Path | None:
     return None
 
 
-def _corpus_bodies(unit: str, limit: int, seen: set[str]) -> list[dict]:
-    """Size-equal bodies this unit has ALREADY been measured with, from any source.
+def same_cell(a: dict, b: dict) -> bool:
+    """True when two body rows describe the SAME measured cell: text + recipe + chain.
+
+    Size equality is a property of the RECIPE, not of the text.  Measured on m5:fn_9_F18
+    (2026-11-17): the prior-best body and its stored size-equal cell share sha1 d8996a18,
+    but only `GC/1.3 -O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off` plus that cell's chain
+    measured 565 B == retail.  A skip based on sha1 alone discarded the closing recipe.
+    """
+    def _sha_of(row):
+        return str(row.get("src_sha1") or row.get("sha1") or "")
+
+    def _comp_of(row):
+        return str(row.get("compiler") or row.get("effective_compiler") or "")
+
+    def _flags_of(row):
+        return _flags(row.get("flags") or row.get("effective_flags")) or []
+
+    return (_sha_of(a) == _sha_of(b) and _comp_of(a) == _comp_of(b)
+            and _flags_of(a) == _flags_of(b)
+            and str(a.get("post") or "") == str(b.get("post") or ""))
+
+
+def _stored_size_equal_bodies(unit: str, limit: int = 2) -> list[dict]:
+    """Stored bodies already measured at retail's .text length, chain INCLUDED.
+
+    `_corpus_bodies` filters `post=''` so a fixer is never chained onto a fixer, but that
+    filter also hides the exact body this pass needs: measured 2026-11-17,
+    main:fn_801FA020 owns a size-equal body at seq 89.94 while its current best is 78.07,
+    and the only thing that kept the corpus helper away from it was that its cell carried a
+    post chain.  Re-measuring it with the SAME chain is a memo hit, so this is cheap and
+    exact; the adoption test is the install tuple, not a positional pct.
+    """
+    if limit <= 0:
+        return []
+    out: list[dict] = []
+    try:
+        con = advisory_connect()
+        try:
+            rows = con.execute(
+                "SELECT sha1, compiler, flags, post, seq, path, src FROM ("
+                "  SELECT b.sha1, b.compiler, b.flags, b.post, b.seq_exact seq, "
+                "         c.path, w.src, "
+                "         ROW_NUMBER() OVER (PARTITION BY b.sha1 "
+                "                            ORDER BY b.seq_exact DESC, b.ts DESC) rn "
+                "  FROM body_measure b "
+                "  LEFT JOIN candidate c ON c.unit=b.unit AND c.sha1=b.sha1 "
+                "       AND COALESCE(c.built,0)=1 AND COALESCE(c.asm_block,0)=0 "
+                "  LEFT JOIN w_cand_src w ON w.unit=b.unit AND w.sha1=b.sha1 "
+                "  WHERE b.unit=? AND b.size_cand>0 AND b.size_retail>0 "
+                "    AND b.size_cand=b.size_retail "
+                ") WHERE rn=1 ORDER BY seq DESC LIMIT ?",
+                (unit, int(limit) * 3)).fetchall()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - an empty corpus is not a failure
+        return []
+    module, name = unit.split(":", 1)
+    seen: set[str] = set()
+    for row in rows:
+        text, p = "", None
+        if row["src"] and row["src"].strip():
+            text = row["src"]
+        if not text and row["path"]:
+            cand = Path(row["path"])
+            if not cand.is_absolute():
+                cand = ROOT / cand
+            try:
+                text = cand.read_text(errors="replace")
+                p = cand
+            except OSError:
+                text = ""
+        if not text and row["path"]:
+            # The recorded tree is often stale; the climb store still has the text by sha1.
+            # Without this fallback a unit whose size-equal cell is only reachable through
+            # `_climb_glob` reports no corpus body at all - measured on m5:fn_9_F18, which
+            # owns two size-equal cells and got no adoption row in pass auto58_190926.
+            p = _climb_glob(row["sha1"], row["path"])
+            if p is not None:
+                try:
+                    text = p.read_text(errors="replace")
+                except OSError:
+                    text = ""
+        if not text or not text.strip():
+            continue
+        digest = _sha(text)
+        if digest in seen:
+            continue
+        seen.add(digest)
+        if p is None:
+            text, suffix = body_text_suffix(text)
+            digest = _sha(text)
+            p = CAND / "corpus" / module / f"{digest[:12]}{suffix}"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            if not p.is_file() or p.read_text(errors="replace") != text:
+                p.write_text(text)
+        out.append({"sha1": digest, "path": str(p), "compiler": row["compiler"] or None,
+                    "flags": row["flags"] or None, "post": row["post"] or "",
+                    "seq": row["seq"]})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def corpus_row_as_body(hb: dict) -> dict:
+    """A `_corpus_bodies` row in the shape the post stage's `body` has (`src`, `src_sha1`)."""
+    out = dict(hb)
+    out.setdefault("src", hb.get("path"))
+    out.setdefault("src_sha1", hb.get("sha1") or "")
+    if not out.get("src"):
+        raise ValueError("corpus row has neither src nor path")
+    return out
+
+
+def corpus_chained_prefixes(unit: str) -> set[str]:
+    """sha1[:8] of every stored body the post stage has ALREADY chained for this unit.
+
+    The corpus window was documented as advancing ("each chained body leaves the window
+    because the query returns post='' cells only"), but a chain never deletes the body's
+    post='' row, so the same bodies came back every pass.  Measured 2026-11-18: 269
+    (unit, body) pairs were chained in two or more waves; m8:fn_11_39544 re-chained the same
+    eight bodies in auto68_090115 and cf01.  The ledger row `corpus-chain:<sha8>` is the
+    record of the attempt, so it is the exclusion key.
+    """
+    try:
+        con = advisory_connect()
+        try:
+            rows = con.execute(
+                "SELECT DISTINCT substr(strategy, 14) FROM candidate_try "
+                "WHERE unit=? AND stage='post' AND strategy LIKE 'corpus-chain:%'",
+                (unit,)).fetchall()
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - no ledger means nothing to exclude
+        return set()
+    return {str(r[0]) for r in rows if r[0]}
+
+
+# Stop the stored-body window after this many consecutive chains land on one tuple with no
+# gain.  Measured 2026-11-18: in 58 of 74 historical (unit, wave) corpus windows every chain
+# landed on one identical tuple; after three identical results the remaining five chains
+# (~30 s each) have never changed the answer.  `SFA_CORPUS_CONVERGED=0` disables the stop.
+CORPUS_CONVERGED_STREAK = int(os.environ.get("SFA_CORPUS_CONVERGED") or 3)
+
+
+def corpus_window_converged(results: list, streak: int | None = None) -> bool:
+    """True when the last `streak` stored-body chains gave one identical tuple and none took."""
+    n = CORPUS_CONVERGED_STREAK if streak is None else streak
+    if n <= 0 or len(results) < n:
+        return False
+    tail = results[-n:]
+    return not any(t for _, t in tail) and len({o for o, _ in tail}) == 1
+
+
+def diverse_by_raw_tuple(rows: list, limit: int) -> list:
+    """One row per distinct raw (seq_exact, folded_exact) signature, best folded first.
+
+    A post chain is (near-)deterministic in the OBJECT, not the text: measured 2026-11-18 on
+    m8:fn_11_39544, 163 unchained size-equal bodies fall into only 15 raw tuples, and the
+    top-8-by-seq window drew all eight from ONE 52-body class (raw 36.49/76.25), so every
+    chain landed on the same 87.64 and the pass improved nothing.  Six bodies drawn one per
+    class instead chained to 87.45 / 87.64 / 88.03 / 88.42 (folded 88.80) - two beat the
+    best.  The post fixers repair registers and words, so the raw FOLDED score is the better
+    predictor of the chained result (76.83 folded -> 88.80) and leads the order.
+    Rows are mappings with `seq` and `folded` keys; rows beyond one per class are kept as a
+    tail so a small inventory still fills the window.
+    """
+    if limit <= 0:
+        return []
+    def _get(r, k):
+        try:
+            return r[k]
+        except (KeyError, IndexError):
+            return None
+
+    def _score(r):
+        return (round(float(_get(r, "seq") if _get(r, "seq") is not None else -1), 2),
+                round(float(_get(r, "folded") if _get(r, "folded") is not None else -1), 2))
+
+    ordered = sorted(rows, key=lambda r: (-_score(r)[1], -_score(r)[0]))
+    head, tail, taken = [], [], set()
+    for r in ordered:
+        k = object_key(r)
+        (tail if k in taken else head).append(r)
+        taken.add(k)
+    return (head + tail)[: max(limit, 0)]
+
+
+def object_key(r) -> tuple:
+    """Which compiled object a stored body row stands for.
+
+    `obj_sha` (body_sweep's sections+relocs+symbols hash, persisted since 2026-11-18) when the
+    row has one; otherwise the strongest proxy the older rows carry: the raw scores plus the
+    opcode bag (`classes`).  Measured 2026-11-18 over every unchained size-equal body: 101,550
+    bodies, 10,166 distinct (seq, folded) pairs, 12,608 distinct (seq, folded, pct, opcode bag)
+    signatures - text variants of one object are counted once.
+    """
+    def _get(k):
+        try:
+            return r[k]
+        except (KeyError, IndexError):
+            return None
+    obj = _get("obj_sha")
+    if obj:
+        return ("obj", str(obj))
+    def _r(v):
+        return round(float(v), 2) if v is not None else None
+    return ("proxy", _r(_get("seq")), _r(_get("folded")), _r(_get("pct")),
+            str(_get("classes") or ""))
+
+
+def _corpus_bodies(unit: str, limit: int, seen: set[str],
+                   max_gap: int = 0, diverse: bool = False,
+                   skip_prefixes: set[str] | None = None) -> list[dict]:
+    """Bodies this unit has ALREADY been measured with, from any source.
+
+    `max_gap` switches from "size-equal bodies" to "the CLOSEST bodies that are not
+    size-equal": `ABS(size_cand - size_retail) BETWEEN 1 AND max_gap`, nearest first.
+
+    That mode exists because the fixers a post chain owns move ONE OR TWO WORDS. Measured
+    2026-11-17 on wave factory10b: the chain was handed a body 248 bytes (62 words) short
+    of retail while a body 7 bytes (2 words) short sat in the same ledger, because
+    `size_equal` is a boolean and a 7-byte gap and a 248-byte gap both score 0 on it, after
+    which the ranking falls through to `seq_exact` - where the 248-byte body wins 60.04 to
+    43.62. A body two words from retail is the single most closable thing the project owns,
+    and the post stage could not see it at all: this query returned `size_equal=1` only.
+    
 
     `_stored_sources` asks `candidate` for its best FOUR rows by the progress tuple and
     stops there.  That is the right choice for picking a winner and the wrong choice for
@@ -1822,24 +2488,46 @@ def _corpus_bodies(unit: str, limit: int, seen: set[str]) -> list[dict]:
     try:
         con = advisory_connect()
         try:
+            if max_gap:
+                gap_sql = ("ABS(COALESCE(b.size_cand,0)-COALESCE(b.size_retail,0)) "
+                           "BETWEEN 1 AND ?")
+                order_sql = ("MIN(ABS(COALESCE(b.size_cand,0)-COALESCE(b.size_retail,0))) ASC, ")
+                args: tuple = (unit, int(max_gap))
+            else:
+                # Keep the acquire ranker's own criterion for the size-equal mode: a NULL
+                # size row must not sneak in through a COALESCE'd gap of 0.
+                gap_sql = "b.size_equal=1"
+                order_sql = ""
+                args = (unit,)
+            # The diverse window must see every class, not the first 4*limit rows of the
+            # biggest one, so it reads a wider slice and thins it in Python.
+            fetch = int(limit) * (400 if diverse else 4)
             rows = con.execute(
                 "SELECT b.sha1, b.compiler, b.flags, "
-                "       MAX(c.path) path, MAX(w.src) src "
+                "       MAX(c.path) path, MAX(w.src) src, "
+                "       MAX(b.seq_exact) seq, MAX(b.folded_exact) folded, "
+                "       MAX(b.pct) pct, MAX(b.classes) classes, MAX(b.obj_sha) obj_sha "
                 "FROM body_measure b "
                 "LEFT JOIN candidate c ON c.unit=b.unit AND c.sha1=b.sha1 "
                 "     AND COALESCE(c.built,0)=1 AND COALESCE(c.asm_block,0)=0 "
                 "LEFT JOIN w_cand_src w ON w.unit=b.unit AND w.sha1=b.sha1 "
-                "WHERE b.unit=? AND b.size_equal=1 AND COALESCE(b.post,'')='' "
-                "  AND (COALESCE(b.seq_exact,0)>=? OR COALESCE(b.folded_exact,0)>=99.99) "
+                "WHERE b.unit=? AND COALESCE(b.post,'')='' AND " + gap_sql + " "
                 "GROUP BY b.sha1 "
-                "ORDER BY COALESCE(MAX(b.multiset_equal),0) DESC, "
+                "ORDER BY " + order_sql +
+                "         COALESCE(MAX(b.multiset_equal),0) DESC, "
                 "         COALESCE(MAX(b.seq_exact),-1) DESC, "
                 "         COALESCE(MAX(b.folded_exact),-1) DESC "
-                "LIMIT ?", (unit, CORPUS_MIN_SEQ, int(limit) * 4)).fetchall()
+                "LIMIT ?",
+                args + (fetch,)).fetchall()
         finally:
             con.close()
     except Exception:  # noqa: BLE001 - an empty corpus is not a failure
         return []
+    skip = set(skip_prefixes or ())
+    if skip:
+        rows = [r for r in rows if str(r["sha1"] or "")[:8] not in skip]
+    if diverse:
+        rows = diverse_by_raw_tuple(rows, int(limit) * 4)
     module, name = unit.split(":", 1)
     for row in rows:
         text, p = "", None
@@ -1868,11 +2556,16 @@ def _corpus_bodies(unit: str, limit: int, seen: set[str]) -> list[dict]:
             continue
         if p is None:
             # Materialise the DB text so the chain, which needs a FILE, can run on it.
-            suffix = ".cp" if 'extern "C"' in text or "class " in text else ".c"
-            p = CAND / "corpus" / module / f"{row['sha1'][:12]}{suffix}"
+            text, suffix = body_text_suffix(text)
+            digest = _sha(text)
+            if digest in seen or digest[:8] in skip:
+                continue
+            p = CAND / "corpus" / module / f"{digest[:12]}{suffix}"
             p.parent.mkdir(parents=True, exist_ok=True)
-            if not p.is_file():
+            if not p.is_file() or p.read_text(errors="replace") != text:
                 p.write_text(text)
+        elif digest[:8] in skip:
+            continue
         seen.add(digest)
         flags = row["flags"]
         if _char_list_flags(flags):
@@ -2037,8 +2730,33 @@ def acquire(unit: str, wave: str) -> list[dict]:
         except Exception:  # noqa: BLE001
             pass
     text = text.rstrip() + "\n"
-    return [{"text": text, "suffix": ".c", "kind": "lift", "compiler": None,
-             "flags": None, "score": 0.0, "sha1": _sha(text), "path": str(target)}]
+    body = {"text": text, "suffix": ".c", "kind": "lift", "compiler": None,
+            "flags": None, "score": 0.0, "sha1": _sha(text), "path": str(target)}
+    # C3: THE COMPILER MATRIX.  m2c produces ONE spelling, and a unit whose only body is
+    # that spelling can never get past "compile": the pass selects it, measures nothing, and
+    # records a compile blocker forever.  That made 22 open units reachable in name only.
+    # lift_batch.one() lifts, repairs the dominant compile error, and measures every
+    # compiler x flag set, keeping the best draft in cand_store - so this pass (and every
+    # later one) has a body that at least COMPILES, which is what makes the shape/lift/post/
+    # recipe ladder reachable for it.  It is the last rung on purpose: it is the expensive
+    # one, and a unit with any stored/donor/twin/corpus body returned before this point.
+    if os.environ.get("SFA_LIFT_MATRIX", "1") != "0":
+        try:
+            import lift_batch as _LB  # noqa: PLC0415
+            draft = _LB.one((module, name))
+            if draft and draft.get("src") and Path(draft["src"]).is_file():
+                dtext = Path(draft["src"]).read_text(errors="replace").rstrip() + "\n"
+                if _sha(dtext) != body["sha1"]:
+                    body_mat = {"text": dtext,
+                                "suffix": Path(draft["src"]).suffix or ".c",
+                                "kind": "lift_matrix",
+                                "compiler": draft.get("compiler"),
+                                "flags": draft.get("flags"), "score": 0.0,
+                                "sha1": _sha(dtext), "path": draft["src"]}
+                    return [body, body_mat]
+        except Exception:  # noqa: BLE001 - a failed matrix is data, like a failed lift
+            pass
+    return [body]
 
 
 def _variant_paths(result: dict | None, limit: int, seen: set[str] | None = None
@@ -2463,10 +3181,10 @@ def _recombine_round(unit: str, module: str, name: str, wave: str, best: dict | 
 
 
 def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
-             shape_budget: int = 48, spell_budget: int = 24,
+             shape_budget: int = 48, spell_budget: int = 16,
              deep: bool = True, jobs: int = 2,
-             compiled: list[str] | None = None, rounds: int = 2, flag_budget: int = 5,
-             compiler_budget: int = 4,
+             compiled: list[str] | None = None, rounds: int = 2, flag_budget: int = 12,
+             compiler_budget: int = 8,
              priors: dict | None = None, tu_ready: dict | None = None,
              allow_claimed: bool = False, own_lane: str = "",
              stages: list[str] | None = None,
@@ -2474,7 +3192,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     """Search one unit.  Returns the candidate row the caller should persist.
 
     `stages` / `skip_stages` name the ladder blocks a caller wants (`acquire`, `lift`,
-    `cpp`, `recipe`, `flags`, `shape`, `post`, `anneal`).  A companion loop that has
+    `cpp`, `recipe`, `flags`, `shape`, `post`, `climb`, `word_climb`, `anneal`).  A
+    companion loop that has
     already proved a block cannot pay for this unit skips it instead of paying for it
     again; the default (both None) runs every block exactly as before, so the factory is
     unaffected unless it asks.  `acquire` is never skippable: without a body the later
@@ -2631,6 +3350,175 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     _activity("select", "", {}, False)
     cluster = _tu_cluster(unit) if unit_status == "needs-tu" else None
     acquired = acquire(unit, wave)
+    # 0-PRE. THE PRIOR-BEST PASS.  Start from the best body the ledger already knows, with
+    # the recipe and chain that produced it (see _prior_best_body).  This is what makes a
+    # wave monotone instead of restarting from whatever the corpus happens to hold.
+    if time.time() < deadline - 10:
+        try:
+            _pb = _prior_best_body(unit)
+        except Exception:  # noqa: BLE001 - an unreadable prior body is not a failure
+            _pb = None
+        if _pb:
+            _pbsrc = _write(wave, module, name, _pb["text"], _pb["suffix"])
+            _prow = _timed_measure(_pbsrc, _pb.get("compiler"), _flags(_pb.get("flags")),
+                                   _pb.get("post") or "")
+            _prow["post"] = _pb.get("post") or ""
+            _pnote = _better(_prow, best)
+            if _pnote:
+                best = _prow
+            _note("prior", "prior-best", _prow, _pnote, _pb.get("sha1") or "")
+    # 0. THE MEASURED-AT-RETAIL PASS.  Before any lift, shape or chain work: re-verify the
+    # bodies the ledger already scored at retail's sequence.  These are not guesses - each row
+    # is a (body, compiler, flags, chain) cell that measured 100 % - and the only thing they
+    # lack is the install verdict, which no memo serves.  Ordered by the ledger: no-chain rows
+    # first, then highest folded_exact.
+    if _stage_on("close") and time.time() < deadline - 15:
+        for hb in _closeable_bodies(unit):
+            if time.time() >= deadline - 10:
+                break
+            holder = guard.check()
+            if holder:
+                return _claimed_result(module, name, unit, holder, unit_status,
+                                       cluster, tu_ready, mid=True)
+            # The extension picks the language at compile time, and a C++ body saved as .c
+            # dies on `extern "C" {` syntax (lane109 #78).  A cheap marker test is enough
+            # here: these texts are stored m2c bodies, not arbitrary C++.
+            _t = hb["text"]
+            suffix = ".cp" if ('extern "C"' in _t or "template<" in _t
+                               or "class " in _t) else ".c"
+            src_path = _write(wave, module, name, hb["text"], suffix)
+            row = _timed_measure(src_path, hb.get("compiler"), _flags(hb.get("flags")),
+                                 hb.get("post") or "")
+            improved = _better(row, best)
+            if improved:
+                best = row
+                source_kind = "close-reverify"
+            _note("close", f"reverify:{str(hb.get('sha1') or '')[:8]}", row, improved,
+                  digest=str(hb.get("sha1") or ""))
+            if _is_exact(best):
+                break
+            # TEXT ALREADY RETAIL'S, PACKAGING LEFT.  A re-verified cell at 99.99 % is not a
+            # search problem: the words are retail's and what refuses is the symtab, the
+            # relocations or an extra section.  The rest of the ladder (lift, cpp, recipe,
+            # flags, shape) cannot move that, and it runs BEFORE the post stage, so on a
+            # 420 s budget the one block that could close the unit was never reached.  The
+            # ledger's own recipe for this shape - the FIVE chain, FIVE + sym_size_fix, the
+            # symbol adopters, then the doubled pass - is therefore run here, while the body
+            # that measured 100 % is still the one in hand.
+            if (row is best and row.get("size_equal")
+                    and float(row.get("seq_exact") or 0) >= 99.99
+                    and time.time() < deadline - 20):
+                # THE TAIL REPAIR, AND IT RUNS FIRST.  `savereg_extab` may only fire once
+                # `.text` is retail's, and `local_sym_alias` may only fire once every section
+                # is byte-equal - which includes the `.extab` header that `savereg_extab` is
+                # the one to repair.  In the canonical order they are adjacent with
+                # `local_sym_alias` FIRST, so on a body whose extab header is stale the rename
+                # refuses and nothing ever re-runs it.  Measured on
+                # main:auto_fn_8003D47C_text: the recorded chain left `.text` byte-exact,
+                # `.extab` 0x50080000 against retail's 0x48080000 and the only relocation
+                # difference `@46` vs `@etb_80006218`; appending savereg_extab + local_sym_alias
+                # to that same command turns the verdict True with no reasons.  Cheap (two
+                # post steps), and it is a no-op whenever either gate is not met.
+                # Measured on the 11 open units that own a seq>=99 body: the simple tail
+                # closes 5; adding `extab_len` (the `.extabindex` function-length word, stale
+                # for the same reason) closes 3 more - 80011798, 8009B9E8, 800A1E78 - so the
+                # four-step tail is the one worth paying for.  Each step refuses when its own
+                # gate is unmet, which is why the longer chain is safe for the shorter class.
+                # The tail is a FIXPOINT of the four residues measured on the 11 open units
+                # that own a seq>=99 body: the stale register-save header
+                # (`savereg_extab`), the FP-state bit the compiler refuses to set
+                # (`extab_fpstate` - 0x180a0000 vs retail 0x1808000000000000 on 8003B000), the
+                # stale `.extabindex` length word (`extab_len`), a candidate-only section the
+                # split gives another unit (`drop_data`, 8002478C's 8-byte `.sdata2`), then the
+                # local names (`local_sym_alias`) and the relocations (`reloc_canon`).  Each
+                # step refuses unless its own gate is met, so one chain serves every member.
+                # `surplus_section` is the ownership/name residue: it derives the retail name
+                # for a section retail does not own from retail's own relocation stream and
+                # gives the section back (`main:__OSUnhandledException`'s 64-byte `.data`
+                # jump table, which `auto_07_802624C0_data` owns as `@87_802631C4`), and it
+                # renames a reference the shipped build spelled `@13_80262EE8`.  It runs
+                # before `local_sym_alias` because that step refuses while a section differs.
+                for _rung, _tail in (
+                        ("tail", ("savereg_extab", "extab_fpstate", "extab_len",
+                                  "surplus_section", "local_sym_alias", "reloc_canon")),
+                        # The class this rung exists for: a byte-exact body that still OWNS
+                        # a section retail does not (main:__OSUnhandledException's 64-byte
+                        # `.data` jump table). `surplus_section` derives the retail name of
+                        # every symbol in it from retail's own relocation stream, so it needs
+                        # no arguments a cell cannot supply.
+                        ("tail_surplus", ("surplus_section", "drop_data")),
+                        ("tail_short", ("savereg_extab", "surplus_section",
+                                        "local_sym_alias"))):
+                    if time.time() >= deadline - 10:
+                        break
+                    try:
+                        from handlers.protofast import _post_command  # noqa: PLC0415
+                        # A cell measured with NO chain is not a cell that cannot use the
+                        # tail: main:__OSUnhandledException is byte-exact .text with an empty
+                        # recorded post, and concatenating flatly produced a command that
+                        # begins with `&&`, which the shell rejects - the tail silently did
+                        # nothing and the unit stayed open on a droppable `.data`.
+                        _base = (hb.get("post") or "").strip()
+                        _tail_cmd = _post_command(module, name, list(_tail))
+                        _cmd = f"{_base} && {_tail_cmd}" if _base else _tail_cmd
+                    except Exception:  # noqa: BLE001 - a refused rung is not a failure
+                        continue
+                    _pk = _timed_measure(src_path, hb.get("compiler"),
+                                         _flags(hb.get("flags")), _cmd)
+                    _pk["post"] = _cmd
+                    _imp = _better(_pk, best)
+                    if _imp:
+                        best = _pk
+                        source_kind = "close-packaging"
+                    _note("close", f"rung:{_rung}", _pk, _imp,
+                          digest=str(hb.get("sha1") or ""))
+                    if _is_exact(best):
+                        break
+                try:
+                    import chain_variant_sweep as _CVS  # noqa: PLC0415
+                    _all_chains = _CVS.chains(unit)
+                except Exception:  # noqa: BLE001
+                    _all_chains = {}
+                # Same drift as the ladder below: this second site kept its own four-name
+                # tuple while the tool grew fifteen chains.  One measured order, both sites.
+                for _rung in ([r for r in getattr(_CVS, "MEASURED_RUNG_ORDER", ())
+                               if r in _all_chains]
+                              or ("fixpoint", "fixpoint_sym", "sym_adopt", "double_pass")):
+                    if time.time() >= deadline - 10:
+                        break
+                    _spec = _all_chains.get(_rung)
+                    if not _spec:
+                        continue
+                    try:
+                        _cl = post_chain(unit, str(src_path), fixes=[_spec],
+                                         order="explicit",
+                                         compiler=hb.get("compiler"),
+                                         flags=_flags(hb.get("flags")))
+                    except Exception:  # noqa: BLE001 - a refused rung is not a failure
+                        continue
+                    if not (_cl and _cl.get("command")):
+                        continue
+                    _pk = _timed_measure(src_path, hb.get("compiler"),
+                                         _flags(hb.get("flags")), _cl.get("command") or "")
+                    _pk["post"] = _cl.get("command") or ""
+                    _imp = _better(_pk, best)
+                    if _imp:
+                        best = _pk
+                        source_kind = "close-packaging"
+                    _note("close", f"rung:{_rung}", _pk, _imp,
+                          digest=str(hb.get("sha1") or ""))
+                    if _is_exact(best):
+                        break
+            if _is_exact(best):
+                break
+        if best and _is_exact(best):
+            # THE UNIT IS CLOSED.  Every stage below loops on `time.time() < deadline`, so
+            # spending the rest of the budget is pure waste: the close is proved, and the
+            # tail of run_unit is cheap when `_is_exact(best)` (its residual block is
+            # skipped).  A `return` here would have to rebuild the whole result dict, which
+            # is exactly the duplication that made the earlier early-exit return a tuple and
+            # crash the CLI (`'tuple' object has no attribute 'get'`).
+            deadline = min(deadline, time.time())
     if not acquired:
         _activity("no-body", "acquire", {}, False)
         # Do NOT return yet.  A unit whose only stored bodies fail to compile is the
@@ -2699,6 +3587,40 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         if _is_exact(best):
             break
 
+    # 0.5 A STORED SIZE-EQUAL BODY BEATS ANY EDIT TO A SIZE-UNEQUAL ONE.
+    # Measured 2026-11-17: 22 of 787 open size-unequal units already OWN a body whose recorded
+    # .text length equals retail's.  The post corpus loop could not adopt it: that loop chains
+    # `all,close` first and skips the body when the chain's positional pct does not beat the
+    # current body's - so a size-equal body (which the tuple ranks ABOVE sequence) was thrown
+    # away before it was ever measured.  Re-measuring it here is a memo hit in the normal case,
+    # and adoption is automatic because the tuple puts size_equal first: the unit becomes
+    # size-equal before the ladder spends anything, which is the only state it can install from.
+    if best and not best.get("size_equal") and time.time() < deadline - 20:
+        for hb in _stored_size_equal_bodies(unit, 2):
+            # The same TEXT is not the same measurement: size equality is a property of the
+            # RECIPE.  Measured on m5:fn_9_F18 (2026-11-17): the prior-best body and its
+            # stored size-equal cell share sha1 d8996a18, but only the cell compiled with
+            # `GC/1.3 -O4,p -sdata 0 -sdata2 0 -Cpp_exceptions off` plus its recorded chain
+            # measured 565 B == retail.  Skipping on sha1 alone discarded the only recipe that
+            # makes the body installable.
+            _same_cell = same_cell(hb, best)
+            if _same_cell:
+                continue
+            try:
+                row = _timed_measure(hb["path"], hb.get("compiler"),
+                                     _flags(hb.get("flags")), hb.get("post") or "")
+            except Exception:  # noqa: BLE001 - a stored body that cannot be measured is data
+                continue
+            row["post"] = hb.get("post") or ""
+            imp = _is_exact(row) or _better(row, best)
+            if imp:
+                best = row
+                source_kind = "corpus-size-equal"
+            _note("corpus", "size-equal:" + str(hb.get("sha1") or "")[:8], row, imp,
+                  str(hb.get("sha1") or ""))
+            if _is_exact(best) or best.get("size_equal"):
+                break
+
     # 0. m2c RECONSTRUCTION MATRIX.  The wrong reconstruction family cannot be edited
     #    into the right one, and m2c's default guess is only one of several.  This is
     #    the single implementation of "ask m2c a different question" - the same matrix
@@ -2721,18 +3643,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #    wall atlas's 1,109 `no-compiling-body` units, which means no candidate
     #    reproduces retail's .text LENGTH - a different and much larger problem.
     has_body = bool(best and best.get("built"))
-    lift_modes = ["gotos", "passes1", "void", "no-andor", "no-frame"]
-    if has_body:
-        # A BODY THAT IS WRONG IN SHAPE NEEDS A DIFFERENT SHAPE, NOT ANOTHER EDIT.  Below
-        # seq 40 the body's control flow itself is wrong, and the only lever that changes
-        # it is m2c's own reconstruction knob: `--passes 3` restructures, `--no-stack-spill`
-        # changes the frame model, `--no-unk-inference` types the temporaries differently.
-        # The two modes tried before (gotos, no-frame) both keep the DEFAULT structural
-        # pass, so every low-seq unit in the bottom-50 - whose bodies are at seq 0-33 -
-        # was re-lifted into the same wrong shape and could never improve.  Measured: the
-        # six modes cost ~1-2 s each, against a 25 s fixer chain.
-        lift_modes = (["gotos", "passes1", "passes3", "no-spill", "no-unk", "no-frame"]
-                      if (best.get("seq_exact") or 0) < 40 else [])
+    # Shape modes are chosen by one tested predicate (lift_modes_for) so a new band cannot
+    # be added on one branch and silently fall through to the six-mode default on another.
+    lift_modes = lift_modes_for(best)
     if deep and time.time() < deadline and _stage_on("lift") and (
             best is None or (not _is_exact(best) and lift_modes)):
         holder = guard.check()
@@ -2858,7 +3771,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
     recipe_candidates: list[str] = []
-    if best and not _is_exact(best) and _structurally_near(best) and _stage_on("recipe"):
+    if best and not _is_exact(best) and (_structurally_near(best)
+                                         or not best.get("size_equal")) \
+            and _stage_on("recipe"):
         row = resolved.get("row") or {}
         peers = peer_compilers(unit, module, int(row.get("text_size") or 0))
         ladder = compiler_ladder(best.get("effective_compiler") or best.get("compiler"),
@@ -2900,9 +3815,13 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     addressing mode (default SDA21 where retail is absolute) cannot be reached by any
     #     body edit; only the flag set moves it. Try the measured-best non-default sets on
     #     the winning compiler before spending anything on shape.
-    if deep and best and not _is_exact(best) and _structurally_near(best) \
+    if deep and best and not _is_exact(best) \
+            and (_structurally_near(best) or not best.get("size_equal")) \
             and _stage_on("flags"):
-        default_flags = " ".join(_flags(best.get("effective_flags") or best.get("flags")))
+        # `_flags` answers None for a body with no recorded flags (a fresh lift), and
+        # " ".join(None) raised TypeError inside the unit search - the factory recorded the
+        # whole unit as a `crash` blocker (main:auto_fn_8002B6B4_text).
+        default_flags = " ".join(_flags(best.get("effective_flags") or best.get("flags")) or [])
         for flagline in flag_ladder(default_flags, limit=flag_budget, unit=unit):
             if time.time() >= deadline or _is_exact(best):
                 break
@@ -3007,7 +3926,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     # permute_effect rows yet) sorts behind every historic one in the generic
                     # sweep, so each class' set is applied here directly, keyed by the class
                     # the database already names for this unit.
-                    class_levers = class_transforms(unit)
+                    class_levers = (class_transforms(unit)
+                                    or [])[:CLASS_LEVER_LIMIT]
                     if class_levers:
                         base_sha = best.get("src_sha1") or ""
                         if not _repeat("classlever", "+".join(class_levers), base_sha):
@@ -3160,13 +4080,35 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                cluster, tu_ready, mid=True)
     post = ""
     post_bodies: list[dict] = []
-    if best and not _is_exact(best) and _stage_on("post"):
+    # RESERVE THE SOURCE CLIMB.  On a size-equal body at >= WORD_CLIMB_MIN_SEQ the climb is
+    # the stage with the best per-trial record (19 improvements / 334 trials all-time) and the
+    # post chain is the stage that runs first and eats the budget (250-350 s for two 79-fixer
+    # chains measured on factory10e).  The alternate body is the worst-measured lever in the
+    # whole report (27,554 chains / 38 installs / 803,172 s), so it is the one to drop when
+    # the climb still needs its turn.
+    wc_pending = word_climb_eligible(best, _stage_on("word_climb"))
+    post_deadline = (deadline - (word_climb_budget(best) + 25.0)) if wc_pending else deadline
+    # A TEXT-EXACT BODY HAS NO BODY LEFT TO REPAIR.  `best` at size+multiset equal and
+    # seq >= 99.99 needs PACKAGING (the extab/extabindex/symtab tail), and a 20-79 fixer
+    # chain can only move it away from retail: measured on factory1j (2026-11-17),
+    # main:auto_fn_800C93A0_text entered at 100.0 and `post` spent 311 s of the 420 s budget
+    # driving the packaged object to seq 58.15 (not adopted, but the budget was gone before
+    # the last-mile packaging step could run).  Skip the chain for this class and let 3.41
+    # own it.
+    _text_exact = bool(best and best.get("size_equal")
+                       and float(best.get("seq_exact") or 0) >= 99.99)
+    if best and not _is_exact(best) and _stage_on("post") and not _text_exact:
         post_bodies.append(best)
-        if POST_EXTRA_BODIES > 0 and time.time() < deadline:
+        if POST_EXTRA_BODIES > 0 and time.time() < post_deadline and not wc_pending:
             post_bodies += _post_alternates(best, acquired_rows, POST_EXTRA_BODIES)
     for rank, body in enumerate(post_bodies):
-        if rank and (time.time() >= deadline or _is_exact(best)):
+        if rank and (time.time() >= post_deadline or _is_exact(best)):
             break  # the budget is spent, or an earlier body already closed the unit
+        # Every post body must carry `src`.  Eight units (m4:fn_8_36E0, main:fn_801D5DC8,
+        # main:auto_fn_8006BA14_text, ... measured 2026-11-18) lost their post stage to
+        # `KeyError: 'src'` on a best row that only named its file as `path`.
+        if not body.get("src") and body.get("path"):
+            body = corpus_row_as_body(body)
         body_sha1 = body.get("src_sha1") or ""
         if not body_sha1:
             try:
@@ -3182,9 +4124,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     "stage": "post", "strategy": "skipped-far", "built": True,
                     "objective": list(objective(body)), "improved": False,
                     "installable": False, "cost_s": 0.0,
-                    "verdict": (f"{body.get('residual_blocks')} residual blocks > "
-                                f"{POST_MAX_RESIDUAL_BLOCKS}; a post fixer cannot close "
-                                f"this and the budget belongs to lift/acquire"
+                    "verdict": (post_refusal_reason(body)
                                 + (f"; {len(post_bodies) - 1} alternate body(ies) also "
                                    f"gated" if len(post_bodies) > 1 else ""))[:300],
                     "src_sha1": body_sha1})
@@ -3195,7 +4135,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # attribute it to the one post row, so `stage-cost` is honest.
         post_t0 = time.time()
         try:
-            from handlers.protofast import FIXERS, post_chain, post_plan  # noqa: PLC0415
+            from handlers.protofast import (FIXERS, _CLASS_FIXERS, post_chain,  # noqa: PLC0415
+                                                post_plan)
             plan = post_plan(unit, src=body["src"], compiler=body.get("compiler"),
                              flags=_flags(body.get("flags")))
             # Spend the FIRST chain on what has actually closed units of this wall, then on
@@ -3214,13 +4155,74 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # on every chain rather than hoping the plan guesses.
             if "pool_externalize" not in fixers:
                 fixers.append("pool_externalize")
+            # SIZE IS THE INSTALL PREDICATE for a size-unequal body: no word-level fixer can
+            # make it installable while the .text is the wrong LENGTH, and most of the 20-79
+            # fixer chain refuses outright on such a body ("size differs (1716 vs 1436)").
+            # `insdel_to_fixpoint` is the one registered step that trades deletes for inserts
+            # until the register-folded multiset settles, so on a body within 32 B of retail's
+            # length it runs FIRST and the rest of the chain works on a body that has a chance.
+            # Measured 2026-11-17: 530 of 763 open size-unequal units are inside that bound.
+            if (not body.get("size_equal") and _small_size_gap(body)
+                    and "insdel_to_fixpoint" not in fixers):
+                fixers.insert(0, "insdel_to_fixpoint")
+            # SOLO-FIRST LADDER (from the matched corpus, 2026-11-17). Of the 2,197 matched
+            # units that needed any real fixer, 511 closed with EXACTLY ONE, and 430 of those
+            # 511 were one of four: reg_split 199, addr_form_pre 144, pool_sym 67, base_mat 20.
+            # In the canonical order those four sit at steps ~50-73, behind seventy earlier
+            # fixers that each get a chance to rewrite the text first.
+            #
+            # GATED ON multiset_equal, and that gate is the whole finding: measured on 9 open
+            # units, all four solo fixers return the SAME residue on every one of them and that
+            # residue equals the raw body's - they all refuse. Each of the four is a proof-
+            # gated fixer whose precondition is a body of retail's SHAPE (same instruction
+            # multiset); on a body whose shape is wrong they are not weak, they are inapplicable.
+            # So the single-fixer closes in the matched corpus were bodies a lane had already
+            # made shape-correct, and the factory should spend these four trials only on the
+            # bodies where shape is already right - otherwise it is four compiles of nothing.
+            solo_best = None
+            if body.get("multiset_equal") and not _is_exact(best):
+                for _solo in ("reg_split", "addr_form_pre", "pool_sym", "base_mat"):
+                    if time.time() >= deadline - 10:
+                        break
+                    _row = _timed_measure(body["src"], body.get("compiler"),
+                                          _flags(body.get("flags")), _solo)
+                    if not _row:
+                        continue
+                    _row["post"] = _solo
+                    if _better(_row, solo_best or best):
+                        solo_best = _row
+                    if _is_exact(_row):
+                        solo_best = _row
+                        break
+            if solo_best:
+                ledger.append({"stage": "post", "strategy": f"solo:{solo_best['post']}",
+                               "built": True, "objective": list(objective(solo_best)),
+                               "improved": _better(solo_best, best),
+                               "installable": _is_exact(solo_best),
+                               "verdict": "single-fixer close from the matched corpus shape",
+                               "cost_s": round(time.time() - post_t0, 2),
+                               "src_sha1": body_sha1})
+                if _better(solo_best, best):
+                    best = solo_best
+                if _is_exact(best):
+                    break
             # CHAIN-FIRST FALLBACK (institutionalised from laneChainFirst, which closed 10
             # units / 4,840 B with ZERO source edits): the plan's subset can fail while the
             # CANONICAL chain closes the same body, and a plan-A subset is chosen from priors,
             # not from what this body needs. When the plan's chain does not reach the install
             # verdict, give the body one canonical-chain attempt before it is parked - that is
             # the difference between "needs authoring" and "needs a registered post".
-            chain = post_chain(unit, body["src"], fixes=fixers or None,
+            # CLOSE TIER FIRST (see close_tier_first).  On the band it names, the plan's
+            # 35-41 fixer chain is the wrong first experiment: it costs ~236 s a body and the
+            # tier that owns the class was only reachable as a fallback.  It replaces the
+            # primary chain; the plan chain becomes the untried one below.
+            _tier_first = close_tier_first(body)
+            if _tier_first:
+                primary_fixes, primary_order = ["all", "close"], "explicit"
+            else:
+                primary_fixes, primary_order = (fixers or None), "canonical"
+            chain = post_chain(unit, body["src"], fixes=primary_fixes,
+                               order=primary_order,
                                compiler=body.get("compiler"),
                                flags=_flags(body.get("flags")))
             # A canonical chain that IMPROVES the tuple but does not reach the install
@@ -3232,19 +4234,24 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # lander all start from.
             improved_by_all = None
             if not chain.get("after_ok") and fixers:
-                _all = post_chain(unit, body["src"], fixes=None,
+                # WHICH CHAIN IS THE UNTRIED ONE.  Normally the plan chain ran first and
+                # `all` is the experiment; when the close tier led, the plan chain is the
+                # experiment and re-running the tier would be the same work twice.
+                _fb_fixes = (fixers or None) if _tier_first else None
+                _fb_spec = (fixers or ["all"]) if _tier_first else ["all"]
+                _all = post_chain(unit, body["src"], fixes=_fb_fixes,
                                   compiler=body.get("compiler"),
                                   flags=_flags(body.get("flags")))
                 if _all.get("after_ok"):
                     chain = _all
-                    fixers = ["all"]
+                    fixers = _fb_spec
                 elif _all.get("command"):
                     _cand = _timed_measure(body["src"], body.get("compiler"),
                                            body.get("flags"), _all.get("command") or "")
                     _cand["post"] = _all.get("command") or ""
                     if _better(_cand, best):
                         chain = _all
-                        fixers = ["all"]
+                        fixers = _fb_spec
                         improved_by_all = _cand
             # THE CLOSE TIER.  `all` is the canonical 77-fixer order and it is what every
             # sweep cell pays for, so the last-mile adopt fixers (word_copy_adopt, bclr_fold,
@@ -3262,7 +4269,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # none of which can act on a size-mismatched body, so size equality is the exact
             # predicate.  Cost when it fires: one chain (~25 s); cost otherwise: nothing.
             if not chain.get("after_ok") and not improved_by_all \
-                    and body.get("size_equal"):
+                    and body.get("size_equal") and not _tier_first:
                 try:
                     _ct = post_chain(unit, body["src"], fixes=["all", "close"],
                                      order="explicit",
@@ -3285,6 +4292,72 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         chain = _ct
                         fixers = ["all", "close"]
                         improved_by_all = _cand
+            # SMALL SIZE GAP: THE FIXPOINT DRIVER IS THE ONE CHAIN ELEMENT THAT CHANGES
+            # LENGTH.  `all` contains `insdel_word` ONCE, so a body that owes four or eight
+            # words gets one pair and stops; `insdel_to_fixpoint` is the registered driver
+            # that applies the same delete/insert trade until its own multiset-equality
+            # proof settles.  It was reachable only from the seq>=99.99 close tier and the
+            # size-equal rung ladder, so the exact population it was written for - a small
+            # function a few words long - never ran it.  Gated on an ABSOLUTE gap, not the
+            # ratio: 4 % of a 96-byte function is 4 bytes, which is why the ratio gate
+            # refused bodies the driver could close.
+            if (not chain.get("after_ok") and not body.get("size_equal")
+                    and _small_size_gap(body) and time.time() < deadline - 25):
+                _spec = ""
+                try:
+                    import chain_variant_sweep as _CVS  # noqa: PLC0415
+                    _spec = (_CVS.chains(unit) or {}).get("fixpoint") or (
+                        "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal")
+                    _ft = post_chain(unit, body["src"], fixes=[_spec], order="explicit",
+                                     compiler=body.get("compiler"),
+                                     flags=_flags(body.get("flags")))
+                except Exception:  # noqa: BLE001 - a refused rung is not a failure
+                    _ft = None
+                if _ft and _ft.get("after_ok"):
+                    chain = _ft
+                    fixers = [_spec]
+                elif _ft and _ft.get("command") \
+                        and float(_ft.get("after_pct") or 0) > float(best.get("pct") or 0):
+                    _cand = _timed_measure(body["src"], body.get("compiler"),
+                                           body.get("flags"), _ft.get("command") or "")
+                    _cand["post"] = _ft.get("command") or ""
+                    if _better(_cand, best):
+                        chain = _ft
+                        fixers = [_spec]
+                        improved_by_all = _cand
+            # CLASS-ONLY CHAIN.  `fixers` merges the measured priors with the plan, which makes
+            # one long chain: the prior half can leave the object in a state where the class
+            # rung is a no-op (most adopters are gated on what the earlier steps changed).
+            # A chain made ONLY of the residual class's fixers is a different experiment and
+            # costs one chain on the last mile - this is the dispatcher gap that made the
+            # `displacement` lever text appear while the rung never actually ran
+            # (m8:fn_11_22D0: post ran `alt1+all,insdel_to_fixpoint,addr_form_pre,...` and
+            # never tried indexed_disp/slot_perm).
+            if (not chain.get("after_ok") and body.get("size_equal")
+                    and time.time() < deadline - 25):
+                _classes = (plan.get("classes") or {}) if isinstance(plan, dict) else {}
+                _cls = ""
+                if _classes:
+                    _cls = max(_classes, key=lambda k: int(_classes.get(k) or 0))
+                _cls_fixers = [f for f in (_CLASS_FIXERS.get(_cls) or []) if f in FIXERS]
+                if _cls_fixers:
+                    try:
+                        _cc = post_chain(unit, body["src"], fixes=_cls_fixers,
+                                         compiler=body.get("compiler"),
+                                         flags=_flags(body.get("flags")))
+                    except Exception:  # noqa: BLE001 - a refused class chain is not a failure
+                        _cc = None
+                    if _cc and _cc.get("after_ok"):
+                        chain = _cc
+                        fixers = _cls_fixers
+                    elif _cc and _cc.get("command"):
+                        _cand = _timed_measure(body["src"], body.get("compiler"),
+                                               body.get("flags"), _cc.get("command") or "")
+                        _cand["post"] = _cc.get("command") or ""
+                        if _better(_cand, best):
+                            chain = _cc
+                            fixers = _cls_fixers
+                            improved_by_all = _cand
             # THE MEASURED CHAIN LADDER.  `tools/chain_variant_sweep.py` records the chains
             # that actually pass `unit_sections.verdict`, including the DOUBLE pass laneJ
             # closed 11,636 B with (every .text-gated fixer refuses while .text still
@@ -3301,14 +4374,49 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # predicate (`not _is_exact(...)`), and this now matches it: the rungs are post
             # chains over a body that already exists (no compile) and stay gated on size
             # equality, which is the exact predicate for the adopters that do the work.
+            # RESERVE THE CORPUS WINDOW.  The corpus block below is the best stage the ledger
+            # has (25 chains / 23 improved = 92 %, ~25 s each, no compile) and it is scheduled
+            # LAST, behind the plan chain and these rungs.  Measured 2026-11-18 on pass
+            # auto66_083102: the rungs spent the unit budget first (24 rung rows, 0 improved)
+            # and the corpus stage ran ZERO times on the three units that finished.  A rung
+            # may not consume the slot that pays: stop the rung ladder early enough to leave
+            # the corpus window POST_CORPUS_BODIES * 30 s.
+            _corpus_reserve = POST_CORPUS_BODIES * 30.0 + 30.0
+            # RUNGS ARE REFINEMENTS, NOT A FIRST MOVE.  Measured on pass auto68_090115: 436
+            # rung attempts across 50 units, ZERO improved, ZERO installable, while the rung
+            # ladder consumed the budget the corpus window needed.  A rung (double_pass,
+            # fixpoint_sym, reloc_adopt, ...) is a second pass over a body a chain has ALREADY
+            # moved; when nothing moved, there is nothing for it to refine.  The canonical
+            # `all` still runs as the primary chain's fallback, so `all` is not lost here.
             if not chain.get("after_ok") and not _is_exact(improved_by_all or best) \
-                    and body.get("size_equal"):
+                    and bool(improved_by_all) \
+                    and body.get("size_equal") \
+                    and time.time() < deadline - _corpus_reserve:
                 try:
                     import chain_variant_sweep as _CVS  # noqa: PLC0415
                     _ladder = _CVS.chains(unit)
                 except Exception:  # noqa: BLE001
                     _ladder = {}
-                for _rung in ("double_pass", "reloc_adopt"):
+                # THE RUNG ORDER IS THE LEDGER'S, NOT THE LOOP'S.  `chain_variant_sweep`
+                # already records the FIVE chain (fixpoint: insdel_to_fixpoint, reg_copy,
+                # order_adopt, reloc_adopt_equal) as the cheapest close it has - a lane closed
+                # 54 units with it and suggested it be the first pass of every wave - and the
+                # doubled pass with a trailing `all` for units that are .text-exact and still
+                # refused.  Neither was reachable here: the ladder only ever asked for
+                # `double_pass` and `reloc_adopt`, so `fixpoint` and `double_pass_adopt` sat
+                # in the same dict unused.  Cheapest first, and stop at the first rung that
+                # closes, so the expensive double pass is only paid for when it is needed.
+                # THE RUNG LIST LIVES IN THE TOOL, NOT HERE.  This tuple was hand-copied and
+                # immediately drifted: it omitted `all` (the single highest-yield chain in the
+                # corpus measurement, 31 units), `double_pass_1`, `all_extab_sym` and
+                # `reg_copy_split` (which chain_variant_sweep's own docstring records as the
+                # cheapest close for a high-folded body).  Read the measured order instead, so
+                # adding a chain to the tool reaches the factory without a second edit.
+                _rungs = [r for r in getattr(_CVS, "MEASURED_RUNG_ORDER", ()) if r in _ladder]
+                for _rung in _rungs or ("fixpoint", "fixpoint_sym", "sym_adopt",
+                                        "double_pass", "double_pass_adopt", "reloc_adopt"):
+                    if time.time() >= deadline - _corpus_reserve:
+                        break    # the corpus window owns the rest of the budget
                     _spec = _ladder.get(_rung)
                     if not _spec or chain.get("after_ok"):
                         continue
@@ -3319,6 +4427,23 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                          flags=_flags(body.get("flags")))
                     except Exception:  # noqa: BLE001 - a refused rung is not a failure
                         continue
+                    # A RUNG MUST LEAVE A TRACE.  The rung's own result used to be invisible:
+                    # the post row keeps the plan chain's name, so `candidate_try` could not
+                    # answer "has this unit tried double_pass / fixpoint_sym / reg_copy_split?".
+                    # Measured 2026-11-18: 1,027 of 1,027 units show 5-7 of the 12 named rungs
+                    # absent from their strategy strings, and there was no way to tell an
+                    # untried rung from a tried-and-refused one.  One row per attempt, zero cost
+                    # (the block's time is attributed to the primary post row), so the next
+                    # pass - and a lane - can read what has actually been tried.
+                    ledger.append({
+                        "stage": "post", "strategy": f"rung:{_rung}",
+                        "built": True, "objective": list(objective(best)),
+                        "improved": bool(_lt.get("after_ok")),
+                        "installable": bool(_lt.get("after_ok")),
+                        "verdict": (f"rung {_rung}: "
+                                    f"{'closed' if _lt.get('after_ok') else 'no close'}; "
+                                    f"after_pct={_lt.get('after_pct')}")[:300],
+                        "cost_s": 0.0, "src_sha1": body_sha1})
                     if _lt.get("after_ok"):
                         chain = _lt
                         fixers = [_spec]
@@ -3341,12 +4466,36 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # only while the unit is still not exact, so a closed unit pays nothing.
             if not chain.get("after_ok") and not _is_exact(improved_by_all or best) \
                     and time.time() < deadline:
+                # WHICH CHAIN RUNS ON A STORED BODY?  Not a generic one.  The recorded best
+                # was produced by THIS unit's winning chain, and a stored body is raw - so
+                # chaining it with `all,close` and comparing to a chain-produced best is
+                # unwinnable by construction.  Measured on pass auto68_090115: 276 stored-body
+                # chains with `all,close`, ZERO improved, every result BELOW the best
+                # (54.71 -> 54.48, 86.93 -> 84.09).  Replay the unit's own winning fixer list
+                # instead (recorded as `strategy` on its best post row), falling back to
+                # `all,close` only when the unit has none.
+                _unit_chain = ""
+                try:
+                    _q = advisory_connect().execute(
+                        "SELECT strategy FROM candidate_try WHERE unit=? AND stage='post' "
+                        "AND improved=1 AND strategy NOT LIKE 'rung:%' "
+                        "AND strategy NOT LIKE 'corpus-chain:%' AND strategy NOT LIKE 'alt%' "
+                        "AND strategy<>'' ORDER BY ts DESC LIMIT 1", (unit,)).fetchone()
+                    _unit_chain = (_q[0] if _q else "") or ""
+                except sqlite3.Error:
+                    _unit_chain = ""
+                _corpus_fixes = [_unit_chain] if _unit_chain else ["all", "close"]
+                # One body per raw tuple, never a body this unit already chained: see
+                # `diverse_by_raw_tuple` / `corpus_chained_prefixes` (2026-11-18, cf01: 80
+                # chains over 10 units, all from one raw class each, 0 improved).
+                _corpus_seen: list[tuple] = []
                 for hb in _corpus_bodies(unit, POST_CORPUS_BODIES,
-                                         {body.get("src_sha1") or ""}):
+                                         {body.get("src_sha1") or ""}, diverse=True,
+                                         skip_prefixes=corpus_chained_prefixes(unit)):
                     if chain.get("after_ok") or time.time() >= deadline:
                         break
                     try:
-                        _ht = post_chain(unit, hb["path"], fixes=["all", "close"],
+                        _ht = post_chain(unit, hb["path"], fixes=_corpus_fixes,
                                          order="explicit",
                                          compiler=hb.get("compiler"),
                                          flags=_flags(hb.get("flags")))
@@ -3354,18 +4503,46 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         continue
                     _ok = bool(_ht and _ht.get("after_ok"))
                     _pct = float((_ht or {}).get("after_pct") or 0)
-                    if not _ok and _pct <= float(best.get("pct") or 0):
-                        continue
+                    # A STORED-BODY CHAIN MUST LEAVE AN HONEST ROW.  The stage was invisible
+                    # (the single `post` row keeps the plan chain's name), and the first
+                    # version of this row compared `after_pct` with `best.pct`, which is 0.00
+                    # for a body whose tuple came from a chain - so a live run on
+                    # main:auto_03_800D6E3C_text printed eight "improved" rows while the
+                    # tuple stayed at 73.32.  Compare the MEASURED tuple instead.
                     _cand = _timed_measure(hb["path"], hb.get("compiler"),
                                            _flags(hb.get("flags")),
                                            (_ht or {}).get("command") or "")
                     _cand["post"] = (_ht or {}).get("command") or ""
-                    if not _better(_cand, best):
+                    # Compare with the RUNNING winner, not the entry best: measured on cf01p
+                    # (m8:fn_11_39544, 2026-11-18) a later 87.84 body replaced an earlier 88.42
+                    # because both only had to beat the entry 87.64.
+                    _incumbent = improved_by_all or best
+                    _took = bool(_ok and not best.get("installable")) \
+                        or _better(_cand, _incumbent)
+                    _corpus_seen.append((tuple(objective(_cand)), _took))
+                    ledger.append({
+                        "stage": "post",
+                        "strategy": f"corpus-chain:{str(hb.get('sha1') or '')[:8]}",
+                        "built": True, "objective": list(objective(best)),
+                        "improved": _took,
+                        "installable": _ok,
+                        "verdict": (f"stored body chained: ok={_ok} "
+                                    f"seq {best.get('seq_exact')} -> "
+                                    f"{_cand.get('seq_exact')} "
+                                    f"(took={_took})")[:300],
+                        "cost_s": 0.0, "src_sha1": body_sha1})
+                    if not _took:
+                        if corpus_window_converged(_corpus_seen):
+                            break    # the window has hit one fixpoint; free the worker
                         continue
                     chain = _ht
-                    fixers = ["all", "close"]
+                    fixers = _corpus_fixes
                     improved_by_all = _cand if not _ok else None
-                    body = hb          # the packaged row describes THIS body now
+                    # The packaged row describes THIS body now.  A corpus row carries `path`,
+                    # not `src`, and packaging reads body["src"]: measured on cf02
+                    # (2026-11-18) main:auto_fn_80103C58_text's stored body b66b49e1 chained to
+                    # ok=True / 100 % and the close was lost to `KeyError: 'src'`.
+                    body = corpus_row_as_body(hb)
                     if _ok:
                         break
             if True:
@@ -3433,6 +4610,170 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                            "verdict": f"{type(exc).__name__}: {exc}"[:300], "cost_s": 0.0,
                            "src_sha1": body_sha1})
             break  # the fixers themselves are broken; another body will fail the same way
+
+    # 3.41 THE LAST MILE ON A BODY THIS WAVE JUST MADE EXACT.
+    # Stage 0 (`close`) re-verifies the bodies the LEDGER already scored at retail's sequence.
+    # A body that reaches size+multiset equal and seq 100 INSIDE the post stage never sees it:
+    # measured on wave factory20c (2026-11-17), main:auto_fn_800C93A0_text went 61.23 -> 100.0
+    # in `post: all+close` and was persisted with blocker `extab` - .text byte-exact and the
+    # candidate .extab missing against retail's 8 B.  That object was compiled with
+    # `-Cpp_exceptions off`, and an object compiled without `-Cpp_exceptions on` cannot own the
+    # exception tables at all (the ledger's own extab slicer, tools/extab_hand_lift.py, exists
+    # for exactly this).  Give the exact body both last-mile levers here, while it is in hand:
+    # the exception flag, then the packaging tail.  The INSTALL VERDICT decides; a tuple tie is
+    # not a loss and must not discard a closable object.
+    if (best and not _is_exact(best) and best.get("size_equal")
+            and float(best.get("seq_exact") or 0) >= 99.99
+            and time.time() < deadline - 15):
+        _lm_comp = best.get("compiler") or best.get("effective_compiler")
+        _lm_flags = list(_flags(best.get("flags") or best.get("effective_flags")) or [])
+        _on_flags = exc_on_flags(_lm_flags)
+        if _on_flags is not None and time.time() < deadline - 12:
+            _row = _timed_measure(best["src"], _lm_comp, _on_flags)
+            if _row:
+                _imp = _is_exact(_row) or _better(_row, best)
+                if _imp:
+                    best = _row
+                _note("close", "exc-on", _row, _imp, _row.get("src_sha1") or "")
+        try:
+            from handlers.protofast import _post_command  # noqa: PLC0415
+        except Exception:  # noqa: BLE001
+            _post_command = None
+        if _post_command is not None and not _is_exact(best) \
+                and time.time() < deadline - 10:
+            _lm_base = str(best.get("post") or "").strip()
+            for _rung, _tail in (
+                    ("tail", ("savereg_extab", "extab_fpstate", "extab_len",
+                              "surplus_section", "local_sym_alias", "reloc_canon")),
+                    ("tail_surplus", ("surplus_section", "drop_data"))):
+                if _is_exact(best) or time.time() >= deadline - 8:
+                    break
+                try:
+                    _tail_cmd = _post_command(module, name, list(_tail))
+                    _cmd = f"{_lm_base} && {_tail_cmd}" if _lm_base else _tail_cmd
+                except Exception:  # noqa: BLE001 - a refused rung is not a failure
+                    continue
+                _pk = _timed_measure(best["src"], _lm_comp, _lm_flags, _cmd)
+                _pk["post"] = _cmd
+                _imp = _is_exact(_pk) or _better(_pk, best)
+                if _imp:
+                    best = _pk
+                _note("close", f"post-tail:{_rung}", _pk, _imp,
+                      str(best.get("src_sha1") or ""))
+
+    # 3.42 FIXER-FAMILY CLIMB (opt-in).  Every chain above is a fixed recipe: `all` is 79
+    # fixers in one order, and the post stage samples at most a handful of such points.  A
+    # chain is NOT monotone - measured 2026-11-17, `all` takes m10:fn_13_79E0 from 264 to 147
+    # differing WORDS while its block count RISES 50 -> 64 - so a unit whose chain is a net
+    # loss can still contain a repair the pipeline throws away.  `fixer_climb` drops one fixer
+    # FAMILY at a time from `all` and keeps the drop when the word residue shrinks, which is
+    # ~9 compiles instead of the 79 a one-fixer prune costs.  Off by default: it spends real
+    # compiles and the family table is new, so a wave turns it on deliberately.
+    if (os.environ.get("SFA_FIXER_CLIMB", "0") == "1" and best and not _is_exact(best)
+            and time.time() < deadline - 60 and _stage_on("climb")):
+        _t0 = time.time()
+        try:
+            import fixer_climb as _FC  # noqa: PLC0415
+            _cl = _FC.climb(unit, max_tries=int(os.environ.get("SFA_FIXER_CLIMB_TRIES") or 4),
+                            rounds=1, prune=True)
+            _cand = None
+            if not _cl.get("skipped") and _cl.get("gain", 0) >= 0:
+                _m = _timed_measure(_cl["src"], _cl["compiler"], _flags(_cl["flags"]),
+                                    _cl["post"])
+                if _m:
+                    _m["post"] = _cl["post"]
+                    _cand = _m
+            _improved = bool(_cand and _better(_cand, best))
+            if _improved:
+                best = _cand
+            ledger.append({"stage": "climb",
+                           "strategy": ("families-" + ",".join(_cl.get("dropped_families") or []))
+                           if _cl.get("dropped_families") else "none-dropped",
+                           "built": not _cl.get("skipped"),
+                           "objective": list(objective(best)) if best else [],
+                           "improved": _improved,
+                           "installable": bool(best and _is_exact(best)),
+                           "verdict": (f"{_cl.get('base_words')}w -> {_cl.get('best_words')}w"
+                                       f" in {_cl.get('tries')} tries"),
+                           "cost_s": round(time.time() - _t0, 2),
+                           "src_sha1": best.get("src_sha1") if best else ""})
+        except Exception as exc:  # noqa: BLE001 - a broken climb must not lose the unit
+            ledger.append({"stage": "climb", "strategy": "error", "built": False,
+                           "objective": list(objective(best)) if best else [],
+                           "improved": False, "installable": False,
+                           "verdict": f"{type(exc).__name__}: {exc}"[:200],
+                           "cost_s": round(time.time() - _t0, 2), "src_sha1": ""})
+
+    # 3.45 THE WORD-DRIVEN CLIMB.  Everything above edits the OBJECT.  The bodies that are
+    # still open at this point are the ones no fixer can reach: a word diff of one to five
+    # instructions where the difference is a condition, an argument order, a literal or a
+    # signedness in the SOURCE.  `tools/word_climb.py` compiles the body, diffs it against the
+    # retail split and generates source variants from that diff, keeping only strict
+    # improvements.  Gated on size equality and near-exact sequence, because a one-token edit
+    # cannot move a body whose shape is wrong; the chain then gets one chance to close the
+    # climbed body, so a source-level win still becomes an installable one.
+    if (word_climb_eligible(best, _stage_on("word_climb")) and post_allowed(best)
+            and time.time() < deadline - 20):
+        try:
+            import word_climb as _WC  # noqa: PLC0415
+            t0 = time.time()
+            _budget = min(word_climb_budget(best), max(8.0, deadline - time.time() - 15))
+            _comp = (best.get("effective_compiler") or best.get("compiler") or "GC/2.6")
+            _flg = _flags(best.get("effective_flags") or best.get("flags"))
+            # The score in `best` is the product of a fixer chain.  Climbing the raw source
+            # measured a different object (98.56 -> 57.55 on prove20's fn_800267A4), so the
+            # hints described residue the body does not have and every move lost.  Hand the
+            # climb the chain that produced the score it is trying to improve.
+            _pst = str(best.get("post") or "")
+            if not _pst:
+                try:
+                    from handlers.lanes import _conf  # noqa: PLC0415
+                    _mw2, _fl2, _posts2 = _conf()
+                    _pst = (_posts2.get(f"{module}:{name}") or _posts2.get(name) or "")
+                except Exception:  # noqa: BLE001 - no chain is a valid state
+                    _pst = ""
+            _wc = _WC.climb(unit, best["src"], _comp, _flg, post=_pst,
+                            budget_s=_budget, max_tries=WORD_CLIMB_TRIES)
+            _gain = int(_wc.get("gain") or 0)
+            _cand = None
+            _improved = False
+            if _gain > 0 and _wc.get("best_text"):
+                _suffix = Path(str(best["src"])).suffix or ".c"
+                _p = _write(wave, module, name, _wc["best_text"], _suffix)
+                _cand = _timed_measure(_p, _comp, _flg)
+                if not _is_exact(_cand) and time.time() < deadline - 8:
+                    try:
+                        _cl = post_chain(unit, str(_p), fixes=["all", "close"],
+                                         order="explicit", compiler=_comp, flags=_flg)
+                    except Exception:  # noqa: BLE001 - a refused chain is not a failure
+                        _cl = None
+                    if _cl and _cl.get("command") and (
+                            _cl.get("after_ok")
+                            or float(_cl.get("after_pct") or 0) > float(_cand.get("pct") or 0)):
+                        _packed = _timed_measure(_p, _comp, _flg, _cl.get("command") or "")
+                        _packed["post"] = _cl.get("command") or ""
+                        _cand = _packed
+                if _better(_cand, best):
+                    best = _cand
+                    _improved = True
+            ledger.append({"stage": "word_climb",
+                           "strategy": f"climb+{_gain}w" if _gain > 0 else "climb",
+                           "built": bool(_wc.get("tries")),
+                           "objective": list(objective(best)) if best else [],
+                           "improved": _improved,
+                           "installable": bool(best and _is_exact(best)),
+                           "verdict": (f"{_wc.get('equal_before')}/{_wc.get('words')} -> "
+                                       f"{_wc.get('equal_after')}/{_wc.get('words')} equal "
+                                       f"words, {_wc.get('tries')} tries, "
+                                       f"{_wc.get('elapsed_s')}s"),
+                           "cost_s": round(time.time() - t0, 2),
+                           "src_sha1": best.get("src_sha1") if best else ""})
+        except Exception as exc:  # noqa: BLE001 - a broken climb must not lose the unit
+            ledger.append({"stage": "word_climb", "strategy": "error", "built": False,
+                           "objective": list(objective(best)) if best else [],
+                           "improved": False, "installable": False,
+                           "verdict": f"{type(exc).__name__}: {exc}"[:200],
+                           "cost_s": 0.0, "src_sha1": ""})
 
     # 3.5 Annealed local search (C5).  Gated: permute_run compiles every variant,
     # so this only runs when SFA_ANNEAL=1 and there is budget left.  It applies one
@@ -3507,6 +4848,22 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     if holder:
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
+    # EVERY FACTORY ARTIFACT LIVES UNDER scratch/cand.  A winning variant can come from
+    # permute_run (tools/scratch/permute/...) or a prototyping directory, and persist() then
+    # records a path outside the directory the factory owns: `factory_audit` reports every
+    # one of those as `scratch-only` error, and a later cleanup can delete the file out from
+    # under an installable row.  The text is identical, so re-materialise it under
+    # scratch/cand/<wave>/<module>/ and keep the same sha.
+    if best and best.get("src"):
+        try:
+            _p = Path(best["src"])
+            _p = _p if _p.is_absolute() else (ROOT / _p)
+            _own = (ROOT / "scratch" / "cand").resolve()
+            if _p.exists() and _own not in _p.resolve().parents:
+                _txt = _p.read_text(errors="replace")
+                best["src"] = str(_write(wave, module, name, _txt, _p.suffix or ".c"))
+        except OSError:
+            pass
     residual = {}
     if best and not _is_exact(best):
         residual = _residual(unit, best["src"], best.get("compiler"),
@@ -3568,10 +4925,16 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     comp = (best or {}).get("compiler") or ""
     artefact = bool(family and comp and comp not in family and not _is_exact(best))
     if artefact:
-        next_lever = (f"ARTEFACT SCORE: this body compiles only under {comp}, outside retail's "
-                      f".comment family ({', '.join(family[:2])}); it cannot install - re-"
-                      f"measure it at the family compiler before spending shape work. "
-                      + next_lever)
+        # ADVISORY, NOT A BLOCKER.  This used to claim the body "cannot install", which is
+        # false and steered the next wave off the only recipes that compile at all:
+        # 2,372 MATCHED units have a registered compiler outside their .comment family
+        # (e.g. GC/2.6 on a gc-1.x stamp), and a unit here whose only compiling recipe is
+        # off-family has no family recipe to re-measure at.  The install predicate is the
+        # authority, so the body is kept and the real residual lever stays visible.
+        next_lever = (f"OFF-FAMILY RECIPE (advisory): best body is {comp}, retail's stamp "
+                      f"is {', '.join(family[:2])}; off-family recipes do install (2,372 "
+                      f"matched units are off-family) - price it with the install predicate "
+                      f"instead of discarding it. " + next_lever)
 
     return {
         "unit": unit, "module": module, "name": name, "unit_status": unit_status,

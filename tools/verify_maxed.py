@@ -30,7 +30,7 @@ def candidates(limit: int) -> list[dict]:
     con = db.connect()
     con.row_factory = sqlite3.Row
     rows = con.execute("""
-        select b.unit, b.compiler, b.flags, b.sha1, c.path
+        select b.unit, b.compiler, b.flags, b.post, b.sha1, c.path
         from body_measure b
         join unit u on u.module||':'||u.name = b.unit
         left join candidate c on c.unit = b.unit and c.sha1 = b.sha1
@@ -53,7 +53,7 @@ def candidates(limit: int) -> list[dict]:
             except ValueError:
                 flags = flags.split()
         out.append({"unit": r["unit"], "src": str(p), "compiler": r["compiler"],
-                    "flags": list(flags or [])})
+                    "flags": list(flags or []), "post": r["post"]})
         if limit and len(out) >= limit:
             break
     con.close()
@@ -69,17 +69,25 @@ def main(argv: list[str]) -> int:
     good, refused = [], []
     for r in rows:
         try:
-            out = L.prepare_candidate(r["unit"], r["src"], r["compiler"], r["flags"], "all")
+            posts = [r.get("post") or ""]
+            if "all" not in posts:
+                posts.append("all")
+            out = None
+            for post in posts:
+                out = L.prepare_candidate(r["unit"], r["src"], r["compiler"], r["flags"], post)
+                if out.get("built"):
+                    ok, why = US.verdict(r["unit"], r["src"], out, post)
+                    if ok:
+                        break
+                else:
+                    ok, why = False, ["does not compile"]
         except Exception as exc:  # noqa: BLE001 - one bad unit must not stop the sweep
             refused.append({"unit": r["unit"], "why": f"{type(exc).__name__}: {exc}"})
             continue
-        if not out.get("built"):
-            refused.append({"unit": r["unit"], "why": "does not compile"})
-            continue
-        ok, why = US.verdict(r["unit"], r["src"], out, "all")
         if ok:
-            good.append({**r, "post": "all"})
-            print(f"PASS {r['unit']}", file=sys.stderr)
+            good.append({**r, "post": post})
+            print(f"PASS {r['unit']} (post={'recorded' if post != 'all' else 'all'})",
+                  file=sys.stderr)
         else:
             refused.append({"unit": r["unit"], "why": why[:3]})
             print(f"FAIL {r['unit']}: {why[0][:100] if why else ''}", file=sys.stderr)

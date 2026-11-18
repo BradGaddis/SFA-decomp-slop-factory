@@ -145,6 +145,15 @@ CREATE INDEX IF NOT EXISTS smart_loop_state_ev ON smart_loop_unit_state(parked, 
 
 -- Live instrumentation, written at stage boundaries and read by factory_watch.  A
 -- companion loop that shows no work while it runs is indistinguishable from a stuck one.
+-- Held-out units for the CONTROL ARM: a deterministic fraction of repair candidates is
+-- skipped and recorded, so the loop's effect can be compared against units the factory
+-- worked without it.  Without this there is no counterfactual, only a productivity claim.
+CREATE TABLE IF NOT EXISTS smart_control (
+    unit TEXT PRIMARY KEY,
+    ts   REAL NOT NULL DEFAULT 0,
+    note TEXT NOT NULL DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS smart_loop_progress (
     ts      REAL NOT NULL,
     run_id  INTEGER,
@@ -734,6 +743,58 @@ def lever_yield(con: sqlite3.Connection, min_trials: int = 200) -> dict:
         if int(n or 0) >= min_trials:
             out[stage] = round(1000.0 * float(inst or 0) / float(n), 4)
     return out
+
+
+def class_tokens(residual_class) -> list[str]:
+    """The residual-class vocabulary of one unit, normalised for joining."""
+    return [c.strip().lower() for c in str(residual_class or "").split(",") if c.strip()]
+
+
+_CHAIN_CACHE: dict = {}
+
+
+def chain_prior(con: sqlite3.Connection, residual_class=None, limit: int = 3,
+                prefer_class: bool = True) -> list[str]:
+    """Fixer chains that have INSTALLED, ranked by install count.
+
+    THE MATCHED CORPUS AS A PRIOR.  Every `candidate_try` row with `installable=1` on a
+    `post` dispatch is a recorded fact: that chain, on that body, produced a body that
+    passed the install predicate.  Measured 2026-11-14: 138 such installs across 86 units,
+    and they concentrate - the top chain closed 11 units, the next 8, then 5, 5, 4, 4, 4.
+    The canonical `all` chain already contains most of these fixers, so the transferable
+    information is the ORDER/VARIANT that worked, not the fixer set.
+
+    Class conditioning is OFFERED but not trusted: installs are attributed to the unit's
+    CURRENT residual class, and the stage-level class rates are degenerate (every
+    mainstream stage shows ~0 installs per class).  So a chain that installed on a unit
+    sharing at least one class token is preferred, with a global fallback by install
+    count.  `min_installs=1` because the total population is 138, not 138,000.
+    """
+    # Ranked source rows are cached for 10 minutes: the query touches 1.6 M trial rows and
+    # `repair_unit` asks once per unit.
+    cache_ts = _CHAIN_CACHE.get("ts") or 0.0
+    if time.time() - cache_ts > 600:
+        try:
+            _CHAIN_CACHE["rows"] = list(con.execute(
+                "SELECT t.unit, t.strategy, COUNT(*) n, c.residual_class "
+                "FROM candidate_try t LEFT JOIN best_candidate c ON c.unit=t.unit "
+                "WHERE t.stage='post' AND t.installable=1 AND t.strategy<>'' "
+                "  AND t.strategy<>'all' AND t.strategy NOT LIKE 'all+%' "
+                "  AND t.strategy NOT LIKE 'acquire%' "
+                "GROUP BY t.unit, t.strategy"))
+            _CHAIN_CACHE["ts"] = time.time()
+        except sqlite3.Error:
+            return []
+    rows = _CHAIN_CACHE.get("rows") or []
+    tokens = set(class_tokens(residual_class)) if residual_class else set()
+    scored: dict[str, list[int]] = {}
+    for unit, strategy, n, klass in rows:
+        slot = scored.setdefault(strategy, [0, 0])
+        shared = 1 if (tokens and set(class_tokens(klass)) & tokens) else 0
+        slot[0] += int(n or 1) * (3 if (prefer_class and shared) else 1)
+        slot[1] += int(n or 1)
+    ranked = sorted(scored.items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))
+    return [k for k, _ in ranked][:max(0, int(limit))]
 
 
 def close_score(row: dict) -> float:

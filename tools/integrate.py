@@ -77,7 +77,7 @@ def _valid(entries) -> list[dict]:
 
 
 def submit(path: Path, wave: str, lane: str | None = None,
-           force: bool = False) -> dict:
+           force: bool = False, screen: bool = True) -> dict:
     """Copy a manifest into the queue, pinning each source's bytes. Duplicates are kept.
 
     A manifest stores a *path*, and the wave's scratch directory is writable: one wave overwrote
@@ -150,6 +150,37 @@ def submit(path: Path, wave: str, lane: str | None = None,
             + ", ".join(offending[:8])
             + (f" (+{len(offending) - 8} more)" if len(offending) > 8 else "")
             + "\n  write C, or bring proof the original was hand-written assembly.")
+    # THE IMAGE SCREEN, AT SUBMISSION.  A unit can pass every per-unit check (sections,
+    # relocations, symtab) and still fail to reproduce the linked artifact: two units in one
+    # drain differed from retail only in four REL relocation-record fields (0x44 vs 0x3C, i.e.
+    # a symbol 8 bytes off), same file size, all unit gates green.  The drain screens for this
+    # (link_screen) but only AFTER the unit is queued, so the wave learns minutes later and the
+    # drain churns.  Screening here moves the failure to the submitter, where the fix is.
+    if screen:
+        import link_screen as _LS  # noqa: PLC0415 - only paid when a manifest is submitted
+        before = [dict(e) for e in entries]
+        kept = _LS.screen_entries([dict(e) for e in before])
+        kept_ids = {(e.get("unit") or e.get("cluster") or e.get("name")) for e in kept}
+        dropped = [e for e in before
+                   if (e.get("unit") or e.get("cluster") or e.get("name")) not in kept_ids]
+        for e in dropped:
+            unit = e.get("unit") or e.get("cluster") or e.get("name")
+            why = _LS.LAST_ERRORS.get(unit) or "image hash differs"
+            if "NOT-ATTRIBUTABLE" in why:
+                # The screen rebuilt the image and the differing bytes are not inside this
+                # unit: the TREE moved (uncommitted config/recipe or another agent's staged
+                # work), not the candidate.  Refusing here would reject every submission for
+                # a reason the submitter cannot fix, so keep the unit and say so.
+                print(f"  image screen: {unit} NOT screened (tree not at its green baseline; "
+                      f"the image moved outside the unit): {why[:160]}", flush=True)
+                kept.append(e)
+            else:
+                print(f"  image screen: {unit} refused: {why}", flush=True)
+        if dropped:
+            entries = kept
+        if not entries:
+            raise SystemExit("submit: no entry reproduces the image hash - nothing queued; "
+                             "see the refusal above for what moved")
     # The claim is the unit of submission too, not just of dispatch: a body that another lane
     # holds a live lease on cannot be filed without saying who is submitting it (or forcing).
     # Expired leases never block - a lane that outlived its lease may still submit.
@@ -1246,6 +1277,7 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--submit", default="")
+
     ap.add_argument("--lane", default=None,
                     help="submitting lane; a live lease held by another lane refuses the submit")
     ap.add_argument("--force", action="store_true",
@@ -1273,7 +1305,8 @@ def main(argv: list[str]) -> int:
                     help="merge and preflight the queue but install nothing")
     a = ap.parse_args(argv)
     if a.submit:
-        print(json.dumps(submit(Path(a.submit), a.wave, a.lane, a.force), indent=1))
+        print(json.dumps(submit(Path(a.submit), a.wave, a.lane, a.force,
+                                screen=not a.no_screen), indent=1))
         return 0
     if a.prune:
         print(json.dumps(prune_pending(), indent=1))

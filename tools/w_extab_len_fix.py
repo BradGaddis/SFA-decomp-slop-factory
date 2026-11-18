@@ -88,6 +88,46 @@ def _extabindex(elf: Elf) -> tuple[dict | None, list[int]]:
     return sec, entries
 
 
+def _patch_stale_func_sizes(cand: Elf, ret: Elf, cidx: int, ridx: int) -> int:
+    """Copy retail's st_size onto a FUNC symbol left stale by a word fixer.
+
+    `.extabindex`'s length is derived from this same symbol, so a stale `st_size`
+    makes the length unreachable: `w_sym_size_fix` refuses while extabindex differs
+    and this tool used to refuse while the size was stale - a deadlock on
+    main:auto_fn_80040028_text.  Only reached when `.text` bytes already equal
+    retail's, where retail's size is a fact about the same bytes.
+    """
+    def funcs(elf: Elf, text_index: int):
+        idx, tab = elf.section(".symtab")
+        if tab is None:
+            return None, []
+        st = elf.sections[tab["link"]]
+        blob = bytes(elf.raw[st["offset"]:st["offset"] + st["size"]])
+        out = []
+        for off in range(0, tab["size"], 16):
+            name_off, value, size, info, _other, shndx = struct.unpack(
+                ">IIIBBH", elf.raw[tab["offset"] + off:tab["offset"] + off + 16])
+            if (info & 0xF) != 2 or shndx != text_index:
+                continue
+            end = blob.find(b"\0", name_off)
+            out.append((off, value, size,
+                        blob[name_off:end].decode(errors="replace") if name_off else ""))
+        return tab, out
+
+    ctab, cf = funcs(cand, cidx)
+    _rtab, rf = funcs(ret, ridx)
+    if ctab is None:
+        return 0
+    rmap = {(v, n): s for (_o, v, s, n) in rf}
+    patched = 0
+    for off, value, size, name in cf:
+        target = rmap.get((value, name))
+        if target is not None and target != size:
+            struct.pack_into(">I", cand.raw, ctab["offset"] + off + 8, target)
+            patched += 1
+    return patched
+
+
 def fix(candidate: Path, retail: Path, dry_run: bool = False) -> int:
     cand = Elf(candidate)
     ret = Elf(retail)
@@ -113,9 +153,15 @@ def fix(candidate: Path, retail: Path, dry_run: bool = False) -> int:
                   file=sys.stderr)
         return 1
     cidx, _ = cand.section(".text")
+    ridx, _ = ret.section(".text")
+    stale = _patch_stale_func_sizes(cand, ret, cidx, ridx)
+    if stale:
+        print(f"extab_len: repaired {stale} stale FUNC symbol size(s) from retail")
     csec, centries = _extabindex(cand)
     rsec, rentries = _extabindex(ret)
     if csec is None and rsec is None:
+        if stale and not dry_run:
+            candidate.write_bytes(bytes(cand.raw))
         print("extab_len: neither object carries .extabindex; nothing to do")
         return 0
     if csec is None or rsec is None:
@@ -136,7 +182,7 @@ def fix(candidate: Path, retail: Path, dry_run: bool = False) -> int:
             changed += 1
             if not dry_run:
                 struct.pack_into(">I", cand.raw, off + 4, size)
-    if changed and not dry_run:
+    if (changed or stale) and not dry_run:
         candidate.write_bytes(bytes(cand.raw))
     # Gate on retail's own metadata: the repaired entries must now read the same.
     mismatched = []

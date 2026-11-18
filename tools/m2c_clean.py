@@ -75,6 +75,17 @@ IDENT = r"[A-Za-z_]\w*"
 _UNARY_BEFORE = set("=(,;!&|+-<>?:{}[*/%~^")
 _KEYWORDS = ("return", "case", "sizeof")
 
+# A global m2c typed from ONE use: a data symbol that a body also casts to a pointer (or
+# dereferences) came out as a scalar (`extern f64 lbl_X;` + `(int *)(lbl_X)`), which is an
+# illegal conversion in the C++ units. The declaration is the wrong half.
+SCALAR_GLOBAL = re.compile(
+    r"(?m)^([ \t]*extern[ \t]+)"
+    r"(u8|s8|u16|s16|u32|s32|u64|s64|f32|f64|int|unsigned|char|short|long)[ \t]+"
+    r"([A-Za-z_]\w*)[ \t]*;[ \t]*$")
+# `*(M2C_FIELD(x, s32 *, off) + k)`: the field holds a pointer, m2c typed it s32, and a
+# dereference of an integer is not C.
+DEREF_FIELD = re.compile(r"\*\(\s*(M2C_FIELD\([^()]*\))\s*\+")
+
 
 def _is_deref(body: str, pos: int) -> bool:
     """Is the `*` at `pos` a unary dereference rather than multiplication?
@@ -144,6 +155,31 @@ def _retype_dereferenced_ints(text: str) -> tuple[str, int]:
     return text, int_changed + void_changed
 
 
+def _retype_pointer_globals(text: str) -> tuple[str, int]:
+    """Retype an `extern <scalar> name;` declaration the body uses as a pointer.
+
+    m2c types a global from the load that read it; the same body then casts it to a pointer
+    or assigns one to it, and a scalar-to-pointer conversion is illegal in the C++ units
+    (`extern f64 lbl_80386460;` then `(int *)(lbl_80386460)`). A pointer assignment forces
+    `void *` (an array cannot be assigned); otherwise the faithful shape is a byte array.
+    """
+    changed = 0
+
+    def decl(m: re.Match) -> str:
+        nonlocal changed
+        lead, _typ, name = m.group(1), m.group(2), m.group(3)
+        body = text[m.end():]
+        cast = re.search(rf"\(\s*[A-Za-z_]\w*\s*\*\s*\)\s*\(\s*{re.escape(name)}\s*\)", body)
+        if not (cast or _deref_uses(body, name)):
+            return m.group(0)
+        changed += 1
+        if re.search(rf"(?<![\w.>]){re.escape(name)}\s*=(?!=)", body):
+            return f"{lead}void *{name};"
+        return f"{lead}u8 {name}[];"
+
+    return SCALAR_GLOBAL.sub(decl, text), changed
+
+
 def clean(text: str) -> tuple[str, dict[str, int]]:
     counts: dict[str, int] = {}
     counts["saved_reg"], text = len(SAVED.findall(text)), SAVED.sub("", text)
@@ -170,6 +206,16 @@ def clean(text: str) -> tuple[str, dict[str, int]]:
             text = SP_DECL.sub("", text)
     # 5. int<->pointer.
     text, counts["ptr_retype"] = _retype_dereferenced_ints(text)
+    # 6. A GLOBAL typed from one use. m2c declares a data symbol as a scalar from the load
+    #    that read it, then the same body casts it to a pointer (`extern f64 lbl_X;` then
+    #    `(int *)(lbl_X)`), which the C++ units reject. The declaration is the wrong half:
+    #    retype it to a pointer when the body assigns a pointer to it, to a byte array
+    #    otherwise (an array is the faithful shape for a data symbol).
+    text, counts["global_retype"] = _retype_pointer_globals(text)
+    # 7. A dereference of an integer-typed field: `*(M2C_FIELD(x, s32 *, off) + k)` - the
+    #    field holds a pointer. Cast the base to a byte pointer so the (already scaled)
+    #    offset arithmetic survives and the expression is C.
+    text, counts["deref_field"] = DEREF_FIELD.subn(r"*((u8 *)(\1) +", text)
     # What cannot be repaired: a stack-argument access through sp.
     counts["sp_unresolved"] = len(re.findall(r"(?<![\w.>])sp(?![\w])", text))
     return text, counts

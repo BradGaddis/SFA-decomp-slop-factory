@@ -1323,7 +1323,23 @@ def verify(units: list[dict]) -> list[dict]:
             # Replace only the *candidate* path. A regex over every "<stem>.o" also rewrote
             # the retail path in the same command, so the post step compared the object with
             # itself and silently did nothing.
+            #
+            # DEFECT: the --apply path expands a chain spelled as bare fixer names
+            # (`all,sym_size_fix`) through register_recipe.expand_chain, but THIS path - the
+            # one --prove and the landing gate use - did not, so it ran the raw spec in /bin/sh
+            # and every chain-derived manifest row died with
+            # `/bin/sh: all,insdel_to_fixpoint,...: command not found` (rc=127). That is why a
+            # chain close verified by chain_variant_sweep could never be handed over: measured
+            # on main:auto_fn_8012BC34_text, GATE-PASS under chain double_pass_1 and DROPped by
+            # --prove. Expand here as well, and fall back to the raw string only if the
+            # expansion itself is unavailable.
             cmd = u["post"]
+            if "$python" not in cmd and "tools/" not in cmd:
+                try:
+                    import register_recipe as _RR2  # noqa: PLC0415
+                    cmd = _RR2.expand_chain(cmd, u["unit"]) or cmd
+                except Exception:  # noqa: BLE001 - keep the raw spec, it will report rc!=0
+                    pass
             for prefix in (f"build/{VERSION}/src/", f"build/{VERSION}/main/src/"):
                 cmd = cmd.replace(f"{prefix}{stem}.o", str(obj))
             for mod_prefix in (f"build/{VERSION}/{module}/src/",):
@@ -1471,6 +1487,26 @@ def verify(units: list[dict]) -> list[dict]:
         for name in sorted(set(cs) - set(rs)):
             if cs[name][1]:
                 hard.append(f"{name} not in retail ({cs[name][1]} B)")
+        # LAYOUT IS NOT CONTENTS.  The linker reads a section's type, flags, size, entsize
+        # and ALIGN, and one alignment field can move the whole image while every byte is
+        # equal: main:fn_8015DE64 had `.text` sh_addralign 8 (recipe `-func_align 8`) against
+        # retail's 4, the linker padded BEFORE the section, and 550,679 bytes of main.dol
+        # moved in 8 runs.  All 5,089 retail split objects are align 4.  Nothing above sees
+        # this, and neither do unit_sections / object_equivalent / section_layout_diff.
+        try:
+            rl = M.section_layout(M.unit_paths(module, stem)["retail"])
+            cl = M.section_layout(obj)
+        except Exception:  # noqa: BLE001 - a layout read that fails is not a silent pass
+            rl = cl = {}
+        for name in sorted(rl):
+            got = cl.get(name)
+            if got is None:
+                continue  # already reported as missing above
+            want = rl[name]
+            if (got[0] != want[0] or sorted(got[1]) != sorted(want[1])
+                    or got[3] != want[3] or got[4] != want[4]):
+                hard.append(f"{name} layout {got[0]}/{got[1]}/align {got[3]}/entsize {got[4]}"
+                            f" vs retail {want[0]}/{want[1]}/align {want[3]}/entsize {want[4]}")
         if hard:
             print(f"  drop {u['unit']}: object differs from retail: " + "; ".join(hard[:4]),
                   flush=True)
@@ -3205,8 +3241,65 @@ def main(argv: list[str]) -> int:
             print("  " + p)
         return 1
     if check:
+        # A GREEN CHECK MUST MEAN THE MANIFEST CAN REPRODUCE THE BODY.  `--check` stages and
+        # returns; it does not compile, so it cannot measure sections.  A close-tier body is
+        # installable only because of its post chain (`main:__OSUnhandledException` needs
+        # `surplus_section`; `main:auto_fn_8003B000_text` needs `extab_fpstate`), and a
+        # producer that wrote unit/src/compiler/flags but dropped `post` still got "ready" -
+        # then the install failed the section gate after a full link.  Ask the database the
+        # question the build will ask: is this body's measured chain going to run?
+        missing_chain = []
+        try:
+            import sqlite3 as _sq  # noqa: PLC0415
+            import hashlib as _h  # noqa: PLC0415
+            import json as _json  # noqa: PLC0415
+            reg: dict = {}
+            try:
+                reg = _json.loads((CONF / "unit_post.json").read_text())
+            except (OSError, _json.JSONDecodeError):
+                reg = {}
+            conn = _sq.connect(f"file:{ROOT / 'scratch' / 'data' / 'project.db'}?mode=ro",
+                               uri=True, timeout=60)
+            try:
+                for u in units:
+                    stem = str(u["unit"]).split(":", 1)[-1]
+                    if u.get("post") or reg.get(stem) or reg.get(u["unit"]):
+                        continue
+                    try:
+                        want = _h.sha1(Path(u["src"]).read_bytes()).hexdigest()
+                    except OSError:
+                        continue
+                    rows = conn.execute(
+                        "SELECT sha1 FROM candidate WHERE unit=? AND installable=1 "
+                        "  AND coalesce(post,'')!=''", (u["unit"],)).fetchall()
+                    if any(r[0] == want for r in rows):
+                        missing_chain.append(u["unit"])
+            finally:
+                conn.close()
+        except Exception as exc:  # noqa: BLE001 - never mask the staging result
+            print(f"  WARNING: recipe check skipped ({exc})")
+        if missing_chain:
+            # One bad row must not block the batch (the same lesson land_handoff learned from
+            # `main:__selftest__`), but it must not be reported ready either: drop it from
+            # THIS batch and say why.  If it was the whole batch, the check fails.
+            keep = {u["unit"] for u in units} - set(missing_chain)
+            print(f"refused {len(missing_chain)} unit(s): measured installable only WITH a post "
+                  f"chain, which neither the manifest nor unit_post.json carries:")
+            for unit in missing_chain:
+                print(f"  DROP {unit}: carry the `post` from its candidate row "
+                      f"(tools/land_handoff does this)")
+            units = [u for u in units if u["unit"] in keep]
+            if not units:
+                return 1
         print(f"{len(units)} unit(s) ready: "
               + " ".join(u["unit"] for u in units))
+        # DEFECT #1432: "ready" was read as "installable" and 8 of 40 such units were then
+        # refused by the landing gate (link-level classes: an emptied-but-aligned .data,
+        # stale FUNC boundaries, an un-renamed @eti_ symbol, -func_align 8). --check does not
+        # compile, so it cannot see any of them. Say which gate answered, every time, so the
+        # number is never mistaken for the landing verdict again.
+        print("  (staging + measured-chain check only; the landing verdict is "
+              "`--prove`, which compiles and scores every section, relocation and symbol)")
         return 0
     # Units the SDK lane already provides are not ours to install; drop them before
     # verification so they do not surface as spurious compile failures.

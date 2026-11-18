@@ -118,6 +118,16 @@ def one(job: tuple[str, str]) -> dict | None:
     if not raw.is_file():
         return None
     text = raw.read_text()
+    # m2c's typing repairs, before the first compile: a lifted body that dies on a scalar
+    # global cast or a dereferenced integer field never reaches the compiler matrix at all,
+    # and those are exactly the two shapes that blocked the no-compiling-body set
+    # (main:auto_fn_80127A98_text, m4:fn_8_51138).
+    try:
+        import m2c_clean as _MC  # noqa: PLC0415
+        text, _counts = _MC.clean(text)
+        raw.write_text(text)
+    except Exception:  # noqa: BLE001 - cleaning is advisory
+        pass
     obj = OUT / f"{stem}.o"
     paths = M.unit_paths(module, unit)
     retail = paths["retail"]
@@ -191,6 +201,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--manifest", default=str(OUT / "manifest.json"))
     ap.add_argument("--best", default=str(OUT / "best.json"),
                     help="best non-exact drafts, ranked, for the next wave to hand-finish")
+    ap.add_argument("--no-compiling-only", action="store_true", dest="no_compiling_only",
+                    help="only units that have NO body which actually compiled "
+                         "(body_measure.size_cand>0). A campaign that must cover the whole "
+                         "open corpus needs this: those units have nothing to improve, so "
+                         "re-lifting them is the only way the factory ever sees a body.")
     args = ap.parse_args(argv)
     conn = sqlite3.connect(DB)
     # A queue row survives an install (the installer owns status), so a read that trusts it
@@ -204,6 +219,12 @@ def main(argv: list[str]) -> int:
     if args.module:
         q += " AND q.module = ?"
         params.append(args.module)
+    if args.no_compiling_only:
+        # A unit with no compiling body has nothing for the candidate factory to improve, so
+        # it would never be handed a body. Lift exactly those, or they stay open forever.
+        q += (" AND NOT EXISTS (SELECT 1 FROM body_measure b"
+              "                  WHERE b.unit = q.module || ':' || q.unit"
+              "                    AND b.size_cand > 0)")
     q += " ORDER BY q.bytes ASC LIMIT ?"
     params.append(args.limit)
     jobs = conn.execute(q, params).fetchall()

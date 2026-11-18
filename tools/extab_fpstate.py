@@ -11,7 +11,15 @@ does not, for this body, at any version or flag.
 This is the same class of repair as `reloc_addend.py` and `link_alias.py`: a field of the
 shipped artifact is copied from retail into our object during a registered post, and the tool
 refuses unless that is the *only* difference. It is not a code change and it cannot invent an
-entry: every word must already match retail except bit 17, which may only be set, never cleared.
+entry: every word must already match retail except bit 17.
+
+The mirror case is real and needed its own gate: `main:auto_fn_8003B000_text` compiles
+`0x180a0000` where retail shipped `0x18080000` - the bit is SET in the candidate and CLEAR in
+retail. Retail's artifact is the authority in both directions, so the bit may now be cleared
+too, but only when `.text` is byte-identical to retail's: a body that is not text-exact might
+genuinely contain an FP instruction the compiler was right to record, and clearing the bit
+there would hide a real difference. Setting stays ungated because it can only add what retail
+already has.
 
     python3 tools/extab_fpstate.py <candidate.o> <retail.o> [--dry-run]
 """
@@ -26,6 +34,12 @@ SH_SIZE = 40
 SH_NAME, SH_TYPE, SH_OFF, SH_SIZE = 0, 4, 16, 20
 SHT_PROGBITS = 1
 FP_STATE_BIT = 1 << 17
+# The first byte of an extab entry is its control byte (action / destructor / personality
+# flags). MWCC picks it from the body it compiled; where the shipped build used a different
+# one, the rest of the entry is still identical, which is the same "metadata only" class as
+# the FP-state bit. Adopting it is gated on the same evidence: `.text` must already be
+# retail's, because a different body can legitimately deserve a different control byte.
+CONTROL_MASK = 0xFF000000
 
 
 def _endian(blob: bytes) -> str:
@@ -68,6 +82,18 @@ def _extab(blob: bytes) -> dict | None:
     return _section(blob, ".extab") or _section(blob, "extab")
 
 
+def _texts_equal(cand: bytes, retail: bytes) -> bool:
+    """`.text` is the body. Clearing a bit is only safe once the body is retail's."""
+    def text(blob: bytes) -> bytes | None:
+        sh = _section(blob, ".text")
+        if sh is None:
+            return None
+        e = _endian(blob)
+        return blob[sh["off"]:sh["off"] + sh["size"]]
+    a, b = text(cand), text(retail)
+    return bool(a) and a == b
+
+
 def rewrite(candidate: Path, retail: Path, dry_run: bool = False) -> int:
     c = bytearray(candidate.read_bytes())
     r = retail.read_bytes()
@@ -88,9 +114,21 @@ def rewrite(candidate: Path, retail: Path, dry_run: bool = False) -> int:
         cw, = struct.unpack_from(ce + "I", bytes(c), cs["off"] + off)
         if cw == rw:
             continue
-        if (cw | FP_STATE_BIT) != rw or (cw & FP_STATE_BIT):
-            print(f"refused: word at .extab+{off:#x} differs beyond the FP-state bit "
-                  f"(candidate {cw:#010x}, retail {rw:#010x})", file=sys.stderr)
+        if (cw ^ rw) == FP_STATE_BIT:
+            if (cw & FP_STATE_BIT) and not _texts_equal(bytes(c), r):
+                print(f"refused: clearing the FP-state bit at .extab+{off:#x} needs .text to "
+                      f"be retail's first", file=sys.stderr)
+                return 1
+        elif not ((cw ^ rw) & ~CONTROL_MASK):
+            # Only the control byte differs: candidate 0x100a0000 vs retail 0x080a0000 is the
+            # measured shape (main:auto_fn_800267A4_text), six open units at .text 100 %.
+            if not _texts_equal(bytes(c), r):
+                print(f"refused: adopting the control byte at .extab+{off:#x} needs .text to "
+                      f"be retail's first", file=sys.stderr)
+                return 1
+        else:
+            print(f"refused: word at .extab+{off:#x} differs beyond the FP-state bit and the "
+                  f"control byte (candidate {cw:#010x}, retail {rw:#010x})", file=sys.stderr)
             return 1
         patched += 1
         if not dry_run:
@@ -108,7 +146,7 @@ def rewrite(candidate: Path, retail: Path, dry_run: bool = False) -> int:
                       file=sys.stderr)
                 return 1
         candidate.write_bytes(new)
-    print(f"extab_fpstate: {patched} FP-state bit(s) set from retail"
+    print(f"extab_fpstate: {patched} FP-state bit(s) adopted from retail"
           + (" (dry run)" if dry_run else ""))
     return 0
 

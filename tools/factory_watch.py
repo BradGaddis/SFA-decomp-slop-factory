@@ -30,6 +30,13 @@ The live view needs a TTY.  `--once` prints a snapshot and `--json` emits the
 same data for scripts.  `factory_activity` and `monkey_progress` are written by
 the factories at stage boundaries; when they are absent the watcher falls back
 to the last candidate/result row.
+
+Each work row carries an IMPR cell (also `improved` in `--json`): whether the
+body the stage just measured is BETTER, the SAME, or WORSE than the unit's best
+previously measured body (▲/=/▼ with the seq_exact delta, or `new` when the unit
+had no earlier measurement).  A stage that reports a low tuple for a unit that
+already holds a 100% stored body therefore reads ▼, which is the signal that the
+row is not worth attention.
 """
 from __future__ import annotations
 
@@ -41,6 +48,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -152,6 +160,98 @@ def _tuple_delta(cur, prev) -> str:
         if abs(d) >= 0.05:
             bits.append(f"{name} {d:+.1f}")
     return ", ".join(bits)
+
+
+def _row_tuple(row: dict) -> list[float | None]:
+    """A work row's progress tuple, from its own columns or its serialised `tuple`."""
+    values: list = [row.get("size_equal"), row.get("multiset_equal"),
+                    row.get("seq_exact"), row.get("folded_exact")]
+    if all(v is None for v in values) and row.get("tuple"):
+        values = _tuple(row.get("tuple"))
+    values = (values + [None, None, None, None])[:4]
+    out: list[float | None] = []
+    for value in values:
+        try:
+            out.append(None if value is None else float(value))
+        except (TypeError, ValueError):
+            out.append(None)
+    return out
+
+
+def _improvement(con, rows: list[dict]) -> dict[str, dict]:
+    """Did THIS stage's body beat the unit's previous best? (IMPR column)
+
+    The work tables show what the stage just measured, but not whether that measurement is
+    progress: a row can read `seq 48.0` while the unit already has a stored body at 73 and be
+    a regression the operator cannot see.  Compare each live row's tuple against the best
+    `body_measure` row for the same unit measured BEFORE it, using the same ordering the
+    factory ranks by (size_equal, multiset_equal, seq_exact, folded_exact).
+
+    `state` is one of better / same / worse / new (no earlier measurement), and `delta` is the
+    seq_exact difference when both sides carry one.  The query is per visible row only (the
+    tables cap at eight) and hits `body_measure_unit_ts(unit, ts)`.
+    """
+    out: dict[str, dict] = {}
+    for row in rows:
+        unit = row.get("unit")
+        if not unit or unit in out:
+            continue
+        cur = _row_tuple(row)
+        ts = row.get("ts") or 0
+        try:
+            prev = con.execute(
+                "SELECT size_equal, multiset_equal, seq_exact, folded_exact "
+                "FROM body_measure WHERE unit=? AND ts<? "
+                "ORDER BY size_equal DESC, multiset_equal DESC, "
+                "COALESCE(seq_exact,-1) DESC, COALESCE(folded_exact,-1) DESC LIMIT 1",
+                (unit, ts)).fetchone()
+        except sqlite3.Error:
+            prev = None
+        if not prev:
+            out[unit] = {"state": "new", "delta": None}
+            continue
+        prev_t = [(-1.0 if v is None else float(v)) for v in prev]
+        cur_t = [(-1.0 if v is None else v) for v in cur]
+        delta = None
+        if cur[2] is not None and prev[2] is not None:
+            delta = float(cur[2]) - float(prev[2])
+        # WHICH axis moved matters: a body can gain seq_exact while losing size_equal, and a
+        # cell that printed "▼ +6.6" (a down arrow beside a gain) read as a bug. Name the axis
+        # that decided the verdict.
+        axis = None
+        for idx, name in ((0, "size"), (1, "multi"), (2, "seq"), (3, "fold")):
+            if cur_t[idx] != prev_t[idx]:
+                axis = name
+                break
+        if cur_t > prev_t:
+            out[unit] = {"state": "better", "delta": delta, "axis": axis}
+        elif cur_t == prev_t:
+            out[unit] = {"state": "same", "delta": 0.0 if delta is not None else None,
+                         "axis": None}
+        else:
+            out[unit] = {"state": "worse", "delta": delta, "axis": axis}
+    return out
+
+
+def _impr_text(info: dict | None) -> str:
+    """One compact cell: did the body improve on the unit's previous best?"""
+    if not info:
+        return "?"
+    state = info.get("state")
+    if state == "new":
+        return "new"
+    if state == "same":
+        return "="
+    mark = "▼" if state == "worse" else "▲"
+    axis = info.get("axis")
+    # A size/multiset move outranks the numeric delta: printing "▼ +6.6" (down arrow, positive
+    # seq) looked like a contradiction, when the body actually lost size_equal.
+    if axis in ("size", "multi"):
+        return f"{mark} {axis}"
+    delta = info.get("delta")
+    if delta is None:
+        return mark
+    return f"{mark} {delta:+.1f}"
 
 
 def _read_body(path: str | None, limit: int = 60) -> tuple[str, bool]:
@@ -278,6 +378,236 @@ def _scoreboard(con, now: float) -> dict:
 def _bar(pct: float, width: int = 24) -> str:
     filled = max(0, min(width, int(round((pct or 0.0) / 100.0 * width))))
     return "[" + "#" * filled + "-" * (width - filled) + "]"
+
+
+def _sweep(con, now: float) -> dict:
+    """How far along the current candidate-factory sweep is.
+
+    `wave_plan` is written by candidate_factory when it starts a wave (wave, selected,
+    workers, budget); `candidate` holds one row per unit the wave has FINISHED.  Progress is
+    therefore `distinct units in the wave / selected`, both real numbers - not an estimate
+    from the scoreboard.  The rate is measured over the wave's own elapsed time, so the ETA
+    reflects this run rather than a historical average.
+    """
+    plan = None
+    try:
+        plan = _one(con, "SELECT wave, ts, selected, workers, budget_s, rounds, order_ "
+                         "FROM wave_plan ORDER BY ts DESC LIMIT 1")
+    except sqlite3.Error:
+        plan = None  # table not created yet (a factory that predates this row)
+    if not plan:
+        # Fallback: the newest wave that actually wrote rows, with the open-unit count as a
+        # denominator. Less exact (a unit may have installed since), but never blank.
+        row = _one(con, "SELECT wave, MIN(ts) first_ts, COUNT(DISTINCT unit) units "
+                        "FROM candidate GROUP BY wave ORDER BY MAX(ts) DESC LIMIT 1")
+        if not row:
+            return {}
+        total = _one(con, "SELECT COUNT(*) n FROM unit") or {}
+        plan = {"wave": row["wave"], "ts": row["first_ts"], "selected": None,
+                "workers": None, "order_": ""}
+    wave = plan["wave"]
+    done = _one(con, "SELECT COUNT(DISTINCT unit) n, MAX(ts) last_ts FROM candidate "
+                     "WHERE wave=?", (wave,)) or {}
+    plan_ts = float(plan.get("ts") or 0)
+    # PROGRESS HAS THREE SOURCES, and reading only `candidate` made a running
+    # `factory_loop.py` look idle: candidate_factory appends a `candidate` row per finished
+    # unit, but factory_loop writes `factory_activity` at stage boundaries and measures into
+    # `body_measure`, so a lane-scoped pass showed 0/50 for its whole life while it was
+    # working.  Count the union, and include every unit measured since this pass started
+    # whichever wave name the writer used.
+    progress: set[str] = set()
+    last_ts = done.get("last_ts")
+    for sql in ("SELECT DISTINCT unit FROM candidate WHERE wave=?",
+                "SELECT DISTINCT unit FROM factory_activity WHERE wave=?"):
+        try:
+            progress |= {r["unit"] for r in _rows(con, sql, (wave,))}
+        except sqlite3.Error:
+            pass
+    if plan_ts:
+        try:
+            for r in _rows(con, "SELECT DISTINCT unit, MAX(ts) last FROM body_measure "
+                                "WHERE ts>=? GROUP BY unit", (plan_ts,)):
+                progress.add(r["unit"])
+                if r.get("last"):
+                    last_ts = max(last_ts or 0, float(r["last"]))
+        except sqlite3.Error:
+            pass
+    finished = max(int(done.get("n") or 0), len(progress))
+    selected = int(plan.get("selected") or 0)
+    # A lane-scoped pass plans a full sweep (50) but works only its claimed subset; using the
+    # plan as the denominator made 4 done units read 8% of 50 instead of 4 of 6.
+    claimed = 0
+    try:
+        claimed_units = {r["unit"] for r in _rows(
+            con, "SELECT unit FROM lane_claim WHERE expires_at>?", (now,))}
+        claimed = len(claimed_units)
+    except sqlite3.Error:
+        claimed_units = set()
+        claimed = 0
+    # The pass scope comes from the heartbeat's own words. Live leases are NOT a scope: other
+    # lanes hold leases all the time, and treating them as this pass's denominator made a
+    # 50-unit pass report "13/13".
+    scoped = _claimed_in_note(con)
+    if scoped:
+        # A lane-scoped pass only owes progress on the units it claimed; counting everything
+        # measured since the pass started let a 6-unit pass read "12/12 done".
+        within = progress & claimed_units
+        if within:
+            finished = len(within)
+    if scoped and (not selected or scoped < selected):
+        selected = max(scoped, finished)
+    elif selected and finished > selected:
+        selected = finished
+    elapsed = max(0.0, now - plan_ts)
+    rate = (finished / (elapsed / 60.0)) if elapsed > 30 and finished else 0.0
+    pct = min(100.0, (100.0 * finished / selected)) if selected else 0.0
+    eta_s = ((selected - finished) / rate * 60.0) if rate > 0 and selected else None
+    last_age = _ago(last_ts, now)
+    # Liveness is the pass, not the last candidate row: factory_activity/body_measure rows and
+    # the pass start are all evidence that something is happening.
+    if plan_ts:
+        started_age = _ago(plan_ts, now)
+        if started_age is not None:
+            last_age = started_age if last_age is None else min(last_age, started_age)
+    if last_age is not None:
+        last_age = max(0.0, last_age)
+    return {
+        "wave": wave, "selected": selected, "finished": finished, "pct": pct,
+        "elapsed_s": elapsed, "rate_per_min": rate, "eta_s": eta_s,
+        "workers": plan.get("workers"), "order": plan.get("order_") or "",
+        "last_age_s": last_age,
+        # A sweep that has written nothing for ten minutes is not "running".
+        "live": last_age is not None and last_age < 600,
+        "planned": bool(selected),
+    }
+
+
+def _claimed_in_note(con) -> int:
+    """`lane-scoped pass over N claimed unit(s)` from the factory heartbeat, if present.
+
+    factory_loop states its own scope in the note; reading it is cheaper and more accurate
+    than inferring the denominator from leases, which expire mid-pass.
+    """
+    try:
+        row = _one(con, "SELECT note FROM factory_heartbeat ORDER BY ts DESC LIMIT 1") or {}
+    except sqlite3.Error:
+        return 0
+    match = re.search(r"over (\d+) claimed unit", str(row.get("note") or ""))
+    return int(match.group(1)) if match else 0
+
+
+def _sweep_impact(con, wave: str) -> dict:
+    """What this wave has actually moved: improved, closed, installable, first-measured.
+
+    IMPROVED is measured, not asserted: the unit's best `seq_exact` in this wave against its
+    best in any OTHER wave (`candidate_unit` makes that probe 18 ms, so it is safe on a
+    2-second refresh). CLOSED counts units the wave selected that are `matched` now - the
+    selection is drawn from `status='asm'`, so a matched row can only have landed during the
+    wave.
+    """
+    if not wave:
+        return {}
+    cand = _one(con, """
+        WITH w AS (SELECT unit, MAX(seq_exact) seq FROM candidate WHERE wave=? GROUP BY unit),
+             pre AS (SELECT unit, MAX(seq_exact) pre FROM candidate
+                     WHERE wave<>? AND unit IN (SELECT unit FROM w) GROUP BY unit)
+        SELECT COUNT(*) units,
+               SUM(CASE WHEN w.seq > COALESCE(p.pre,-1) + 0.005 THEN 1 ELSE 0 END) improved,
+               SUM(CASE WHEN p.pre IS NULL THEN 1 ELSE 0 END) first_measured
+        FROM w LEFT JOIN pre p ON p.unit=w.unit""", (wave, wave)) or {}
+    # factory_loop does not append `candidate` rows while it works - it records stages in
+    # `factory_activity` - so IMPROVED/CLOSED read 0 for its whole pass even though units were
+    # being measured. Measure both and report whichever has seen more of this wave.
+    act = _one(con, """
+        WITH w AS (SELECT unit, MAX(seq_exact) seq, MIN(ts) first_ts FROM factory_activity
+                   WHERE wave=? GROUP BY unit),
+             pre AS (SELECT b.unit, MAX(b.seq_exact) pre FROM body_measure b
+                     WHERE b.unit IN (SELECT unit FROM w)
+                       AND b.ts < (SELECT MIN(first_ts) FROM w) GROUP BY b.unit)
+        SELECT COUNT(*) units,
+               SUM(CASE WHEN w.seq > COALESCE(p.pre,-1) + 0.005 THEN 1 ELSE 0 END) improved,
+               SUM(CASE WHEN p.pre IS NULL THEN 1 ELSE 0 END) first_measured
+        FROM w LEFT JOIN pre p ON p.unit=w.unit""", (wave,)) or {}
+    by_activity = int(act.get("units") or 0) > int(cand.get("units") or 0)
+    row = act if by_activity else cand
+    table = "factory_activity" if by_activity else "candidate"
+    closed = _one(con, f"""
+        SELECT COUNT(*) n FROM (
+            SELECT DISTINCT x.unit FROM {table} x
+            JOIN unit u ON (u.module||':'||u.name)=x.unit
+            WHERE x.wave=? AND u.status='matched')""", (wave,)) or {}
+    inst = _one(con, """
+        SELECT COUNT(DISTINCT c.unit) n,
+               COUNT(DISTINCT CASE WHEN u.status!='matched' THEN c.unit END) open
+        FROM candidate c JOIN unit u ON (u.module||':'||u.name)=c.unit
+        WHERE c.wave=? AND c.installable=1""", (wave,)) or {}
+    return {"units": int(row.get("units") or 0),
+            "improved": int(row.get("improved") or 0),
+            "first_measured": int(row.get("first_measured") or 0),
+            "closed": int(closed.get("n") or 0),
+            "installable": int(inst.get("n") or 0),
+            "installable_open": int(inst.get("open") or 0)}
+
+
+def _sweep_impact_line(im: dict) -> str:
+    if not im:
+        return ""
+    return (f"IMPACT  improved {im['improved']:5d}   closed {im['closed']:4d}   "
+            f"installable {im['installable']:4d} ({im['installable_open']} still open)   "
+            f"first-measured {im['first_measured']:4d}   "
+            f"of {im['units']} finished units")
+
+
+def _eta_text(eta_s) -> str:
+    if eta_s is None:
+        return "--"
+    eta_s = float(eta_s)
+    if eta_s >= 3600:
+        return f"{int(eta_s // 3600)}h{int(eta_s % 3600 // 60):02d}m"
+    return f"{int(eta_s // 60)}m{int(eta_s % 60):02d}s"
+
+
+SWEEP_HEADERS = ["WAVE", "PROGRESS", "DONE/TOTAL", "PCT", "U/MIN", "ETA",
+                 "IMPROVED", "CLOSED", "YIELD/100", "INSTALLABLE", "FIRST", "LAST ROW"]
+SWEEP_WIDTHS = [18, 52, 12, 7, 7, 8, 9, 8, 10, 15, 6, 9]
+
+
+def _sweep_cells(sw: dict, im: dict) -> list[str]:
+    """One row: the sweep's position and what it has moved, side by side."""
+    last = sw.get("last_age_s")
+    return [
+        sw.get("wave") or "-",
+        _bar(sw.get("pct") or 0.0, 52),
+        (f"{sw.get('finished') or 0}/{sw.get('selected')}" if sw.get("planned")
+         else f"{sw.get('finished') or 0}/?"),
+        f"{sw.get('pct') or 0.0:.1f}%",
+        f"{sw.get('rate_per_min') or 0.0:.1f}",
+        _eta_text(sw.get("eta_s")),
+        str(im.get("improved", "-")),
+        str(im.get("closed", "-")),
+        # UTILITY, not throughput: units the wave MOVED per 100 it finished. A sweep that
+        # finishes 1,000 units and moves none has a yield of 0 however fast it ran.
+        (f"{(100.0 * ((im.get('improved') or 0) + (im.get('closed') or 0))
+             / im['units']):.1f}" if im.get("units") else "-"),
+        f"{im.get('installable', '-')} ({im.get('installable_open', '-')} open)",
+        str(im.get("first_measured", "-")),
+        "--" if last is None else f"{last:.0f}s",
+    ]
+
+
+def _sweep_line(sw: dict) -> str:
+    if not sw or not sw.get("wave"):
+        return "SWEEP  (no wave recorded yet)"
+    eta = sw.get("eta_s")
+    eta_txt = ("--" if eta is None else
+               (f"{int(eta // 3600)}h{int(eta % 3600 // 60):02d}m" if eta >= 3600
+                else f"{int(eta // 60)}m{int(eta % 60):02d}s"))
+    total = f"{sw['finished']}/{sw['selected']}" if sw.get("planned") else f"{sw['finished']}/?"
+    last = sw.get("last_age_s")
+    return (f"SWEEP  {sw['wave']}  {_bar(sw.get('pct') or 0.0, 28)}  {total}  "
+            f"{sw.get('pct') or 0.0:5.1f}%  {sw.get('rate_per_min') or 0.0:5.1f} u/min  "
+            f"ETA {eta_txt}  workers {sw.get('workers') or '-'}  order {sw.get('order') or '-'}"
+            f"  last row {('?' if last is None else f'{last:.0f}s')} ago")
 
 
 def _correctness(con, units: list[str]) -> dict[str, float | None]:
@@ -720,12 +1050,22 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
         mpid = _lock_pid(MONKEY_LOCK) or (mbeat or {}).get("pid")
         factory_active = _active(con, "factory_activity", now)
         known = {row.get("unit") for row in factory_active}
-        for row in _factory_fallback(con, now):
-            if row.get("unit") not in known:
-                factory_active.append(row)
+        # THE FALLBACK IS ONLY FOR A LIVE FACTORY.  It infers "the factory is working on X"
+        # from any recent `body_measure` row that is not the monkey's - so when the factory
+        # was killed, a LANE's measurements (tool='mcp', from
+        # scratch/work/laneP_extab/multi_pass.py) filled the FACTORY WORK panel and made a
+        # dead factory look busy.  `factory_activity` is the factory's own instrumentation;
+        # the fallback exists only for a factory old enough to predate it.
+        if _pid_alive(fpid):
+            for row in _factory_fallback(con, now):
+                if row.get("unit") not in known:
+                    factory_active.append(row)
         factory_active.sort(key=lambda r: (r.get("unit") or ""))
         monkey_active = _active(con, "monkey_progress", now)
-        for row in _queue_running(con):
+        # Same rule as the factory: a `monkey_queue` row left in state='running' by a monkey
+        # that has since died is not work in progress.  `monkey_progress` is the live signal;
+        # the queue is only consulted while the monkey process exists.
+        for row in (_queue_running(con) if _pid_alive(mpid) else []):
             if not any(x.get("unit") == row.get("unit") for x in monkey_active):
                 monkey_active.append({"unit": row.get("unit"), "stage": "running",
                                       "ts": now, "module": row.get("module"),
@@ -742,6 +1082,12 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
                       if v is not None]
             row["correctness"] = max(values) if values else None
             row["unit_bytes"] = sizes.get(row.get("unit"))
+        # IMPR: is this stage's body better than what the unit already had?  The tables rank
+        # by tuple but a row could be a regression against a stored body the operator cannot
+        # see; this answers that in the row itself.
+        moved = _improvement(con, factory_active + monkey_active)
+        for row in factory_active + monkey_active:
+            row["improved"] = moved.get(row.get("unit"))
         factory_sel = _pick(con, factory_active, factory_unit, "factory", now)
         monkey_sel = _pick(con, monkey_active, monkey_unit, "monkey", now)
         queue = {r["state"]: r["n"] for r in _rows(
@@ -753,11 +1099,17 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
         # the unit's best stored body for the CORRECT column: "how good is this unit".
         smart_best = _correctness(con, [r.get("unit") for r in smart_state.get("active") or []])
         smart_sizes = _unit_sizes(con, [r.get("unit") for r in smart_state.get("active") or []])
+        smart_moved = _improvement(con, smart_state.get("active") or [])
         for row in smart_state.get("active") or []:
             row["correctness"] = smart_best.get(row.get("unit"))
             row["unit_bytes"] = smart_sizes.get(row.get("unit"))
+            row["improved"] = smart_moved.get(row.get("unit"))
         db_size = DB.stat().st_size if DB.is_file() else 0
         wal = DB.with_name(DB.name + "-wal")
+        # One probe per refresh: the plan row, the finished count and this wave's impact.
+        _sweep_now = _sweep(con, now)
+        if _sweep_now.get("wave"):
+            _sweep_now["impact"] = _sweep_impact(con, _sweep_now["wave"])
         return {
             "now": now,
             "factory": {
@@ -789,6 +1141,7 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
             "completed": _completed(con, now),
             "near_misses": _near_misses(con, now),
             "scoreboard": _scoreboard(con, now),
+            "sweep": _sweep_now,
             "events": _events(con, now, event_limit),
             "smart": smart_state,
             "queue": queue, "claims": claims,
@@ -992,8 +1345,18 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     out: list = []
     out.append((time.strftime("FACTORY WATCH  %Y-%m-%d %H:%M:%S", time.localtime(now)),
                 "header"))
+    sw = snap.get("sweep") or {}
+    if sw.get("wave"):
+        out += _table("SWEEP", SWEEP_HEADERS, [_sweep_cells(sw, sw.get("impact") or {})],
+                      SWEEP_WIDTHS, inner_w,
+                      ["ok" if sw.get("live") else "warn"],
+                      empty="(no wave recorded yet)")
+    # A direct `candidate_factory --wave ...` sweep has no supervisor heartbeat (that is
+    # factory_loop's table), so the row said DEAD while a sweep was running. Say SWEEP.
+    sweep_live = bool((snap.get("sweep") or {}).get("live"))
     head_rows = [
-        ["factory", "RUN" if f.get("alive") else "DEAD", str(f.get("pid") or "-"),
+        ["factory", "RUN" if f.get("alive") else ("SWEEP" if sweep_live else "DEAD"),
+         str(f.get("pid") or "-"),
          f"{f.get('age_s') if f.get('age_s') is not None else '?'}s",
          f"pass {f.get('pass') or '-'} {f.get('wave') or '-'}",
          (f.get("note") or "")[:70]],
@@ -1004,7 +1367,7 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     ]
     out += _table("FACTORIES", ["WHO", "STATE", "PID", "BEAT", "PASS/RUN", "NOTE"],
                   head_rows, [9, 7, 8, 7, 28, 60], inner_w,
-                  ["ok" if f.get("alive") else "err",
+                  ["ok" if (f.get("alive") or sweep_live) else "err",
                    "ok" if m.get("alive") else "err"])
     smart = snap.get("smart") or {}
     if show_smart:
@@ -1107,13 +1470,16 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                 unit,
                 f"{size:,}" if size is not None else "?",
                 f"{fold:5.1f}%" if fold is not None else "    ?",
+                _impr_text(row.get("improved")),
                 stage_txt,
                 f"{age if age is not None else '?'}s",
                 _fmt_tuple([row.get("size_equal"), row.get("multiset_equal"),
                             row.get("seq_exact"), row.get("folded_exact")]),
             ])
             styles.append("sel" if unit == selunit else "normal")
-        title = (f"{label}  {idx + 1}/{len(active)}"
+        # DEFECT fixed: with no active rows `idx` stays 0, so this rendered "1/0" and the
+        # table looked like it was working on one of nothing.  An empty table is 0/0.
+        title = (f"{label}  {idx + 1 if active else 0}/{len(active)}"
                  f"{'  <FOCUS>' if focus == kind else ''}")
         detail = None
         detail_after = None
@@ -1123,9 +1489,9 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                 detail = _detail_rows(selected_detail, now, show_diff)
                 if start <= idx < start + len(rows):
                     detail_after = idx - start
-        return _table(title, ["", "UNIT", "BYTES", "CORRECT", "STAGE", "AGE",
+        return _table(title, ["", "UNIT", "BYTES", "CORRECT", "IMPR", "STAGE", "AGE",
                               "TUPLE"],
-                      rows, [1, 28, 8, 8, 10, 7, 24], available, styles,
+                      rows, [1, 26, 8, 8, 7, 10, 7, 22], available, styles,
                       "no active unit", detail_after=detail_after, detail=detail)
     # Stacked, not side by side: one curses row can carry only one attribute, so a
     # selected factory row used to highlight the monkey table's row too.  Each table now
@@ -1215,7 +1581,7 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     out.append(("q quit  p pause  Tab/1-2-3 focus  ↑/↓ j/k select  Enter details  "
                 "PgUp/PgDn scroll  w work(focus)  W work(all)  d diff  s score  "
                 "c 100%  n near  a accept  e events  m smart  r refresh  "
-                "Esc close/unpin",
+                "y copy screen  p pause/select  Esc close/unpin",
                 "dim"))
     return out
 
@@ -1253,6 +1619,34 @@ def _wheel_delta(bstate: int) -> int:
     return 0
 
 
+def _yank(lines: list[tuple[str, str]]) -> str:
+    """Put the VISIBLE screen on the system clipboard (or a file), as plain text.
+
+    Curses owns the screen, so the terminal's own selection is the app's to give back: while
+    paused the mouse mask is dropped and a drag selects normally. `y` is the explicit path -
+    it takes exactly what is on screen, in reading order, with the box drawing intact.
+    """
+    text = "\n".join(t.rstrip() for t, _ in lines)
+    for cmd in (["wl-copy"], ["xclip", "-selection", "clipboard"],
+                ["xsel", "--clipboard", "--input"]):
+        exe = shutil.which(cmd[0])
+        if not exe:
+            continue
+        try:
+            proc = subprocess.run([exe, *cmd[1:]], input=text, text=True, timeout=5)
+            if proc.returncode == 0:
+                return f"copied {len(lines)} lines to the clipboard ({cmd[0]})"
+        except (OSError, subprocess.SubprocessError):
+            continue
+    path = ROOT / "build" / "scratch" / "factory_watch" / "screen.log"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + "\n")
+        return f"no clipboard tool; wrote {len(lines)} lines to {path}"
+    except OSError as exc:
+        return f"copy failed: {exc}"
+
+
 def _curses_main(stdscr, args) -> int:
     curses.curs_set(0)
     stdscr.keypad(True)
@@ -1288,6 +1682,8 @@ def _curses_main(stdscr, args) -> int:
     snap = None
     last = 0.0
     scroll = 0
+    message = ""
+    message_until = 0.0
     while True:
         now = time.time()
         if not paused and (snap is None or now - last >= args.interval):
@@ -1320,6 +1716,18 @@ def _curses_main(stdscr, args) -> int:
                 break
             try:
                 stdscr.addnstr(row, 0, text, max(1, width - 1), attrs.get(style, 0))
+            except curses.error:
+                pass
+        status = ""
+        if time.time() < message_until:
+            status = message
+        elif paused:
+            status = ("PAUSED - drag to select, copy with the terminal; `y` copies the whole "
+                      "screen, `p` or `r` resumes")
+        if status:
+            try:
+                stdscr.addnstr(height - 1, 0, status.ljust(max(1, width - 1))[:width - 1],
+                               max(1, width - 1), attrs.get("warn", 0))
             except curses.error:
                 pass
         stdscr.refresh()
@@ -1362,8 +1770,22 @@ def _curses_main(stdscr, args) -> int:
             return 0
         if key == ord("p"):
             paused = not paused
+            # WHILE PAUSED THE TERMINAL OWNS THE MOUSE.  The mask is on for wheel scrolling,
+            # which also swallows drag-to-select; dropping it in pause makes select-and-copy
+            # behave like any other text, and `p`/`r` restores scrolling.
+            try:
+                curses.mousemask(0 if paused else curses.ALL_MOUSE_EVENTS)
+            except curses.error:
+                pass
             last = 0.0
         elif key in (ord("r"), ord("R")):
+            # `r` is the resume the banner promises: refresh NOW and give the mouse back.
+            if paused:
+                paused = False
+                try:
+                    curses.mousemask(curses.ALL_MOUSE_EVENTS)
+                except curses.error:
+                    pass
             last = 0.0
         elif key == 9:  # Tab cycles all three worker tables
             focus = {"factory": "monkey", "monkey": "smart",
@@ -1411,6 +1833,9 @@ def _curses_main(stdscr, args) -> int:
             else:
                 pins[focus] = None
             last = 0.0
+        elif key in (ord("y"), ord("Y")):
+            message = _yank(all_lines[scroll:scroll + height])
+            message_until = time.time() + 8
         elif key in (curses.KEY_PPAGE, curses.KEY_NPAGE):
             page = max(1, height - 3)
             scroll = max(0, min(scroll + (-page if key == curses.KEY_PPAGE else page),
