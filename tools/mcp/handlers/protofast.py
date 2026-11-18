@@ -2228,6 +2228,10 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     # unit's REGISTERED post chain, so an installed unit would look 100% before any fixer.
     comp, opts = L.resolve_recipe(module, name, compiler, flags)
     retail = M.unit_paths(module, name)["retail"]
+    # The baseline is compiled with the INSTALL path's exceptions rule, exactly as `after`
+    # (prepare_candidate) is - otherwise "before" and "after" are different builds and a chain
+    # in which every fixer refused reads as a 54 % -> 100 % repair (defect #786 class).
+    opts = L.install_exceptions_flags(opts, retail)
     scratch = Path(tempfile.mkdtemp(prefix="postchain-", dir=paths.ROOT / "build" / "scratch"))
     raw_obj = scratch / f"{name}.o"
     _raw_src = Path(paths.input_path(src))
@@ -2263,6 +2267,10 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
                 "after_symtab_equal": _raw_score.get("symtab_equal"), "obj": str(raw_obj),
                 "retail_obj": str(retail), "steps": [], "steps_summary":
                     {"total": 0, "changed": 0, "skipped": 0},
+                # The attribution fields every other return carries: nothing ran, so nothing
+                # changed - a reader must not have to infer that from missing keys.
+                "changed_fixers": [], "applied_fixers": [], "chain_did_nothing": True,
+                "chain_changed_object": False, "object_changed_by_chain": False,
                 "already_exact": True,
                 "note": ("the body already verifies against retail; the correct post chain "
                          "is empty - a fixer can only move it away from retail (defect #1026)")}
@@ -2580,6 +2588,26 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
     if _flip or _lift:
         result["chain_changed_why"] = ("the install verdict flipped" if _flip
                                        else "the aligned score rose")
+    # DEFECT #786: prepare_candidate always runs the INSTALL path's tail after the requested
+    # chain (`after:unit_post`, link_alias, reloc_offset_alias, autopost - what install_units
+    # runs).  When every requested fixer refused, the object change belongs to that tail, not
+    # to the chain: main:fn_80169B54 read `chain_did_nothing: true` AND `chain_changed_object:
+    # true` (54 -> 100 %, from its registered w_reg_split_alias).  Attribute it.
+    _tail = [str(r)[len("after:"):] for r in (after.get("post") or [])
+             if str(r).startswith("after:")]
+    result["install_tail"] = _tail
+    # Only when NO step reported a change: defect #30's case (a step wrote, then a later step
+    # normalised it, so changed_fixers is empty) must stay attributed to the chain.
+    _any_step_changed = any(bool(st.get("changed")) for st in (result.get("steps") or []))
+    if (not result["changed_fixers"] and not _any_step_changed
+            and result["chain_changed_object"] and _tail):
+        result["chain_changed_object"] = False
+        result["install_tail_changed_object"] = True
+        result["chain_changed_why"] = (
+            "no requested fixer changed the object; the change came from the install path's "
+            f"own tail ({', '.join(_tail)}), which every install runs")
+    else:
+        result["install_tail_changed_object"] = False
     if result["post_ok"] and not result["changed_fixers"]:
         result["chain_did_nothing"] = True
         # An EXPLICIT chain whose every step refused did not do what the caller asked; calling

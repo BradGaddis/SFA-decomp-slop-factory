@@ -872,6 +872,54 @@ def _attach_metrics(out: dict, obj, retail) -> None:
         pass
 
 
+def install_exceptions_flags(opts, retail) -> list:
+    """The `-Cpp_exceptions` setting the INSTALL path compiles with, for every measurer.
+
+    One rule, shared: `prepare_candidate` (the install-identical measurement) applied it, but
+    post_chain's raw baseline compiled with the bare recipe, so "before" and "after" were
+    different builds - main:fn_80169B54 measured 54 % before and 100 % after a chain in which
+    every fixer refused (2026-11-18), and close_kit printed `-O4,p` while measuring
+    `-O4,p -Cpp_exceptions off`.
+    """
+    opts = list(opts or [])
+    try:
+        # The exceptions setting is a RECIPE fact, not a language one: a C body compiled with
+        # `-Cpp_exceptions on` emits the same extab/extabindex as a .cp one (verified on
+        # auto_fn_80044E8C_text). Keep the rule for every suffix - it used to apply only to
+        # `.cp`, which made a C body's exception tables depend on the file extension.
+        _have = M.section_bytes(retail) if retail.is_file() else {}
+        _owns = "extab" in _have or "extabindex" in _have
+        if not any("Cpp_exceptions" in str(f) for f in (opts or [])):
+            opts = [*(opts or []), "-Cpp_exceptions", "on" if _owns else "off"]
+        elif _owns and any(str(f).strip() == "off" for f in opts):
+            # DEFECT #1029 (same class as #1023 at the installer): a caller who passes an
+            # explicit `off` - which is what a lane copies from a sibling row - compiles the
+            # object WITHOUT the 8 B .extab + 12 B .extabindex retail owns, and every
+            # measurement then reports "extab not in candidate" and blames the body's
+            # spelling. The recipe may not delete sections retail has, so the flag is
+            # corrected here, at the one path every measurement shares.
+            # Drop the flag WITH its argument: leaving "-Cpp_exceptions" behind while
+            # removing its "off" made mwcc die with "#   Argument(s) expected / while parsing
+            # option '-Cpp_exceptions'", which reads like a body defect. Positional removal
+            # only - a blanket strip of "on"/"off" would also break `-fp_contract off`.
+            _clean: list[str] = []
+            _skip = 0
+            for _i, _f in enumerate(opts):
+                if _skip:
+                    _skip -= 1
+                    continue
+                if str(_f).strip() == "-Cpp_exceptions":
+                    if (_i + 1 < len(opts)
+                            and str(opts[_i + 1]).strip() in ("on", "off")):
+                        _skip = 1
+                    continue
+                _clean.append(_f)
+            opts = [*_clean, "-Cpp_exceptions", "on"]
+    except Exception:  # noqa: BLE001 - inference must never block a measurement
+        pass
+    return opts
+
+
 def prepare_candidate(unit: str, source: str, compiler: str | None,
                       flags: list[str] | None, post: str = "") -> dict:
     """Compile one candidate the way an install would, then score it."""
@@ -916,41 +964,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # default retry (`-Cpp_exceptions on`), which CREATES 8 B .extab + 12 B .extabindex retail
     # does not have, and the unit was refused although unit_sections called it 100 % (lane73's
     # fn_8_3258C, and lane56's four units before it).
-    try:
-        # The exceptions setting is a RECIPE fact, not a language one: a C body compiled with
-        # `-Cpp_exceptions on` emits the same extab/extabindex as a .cp one (verified on
-        # auto_fn_80044E8C_text). Keep the rule for every suffix - it used to apply only to
-        # `.cp`, which made a C body's exception tables depend on the file extension.
-        _have = M.section_bytes(retail) if retail.is_file() else {}
-        _owns = "extab" in _have or "extabindex" in _have
-        if not any("Cpp_exceptions" in str(f) for f in (opts or [])):
-            opts = [*(opts or []), "-Cpp_exceptions", "on" if _owns else "off"]
-        elif _owns and any(str(f).strip() == "off" for f in opts):
-            # DEFECT #1029 (same class as #1023 at the installer): a caller who passes an
-            # explicit `off` - which is what a lane copies from a sibling row - compiles the
-            # object WITHOUT the 8 B .extab + 12 B .extabindex retail owns, and every
-            # measurement then reports "extab not in candidate" and blames the body's
-            # spelling. The recipe may not delete sections retail has, so the flag is
-            # corrected here, at the one path every measurement shares.
-            # Drop the flag WITH its argument: leaving "-Cpp_exceptions" behind while
-            # removing its "off" made mwcc die with "#   Argument(s) expected / while parsing
-            # option '-Cpp_exceptions'", which reads like a body defect. Positional removal
-            # only - a blanket strip of "on"/"off" would also break `-fp_contract off`.
-            _clean: list[str] = []
-            _skip = 0
-            for _i, _f in enumerate(opts):
-                if _skip:
-                    _skip -= 1
-                    continue
-                if str(_f).strip() == "-Cpp_exceptions":
-                    if (_i + 1 < len(opts)
-                            and str(opts[_i + 1]).strip() in ("on", "off")):
-                        _skip = 1
-                    continue
-                _clean.append(_f)
-            opts = [*_clean, "-Cpp_exceptions", "on"]
-    except Exception:  # noqa: BLE001 - inference must never block a measurement
-        pass
+    opts = install_exceptions_flags(opts, retail)
     # A manifest row may name ONE fixer ("addr_form_pre") instead of a full command.
     # unit_sections expanded that, but prepare_candidate - which the installer and body_sweep
     # use - ran it as a shell command, so the same row measured two different objects

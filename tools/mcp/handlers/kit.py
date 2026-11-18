@@ -267,6 +267,16 @@ def close_kit(unit: str, lane: str | None = None, out_dir: str | None = None,
                         "folded_exact": frontier.get("folded_exact"),
                         "compiler": None, "flags": None, "ts": None,
                         "source": "candidate", "wave": frontier.get("wave")})
+    # PRINT what is MEASURED: prepare_candidate applies the install path's exceptions rule, so
+    # the printed flags go through the same rule (2026-11-18: main:fn_801D9EB4 printed `-O4,p`
+    # and measured `-O4,p -Cpp_exceptions off`).
+    if flags:
+        try:
+            import match as _M  # noqa: PLC0415
+            _mod, _nm = full.split(":", 1)
+            flags = L.install_exceptions_flags(flags, _M.unit_paths(_mod, _nm)["retail"])
+        except Exception:  # noqa: BLE001 - the printed recipe falls back to the raw one
+            pass
     kit = {"unit": full, "status": (resolved["row"] or {}).get("status"),
            "text_size": (resolved["row"] or {}).get("text_size"),
            "recipe": {"compiler": compiler, "flags": flags, "post": post},

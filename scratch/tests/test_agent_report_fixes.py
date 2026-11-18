@@ -987,7 +987,14 @@ def check_body_sweep_treats_argv_flags_as_one_set():
                            compilers="GC/2.6", flags=["-O4,p", "-sdata", "0"],
                            top=2, jobs=1, record=False)
     assert out["cells"] == 1, out["cells"]
-    assert out["ranked"][0]["effective_flags"] == ["-O4,p", "-sdata", "0"], out["ranked"][0]
+    # Caller flags are authoritative (#1392): the ONLY addition allowed is the install path's
+    # `-Cpp_exceptions` rule (lanes.install_exceptions_flags), and it must be echoed on the row.
+    import handlers.lanes as L
+    import match as M
+    mod, nm = _u.split(":", 1) if ":" in _u else ("main", _u)
+    want = L.install_exceptions_flags(["-O4,p", "-sdata", "0"], M.unit_paths(mod, nm)["retail"])
+    assert out["ranked"][0]["effective_flags"] == want, (out["ranked"][0], want)
+    assert "-sdata2" not in out["ranked"][0]["effective_flags"], "a registered suffix leaked in"
 
 
 def check_demand_lists_the_cheapest_near_misses():
@@ -1127,7 +1134,12 @@ def check_canonical_order_puts_local_sym_alias_last():
     # the extab header, which only makes sense once .text and the symbol names are final).
     assert order.index("extab_len") < order.index("local_sym_alias"), order[-4:]
     tail = order[order.index("local_sym_alias"):]
-    assert all(step in ("local_sym_alias", "reloc_canon", "savereg_extab") for step in tail), tail
+    # `surplus_section` is a names-and-ownership step (retarget/externalise from retail's own
+    # relocation stream, no byte changes), so it belongs to the rename tail by the same rule.
+    assert all(step in ("local_sym_alias", "surplus_section", "reloc_canon", "savereg_extab")
+               for step in tail), tail
+    # ...and no BYTE-changing step may sit in that tail.
+    assert "extab_len" not in tail and "insdel_word" not in tail, tail
 
 
 def check_unit_diff_accepts_a_post_argument():
@@ -1308,7 +1320,19 @@ def check_permute_names_registered_strategies():
         try:
             P._gen_strategy(con, "int x;", "decl_insert", 4, "f")
         except ValueError as exc:
+            # A KIND gets the more specific message (#1072/#1073) naming its registered rows;
+            # an unknown name gets the generic one.  Both must point at registered names.
+            msg = str(exc)
+            assert ("REGISTERED strategy NAME" in msg
+                    or ("is a KIND" in msg and "registered" in msg)), exc
+        else:
+            raise AssertionError("a bare KIND was accepted as a strategy name")
+        try:
+            P._gen_strategy(con, "int x;", "no_such_strategy_xyz", 4, "f")
+        except ValueError as exc:
             assert "REGISTERED strategy NAME" in str(exc), exc
+        else:
+            raise AssertionError("an unknown strategy name was accepted")
     finally:
         con.close()
 
@@ -1332,6 +1356,10 @@ def check_post_chain_says_when_no_fixer_changed_anything():
     assert out.get("after_ok") is True
     assert out.get("chain_did_nothing") is True, out.get("changed_fixers")
     assert out.get("chain_changed_object") is False
+    # #786: when the object DID change, the change is attributed to the install tail by name.
+    if out.get("object_changed_by_chain"):
+        assert out.get("install_tail_changed_object") is True, out.get("chain_changed_why")
+        assert "unit_post" in (out.get("install_tail") or []), out.get("install_tail")
 
 
 def check_a_compile_failure_keeps_the_result_shape():
@@ -1359,12 +1387,21 @@ def check_lane_claim_accepts_a_singular_unit():
     # This checks the `unit=` (singular) ALIAS, not the five-lane cap: when five real lanes
     # are live the cap correctly refuses a sixth, and the probe failed for that reason rather
     # than because the alias was broken. A probe is a deliberate override.
-    out = PF.lane_claim(lane="test_probe_singular", unit="main:fn_80169B54",
+    # The probe unit must be OPEN: a matched unit is correctly denied ('already-installed'),
+    # and the original probe main:fn_80169B54 has since been matched.  Pick one live.
+    import sqlite3
+    con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=30)
+    row = con.execute("SELECT module||':'||name FROM unit WHERE status='asm' "
+                      "AND module||':'||name NOT IN (SELECT unit FROM lane_claim) "
+                      "ORDER BY text_size LIMIT 1").fetchone()
+    con.close()
+    assert row, "no open unclaimed unit to probe with"
+    probe = row[0]
+    out = PF.lane_claim(lane="test_probe_singular", unit=probe,
                         ttl_minutes=0.01, force=True)
     got = out.get("granted") or []
-    assert "main:fn_80169B54" in got, out
+    assert probe in got, out
     # release what the probe took
-    import sqlite3
     con = sqlite3.connect(ROOT / "scratch" / "data" / "project.db", timeout=30)
     con.execute("DELETE FROM lane_claim WHERE lane='test_probe_singular'")
     con.commit()
@@ -1436,7 +1473,15 @@ def check_try_body_accepts_a_single_flag_set():
 def check_lane_brief_flags_a_placeholder_recipe():
     import lane_brief
 
-    out = lane_brief.brief("main:auto_fn_8005AE7C_text", bodies=1)
+    import json
+    # The probe must still CARRY a placeholder recipe (`-opt off` / no flags).  The original
+    # probe main:auto_fn_8005AE7C_text has since been given a real recipe; pick one live.
+    flags = json.loads((ROOT / "config/GF7E01/unit_flags.json").read_text())
+    probe = next((u for u, f in sorted(flags.items())
+                  if ":" in u and "-opt off" in " ".join(f if isinstance(f, list) else [str(f)])),
+                 None)
+    assert probe, "no unit is registered with a placeholder recipe to probe"
+    out = lane_brief.brief(probe, bodies=1)
     recipe = out.get("recipe") or {}
     assert recipe.get("placeholder") is True, recipe
     assert "PLACEHOLDER" in (recipe.get("source") or ""), recipe
@@ -1682,15 +1727,21 @@ def check_asm_allow_list_is_read_by_one_rule():
 
     from faithful import find_asm
 
-    assert find_asm("void f(void){ asm { dcbi p, i } }") == ["<asm{} block>"]
+    # Since a723246822 a brace block is named by its ENCLOSING function (so the allow-list can
+    # name it) and `<asm{} block>` is only the fallback when no definition encloses it.
+    assert find_asm("void f(void){ asm { dcbi p, i } }") == ["f"]
+    assert find_asm("asm { dcbi p, i }") == ["<asm{} block>"]
     assert find_asm("asm void f(void){ nofralloc nop }") == ["f"]
     allowed = json.loads((ROOT / "config/GF7E01/asm_allowed.json").read_text())
-    for unit, names in (("fn_801B7980", ["<asm{} block>"]),
+    for unit, names in (("fn_801B7980", ["fn_801B7980"]),
                         ("fn_801DF7C8", ["fn_801DF7C8"]),
                         ("fn_8016EDD4", ["fn_8016EDD4"])):
         assert allowed.get(unit) == names, (unit, allowed.get(unit))
     src = (ROOT / "tools/integrate.py").read_text()
-    assert "from faithful import find_asm" in src, "submit grew its own asm reader again"
+    assert "from faithful import" in src and "find_asm(" not in src.replace(
+        "faithful", ""), "submit grew its own asm reader again"
+    assert "asm {" not in src.split("from faithful import", 1)[1][:2000], \
+        "submit matches raw asm text instead of asking faithful"
 
 
 def check_unit_sections_ignores_local_asm_labels():

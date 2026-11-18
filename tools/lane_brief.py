@@ -443,7 +443,13 @@ def brief(unit: str, out_dir: str | None = None, bodies: int = 2,
         # compiler/optimiser for hours (mid24: the real recipe was -O3,p, found only by
         # reading a matched sibling's build.ninja entry).
         registered = bool(_mw.get(full) or _mw.get(name) or _fl.get(full) or _fl.get(name))
-        fl_txt = " ".join(str(x) for x in (flags or []))
+        # Judge the REGISTERED flags, not the resolved ones: resolve_recipe strips `-opt off`
+        # (it measures with the optimiser on), so testing its output could never see the
+        # placeholder - m8:fn_11_39544 is registered `-O4,p -opt off ...` and was reported as a
+        # trusted "registered recipe" (2026-11-18).
+        _reg = _fl.get(full) or _fl.get(name)
+        _reg_list = (_reg if isinstance(_reg, list) else str(_reg or "").split()) if _reg else []
+        fl_txt = " ".join(str(x) for x in (_reg_list or flags or []))
         # A registered entry can still be a PLACEHOLDER: "-opt off", or no -O level at all,
         # or nothing but -Cpp_exceptions. Two lanes lost hours measuring 3% and 17% bodies
         # against such stubs (mid27, auto_fn_8005AE7C_text) before realising it.
