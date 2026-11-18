@@ -38117,5 +38117,23 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "m8:fn_11_34498": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_11_34498": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
