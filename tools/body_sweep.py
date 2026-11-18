@@ -125,6 +125,10 @@ def one(job) -> dict:
             autojunk=False).get_opcodes() if tag != "equal")
     except Exception:  # noqa: BLE001
         blocks = None
+    # body_report.metrics now measures the same block count from the opcode lists it was
+    # already building, so a failure of the insn_diff tokenisation here must not erase it.
+    if blocks is None:
+        blocks = m.get("residual_blocks")
     # installable is THE install predicate (tools/unit_sections.verdict: relocations, symbol
     # table, extra sections, ownership, asm transcripts), not "the text looks right". The old
     # size+multiset+seq test passed objects whose .data/relocations/symtab differ, and

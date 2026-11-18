@@ -287,6 +287,17 @@ def metrics(obj, retail) -> dict:
         "size_equal": len(cw) == len(rw),
         "seq_exact": round(seq_exact * 100, 2),
         "folded_exact": round(folded_exact * 100, 2),
+        # THE FIFTH RANKING TERM, MEASURED HERE SO EVERY PRODUCER GETS IT.
+        # `residual_blocks` is the tuple's word-order distance, and it used to be computed
+        # only by body_sweep.one.  Every other memo writer (protofast, lanes) stored a row
+        # with blocks NULL, and `_prior_best_body`-style readers then served that row back
+        # to the factory as the best body - so the post gate saw no block count on 256 of
+        # cf07's 257 bodies and fell back to a size-gap heuristic.  It is one opcode pass
+        # over lists metrics already built, so it costs nothing next to the compile.
+        "residual_blocks": sum(
+            1 for op in difflib.SequenceMatcher(None, exact, exact_r,
+                                                autojunk=False).get_opcodes()
+            if op[0] != "equal"),
         # The saved-register set is the one property size_equal/folded cannot see.
         "save_set": _save_report(cw, rw),
         **({"local_base": _local_base_report(cw, rw)} if _local_base_report(cw, rw) else {}),

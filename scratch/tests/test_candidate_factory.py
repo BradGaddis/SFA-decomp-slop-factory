@@ -94,27 +94,78 @@ def check_select_units_skips_a_recently_searched_unit():
 
 
 def check_post_allowed_reads_the_absolute_size_gap():
-    """A few words on a SMALL function is the fixpoint driver's job, not a refusal.
+    """The size gap still matters, but only for a body whose words we cannot rank.
 
     Measured on wave factory10d (2026-11-17): the ratio gate (4 %) refuses a 96-byte body
-    four words long, which is exactly the population `insdel_to_fixpoint` closes.  The gate
-    must refuse the 17-word body (452 vs 384 B) that the same wave proved no chain can fix,
-    and allow the 8-word one.
+    four words long.  The gate must refuse a 17-word body (452 vs 384 B) outright.  Since
+    2026-11-18 the population that reaches this branch is only a body with NO block count,
+    and all-time that population installed 0 units unless it was size-equal (55,378 chains /
+    844,566 CPU-s, 0 installs), so a small NONZERO gap is refused too.
     """
     import cand_search as CS
 
-    def body(cand, retail, blocks=None):
+    def body(cand, retail, blocks=None, size_equal=0, multiset=0):
         return {"size": {"cand": cand, "retail": retail}, "residual_blocks": blocks,
-                "size_equal": 0, "seq_exact": 40.0}
+                "size_equal": size_equal, "multiset_equal": multiset, "seq_exact": 40.0}
 
-    assert CS.post_allowed(body(100, 96)) is True, "4-byte gap on a small body was refused"
-    assert CS.post_allowed(body(128, 96)) is True, "32-byte (8-word) gap was refused"
     assert CS.post_allowed(body(129, 96)) is False, "33-byte gap must stay refused"
     assert CS.post_allowed(body(452, 384)) is False, "17-word gap must stay refused"
+    # A small gap is not evidence of anything on its own: the words must match somewhere.
+    assert CS.post_allowed(body(100, 96)) is False
+    assert CS.post_allowed(body(100, 96, size_equal=1)) is True
     # The refusal has to NAME the measurement that refused it; the old ledger row said
     # "None residual blocks > 12" for every size-gap refusal.
     why = CS.post_refusal_reason(body(452, 384))
     assert "452" in why and "384" in why, why
+
+
+def check_post_requires_zero_residual_blocks():
+    """Only a word-aligned body gets a fixer chain: every install on record entered at 0.
+
+    2026-11-18, over every post row that records its input tuple: 131 installs, all at
+    residual_blocks == 0.  Bodies entering at 5-12 / 13-30 / 30+ cost 5,946 + 14,762 +
+    23,331 CPU-s across 1,130 chains and installed none of them.
+    """
+    import cand_search as CS
+
+    def body(blocks, **kw):
+        row = {"size": {"cand": 400, "retail": 400}, "residual_blocks": blocks,
+               "size_equal": 1, "multiset_equal": 1, "seq_exact": 100.0}
+        row.update(kw)
+        return row
+
+    assert CS.POST_MAX_RESIDUAL_BLOCKS == 0
+    assert CS.post_allowed(body(0)) is True
+    assert CS.post_allowed(body(1)) is False
+    assert CS.post_allowed(body(8)) is False, "size equality is not a licence at 8 blocks"
+    assert CS.post_allowed(body(40, seq_exact=99.99)) is False
+
+
+def check_memo_rows_always_carry_the_block_count():
+    """The tuple's fifth term must be measured by EVERY producer, not just body_sweep.one.
+
+    cf07 reached the post gate with no block count on 256 of 257 bodies because protofast's
+    `_memo_record` and lanes' `_memo_measure` stored metrics() rows, and metrics() did not
+    measure blocks.  A memo hit is served verbatim, so those NULL rows came back forever.
+    """
+    import body_report as BR
+
+    src = (ROOT / "tools" / "body_report.py").read_text()
+    ret = src[src.index("def metrics("):]
+    ret = ret[:ret.index("\n\ndef ", 10)]
+    assert '"residual_blocks": sum(' in ret, "metrics() must measure the block count"
+    # ... and both other writers use metrics(), so they inherit it.
+    for rel in ("tools/mcp/handlers/protofast.py", "tools/mcp/handlers/lanes.py"):
+        text = (ROOT / rel).read_text()
+        assert "BR.metrics(" in text, rel
+    # A body_sweep tokenisation failure must not erase the metric's own count.
+    bs = (ROOT / "tools" / "body_sweep.py").read_text()
+    assert 'blocks = m.get("residual_blocks")' in bs
+
+    # The fill-in helper must compile the body ONCE and only when the count is missing.
+    cs = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "def ensure_block_count(" in cs
+    assert "best = ensure_block_count(unit, best)" in cs
 
 
 def check_near_close_bodies_get_a_longer_climb():

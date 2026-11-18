@@ -730,11 +730,13 @@ def auto_jobs(workers: int = 1, ncpu: int | None = None) -> int:
     return max(1, min(12, jobs))
 
 
-# The post stage runs a ~55-step gated chain (~3.5 s per trial). On a body 50+ blocks from
-# retail no post fixer can close, so the budget belongs to lift/acquire. Measured blocks are
-# the only distance the factory carries; the threshold is deliberately conservative and
-# overridable while it is calibrated.
-POST_MAX_RESIDUAL_BLOCKS = int(os.environ.get("SFA_POST_MAX_BLOCKS") or 12)
+# The post stage runs a ~55-step gated chain (~3.5 s per trial). MEASURED 2026-11-18 over
+# every post row that records its input body's tuple: the 131 installs all entered at
+# residual_blocks == 0; 5-12 blocks cost 5,946 CPU-s / 785 chains, 13-30 cost 14,762 / 166 and
+# 30+ cost 23,331 / 179, with zero installs between them.  The chain edits words in place, so
+# a body whose ALIGNMENT still differs has nothing for it to hold on to: zero blocks is the
+# band it owns.  Still overridable for a lane that wants to test a wider one.
+POST_MAX_RESIDUAL_BLOCKS = int(os.environ.get("SFA_POST_MAX_BLOCKS") or 0)
 # How far the .text SIZE may be from retail before a fixer chain is refused outright. The
 # fixers that change size (ins_word/insdel_word/del_word) move one or two words; on a 1 KB
 # function (250 words) that is 0.8 %, so anything past a few percent is a different program
@@ -784,6 +786,39 @@ def _structurally_near(best) -> bool:
                 or (best.get("folded_exact") or 0) >= 80.0)
 
 
+def ensure_block_count(unit: str, row: dict) -> dict:
+    """Fill `residual_blocks` on a body before the post gate judges it.
+
+    WHY THIS IS NEEDED.  `residual_blocks` is the ranking tuple's fifth term and the post
+    gate's main input.  It was measured only by `body_sweep.one`; every other writer of the
+    tuple memo (protofast's `_memo_record`, lanes' `_memo_measure`) stored a row with
+    blocks=NULL, and `measure()` serves such a row back verbatim.  cf07 reached the gate
+    with no block count on 256 of its 257 bodies and fell back to a size-gap heuristic,
+    which is how 55,378 chains / 844,566 CPU-s were spent on bodies with zero installs.
+
+    The count is a pure function of the two objects, so measuring it once and recording it
+    (body_report.metrics now does this for every new row; body_sweep.one writes it too)
+    makes every later wave free.  This function only pays for a body whose memo row predates
+    that, and only when the body is about to be chained.
+    """
+    if not row or row.get("residual_blocks") is not None:
+        return row
+    src = row.get("src")
+    if not src:
+        return row
+    try:
+        fresh = BS.one((unit, str(src),
+                        row.get("effective_compiler") or row.get("compiler"),
+                        _flags(row.get("effective_flags") or row.get("flags")), ""))
+    except Exception:  # noqa: BLE001 - a missing count is a refusal, never a crash
+        return row
+    if fresh.get("residual_blocks") is not None:
+        row["residual_blocks"] = fresh["residual_blocks"]
+        if row.get("section_gap") is None:
+            row["section_gap"] = fresh.get("section_gap")
+    return row
+
+
 def post_allowed(best) -> bool:
     """True when a post trial is worth spending on this body.
 
@@ -806,19 +841,33 @@ def post_allowed(best) -> bool:
             if (gap_bytes / max(1, retail) > POST_MAX_SIZE_GAP
                     and gap_bytes > POST_SMALL_GAP_BYTES):
                 return False
+        # A SMALL SIZE GAP IS NOT ENOUGH WHEN NOTHING IS KNOWN ABOUT THE WORDS.
+        # Measured all-time over the post rows that record their input body's tuple
+        # (2026-11-18): unknown blocks AND not size-equal AND not multiset-equal cost
+        # 55,378 chains / 844,566 CPU-s and produced ZERO installs - the size gap was
+        # under 4 % for most of them, so the gap test alone let the whole population
+        # through.  The same stage closed 63 bodies whose blocks were unknown but whose
+        # SIZE was equal (63 installs / 918,876 CPU-s), so size equality is the fact to
+        # require here, not a small byte gap.  Without it the chain is asked to close a
+        # body whose word bag already proves the body is wrong.
+        if not (best.get("size_equal") or best.get("multiset_equal")):
+            return False
         return True
     if int(blocks) <= POST_MAX_RESIDUAL_BLOCKS:
         return True
-    # A SIZE-EQUAL body is worth the chain whatever its block count.  The fixers that close
-    # this class are insdel_word (pairs of words), reg_copy (colouring) and the adopters -
-    # none of which cares how many blocks are misordered, and all of which need the size to
-    # agree.  Measured 2026-11-15 on six size-equal/different-multiset bodies that the old
-    # gate SKIPPED: `all,close` improved five of them, took main:auto_03_80057218_text
-    # 18.2 % -> 100.0 % and main:auto_fn_800267A4_text 28.8 % -> 71.9 %.  The gate exists to
-    # protect the budget, not to protect a body the chain can actually close.
-    if best.get("size_equal"):
-        return True
-    return (best.get("seq_exact") or 0.0) >= 85.0
+    # A SIZE-EQUAL BODY IS NOT ENOUGH TO PAY FOR A CHAIN.  This used to return True for any
+    # size-equal body whatever its block count, on a six-body sample where `all,close`
+    # improved five.  The ledger now covers 941 such chains (2026-11-18): size-equal bodies
+    # entering with 5-12 blocks cost 5,946 CPU-s / 785 chains, 13-30 cost 14,762 / 166,
+    # 30+ cost 23,331 / 179 - and produced ZERO installs between them, 4 improvements total.
+    # EVERY close-tier install on record entered at blocks == 0 (the 17 `all,close` and
+    # `alt+all+close` rows all carry objective [1,1,100.0,100.0,0,0]): those bodies are
+    # already word-aligned and only packaging is left.  The fixers cannot close what they
+    # cannot find, so the budget belongs to word_climb/lift, which move words.
+    # `seq_exact >= 85` at 13+ blocks was the old fallback and it never installed either
+    # (13-30 and 30+ buckets: 0 installs).  There is no block-count-unknown escape here any
+    # more: post_allowed's caller fills the count first (ensure_block_count).
+    return False
 
 
 # THE CLOSE TIER LEADS on a size-equal, multiset-unequal body below seq 80.
@@ -863,13 +912,20 @@ def post_refusal_reason(best) -> str:
         if gap:
             cand, retail, gap_bytes = gap
             pct = 100.0 * gap_bytes / max(1, retail)
-            return (f".text {cand} B vs retail {retail} B ({gap_bytes} B, {pct:.1f} %); "
-                    f"no fixer in the catalogue removes that many words, so the budget "
-                    f"belongs to lift/acquire")
+            if (pct > POST_MAX_SIZE_GAP and gap_bytes > POST_SMALL_GAP_BYTES):
+                return (f".text {cand} B vs retail {retail} B ({gap_bytes} B, {pct:.1f} %); "
+                        f"no fixer in the catalogue removes that many words, so the budget "
+                        f"belongs to lift/acquire")
+        if not (best.get("size_equal") or best.get("multiset_equal")):
+            return ("no residual block count and neither the byte size nor the instruction "
+                    "multiset matches retail; a local word fixer cannot close a body whose "
+                    "word bag is already wrong (measured all-time: 55,378 such chains, "
+                    "844,566 CPU-s, 0 installs), so the budget belongs to lift/acquire")
         return ("residual blocks and .text size are both unknown, so the chain cannot be "
                 "priced; the budget belongs to lift/acquire")
-    return (f"{blocks} residual blocks > {POST_MAX_RESIDUAL_BLOCKS} and the body is not "
-            f"size-equal or sequence-near; a post fixer cannot close this")
+    return (f"{blocks} residual block(s) > {POST_MAX_RESIDUAL_BLOCKS}: the words are still "
+            f"mis-aligned, and every install on record (131) entered a chain at 0 blocks. "
+            f"The budget belongs to word_climb/lift, which move words, not to the fixers")
 
 
 # How many bodies BEYOND the best one get a fixer chain.
@@ -4237,6 +4293,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # own it.
     _text_exact = bool(best and best.get("size_equal")
                        and float(best.get("seq_exact") or 0) >= 99.99)
+    # FILL THE BLOCK COUNT BEFORE THE GATE READS IT.  Most `best` rows are served from the
+    # tuple memo, and every row written before body_report.metrics measured the count has
+    # blocks=NULL - that is how cf07 reached the gate without one on 256 of 257 bodies.
+    if best and not _is_exact(best) and _stage_on("post") and not _text_exact:
+        best = ensure_block_count(unit, best)
     if best and not _is_exact(best) and _stage_on("post") and not _text_exact:
         post_bodies.append(best)
         if POST_EXTRA_BODIES > 0 and time.time() < post_deadline and not wc_pending:
