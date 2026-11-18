@@ -7760,8 +7760,11 @@
   "on"
  ],
  "auto_fn_800F4F34_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-use_lmw_stmw",
+  "off"
  ],
  "auto_fn_800F511C_text": [
   "-Cpp_exceptions",
@@ -38054,6 +38057,13 @@
  "fn_8017FE7C": [
   "-O4,p",
   "-Cpp_exceptions",
+  "off"
+ ],
+ "main:auto_fn_800F4F34_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-use_lmw_stmw",
   "off"
  ]
 }
