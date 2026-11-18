@@ -3837,6 +3837,11 @@
   "on"
  ],
  "auto_fn_8004CF68_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38135,5 +38140,14 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:auto_fn_8004CF68_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
