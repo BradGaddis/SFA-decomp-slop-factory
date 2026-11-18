@@ -696,3 +696,27 @@ def check_chain_memo_hits_are_stored_per_wave():
     src = (ROOT / "tools" / "candidate_factory.py").read_text()
     assert 'counts["chain_memo_hits"] += out.get("chain_memo_hits") or 0' in src
     assert "chain_memo_hits=?," in src.replace("\n", "").replace("  ", " ")
+
+
+def check_post_chains_are_costed_individually():
+    """Each chain attempt in the post stage carries its own measured cost.
+
+    cf07 charged 98 plan rows 7,251 CPU-s while seven different chains ran per unit (plan,
+    `all`, close tier, fixpoint, class, rungs, stored corpus bodies), so the ledger could not
+    say which attempt earned its cost.  The block now times every call; a chain that already
+    writes a row (rung/corpus) takes the measured time and the rest get a `chain:<role>` row,
+    while the tag row keeps only the non-chain work.
+    """
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    start = src.index("post_chain = memoised_post_chain(post_chain, chain_memo_hits)")
+    end = src.index("# 3.41 THE LAST MILE ON A BODY THIS WAVE JUST MADE EXACT")
+    block = src[start:end]
+    assert "def _chain(label" in block
+    assert "def _chain_residual" in block
+    # No chain call in the block may bypass the timer.
+    import re
+    raw = [m.start() for m in re.finditer(r"(?<!_)= post_chain\(", block)]
+    assert not raw, f"{len(raw)} chain call(s) bypass _chain in the post block"
+    assert "_chain_residual(time.time() - post_t0)" in block
+    assert "if _lab.startswith((\"rung:\", \"corpus:\"))" in block
+    assert '"cost_s": _chain_spend[-1][1]' in block

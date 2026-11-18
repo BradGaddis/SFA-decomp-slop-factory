@@ -4280,6 +4280,24 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # Repeated chain cells are served from post_chain_memo (cf04: 37 of 41 plan chains
             # were exact re-runs, 4,288 CPU-s).  Only this stage's calls are wrapped.
             post_chain = memoised_post_chain(post_chain, chain_memo_hits)
+            # PER-CHAIN ACCOUNTING.  The whole post block was charged to the ONE row that
+            # describes the plan chain (cf07: 98 rows, 7,251 CPU-s, 2 improved), so the
+            # ledger could not answer "which of the seven chain attempts deserved its
+            # cost" - plan, `all` fallback, close tier, fixpoint, class, each rung, each
+            # stored corpus body.  Every call is timed here; a chain that already writes
+            # its own row (rung/corpus) takes the measured time, the rest get a row of
+            # their own, and the tag row keeps only the work that is not a chain.
+            _chain_spend: list[tuple[str, float]] = []
+
+            def _chain(label, *a, **k):
+                _t = time.time()
+                try:
+                    return post_chain(*a, **k)
+                finally:
+                    _chain_spend.append((label, round(time.time() - _t, 2)))
+
+            def _chain_residual(total: float) -> float:
+                return max(0.0, round(total - sum(c for _, c in _chain_spend), 2))
             plan = post_plan(unit, src=body["src"], compiler=body.get("compiler"),
                              flags=_flags(body.get("flags")))
             # Spend the FIRST chain on what has actually closed units of this wall, then on
@@ -4364,7 +4382,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 primary_fixes, primary_order = ["all", "close"], "explicit"
             else:
                 primary_fixes, primary_order = (fixers or None), "canonical"
-            chain = post_chain(unit, body["src"], fixes=primary_fixes,
+            chain = _chain("close_tier" if _tier_first else "plan",
+                           unit, body["src"], fixes=primary_fixes,
                                order=primary_order,
                                compiler=body.get("compiler"),
                                flags=_flags(body.get("flags")))
@@ -4382,7 +4401,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 # experiment and re-running the tier would be the same work twice.
                 _fb_fixes = (fixers or None) if _tier_first else None
                 _fb_spec = (fixers or ["all"]) if _tier_first else ["all"]
-                _all = post_chain(unit, body["src"], fixes=_fb_fixes,
+                _all = _chain("all", unit, body["src"], fixes=_fb_fixes,
                                   compiler=body.get("compiler"),
                                   flags=_flags(body.get("flags")))
                 if _all.get("after_ok"):
@@ -4414,7 +4433,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if not chain.get("after_ok") and not improved_by_all \
                     and body.get("size_equal") and not _tier_first:
                 try:
-                    _ct = post_chain(unit, body["src"], fixes=["all", "close"],
+                    _ct = _chain("close_tier", unit, body["src"], fixes=["all", "close"],
                                      order="explicit",
                                      compiler=body.get("compiler"),
                                      flags=_flags(body.get("flags")))
@@ -4451,7 +4470,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     import chain_variant_sweep as _CVS  # noqa: PLC0415
                     _spec = (_CVS.chains(unit) or {}).get("fixpoint") or (
                         "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal")
-                    _ft = post_chain(unit, body["src"], fixes=[_spec], order="explicit",
+                    _ft = _chain("fixpoint", unit, body["src"], fixes=[_spec],
+                                 order="explicit",
                                      compiler=body.get("compiler"),
                                      flags=_flags(body.get("flags")))
                 except Exception:  # noqa: BLE001 - a refused rung is not a failure
@@ -4485,7 +4505,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 _cls_fixers = [f for f in (_CLASS_FIXERS.get(_cls) or []) if f in FIXERS]
                 if _cls_fixers:
                     try:
-                        _cc = post_chain(unit, body["src"], fixes=_cls_fixers,
+                        _cc = _chain(f"class:{_cls}", unit, body["src"],
+                                         fixes=_cls_fixers,
                                          compiler=body.get("compiler"),
                                          flags=_flags(body.get("flags")))
                     except Exception:  # noqa: BLE001 - a refused class chain is not a failure
@@ -4564,7 +4585,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     if not _spec or chain.get("after_ok"):
                         continue
                     try:
-                        _lt = post_chain(unit, body["src"], fixes=[_spec],
+                        _lt = _chain(f"rung:{_rung}", unit, body["src"], fixes=[_spec],
                                          order="explicit",
                                          compiler=body.get("compiler"),
                                          flags=_flags(body.get("flags")))
@@ -4586,7 +4607,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         "verdict": (f"rung {_rung}: "
                                     f"{'closed' if _lt.get('after_ok') else 'no close'}; "
                                     f"after_pct={_lt.get('after_pct')}")[:300],
-                        "cost_s": 0.0, "src_sha1": body_sha1})
+                        "cost_s": _chain_spend[-1][1], "src_sha1": body_sha1})
                     if _lt.get("after_ok"):
                         chain = _lt
                         fixers = [_spec]
@@ -4638,7 +4659,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     if chain.get("after_ok") or time.time() >= deadline:
                         break
                     try:
-                        _ht = post_chain(unit, hb["path"], fixes=_corpus_fixes,
+                        _ht = _chain(f"corpus:{str(hb.get('sha1') or '')[:8]}",
+                                         unit, hb["path"], fixes=_corpus_fixes,
                                          order="explicit",
                                          compiler=hb.get("compiler"),
                                          flags=_flags(hb.get("flags")))
@@ -4673,7 +4695,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                     f"seq {best.get('seq_exact')} -> "
                                     f"{_cand.get('seq_exact')} "
                                     f"(took={_took})")[:300],
-                        "cost_s": 0.0, "src_sha1": body_sha1})
+                        "cost_s": _chain_spend[-1][1], "src_sha1": body_sha1})
                     if not _took:
                         if corpus_window_converged(_corpus_seen):
                             break    # the window has hit one fixpoint; free the worker
@@ -4694,6 +4716,14 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 # question being unanswerable because both rows look identical.
                 tag = ("+".join(fixers) if not rank
                        else f"alt{rank}+" + "+".join(fixers))
+                for _lab, _c in _chain_spend:
+                    if _lab.startswith(("rung:", "corpus:")):
+                        continue   # that row already carries its own measured cost
+                    ledger.append({"stage": "post", "strategy": f"chain:{_lab}",
+                                   "built": True, "objective": list(objective(body)),
+                                   "improved": False, "installable": False,
+                                   "verdict": f"chain attempt: {_lab}"[:300],
+                                   "cost_s": _c, "src_sha1": body_sha1})
                 if chain.get("after_ok") or improved_by_all:
                     body_post = chain.get("command") or ""
                     # Re-measure the PACKAGED object: the chain's verdict is the
@@ -4715,7 +4745,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                                else ("improved tuple after chain (not installable)" if improved_by_all else "; ".join(
                                                    (packaged.get("not_installable") or
                                                     ["packaged object is not exact"])[:2]))),
-                                   "cost_s": round(time.time() - post_t0, 2),
+                                   "cost_s": _chain_residual(time.time() - post_t0),
                                    "src_sha1": _sha(
                                        Path(packaged["src"]).read_text(errors="replace"))})
                     # Adopt it only when it actually wins.  The old unconditional
@@ -4745,7 +4775,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                    "verdict": ((chain.get("first_blocking_reason") or {}).get(
                                        "reason", "chain did not reach the install verdict")
                                        + " | " + after_txt)[:300],
-                                   "cost_s": round(time.time() - post_t0, 2),
+                                   "cost_s": _chain_residual(time.time() - post_t0),
                                    "src_sha1": body_sha1})
         except Exception as exc:  # noqa: BLE001
             ledger.append({"stage": "post", "strategy": "error", "built": False,
