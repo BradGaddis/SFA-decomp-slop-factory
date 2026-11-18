@@ -824,3 +824,123 @@ def check_close_tail_budget_caps_expensive_packaging():
     src = (ROOT / "tools" / "cand_search.py").read_text()
     assert "_tail_deadline = min(deadline - 10, time.time() + CLOSE_TAIL_BUDGET)" in src
     assert "min(deadline - 10, _tail_deadline)" in src
+
+
+def check_saturated_re_sweep_dispatches_levers_on_alternate_bases():
+    """A re-sweep must try word levers on alternate acquired bodies when best is exhausted.
+
+    Measured auto73_174135 (2026-11-18, 47 completed units, 0 seq improvement): on a
+    saturated re-sweep the deterministic levers (classlever/walllever/spell/shape) were
+    almost entirely skipped-repeat:dispatch on the same best-body sha, so no new source
+    variants were explored even though other acquired bodies existed.  The fix keeps the
+    per-(stage,key,sha) repeat guard but, when the best body's dispatch is exhausted,
+    re-runs the same levers on undispatched alternate acquired bases.
+    """
+    import sys
+    import cand_search as CS
+
+    # Keep the test self-contained: stub heavy/unit-specific dependencies and drive
+    # run_unit through the lever rounds only.
+    orig = {}
+
+    def save(name):
+        orig[name] = getattr(CS, name, None)
+
+    def restore():
+        for k, v in orig.items():
+            setattr(CS, k, v)
+
+    calls = []
+
+    def fake_acquire(unit, wave):
+        return [
+            {"kind": "stored", "sha1": "aaa111", "path": "/tmp/cf_alt_a.c",
+             "text": "a\n", "suffix": ".c", "compiler": "GC/1.3", "flags": "-O4,p"},
+            {"kind": "stored", "sha1": "bbb222", "path": "/tmp/cf_alt_b.c",
+             "text": "b\n", "suffix": ".c", "compiler": "GC/1.3", "flags": "-O4,p"},
+        ]
+
+    def fake_measure(unit, src, compiler=None, flags=None, post="", reuse=True):
+        s = str(src)
+        if "cf_alt_a" in s:
+            sha, seq = "aaa111", 80.0
+        elif "cf_alt_b" in s:
+            sha, seq = "bbb222", 70.0
+        else:
+            sha, seq = CS._sha("x\n"), 60.0
+        return {"built": True, "size_equal": True, "multiset_equal": True,
+                "seq_exact": seq, "folded_exact": seq, "residual_blocks": 50,
+                "src": s, "src_sha1": sha,
+                "compiler": compiler or "GC/1.3", "flags": flags or "-O4,p",
+                "post": post or "", "installable": False, "not_installable": [],
+                "size": {"cand": 100, "retail": 100}}
+
+    def fake_permute_run(unit, src, strategies=None, budget=0, jobs=1,
+                         compilers=None, flags_sets=None):
+        calls.append(("run", str(src), list(strategies or [])))
+        return {"results": []}
+
+    def fake_permute_spell(unit, src, budget=0, jobs=1, compilers=None, flags_sets=None):
+        calls.append(("spell", str(src)))
+        return {"results": []}
+
+    import handlers.permute as HP
+    save_hp_run = getattr(HP, "permute_run", None)
+    save_hp_spell = getattr(HP, "permute_spell", None)
+    save("_structurally_near")
+    try:
+        save("resolve_unit"); CS.resolve_unit = lambda u: {"module": "m8", "unit": "fn_test", "row": {"status": "open"}}
+        save("acquire"); CS.acquire = fake_acquire
+        save("measure"); CS.measure = fake_measure
+        save("prior_cells"); CS.prior_cells = lambda unit, epoch: {
+            ("classlever", "dispatch:xform", "aaa111"),
+            ("walllever", "dispatch:wlev", "aaa111"),
+            ("spell1", "dispatch:spell", "aaa111"),
+            ("shape1", "dispatch:shape", "aaa111"),
+        }
+        save("wall_levers"); CS.wall_levers = lambda unit, limit=None: {"strategies": ["wlev"], "matched": [{"basis": "shape"}], "why": ""}
+        save("class_transforms"); CS.class_transforms = lambda unit: ["xform"]
+        save("_prior_best_body"); CS._prior_best_body = lambda unit: None
+        save("_closeable_bodies"); CS._closeable_bodies = lambda unit: []
+        save("inputs_epoch"); CS.inputs_epoch = lambda *a, **k: "ep"
+        save("claimed_by_lane"); CS.claimed_by_lane = lambda *a, **k: ""
+        save("_tu_cluster"); CS._tu_cluster = lambda unit: None
+        CS._structurally_near = lambda row: True
+        save("memoised_post_chain"); CS.memoised_post_chain = lambda x, *a, **k: x
+        save("post_chain"); CS.post_chain = lambda *a, **k: {}
+        save("compiler_ladder"); CS.compiler_ladder = lambda *a, **k: []
+        save("flag_ladder"); CS.flag_ladder = lambda *a, **k: []
+        save("compiler_installed"); CS.compiler_installed = lambda c: True
+        save("best_for"); CS.best_for = lambda *a, **k: None
+        save("pairing_oracle_held"); CS.pairing_oracle_held = lambda *a, **k: None
+        save("advisory_connect"); CS.advisory_connect = lambda: (_ for _ in ()).throw(Exception("no db"))
+        HP.permute_run = fake_permute_run
+        HP.permute_spell = fake_permute_spell
+
+        out = CS.run_unit("m8:fn_test", wave="w", budget_s=60, deep=True, rounds=1,
+                          shape_budget=8, spell_budget=4,
+                          skip_stages=["post", "climb", "word_climb", "anneal", "close",
+                                       "flags", "recipe", "cpp", "lift", "scalarframe"])
+    finally:
+        HP.permute_run = save_hp_run
+        HP.permute_spell = save_hp_spell
+        restore()
+
+    # Best body (aaa111) dispatches were exhausted; the same levers must run on the
+    # alternate acquired body (bbb222) instead of being skipped entirely.
+    srcs = [str(c[1]) for c in calls]
+    assert any("cf_alt_b" in s for s in srcs), calls
+    assert not any("cf_alt_a" in s for s in srcs), calls
+    kinds = {(c[0], tuple(c[2]) if c[0] == "run" and len(c) > 2 else ()) for c in calls}
+    assert ("spell", ()) in kinds or any(c[0] == "spell" for c in calls), calls
+    # The alternate dispatch is recorded (new work, not a skip) so future passes can
+    # recognize it as completed on that base sha.
+    led = out.get("ledger") or []
+    disp = [(r.get("stage"), r.get("strategy"), r.get("src_sha1"))
+            for r in led if "dispatch:" in (r.get("strategy") or "")]
+    assert any(s == "classlever" and sha == "bbb222" for s, _, sha in disp), disp
+    assert any(s == "walllever" and sha == "bbb222" for s, _, sha in disp), disp
+    assert any(s == "spell1" and sha == "bbb222" for s, _, sha in disp), disp
+    assert any(s == "shape1" and sha == "bbb222" for s, _, sha in disp), disp
+    # Best remains the higher-scoring body; alternates were explored for new variants.
+    assert (out.get("best") or {}).get("src_sha1") == "aaa111", out.get("best")

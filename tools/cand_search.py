@@ -3478,9 +3478,13 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     chain_memo_hits = [0]   # post_chain cells served from post_chain_memo
     cache_hits = [0]
 
+    def _is_dispatched(stage: str, key: str, sha: str) -> bool:
+        """True when this exact dispatch already completed under this epoch (no ledger side effect)."""
+        return bool(prior and (stage, f"dispatch:{key}", sha) in prior)
+
     def _repeat(stage: str, key: str, sha: str) -> bool:
         """True when this exact dispatch already completed under this epoch."""
-        if not prior or (stage, f"dispatch:{key}", sha) not in prior:
+        if not _is_dispatched(stage, key, sha):
             return False
         skipped[0] += 1
         ledger.append({
@@ -3500,6 +3504,31 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                        "improved": False, "installable": False, "cost_s": 0.0,
                        "verdict": (why or "dispatch completed")[:300],
                        "src_sha1": sha, "epoch": epoch})
+
+    def _lever_bases(limit: int = 2) -> list[dict]:
+        """Alternate bases for source levers when `best`'s dispatch is exhausted.
+
+        Measured auto73_174135 (2026-11-18, 47 completed units, 0 seq improvement): on a
+        re-sweep of saturated units the word-moving levers (spell/shape/walllever/classlever/
+        lift) were almost entirely skipped-repeat on the same best-body sha, so no new source
+        variants were explored. `acquired_rows` already holds other built, measured bodies for
+        this unit; trying the same deterministic levers on a different base sha is new work
+        (the repeat key is stage+strategy+sha). Prefer the best-scoring alternates first.
+        """
+        if not best or not acquired_rows:
+            return []
+        best_sha = best.get("src_sha1") or ""
+        # unique alternates, best first, excluding the current best body
+        seen_sha = {best_sha}
+        cands = []
+        for r in sorted(acquired_rows, key=lambda r: objective(r), reverse=True):
+            sha = r.get("src_sha1") or ""
+            src = r.get("src")
+            if not sha or sha in seen_sha or not src:
+                continue
+            seen_sha.add(sha)
+            cands.append(r)
+        return cands[:max(0, int(limit))]
 
     def _timed_measure(src, compiler=None, flags=None, post=""):
         row = measure(unit, src, compiler, flags, post)
@@ -4172,26 +4201,50 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     class_levers = (class_transforms(unit)
                                     or [])[:CLASS_LEVER_LIMIT]
                     if class_levers:
-                        base_sha = best.get("src_sha1") or ""
-                        if not _repeat("classlever", "+".join(class_levers), base_sha):
+                        _cl_key = "+".join(class_levers)
+                        _cl_bases = []
+                        _bsha = best.get("src_sha1") or ""
+                        if not _is_dispatched("classlever", _cl_key, _bsha):
+                            _cl_bases = [best]
+                        else:
+                            _cl_bases = [b for b in _lever_bases(2)
+                                         if not _is_dispatched("classlever", _cl_key,
+                                                               b.get("src_sha1") or "")]
+                            if not _cl_bases:
+                                skipped[0] += 1
+                                ledger.append({
+                                    "stage": "classlever",
+                                    "strategy": f"skipped-repeat:dispatch:{_cl_key}",
+                                    "built": False,
+                                    "objective": list(objective(best)) if best else [],
+                                    "improved": False, "installable": False, "cost_s": 0.0,
+                                    "verdict": (f"already run on this body and alternates "
+                                                f"under epoch {epoch}")[:300],
+                                    "src_sha1": _bsha, "epoch": epoch})
+                        for _base in _cl_bases:
+                            if time.time() >= deadline or _is_exact(best):
+                                break
+                            _bsrc = _base.get("src")
+                            _bsha = _base.get("src_sha1") or ""
+                            if not _bsrc or not _bsha:
+                                continue
+                            _bcomp = _base.get("compiler") or _base.get("effective_compiler") or comp
+                            _bfl = _flags(_base.get("flags") or _base.get("effective_flags")) or fl
                             cl = permute_run(
-                                unit, best["src"], strategies=class_levers,
+                                unit, _bsrc, strategies=class_levers,
                                 budget=max(4, 4 * len(class_levers)), jobs=jobs,
-                                compilers=[best.get("compiler") or
-                                           best.get("effective_compiler") or None],
-                                flags_sets=[fl] if fl else None)
+                                compilers=[_bcomp] if _bcomp else None,
+                                flags_sets=[_bfl] if _bfl else None)
                             results = cl.get("results") or []
                             compiles[0] += len(results)
                             best = _search_stage(
                                 unit, _variant_paths(cl, 4 * len(class_levers)),
                                 best, ledger, "classlever", started, deadline, tried,
-                                compiles, best.get("compiler") or best.get("effective_compiler"),
-                                fl)
-                            _mark_dispatch("classlever", "+".join(class_levers), base_sha,
-                                           f"{len(results)} variant(s) from {len(class_levers)} class lever(s)")
+                                compiles, _bcomp, _bfl) or best
+                            _mark_dispatch("classlever", _cl_key, _bsha,
+                                           f"{len(results)} variant(s) from {len(class_levers)} class lever(s) on {_bsha[:12]}")
                     lever = wall_levers(unit)
                     lever_names = lever.get("strategies") or []
-                    base_sha = best.get("src_sha1") or ""
                     # The levers carry their EVIDENCE TIER.  Recording the mix makes the
                     # next wave able to price shape-tier routing against class-tier
                     # routing instead of asking whether "walllever" as a whole paid.
@@ -4203,76 +4256,163 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     # evidence that picks them lives in the database, so a newly
                     # registered strategy changes the key and re-opens the dispatch
                     # without having to move the epoch.
-                    if lever_names and not _repeat("walllever", "+".join(lever_names),
-                                                   base_sha):
-                        wl = permute_run(
-                            unit, best["src"], strategies=lever_names,
-                            budget=max(4, min(shape_budget, 4 * len(lever_names))),
-                            jobs=jobs,
-                            compilers=[comp] if comp else None,
-                            flags_sets=[fl] if fl else None)
-                        results = wl.get("results") or []
-                        round_rows += results
-                        # permute_run compiles its own variants internally, so these are
-                        # real compiles whatever the memo did for the ladder's measures.
-                        compiles[0] += len(results)
-                        best = _search_stage(
-                            unit, _variant_paths(wl, 4 * len(lever_names)),
-                            best, ledger, "walllever", started, deadline, tried,
-                            compiles, comp, fl)
-                        _mark_dispatch("walllever", "+".join(lever_names), base_sha,
-                                       f"{len(results)} variant(s) from "
-                                       f"{len(lever_names)} lever(s) [{basis_note}]")
-                        if not results:
-                            # The lever was refused on this body (find text absent or
-                            # ambiguous).  Record the DECISION - otherwise a class with
-                            # no applicable edit looks like a class with no evidence.
-                            # `built=False` and the `skipped-` strategy prefix are both
-                            # load-bearing: this row compiled NOTHING, and factory_ops'
-                            # stage-cost check excludes `skipped%` rows when it looks for
-                            # work that was done but never timed.  Claiming a build here
-                            # made `walllever` report as an untimed stage on its first
-                            # day of live data (89 zero-cost "built" rows in wave
-                            # auto_113846).
+                    if lever_names:
+                        _wl_key = "+".join(lever_names)
+                        _wl_bases = []
+                        _bsha0 = best.get("src_sha1") or ""
+                        if not _is_dispatched("walllever", _wl_key, _bsha0):
+                            _wl_bases = [best]
+                        else:
+                            _wl_bases = [b for b in _lever_bases(2)
+                                         if not _is_dispatched("walllever", _wl_key,
+                                                               b.get("src_sha1") or "")]
+                            if not _wl_bases:
+                                skipped[0] += 1
+                                ledger.append({
+                                    "stage": "walllever",
+                                    "strategy": f"skipped-repeat:dispatch:{_wl_key}",
+                                    "built": False,
+                                    "objective": list(objective(best)) if best else [],
+                                    "improved": False, "installable": False, "cost_s": 0.0,
+                                    "verdict": (f"already run on this body and alternates "
+                                                f"under epoch {epoch}")[:300],
+                                    "src_sha1": _bsha0, "epoch": epoch})
+                        for _base in _wl_bases:
+                            if time.time() >= deadline or _is_exact(best):
+                                break
+                            _bsrc = _base.get("src")
+                            _bsha = _base.get("src_sha1") or ""
+                            if not _bsrc or not _bsha:
+                                continue
+                            _bcomp = _base.get("compiler") or _base.get("effective_compiler") or comp
+                            _bfl = _flags(_base.get("flags") or _base.get("effective_flags")) or fl
+                            wl = permute_run(
+                                unit, _bsrc, strategies=lever_names,
+                                budget=max(4, min(shape_budget, 4 * len(lever_names))),
+                                jobs=jobs,
+                                compilers=[_bcomp] if _bcomp else None,
+                                flags_sets=[_bfl] if _bfl else None)
+                            results = wl.get("results") or []
+                            round_rows += results
+                            # permute_run compiles its own variants internally, so these are
+                            # real compiles whatever the memo did for the ladder's measures.
+                            compiles[0] += len(results)
+                            best = _search_stage(
+                                unit, _variant_paths(wl, 4 * len(lever_names)),
+                                best, ledger, "walllever", started, deadline, tried,
+                                compiles, _bcomp, _bfl) or best
+                            _mark_dispatch("walllever", _wl_key, _bsha,
+                                           f"{len(results)} variant(s) from "
+                                           f"{len(lever_names)} lever(s) [{basis_note}] on {_bsha[:12]}")
+                            if not results and _base is best:
+                                # The lever was refused on this body (find text absent or
+                                # ambiguous).  Record the DECISION - otherwise a class with
+                                # no applicable edit looks like a class with no evidence.
+                                # `built=False` and the `skipped-` strategy prefix are both
+                                # load-bearing: this row compiled NOTHING, and factory_ops'
+                                # stage-cost check excludes `skipped%` rows when it looks for
+                                # work that was done but never timed.  Claiming a build here
+                                # made `walllever` report as an untimed stage on its first
+                                # day of live data (89 zero-cost "built" rows in wave
+                                # auto_113846).
+                                ledger.append({
+                                    "stage": "walllever",
+                                    "strategy": "skipped-lever:" + "+".join(lever_names),
+                                    "built": False,
+                                    "objective": list(objective(best)), "improved": False,
+                                    "installable": False, "cost_s": 0.0,
+                                    "verdict": (lever.get("why") or "")[:300],
+                                    "src_sha1": best.get("src_sha1") or ""})
+                if round_no == 1 and best and _structurally_near(best):
+                    _sp_stage = f"spell{round_no}"
+                    _sp_key = "spell"
+                    _bsha0 = best.get("src_sha1") or ""
+                    _sp_bases = []
+                    if not _is_dispatched(_sp_stage, _sp_key, _bsha0):
+                        _sp_bases = [best]
+                    else:
+                        _sp_bases = [b for b in _lever_bases(2)
+                                     if _structurally_near(b)
+                                     and not _is_dispatched(_sp_stage, _sp_key,
+                                                            b.get("src_sha1") or "")]
+                        if not _sp_bases:
+                            skipped[0] += 1
                             ledger.append({
-                                "stage": "walllever",
-                                "strategy": "skipped-lever:" + "+".join(lever_names),
+                                "stage": _sp_stage,
+                                "strategy": f"skipped-repeat:dispatch:{_sp_key}",
                                 "built": False,
-                                "objective": list(objective(best)), "improved": False,
-                                "installable": False, "cost_s": 0.0,
-                                "verdict": (lever.get("why") or "")[:300],
-                                "src_sha1": best.get("src_sha1") or ""})
-                if round_no == 1 and _structurally_near(best):
-                    spell_sha = best.get("src_sha1") or ""
-                    if not _repeat(f"spell{round_no}", "spell", spell_sha):
-                        spell = permute_spell(unit, best["src"], budget=spell_budget,
+                                "objective": list(objective(best)) if best else [],
+                                "improved": False, "installable": False, "cost_s": 0.0,
+                                "verdict": (f"already run on this body and alternates "
+                                            f"under epoch {epoch}")[:300],
+                                "src_sha1": _bsha0, "epoch": epoch})
+                    for _base in _sp_bases:
+                        if time.time() >= deadline or _is_exact(best):
+                            break
+                        _bsrc = _base.get("src")
+                        _bsha = _base.get("src_sha1") or ""
+                        if not _bsrc or not _bsha:
+                            continue
+                        _bcomp = _base.get("compiler") or _base.get("effective_compiler") or comp
+                        _bfl = _flags(_base.get("flags") or _base.get("effective_flags")) or fl
+                        spell = permute_spell(unit, _bsrc, budget=spell_budget,
                                               jobs=jobs,
-                                              compilers=[comp] if comp else None,
-                                              flags_sets=[fl] if fl else None)
+                                              compilers=[_bcomp] if _bcomp else None,
+                                              flags_sets=[_bfl] if _bfl else None)
                         round_rows += spell.get("results") or []
                         compiles[0] += len(spell.get("results") or [])
                         best = _search_stage(unit, _variant_paths(spell, spell_budget),
-                                             best, ledger, f"spell{round_no}", started,
-                                             deadline, tried, compiles, comp, fl)
-                        _mark_dispatch(f"spell{round_no}", "spell", spell_sha,
+                                             best, ledger, _sp_stage, started,
+                                             deadline, tried, compiles, _bcomp, _bfl) or best
+                        _mark_dispatch(_sp_stage, _sp_key, _bsha,
                                        f"{len(spell.get('results') or [])} spelling "
-                                       f"variant(s)")
-                near_enough = _structurally_near(best) or (best.get("seq_exact") or 0) >= 60
+                                       f"variant(s) on {_bsha[:12]}")
+                near_enough = bool(best and (_structurally_near(best)
+                                             or (best.get("seq_exact") or 0) >= 60))
                 if not _is_exact(best) and time.time() < deadline and near_enough:
-                    shape_sha = best.get("src_sha1") or ""
-                    if not _repeat(f"shape{round_no}", "shape", shape_sha):
-                        shape = permute_run(unit, best["src"], budget=shape_budget,
+                    _sh_stage = f"shape{round_no}"
+                    _sh_key = "shape"
+                    _bsha0 = best.get("src_sha1") or ""
+                    _sh_bases = []
+                    if not _is_dispatched(_sh_stage, _sh_key, _bsha0):
+                        _sh_bases = [best]
+                    else:
+                        _sh_bases = [b for b in _lever_bases(2)
+                                     if (_structurally_near(b) or (b.get("seq_exact") or 0) >= 60)
+                                     and not _is_dispatched(_sh_stage, _sh_key,
+                                                            b.get("src_sha1") or "")]
+                        if not _sh_bases:
+                            skipped[0] += 1
+                            ledger.append({
+                                "stage": _sh_stage,
+                                "strategy": f"skipped-repeat:dispatch:{_sh_key}",
+                                "built": False,
+                                "objective": list(objective(best)) if best else [],
+                                "improved": False, "installable": False, "cost_s": 0.0,
+                                "verdict": (f"already run on this body and alternates "
+                                            f"under epoch {epoch}")[:300],
+                                "src_sha1": _bsha0, "epoch": epoch})
+                    for _base in _sh_bases:
+                        if time.time() >= deadline or _is_exact(best):
+                            break
+                        _bsrc = _base.get("src")
+                        _bsha = _base.get("src_sha1") or ""
+                        if not _bsrc or not _bsha:
+                            continue
+                        _bcomp = _base.get("compiler") or _base.get("effective_compiler") or comp
+                        _bfl = _flags(_base.get("flags") or _base.get("effective_flags")) or fl
+                        shape = permute_run(unit, _bsrc, budget=shape_budget,
                                             jobs=jobs,
-                                            compilers=[comp] if comp else None,
-                                            flags_sets=[fl] if fl else None)
+                                            compilers=[_bcomp] if _bcomp else None,
+                                            flags_sets=[_bfl] if _bfl else None)
                         round_rows += shape.get("results") or []
                         compiles[0] += len(shape.get("results") or [])
                         best = _search_stage(unit, _variant_paths(shape, shape_budget),
-                                             best, ledger, f"shape{round_no}", started,
-                                             deadline, tried, compiles, comp, fl)
-                        _mark_dispatch(f"shape{round_no}", "shape", shape_sha,
+                                             best, ledger, _sh_stage, started,
+                                             deadline, tried, compiles, _bcomp, _bfl) or best
+                        _mark_dispatch(_sh_stage, _sh_key, _bsha,
                                        f"{len(shape.get('results') or [])} shape "
-                                       f"variant(s)")
+                                       f"variant(s) on {_bsha[:12]}")
                 # A+B: two winners with disjoint edits can be better than either.
                 # OFF BY DEFAULT: 5,632 trials bought 30 improvements and no exact, at
                 # 11.5 s per trial - the worst yield of any stage in the ledger.  Kept
