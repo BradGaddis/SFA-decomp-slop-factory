@@ -4483,6 +4483,9 @@
   "on"
  ],
  "auto_fn_8006BA14_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38107,5 +38110,12 @@
   "-O4,p",
   "-opt",
   "noschedule"
+ ],
+ "main:auto_fn_8006BA14_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
