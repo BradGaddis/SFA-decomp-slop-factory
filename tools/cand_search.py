@@ -2035,8 +2035,13 @@ def _prior_best_body(unit: str) -> dict | None:
         row = con.execute(
             "SELECT path, compiler, flags, post FROM candidate "
             "WHERE unit=? AND built=1 AND path IS NOT NULL "
+            # THE SAME ORDER AS `objective()`: size, bag, sequence, folded, blocks.  With
+            # only the first three, two bodies that tie on size/bag/seq were picked by row
+            # order, and the loser could be the one with FEWER residual blocks - the body a
+            # fixer can still close, and the only term the post gate now reads.
             "ORDER BY size_equal DESC, coalesce(multiset_equal,-1) DESC, "
-            "         coalesce(seq_exact,-1) DESC LIMIT 1", (unit,)).fetchone()
+            "         coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
+            "         coalesce(residual_blocks, 1000000) ASC LIMIT 1", (unit,)).fetchone()
         if row:
             p = Path(row[0])
             if p.is_file():
@@ -2049,7 +2054,8 @@ def _prior_best_body(unit: str) -> dict | None:
         row2 = con.execute(
             "SELECT sha1, compiler, flags FROM body_measure WHERE unit=? "
             "ORDER BY size_equal DESC, coalesce(multiset_equal,-1) DESC, "
-            "         coalesce(seq_exact,-1) DESC LIMIT 1", (unit,)).fetchone()
+            "         coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
+            "         coalesce(blocks, 1000000) ASC LIMIT 1", (unit,)).fetchone()
         if row2 and row2[0]:
             for suf in (".c", ".cp"):
                 p = ROOT / "scratch" / "cand" / "corpus" / module / f"{row2[0][:12]}{suf}"
