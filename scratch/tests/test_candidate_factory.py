@@ -791,3 +791,21 @@ def check_flags_only_run_on_a_sequence_near_body():
     assert CS.flags_allowed({"seq_exact": 0.0, "residual_blocks": None}) is False
     src = (ROOT / "tools" / "cand_search.py").read_text()
     assert "and flags_allowed(best)" in src
+
+
+def check_block_count_has_one_definition():
+    """`blocks` is the ranking/gate term, so it must agree with seq_exact.
+
+    Measured 2026-11-18: `insn_diff.instructions()` renders a relocation target's symbol
+    spelling into the token, so main:auto_fn_8001915C_text measured seq_exact 100.0 AND
+    blocks 8 in the same memo row; body_sweep.one overwrote metrics' 0 with it. The post
+    gate demands blocks == 0, so a text-exact body could be refused its own chain.
+    """
+    src = (ROOT / "tools" / "body_sweep.py").read_text()
+    ret = src[src.index("def one("):]
+    ret = ret[:ret.index("\ndef ", 10)]
+    assert "canonical = m.get(\"residual_blocks\")" in ret
+    assert "blocks = canonical" in ret
+    # The older number is kept, but only as a diagnostic - never as `blocks`.
+    assert "residual_blocks_insn_diff" in ret
+    assert "if blocks is None:\n        blocks = m.get(\"residual_blocks\")" in ret

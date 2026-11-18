@@ -125,8 +125,21 @@ def one(job) -> dict:
             autojunk=False).get_opcodes() if tag != "equal")
     except Exception:  # noqa: BLE001
         blocks = None
-    # body_report.metrics now measures the same block count from the opcode lists it was
-    # already building, so a failure of the insn_diff tokenisation here must not erase it.
+    # DEFECT (measured 2026-11-18): two different block counts shared one column.
+    # `insn_diff.instructions()` renders operands from the OBJECT, so a relocation target's
+    # symbol spelling becomes part of the token: main:auto_fn_8001915C_text measured
+    # seq_exact 100.0 (every word equal) and blocks 8 at the same time, and body_sweep
+    # overwrote body_report.metrics' count with it.  `objective()` ranks on this number and
+    # `post_allowed()` gates on `blocks == 0`, so a text-exact body could be refused the one
+    # chain that closes it.  metrics() measures the count over the SAME opcode lists that
+    # produce seq_exact, so at seq 100 it must read 0: that is the canonical definition.
+    # The insn_diff count stays as a diagnostic (`residual_blocks_masked`, and
+    # `residual_blocks_insn_diff` for a lane that quotes it).
+    canonical = m.get("residual_blocks")
+    if canonical is not None:
+        if blocks is not None and blocks != canonical:
+            m["residual_blocks_insn_diff"] = blocks
+        blocks = canonical
     if blocks is None:
         blocks = m.get("residual_blocks")
     # installable is THE install predicate (tools/unit_sections.verdict: relocations, symbol
