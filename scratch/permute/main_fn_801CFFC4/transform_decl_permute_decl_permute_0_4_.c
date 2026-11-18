@@ -5,8 +5,8 @@ __declspec(section ".data") extern s32 lbl_8036C610;
 
 u32 fn_801CFFC4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 sp18;
-    u32 sp3C;
     s32 sp10;
+    u32 sp3C;
     s32 sp8;
     u32 sp28;
     u32 sp14;

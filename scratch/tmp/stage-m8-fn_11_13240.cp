@@ -15,9 +15,9 @@ extern M2C_UNK fn_11_42154();     /* extern */
 extern M2C_UNK fn_11_42174(); /* extern */
 extern M2C_UNK fn_11_42710(); /* extern */
 extern s32 fn_80015AB8(); /* extern */
-extern "C" void * fn_8001DB04(M2C_UNK);                         /* extern */
+void *fn_8001DB04(M2C_UNK);                         /* extern */
 extern M2C_UNK fn_80026310();  /* extern */
-extern s32 fn_80091020();                   /* extern */
+extern "C" s32 fn_80091020();                   /* extern */
 extern s32 fn_800911D4(); /* extern */
 extern M2C_UNK fn_80094B80();   /* extern */
 extern M2C_UNK fn_800CF3D0(); /* extern */
@@ -194,8 +194,8 @@ s32 fn_11_13240(void *arg0, u32 arg1, s32 *arg2) {
 
     f32 *temp_r4;
     f32 *temp_r5_2;
-    f32 *temp_r6;
     f32 *temp_r6_2;
+    f32 *temp_r6;
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f1_10;
@@ -779,7 +779,7 @@ temp_cbc = lbl_11_rodata_CBC;
         temp_r0_17 = *arg2;
         if (temp_r0_17 == 1) {
             temp_r3_5 = fn_8001DB04(0);
-            if (temp_r3_5 == NULL) {
+            if (!temp_r3_5) {
                 M2C_FIELD(arg0, s32 *, 8) = 2;
                 M2C_FIELD(arg0, s8 *, 0xC) = 1;
             } else {

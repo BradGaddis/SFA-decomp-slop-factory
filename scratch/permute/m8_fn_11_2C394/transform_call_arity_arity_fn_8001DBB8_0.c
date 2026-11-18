@@ -1,5 +1,8 @@
 #include "types.h"
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_135C;
 __declspec(section ".data") extern f64 lbl_11_rodata_1360;

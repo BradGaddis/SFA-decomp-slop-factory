@@ -56,9 +56,9 @@ extern f32 fn_8015EFD0();
 extern f32 fn_8015F068();
 u32 fn_80098D60(u32 arg0) {
     f32 __m2c_bw1;
-    f32 __m2c_bw2;
-    f32 __m2c_bw3;
     f32 __m2c_bw4;
+    f32 __m2c_bw3;
+    f32 __m2c_bw2;
     f32 __m2c_bw5;
     f32 __m2c_bw6;
     f32 __m2c_bw7;

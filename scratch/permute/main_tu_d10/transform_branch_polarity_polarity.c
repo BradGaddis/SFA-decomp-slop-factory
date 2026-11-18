@@ -1010,6 +1010,7 @@ s32 fn_800B4BE8(void) {
         } else {
         temp_r0_5 = fn_80015AB8(0) % 5;
         switch (temp_r0_5) { /* switch 6; irregular */
+        case 0:
         default:        /* switch 6 */
         var_f1 = fn_800C25B8(0x20A);
         break;

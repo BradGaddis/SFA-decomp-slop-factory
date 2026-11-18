@@ -20,8 +20,8 @@ extern f32 fn_8015F068();
 void fn_13_79E0(u8 * __restrict arg0) {
     u8 *self = arg0;
     u8 *var_r27_2;
-    s32 sp20;
     s32 sp1C;
+    s32 sp20;
     s32 __attribute__((aligned(16))) sp18;
     s32 sp14;
     s32 sp10;
@@ -64,8 +64,8 @@ void fn_13_79E0(u8 * __restrict arg0) {
             temp_f31 = lbl_13_rodata_720;
             var_r23 = 0;
             do {
-                temp_f28 = temp_f29 * fn_8015F068(*var_r24);
-                temp_f0 = temp_f30 * fn_8015EFD0(*var_r24);
+  temp_f0 = temp_f30 * fn_8015EFD0(*var_r24);
+                 temp_f28 = temp_f29 * fn_8015F068(*var_r24);
                 M2C_FIELD(var_r27, f32 *, 0xD0) = temp_f28;
                 var_r23 += 1;
                 var_r24 += 4;

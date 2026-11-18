@@ -5,6 +5,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -18,7 +22,7 @@ typedef struct {
     void * f00;
     void * f04;
     u32 f08;
-    u32 f0C;
+    u32 __attribute__((aligned(16))) f0C;
 } CObj;
 
 #undef M2C_FIELD
@@ -40,8 +44,8 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
-    extern M2C_UNK __m2c_bw2;
-    extern M2C_UNK __attribute__((aligned(16))) __m2c_bw1;
+    extern M2C_UNK __attribute__((aligned(16))) __m2c_bw2;
+    extern M2C_UNK __m2c_bw1;
     extern M2C_UNK __m2c_bw3;
 extern "C" void *fn_8_3A2C0(u8 *arg0, u32 *arg1) {
     M2C_UNK *sp38;
@@ -120,7 +124,7 @@ block_7:
     }
     *sp38 += 1;
 block_9:
-    temp_ret = fn_8_4CC84(arg0,(void *)((void *)((void *)((void *)(var_r31)))),var_r29,var_r28,(u32 *)((u32 *)((u32 *)((u32 *)(&sp8)))));
+    temp_ret = fn_8_4CC84(arg0,(void *)((void *)((void *)((void *)((void *)(var_r31))))),var_r29,var_r28,(u32 *)((u32 *)((u32 *)((u32 *)((u32 *)(&sp8))))));
     var_f1 = temp_ret;
     if (&spC == NULL) {
         goto block_39;

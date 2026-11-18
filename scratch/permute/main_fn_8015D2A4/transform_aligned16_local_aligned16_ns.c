@@ -58,8 +58,8 @@ void fn_8015D2A4(u32 ang) {
     b1 = lbl_802FA0B0[9];
     b2 = lbl_802FA0B0[10];
     b3 = lbl_802FA0B0[11];
-    lbl_802FA0B0[4] = a0 * b0 + c * s;
-    lbl_802FA0B0[5] = a1 * c + b1 * s;
+    lbl_802FA0B0[4] = a0 * c + b0 * s;
+    lbl_802FA0B0[5] = a1 * b1 + c * s;
     lbl_802FA0B0[6] = a2 * c + b2 * s;
     lbl_802FA0B0[7] = a3 * c + b3 * s;
     lbl_802FA0B0[8] = b0 * c + a0 * ns;

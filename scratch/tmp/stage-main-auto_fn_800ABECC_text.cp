@@ -1,25 +1,29 @@
 #include "types.h"
 
 
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8001B188(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8009F818(M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_800A9104(M2C_UNK);
-extern "C" M2C_UNK fn_800B0074(M2C_UNK);
-extern "C" M2C_UNK fn_800B0514(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8015FFD4(M2C_UNK);
-extern "C" M2C_UNK fn_80160030(M2C_UNK);
-extern "C" M2C_UNK fn_8017AF20(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" s32 fn_8009F84C(M2C_UNK, void *);                       /* extern */
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8001B188(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ extern "C" M2C_UNK fn_8009F818(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800A9104(M2C_UNK);
+ M2C_UNK fn_800B0074(M2C_UNK);
+ M2C_UNK fn_800B0514(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015FFD4(M2C_UNK);
+ M2C_UNK fn_80160030(M2C_UNK);
+ M2C_UNK fn_8017AF20(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ s32 fn_8009F84C(M2C_UNK, void *);                       /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 __declspec(section ".data") extern M2C_UNK lbl_802D1D60;
 __declspec(section ".data") extern M2C_UNK lbl_802D1FE0;
-extern "C" u32 lbl_80385AE0;
-extern "C" u8 *lbl_80386040;
+ u32 lbl_80385AE0;
+ u8 *lbl_80386040;
 
-extern "C" u32 fn_800ABECC(u32 arg0) {
+ u32 fn_800ABECC(u32 arg0) {
     u32 sp8;
     M2C_UNK *var_r5;
     s32 var_r29;
@@ -79,13 +83,13 @@ block_7:
     M2C_FIELD(lbl_80386040, s32 *, 0x58) = (s32) M2C_ERROR(/* Read from unset register $r3 */);
     var_r28 = 0U;
     var_r27 = 0;
-    M2C_FIELD(lbl_80386040, u32 *, 0x124) = (u32) (fn_8009F84C(temp_r3_2, lbl_80386040) - 1);
+    M2C_FIELD(lbl_80386040, u32 *, 0x124) = (u32) (fn_8009F84C(temp_r3_2,(void *)(lbl_80386040)) - 1);
     var_r31 = 0;
     goto loop_11;
 block_8:
     fn_8009F818((s32) temp_r3_2, var_r28 + 1);
     temp_r0 = var_r31 + 0x130;
-    *(temp_r0 + lbl_80386040) = M2C_ERROR(/* Read from unset register $r3 */);
+    *(lbl_80386040 + temp_r0) = M2C_ERROR(/* Read from unset register $r3 */);
     fn_800B0514(*(lbl_80386040 + temp_r0), 0x186A0U, (u32) &sp8);
     if (sp8 <= var_r27) {
         goto block_10;

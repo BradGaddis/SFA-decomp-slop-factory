@@ -4,7 +4,7 @@ extern f32 fn_11_38D38();                      /* extern */
 extern u64 memset();              /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_12A0;
 __declspec(section ".data") extern f32 lbl_11_rodata_12A4;
-__declspec(section ".data") extern f32 lbl_11_rodata_12A8;
+__declspec(section ".data") extern const f32 lbl_11_rodata_12A8;
 __declspec(section ".data") extern f32 lbl_11_rodata_12AC;
 __declspec(section ".data") extern f32 lbl_11_rodata_12B0;
 __declspec(section ".data") extern f32 lbl_11_rodata_12B4;
@@ -18,8 +18,8 @@ extern f32 lbl_80385B08;
 extern M2C_UNK lbl_80386170;
 
 s32 fn_11_29D40(void *arg0, u32 arg1, s32 *arg2, u32 arg4, u32 arg5, u32 arg6) {
-    f32 __m2c_bw1;
     f32 __m2c_bw2;
+    f32 __m2c_bw1;
     u8 sp_frame[160] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))

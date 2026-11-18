@@ -14,10 +14,10 @@ extern const f32 lbl_8038A468;
 
 u32 fn_80112D24(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     f32 var_f1;
-    f32 var_f5;
     f32 var_f2;
-    f32 var_f4;
     f32 var_f6;
+    f32 __attribute__((aligned(16))) var_f5;
+    f32 var_f4;
     f32 var_f7;
     s32 temp_r0;
     s32 temp_r3;
@@ -26,7 +26,7 @@ u32 fn_80112D24(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     u8 *temp_r4;
     u8 *temp_r5_2;
 
-    if ((void *) lbl_8038640C == NULL) {
+    if ((void *) !lbl_8038640C) {
         goto block_34;
     }
     if ((s32) arg0 < 0) {

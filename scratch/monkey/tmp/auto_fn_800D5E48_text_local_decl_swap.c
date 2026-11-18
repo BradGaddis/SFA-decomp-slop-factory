@@ -22,7 +22,7 @@ u32 fn_800D5E48(u32 arg0) {
     f32 sp34;
     f32 sp30;
     f32 sp2C;
-    f32 sp28;
+    f32 temp_f8_2;
     f32 sp24;
     f32 sp20;
     f32 sp1C;
@@ -51,7 +51,7 @@ u32 fn_800D5E48(u32 arg0) {
     f32 temp_f7_3;
     f32 temp_f7_4;
     f32 temp_f8;
-    f32 temp_f8_2;
+    f32 sp28;
     f32 temp_f8_3;
     f32 temp_f8_4;
     u8 temp_r0;
@@ -59,13 +59,13 @@ u32 fn_800D5E48(u32 arg0) {
     u8 temp_r0_3;
     f32 temp_f6_3;
     void *temp_r4;
-    f32 phi_f4;
+    void *temp_r4_2;
     void *temp_r5;
     void *temp_r5_2;
     f32 phi_f1;
     f32 phi_f2;
     f32 phi_f3;
-    void *temp_r4_2;
+    f32 phi_f4;
     f32 phi_f5;
     u8 *sp5C;
     f32 phi_f7;

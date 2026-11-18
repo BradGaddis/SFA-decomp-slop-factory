@@ -81,6 +81,7 @@ u32 fn_21_1088(u32 arg0, s32 arg1, u32 arg2, u32 arg4, M2C_UNK arg_sp0) {
     u32 var_r4_2;
     u32 var_r5_2;
     u32 var_r8_3;
+    u32 b0;
     u8 *temp_r28;
     u8 *temp_r3_3;
     u8 *temp_r4;
@@ -110,7 +111,6 @@ u32 fn_21_1088(u32 arg0, s32 arg1, u32 arg2, u32 arg4, M2C_UNK arg_sp0) {
     void *temp_r9_3;
     void *temp_r9_4;
     void *temp_r9_5;
-    u32 b0;
 
     if (arg0 & 0x1F) {
         goto block_6;
@@ -133,8 +133,8 @@ u32 fn_21_1088(u32 arg0, s32 arg1, u32 arg2, u32 arg4, M2C_UNK arg_sp0) {
 block_6:
     return 0x5E6U;
 block_7:
-  sp8 = temp_r0;
-     temp_r0 = arg2 & 0x40;
+    temp_r0 = arg2 & 0x40;
+    sp8 = temp_r0;
     if (temp_r0 != 0) {
         goto block_14;
     }
@@ -175,8 +175,8 @@ block_16:
     memcpy(arg1, arg0 + 0x60, 0x800);
     goto block_20;
 block_18:
-  var_ctr = 0x40;
-     var_r8 = 0;
+    var_r8 = 0;
+    var_ctr = 0x40;
 loop_19:
     temp_r7 = (void *) (arg1 + var_r8);
     temp_r8 = var_r8 + 4;

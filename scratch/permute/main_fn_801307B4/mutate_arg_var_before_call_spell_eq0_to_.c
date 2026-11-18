@@ -105,7 +105,7 @@ loop_33:
             } else {
                 lbl_803864DC = 0x2440;
             }
-            var_r27 = M2C_FIELD + temp_r3_2(temp_r30, s32 *, 0x14) + 0x20;
+            var_r27 = temp_r3_2 + M2C_FIELD(temp_r30, s32 *, 0x14) + 0x20;
         }
         M2C_FIELD(temp_r3, u32 *, 8) = var_r27;
         M2C_FIELD(temp_r30, M2C_UNK (**)(M2C_UNK (**)(u32 (*)(f32, f32, f32, f32, f32, f32, f32, f32), M2C_UNK), s32 (**)(void **, s32 *, s32 *), u32 (**)()), 0x10)(&spC0, &spC4, &spC8);

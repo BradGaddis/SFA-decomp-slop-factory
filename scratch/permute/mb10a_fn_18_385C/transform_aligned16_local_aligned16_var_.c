@@ -16,7 +16,7 @@ extern M2C_UNK lbl_802B2900;
 
     extern M2C_UNK fn_8003D75C;
 void fn_18_385C(s32 arg0) {
-    f32 temp_f3;
+    f32 __attribute__((aligned(16))) temp_f3;
     s32 __attribute__((aligned(16))) var_r28;
     u32 temp_r3;
     u32 temp_r3_2;
@@ -147,7 +147,7 @@ block_23:
     M2C_FIELD(temp_r3_2, M2C_UNK **, 0xC4) = (int *) (&fn_18_5DF4);
     M2C_FIELD(temp_r3_2, s8 *, 0xCC) = 0x11;
 block_24:
-    if (temp_r3_2 == 0) {
+    if (!temp_r3_2) {
         goto block_26;
     }
     temp_f3 = lbl_18_rodata_90 * (lbl_18_rodata_B0 * (f32) var_r28);

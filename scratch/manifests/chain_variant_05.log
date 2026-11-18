@@ -1,0 +1,41 @@
+[1/30] m8:fn_11_13240: no chain closes it
+[2/30] m2:fn_6_4084: no chain closes it
+[3/30] m8:fn_11_24EC4: no chain closes it
+[4/30] main:auto_fn_800E7584_text: no chain closes it
+[5/30] main:auto_fn_800B2C9C_text: no chain closes it
+[6/30] m5:fn_9_19B0: no chain closes it
+[7/30] m8:fn_11_32938: no chain closes it
+[8/30] main:auto_fn_800FD76C_text: no chain closes it
+[9/30] m4:fn_8_F240: no chain closes it
+[10/30] m4:fn_8_23324: no chain closes it
+[11/30] main:auto_fn_80116490_text: no chain closes it
+[12/30] main:auto_fn_800D4BA4_text: no chain closes it
+[13/30] m8:fn_11_30704: no chain closes it
+[14/30] mb10a:fn_18_1308: no chain closes it
+[15/30] m8:fn_11_168E8: no chain closes it
+[16/30] main:auto_fn_800AB4D0_text: no chain closes it
+[17/30] main:auto_fn_801196B0_text: no chain closes it
+[18/30] m9:fn_12_1E094: no chain closes it
+[19/30] main:auto_fn_800C1C1C_text: no chain closes it
+[20/30] mb10a:fn_18_3E58: no chain closes it
+main:auto_fn_80128868_text: GATE-PASS via chain 'all' (8s)
+[21/30] main:auto_fn_80128868_text: all
+[22/30] m9:fn_12_1BD54: no chain closes it
+[23/30] main:fn_801B0C88: no chain closes it
+[24/30] main:fn_801740E4: no chain closes it
+[25/30] m8:fn_11_9AB8: no chain closes it
+[26/30] mb01b:fn_15_2570: no chain closes it
+[27/30] m9:fn_12_99DC: no chain closes it
+[28/30] mb10a:fn_18_3E8: no chain closes it
+[29/30] main:fn_8019F850: no chain closes it
+[30/30] main:auto_fn_8007B510_text: no chain closes it
+{
+ "units": 30,
+ "rows": 1,
+ "by_chain": {
+  "none": 29,
+  "all": 1
+ },
+ "manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/manifests/chain_variant_05.json",
+ "skipped": []
+}

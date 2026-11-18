@@ -28,9 +28,9 @@ extern "C" u32 fn_8008B0F8(u32 arg0) {
     f32 temp_f31_3;
     f32 var_f1;
     s32 temp_r0;
-    s16 temp_r0_2;
+    s32 temp_r0_2;
     s16 temp_r0_3;
-    s16 temp_r0_4;
+    s32 temp_r0_4;
     s32 temp_r29;
     void *temp_r4;
     void *temp_r4_2;

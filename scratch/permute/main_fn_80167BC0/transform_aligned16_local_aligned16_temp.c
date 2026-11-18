@@ -6,9 +6,9 @@ extern f32 lbl_8038AC80;
 
 u32 fn_80167BC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 temp_f0;
-    f32 temp_f10;
+    f32 __attribute__((aligned(16))) temp_f10;
     f32 temp_f10_2;
-    f32 __attribute__((aligned(16))) temp_f10_3;
+    f32 temp_f10_3;
     f32 temp_f10_4;
     f32 temp_f10_5;
     f32 temp_f10_6;
@@ -321,7 +321,7 @@ loop_52:
                 }
             }
             var_ctr_3 = var_r10;
-            if (!(var_r10 <= 0)) {
+            if (var_r10 > 0) {
                 do {
                     M2C_ERROR(/* unknown instruction: mtspr GQR0, $r0 */);
                     var_r7_2 -= 1;

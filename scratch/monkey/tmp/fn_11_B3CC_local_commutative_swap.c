@@ -6,7 +6,7 @@ __declspec(section ".data") extern const f32 lbl_11_rodata_918;
 __declspec(section ".data") extern const f32 lbl_11_rodata_92C;
 extern M2C_UNK lbl_802A2D20;
 
-s32 fn_11_B3CC(arg0 * void, void *arg1, s32 arg2) {
+s32 fn_11_B3CC(void *arg0, void *arg1, s32 arg2) {
     u16 s0;
     s32 temp_ret;
     s8 var_r5;
@@ -15,7 +15,7 @@ s32 fn_11_B3CC(arg0 * void, void *arg1, s32 arg2) {
     u32 temp_r3;
     u32 temp_ret_2;
     u32 var_r4;
-    void *temp_r27;
+    temp_r27 * void;
     void *temp_r30;
     void *temp_r3_3;
     void *temp_r3_4;

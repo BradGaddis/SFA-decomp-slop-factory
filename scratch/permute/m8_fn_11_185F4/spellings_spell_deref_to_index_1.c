@@ -98,8 +98,8 @@ void fn_11_185F4(u8 const *arg0, void arg1[0], s32 arg2, s32 arg3, u32 arg4, u32
     }
     M2C_FIELD(arg0, f32 *, 0x34C) = (f32) lbl_11_rodata_EB4;
     fn_8015D214(arg2);
-  arg_sp84 = M2C_FIELD(&lbl_11_rodata_DA0, s32 *, 4);
-     arg_sp80 = M2C_FIELD(&lbl_11_rodata_DA0, s32 *, 0);
+    arg_sp80 = M2C_FIELD(&lbl_11_rodata_DA0, s32 *, 0);
+    arg_sp84 = M2C_FIELD(&lbl_11_rodata_DA0, s32 *, 4);
     arg_sp88 = M2C_FIELD(&lbl_11_rodata_DA0, s32 *, 8);
     fn_8015EAE8(&arg_spB0, &arg_sp80);
     fn_8015E8DC(&arg_spA0, &arg_spB0, (s32) &lbl_11_rodata_EC0);
@@ -150,7 +150,7 @@ void fn_11_185F4(u8 const *arg0, void arg1[0], s32 arg2, s32 arg3, u32 arg4, u32
     *((s32 *) &temp_f28) = lbl_11_rodata_ED0;
     temp_f29 = lbl_11_rodata_ED8;
     temp_f30 = lbl_11_rodata_ED4;
-    temp_f31 = lbl_11_rodata_EDC;
+    *((s32 *) &temp_f31) = lbl_11_rodata_EDC;
     phi_r27 = 0U;
     do {
         temp_ret = fn_801F9500();

@@ -48,7 +48,7 @@ void fn_8015F4EC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     s8 *temp_r3_2;
     s8 *temp_r6;
     s8 *temp_r6_2;
-    u32 var_r29;
+    u32 __attribute__((aligned(16))) var_r29;
     u8 temp_r7;
 
     if (((s32)0)) {

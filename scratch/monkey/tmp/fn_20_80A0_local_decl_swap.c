@@ -4,7 +4,7 @@ typedef struct S_fn_20_80A0_0 {
     u8 pad_000[0x14];
     s32 f_014;
     u8 pad_018[0xC];
-    s32 f_024;
+    u16 f_048;
 } S_fn_20_80A0_0;
 typedef struct S_fn_20_80A0_1 {
     u8 pad_000[0x8];
@@ -19,7 +19,7 @@ typedef struct S_fn_20_80A0_1 {
     s32 f_024;
 } S_fn_20_80A0_1;
 typedef struct S_fn_20_80A0_2 {
-    u8 f_04A;
+    u8 pad_000[0x4];
     s32 f_004;
     u8 pad_008[0x4];
     u16 f_00C;
@@ -29,7 +29,7 @@ typedef struct S_fn_20_80A0_2 {
     s32 f_020;
     s32 f_024;
     u8 pad_028[0x20];
-    u16 f_048;
+    s32 f_024;
     u8 f_04A;
 } S_fn_20_80A0_2;
 typedef struct S_fn_20_80A0_3 {
@@ -48,7 +48,7 @@ typedef struct S_fn_20_80A0_4 {
     s32 f_020;
     s32 f_024;
     u8 pad_028[0x22];
-    u8 pad_000[0x4];
+    u8 f_04A;
 } S_fn_20_80A0_4;
 typedef struct S_fn_20_80A0_5 {
     u8 pad_000[0xC];

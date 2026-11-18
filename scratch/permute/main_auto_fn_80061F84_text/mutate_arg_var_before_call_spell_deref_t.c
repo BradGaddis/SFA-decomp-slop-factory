@@ -52,7 +52,7 @@ loop_4:
     if (arg2 != 0) {
         M2C_FIELD(arg2, s16 *, 0) = var_r30;
         M2C_FIELD(arg2, s16 *, 4) = (s16) var_r29;
-        if ((var_r30 < 0) || (var_r30 >= 0x200) || (temp_r4 = var_r30 * 0x24, temp_r3 = (u8 *)&lbl_802B2CD0 + 0xDA0, (((u32) *(temp_r4 + temp_r3) == 0U) != 0))) {
+        if ((var_r30 < 0) || (var_r30 >= 0x200) || (temp_r4 = var_r30 * 0x24, temp_r3 = (u8 *)&lbl_802B2CD0 + 0xDA0, (((u32) *(temp_r3 + temp_r4) == 0U) != 0))) {
             var_r0 = -1;
         } else {
             var_r0 = M2C_FIELD((temp_r3 + temp_r4), s16 *, 0x20);

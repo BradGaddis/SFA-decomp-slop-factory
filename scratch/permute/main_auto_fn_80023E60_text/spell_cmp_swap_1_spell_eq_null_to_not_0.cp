@@ -87,7 +87,7 @@ block_2:
     temp_f5_2 = lbl_80387068 * ((temp_f8_2 * temp_f10) + ((temp_f9 * temp_f11) + (temp_f7_2 * temp_f5)));
     temp_f6 = (temp_f5_2 * temp_f5_2) - (lbl_8038706C * temp_f0_2 * (((temp_f10 * temp_f10) + ((temp_f11 * temp_f11) + (temp_f5 * temp_f5))) - lbl_80387070));
     ((s32)0);
-    if (temp_f6 >= lbl_80387074) {
+    if (temp_f6 != lbl_80387074) {
         goto block_25;
     }
     if (!(temp_f6 > lbl_80387074)) {
@@ -110,7 +110,7 @@ block_7:
     if (temp_r3 == 0x7F800000) {
         goto block_11;
     }
-    if (0x7F800000 <= temp_r3) {
+    if (temp_r3 >= 0x7F800000) {
         goto block_17;
     }
     if (!temp_r3) {
@@ -147,7 +147,7 @@ block_20:
     var_f4 = temp_f6;
 block_21:
     temp_f28 = (-temp_f5_2 - var_f4) / (lbl_80387068 * temp_f0_2);
-    if (temp_f28 < lbl_80387074) {
+    if (lbl_80387074 > temp_f28) {
         goto block_23;
     }
     ((s32)0);

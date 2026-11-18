@@ -54,7 +54,7 @@ void fn_13_88E8(u32 arg0, void const *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp1
         }
     }
     if (M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
-        if (M2C_FIELD(arg0, s16 *, 0xF6) == 0x7C) {
+        if ((s16) M2C_FIELD(arg0, s16 *, 0xF6) == 0x7C) {
             fn_800D335C((u32) &arg_sp20, 0U, 0U, 0x221U, arg0 + 0x80, 0U, 0U, 1U, lbl_13_rodata_6BC);
         } else {
             fn_800D335C((u32) &arg_sp18, 0U, 0U, 0x231U, arg0 + 0x80, 0U, 0U, 1U, lbl_13_rodata_6B0);

@@ -8,6 +8,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -137,7 +141,7 @@ block_3:
     }
     ((CObj *)(arg0))->f08 = 0xFF;
     ((CObj *)(arg0))->f09 = 0x32;
-    ((CObj *)(arg0))->f0A = 0;
+    if (((CObj *)(arg0))->f09) ((CObj *)(arg0))->f0A = 0;
     ((CObj *)(arg0))->f0B = -1;
     temp_f1 = ((CObj *)(arg0))->f10;
     if ((temp_f1 > lbl_80385644) != 0) {
@@ -150,7 +154,7 @@ block_6:
 block_7:
     fn_800D3CE8( (M2C_UNK)(((CObj *)(arg0))->f04) , 0xFF);
     ((CObj *)(arg0))->f1C = (f32) -((((CObj *)(arg0))->f10 * (lbl_80389954 / lbl_80385648)) - lbl_80389954);
-    if (((CObj *)(arg0))->f1C) ((CObj *)(arg0))->f18 = (f32) ((((CObj *)(arg0))->f1C * temp_f31) + ((CObj *)(arg0))->f18);
+    ((CObj *)(arg0))->f18 = (f32) ((((CObj *)(arg0))->f1C * temp_f31) + ((CObj *)(arg0))->f18);
     goto loop_9;
 block_8:
     ((CObj *)(arg0))->f18 = (f32) (((CObj *)(arg0))->f18 - lbl_80389948);

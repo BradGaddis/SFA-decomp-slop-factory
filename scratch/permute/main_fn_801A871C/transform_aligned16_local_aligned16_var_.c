@@ -45,7 +45,7 @@ loop_3:
         temp_r30 = M2C_FIELD(temp_r5, s32 (**)(u32, M2C_UNK, void *), 0x24)(arg0, 1, temp_r5);
         M2C_FIELD(var_r31, s32 *, 0x18) = (s32) (M2C_FIELD(temp_r5_2, s32 (**)(u32, M2C_UNK, void *), 0x24)(arg0, 0, temp_r5_2) + temp_r30);
         M2C_FIELD(var_r31, u32 *, 0x14) = (u32) ((M2C_FIELD(var_r31, s32 *, 0x18) * 8) / 10);
-        if (0 < 0x10) {
+        if (0x10 > 0) {
             M2C_FIELD(var_r31, s32 *, 0x50) = 0;
             M2C_FIELD(var_r31, s32 *, 0x70) = 0;
             M2C_FIELD(var_r31, s32 *, 0x90) = 0;

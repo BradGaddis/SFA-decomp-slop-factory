@@ -24,7 +24,7 @@ u32 fn_8011F7A0(u32 arg0) {
     M2C_UNK *var_r29_2;
     M2C_UNK *var_r3;
     s32 var_r29;
-    f32 temp_f29;
+    u32 var_r28_3;
     f32 temp_f30;
     f32 temp_f31;
     s32 temp_r0_2;
@@ -35,7 +35,7 @@ u32 fn_8011F7A0(u32 arg0) {
     u32 var_r27_2;
     u32 var_r28;
     u32 var_r28_2;
-    u32 var_r28_3;
+    f32 temp_f29;
     void *temp_r3;
 
     var_r27 = &lbl_8025F7C0;
@@ -54,6 +54,7 @@ loop_1:
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) == 1) {
         goto block_12;
     }
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x170);
     var_r3 = (int *) (temp_ret);
     if (!var_r3) {
@@ -66,7 +67,6 @@ loop_1:
     M2C_FIELD(var_r3, void (**)(void *), 0x28) = (void (*)(void *)) (fn_80121664);
     M2C_FIELD(var_r3, u16 *, 6) = (u16) (M2C_FIELD(var_r3, u16 *, 6) | 1);
     M2C_FIELD(var_r3, s8 *, 0xC4) = 0x14;
-    /* add `extern f32 fn_8015FFD4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r27_2 = fn_8015FFD4(0xF00);
     if (var_r27_2 != 0) {
         goto block_6;

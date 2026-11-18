@@ -24,7 +24,7 @@ extern const f32 lbl_80389630;
 extern const f32 lbl_8038963C;
 extern const f32 lbl_80389650;
 extern f32 lbl_80389654;
-extern const f32 lbl_8038965C;
+extern f32 lbl_8038965C;
 extern const f32 lbl_80389660;
 extern const f32 lbl_80389664;
 
@@ -67,6 +67,7 @@ void fn_800E4F08(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s32 sp18;
     M2C_UNK sp10;
     s32 spC;
+    u32 b0;
     s32 sp8;
     M2C_UNK *var_r28;
     f32 temp_f0;
@@ -112,8 +113,8 @@ void fn_800E4F08(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     u8 var_r4_2;
     void *temp_r10;
     void *temp_r10_2;
-    void *temp_r7_2;
     void *temp_r7;
+    void *temp_r7_2;
 
     var_r5 = M2C_FIELD(arg0, u32 **, 0x3C);
     temp_r29 = (u32) lbl_80385AEC >> 8U;

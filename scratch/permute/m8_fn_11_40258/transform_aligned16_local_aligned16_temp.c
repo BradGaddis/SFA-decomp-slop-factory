@@ -21,9 +21,9 @@ void fn_11_40258(void *arg0) {
 #define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x10))
 
     f32 temp_f1;
-    s16 temp_r0;
+    s16 __attribute__((aligned(16))) temp_r0;
     s16 temp_r0_2;
-    s16 __attribute__((aligned(16))) temp_r3_6;
+    s16 temp_r3_6;
     s32 temp_cr0_eq;
     s32 temp_cr0_eq_2;
     s32 temp_cr0_eq_3;
@@ -253,7 +253,7 @@ loop_57:
                         temp_r3_7 = fn_11_342D8(temp_r4);
                         if (temp_r3_7 != NULL) {
                             if ((s32) M2C_FIELD(temp_r3_7, s32 *, 4) != 0) {
-                                var_r3 = (unsigned char *) (fn_11_34440(temp_r4));
+                                var_r3 = (unsigned char *) (fn_11_34440(temp_r4, 0));
                                 if (var_r3 != NULL) {
                                     temp_r0_3 = M2C_FIELD(temp_r3_7, s32 *, 4);
                                     var_ctr = temp_r0_3;

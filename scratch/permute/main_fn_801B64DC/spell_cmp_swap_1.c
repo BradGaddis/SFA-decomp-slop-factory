@@ -113,7 +113,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
         M2C_FIELD(arg0, u32 *, 0x2A4) = (u32) (var_r29_2 >> 0x1CU);
         var_r30_3 = var_r30_2 + 4;
     }
-    if (var_r30_3 >= 0x1C) {
+    if (!(0x1C > var_r30_3)) {
         var_r30_4 = var_r30_3 - 0x1C;
         if (var_r30_4 != 0) {
             var_r0 = (u32) (var_r29_3 | (var_r31 >> (4 - var_r30_4))) >> 0x1CU;
@@ -130,7 +130,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
         var_r30_4 = var_r30_3 + 4;
     }
     M2C_FIELD(arg0, u32 *, 0x1E0) = var_r0;
-    if (var_r30_4 >= 0xE) {
+    if (!(var_r30_4 < 0xE)) {
         var_r30_5 = var_r30_4 - 0xE;
         if (var_r30_5 != 0) {
             M2C_FIELD(arg0, u32 *, 0x2A8) = (u32) ((u32) (var_r29_4 | (var_r31 >> (0x12 - var_r30_5))) >> 0xEU);
@@ -147,7 +147,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
         var_r30_5 = var_r30_4 + 0x12;
     }
     var_r30_6 = var_r30_5 + 1;
-    if (var_r30_6 >= 0x20) {
+    if (!(var_r30_6 < 0x20)) {
         var_r30_6 -= 0x20;
         var_r29_6 = var_r31 << var_r30_6;
         var_r31 = *var_r28;
@@ -155,7 +155,7 @@ void fn_801B64DC(u32 arg0, u32 arg1, u32 arg2) {
     } else {
         var_r29_6 = var_r29_5 * 2;
     }
-    if (var_r30_6 >= 0x16) {
+    if (0x16 <= var_r30_6) {
         var_r30_7 = var_r30_6 - 0x16;
         if (var_r30_7 != 0) {
             M2C_FIELD(arg0, u32 *, 0x2AC) = (u32) ((u32) (var_r29_6 | (var_r31 >> (0xA - var_r30_7))) >> 0x16U);

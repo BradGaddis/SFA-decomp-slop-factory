@@ -11,9 +11,9 @@ s32 fn_801147AC(s16 arg0) {
 
 s8 fn_801147F4(void) {
     s8 var_r3;
-    u8 var_r0_2;
+    u8 __attribute__((aligned(16))) var_r0_3;
     u8 var_r0;
-    u8 var_r0_3;
+    u8 var_r0_2;
     u8 var_r0_4;
 
     var_r3 = 0;

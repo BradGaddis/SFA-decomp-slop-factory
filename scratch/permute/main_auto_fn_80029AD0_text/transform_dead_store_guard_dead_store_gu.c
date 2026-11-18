@@ -107,8 +107,8 @@ block_7:
         goto block_11;
     }
     M2C_FIELD(arg0, f32 *, 0x80) = arg_sp74;
-    if (M2C_FIELD(arg0, f32 *, 0x80)) M2C_FIELD(arg0, f32 *, 0x84) = arg_sp78;
-    if (M2C_FIELD(arg0, f32 *, 0x84)) M2C_FIELD(arg0, f32 *, 0x88) = arg_sp7C;
+    M2C_FIELD(arg0, f32 *, 0x84) = arg_sp78;
+    M2C_FIELD(arg0, f32 *, 0x88) = arg_sp7C;
     if (!(temp_f1_2 > lbl_80387120)) {
         goto block_10;
     }

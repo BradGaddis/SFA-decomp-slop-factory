@@ -56,7 +56,7 @@ loop_5:
         goto block_14;
     }
     var_r4 += 1;
-    temp_r3 = (unsigned char *) (var_r3 + 0xC0);
+    temp_r3 = (unsigned char *)(var_r3 + 0xC0);
     if ((s8) M2C_FIELD(var_r3, u8 *, 0xC0) == 0) {
         goto block_14;
     }
@@ -89,7 +89,7 @@ loop_5:
     if ((s8) M2C_FIELD(temp_r3_6, u8 *, 0xC0) == 0) {
         goto block_14;
     }
-    var_r3 = (int *) (temp_r3_6 + 0xC0 + 0xC0);
+    var_r3 = (int *)(temp_r3_6 + 0xC0 + 0xC0);
     var_r4 += 1;
     var_ctr -= 1;
     if (var_ctr != 0) {
@@ -158,8 +158,8 @@ loop_24:
     return 0U;
 block_27:
     fn_801A5670((s32) (temp_r30 + 0x18), (s32) arg0, temp_r29 + (arg0 * 0x40C0));
-    M2C_FIELD(temp_r30, s32 *, 0xC) = (s32) ((s32)0);
-    if ((u32) ((s32)0) != 0U) {
+    M2C_FIELD(temp_r30, s32 *, 0xC) = (s32) M2C_ERROR(/* Read from unset register $r3 */);
+    if ((u32) M2C_ERROR(/* Read from unset register $r3 */) != 0U) {
         goto block_29;
     }
     fn_801A3310(temp_r30);

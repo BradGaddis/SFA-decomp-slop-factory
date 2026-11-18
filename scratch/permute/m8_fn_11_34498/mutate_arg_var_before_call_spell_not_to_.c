@@ -25,7 +25,7 @@ void fn_11_34498(void) {
     var_r3 = 0;
     var_r10 = 0;
 loop_1:
-    temp_r5 = (unsigned int *) (lbl_80386450 + var_r10);
+    temp_r5 = (unsigned int *) (var_r10 + lbl_80386450);
     if (temp_r5 == NULL) {
         goto block_40;
     }

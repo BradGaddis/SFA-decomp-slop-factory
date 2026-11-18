@@ -49,9 +49,9 @@ u32 fn_80110844(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r7;
     s32 sp34;
     u32 temp_ret;
+    u32 b0;
     void *temp_r5;
     void *temp_r6;
-    u32 b0;
 
     temp_ret = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x400U);
     temp_r3 = (unsigned int) ((short *)((short *)((short *)((short *)((short *)((short *)((short *)(temp_ret))))))));

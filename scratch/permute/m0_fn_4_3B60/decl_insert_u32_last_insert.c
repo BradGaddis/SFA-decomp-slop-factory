@@ -3,7 +3,7 @@
 extern s32 fn_4_3CE0();               /* extern */
 __declspec(section ".data") extern u32 lbl_4_bss_270;
 __declspec(section ".data") extern M2C_UNK lbl_4_bss_274;
-__declspec(section ".data") extern const f32 lbl_4_rodata_130;
+__declspec(section ".data") extern f32 lbl_4_rodata_130;
 extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802A2B60;
 
@@ -13,9 +13,9 @@ s32 fn_4_3B60(s32 arg0, s32 arg1, void const *arg2, void *arg3, s32 *arg4) {
     s32 temp_r0_3;
     s32 temp_r8;
     s32 var_r9;
+    u32 b0;
     void *temp_r4;
     void *temp_r4_2;
-    u32 b0;
 
     var_r9 = 0;
     *arg4 = 0;

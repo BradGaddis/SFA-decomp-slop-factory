@@ -158,9 +158,9 @@ u32 fn_8004F0FC(u32 arg0, u32 arg1) {
     fn_8015E8DC(&sp20, (void *) arg1);
     M2C_FIELD(arg0, s32 *, 0x304) = 1;
     M2C_FIELD(arg0, f32 *, 0x2E4) = (f32) lbl_80387908;
-    M2C_FIELD(arg0, f32 *, 0x2D8) = sp20;
+    if (M2C_FIELD(arg0, f32 *, 0x2E4)) M2C_FIELD(arg0, f32 *, 0x2D8) = sp20;
     M2C_FIELD(arg0, f32 *, 0x2DC) = (float)(u32) (sp24);
-    if (M2C_FIELD(arg0, f32 *, 0x2DC)) M2C_FIELD(arg0, f32 *, 0x2E0) = (float)(u32) (sp28);
+    M2C_FIELD(arg0, f32 *, 0x2E0) = (float)(u32) (sp28);
     if ((u8) M2C_FIELD(arg0, u8 *, 0x334) <= 2U) {
         goto block_5;
     }

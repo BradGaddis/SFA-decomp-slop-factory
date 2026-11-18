@@ -213,7 +213,7 @@ block_28:
     M2C_FIELD(temp_r3, f32 *, 0x134) = (f32) lbl_803888B8;
     fn_80067A14((u32) M2C_FIELD(temp_r3, s16 *, 0x13E), (u32) (u64) fn_80067A14((u32) M2C_FIELD(temp_r3, s16 *, 0x13C), 0, 0), 0);
 block_29:
-    if ((s16) M2C_FIELD(temp_r3, s16 *, 0xC8) == 0) {
+    if (M2C_FIELD(temp_r3, s16 *, 0xC8) == 0) {
         goto block_31;
     }
     M2C_FIELD(temp_r3, f32 *, 0xC0) = (f32) lbl_803888BC;
@@ -222,7 +222,7 @@ block_31:
     M2C_FIELD(temp_r3, f32 *, 0xC0) = (f32) lbl_803888B8;
     fn_80067A14((u32) M2C_FIELD(temp_r3, s16 *, 0xCC), 0, 0);
 block_32:
-    if (M2C_FIELD(temp_r3, s16 *, 0xCA) == 0) {
+    if ((s16) M2C_FIELD(temp_r3, s16 *, 0xCA) == 0) {
         goto block_34;
     }
     M2C_FIELD(temp_r3, f32 *, 0xC4) = (f32) lbl_803888BC;

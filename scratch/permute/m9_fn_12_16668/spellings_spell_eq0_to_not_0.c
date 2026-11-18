@@ -13,7 +13,7 @@ __declspec(section ".data") extern f32 lbl_12_rodata_A28;
 __declspec(section ".data") extern f32 lbl_12_rodata_A2C;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802B2900;
-extern s32 lbl_80385B04;
+extern volatile s32 lbl_80385B04;
 
 void fn_12_16668(u8 *arg0, void *arg1) {
     u8 sp_frame[96] __attribute__((aligned(16)));

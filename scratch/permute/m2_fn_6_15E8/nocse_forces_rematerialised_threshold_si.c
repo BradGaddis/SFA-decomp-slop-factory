@@ -164,7 +164,7 @@ block_25:
     }
     fn_800A1160(0x10020048U, 0x166U, var_r22, ((s32)0), ((s32)0), lbl_6_rodata_510, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
 block_28:
-    if (var_r23 >= 0xE) {
+    keep the source, add -opt nocse so 0xE is reloaded per chain {
         goto block_48;
     }
     if (var_r23 >= 0xC) {
@@ -179,7 +179,7 @@ block_31:
     }
     var_r26 = 0x1A1;
 block_33:
-    keep the source, add -opt nocse so 0xC is reloaded per chain {
+    if (var_r23 >= 0xC) {
         goto block_41;
     }
     temp_r4 = M2C_FIELD(var_r25, u32 *, 0);

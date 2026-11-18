@@ -69,8 +69,8 @@ block_9:
     if (M2C_FIELD(temp_r31, s16 *, 0x48) != 1) {
         goto block_127;
     }
-  temp_r29 = M2C_FIELD(temp_r31, s32 *, 0x4C) * 0x3C;
-     temp_r30 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
+  temp_r30 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
+   temp_r29 = M2C_FIELD(temp_r31, s32 *, 0x4C) * 0x3C;
     if (temp_r30 == NULL) {
         goto block_20;
     }

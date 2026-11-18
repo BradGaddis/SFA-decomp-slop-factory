@@ -395,7 +395,7 @@ void fn_16_260C(u8 *arg0, s32 arg3) {
         if (fn_80020650(arg0 + 0x80, arg0 + 0x330, temp_f1_2) < lbl_16_rodata_244) {
             M2C_FIELD(arg0, u32 *, 0x34) = 0U;
         }
-        if (((s16) M2C_FIELD(arg0, s16 *, 0xDE) <= 0) && ((s16) M2C_FIELD(&lbl_802A2B60, s16 *, 0x18) > 0) && (fn_8001D1FC() != -1)) {
+        if ((M2C_FIELD(arg0, s16 *, 0xDE) <= 0) && (M2C_FIELD(&lbl_802A2B60, s16 *, 0x18) > 0) && (fn_8001D1FC() != -1)) {
             arg_sp8C = 0;
             arg_sp90 = -1;
             fn_800D335C((u32) &arg_sp7C, (u32) &arg_sp8C, (u32) arg0, 0x231U, (u32) ((u8 *)&lbl_16_data_0 + 0x310), 0U, 0U, 1U, lbl_16_rodata_268);
@@ -521,7 +521,7 @@ block_158:
             M2C_FIELD(arg0, u8 *, 0x33F) = 5U;
         } else if ((s32) temp_r0_5 >= 0xC) {
             M2C_FIELD(arg0, u8 *, 0x33F) = 6U;
-        } else if (((s8) M2C_FIELD(arg0, u8 *, 0x33C) != 0) && ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0)) {
+        } else if (((s8) M2C_FIELD(arg0, u8 *, 0x33C) != 0) && (M2C_FIELD(arg0, s16 *, 0xDE) > 0)) {
             temp_f1_8 = M2C_FIELD(arg0, f32 *, 0x320);
             if (temp_f1_8 > lbl_16_rodata_23C) {
                 M2C_FIELD(arg0, f32 *, 0x320) = (f32) (temp_f1_8 - lbl_80385B08);
@@ -539,8 +539,7 @@ block_158:
         }
         var_r8 = arg0;
         var_r9 = (u8 *)&lbl_16_data_0 + 0x330;
-        var_ctr_2 = 2;
-        do {
+        for (var_ctr_2 = 0; var_ctr_2 < 2; var_ctr_2++) {
             M2C_FIELD(var_r9, f32 *, 4) = (f32) ((lbl_16_rodata_318 + (f32) M2C_FIELD(var_r8, s32 *, 0x170)) / lbl_16_rodata_31C);
             if (M2C_FIELD(var_r9, f32 *, 4) > lbl_16_rodata_27C) {
                 M2C_FIELD(var_r9, f32 *, 4) = (f32) lbl_16_rodata_27C;
@@ -558,8 +557,7 @@ block_158:
             }
             var_r8 += 0xE0;
             var_r9 = temp_r9 + 0xC;
-            var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        }
         var_r26 = 0;
         var_r24 = &lbl_16_rodata_128;
         arg_sp100 = M2C_FIELD(&lbl_802A2B50, f32 *, 0);
@@ -685,7 +683,7 @@ block_158:
         temp_r3_9 = M2C_FIELD(arg0, s16 *, 0x37C);
         if (temp_r3_9 != 0) {
             M2C_FIELD(arg0, s16 *, 0xDE) = (s16) (M2C_FIELD(arg0, s16 *, 0xDE) - temp_r3_9);
-            if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) < 0) {
+            if (M2C_FIELD(arg0, s16 *, 0xDE) < 0) {
                 M2C_FIELD(arg0, s16 *, 0xDE) = 0;
             }
             M2C_FIELD(arg0, s16 *, 0x37C) = 0;

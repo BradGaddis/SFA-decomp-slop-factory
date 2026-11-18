@@ -136,7 +136,7 @@ void fn_80052A60(S_auto_fn_80052A60_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
         sp8 = temp_f2;
     }
     temp_f4 = lbl_80387964 * fn_80054C98(arg0, temp_f30, sp8) * lbl_80385B00;
-    var_f2 = lbl_80387990 * arg0->f_13C * lbl_80385B00;
+    var_f2 = lbl_80387990 * (arg0->f_13C * lbl_80385B00);
     if (temp_f4 < lbl_80387918) {
         var_f1_2 = -temp_f4;
     } else {
@@ -203,19 +203,19 @@ void fn_80052A60(S_auto_fn_80052A60_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
     fn_80013228(&sp74, &sp50, &sp2C);
     fn_80011F78((s32) &sp74, (s32) &spC);
     arg0->f_090 = (s32) spC;
-    arg0->f_094 = (s32) spE;
+    if (arg0->f_090) arg0->f_094 = (s32) spE;
     arg0->f_098 = (s32) sp10;
     sp14 = arg0->f_2B4;
     sp18 = arg0->f_2B8;
     sp1C = arg0->f_2BC;
     fn_800131C4(&sp20, &sp14, &sp2C);
     arg0->f_348 = M2C_FIELD(arg0->f_2B0, f32 *, 0) + sp20;
-    if (arg0->f_348) arg0->f_34C = M2C_FIELD(arg0->f_2B0, f32 *, 4) + sp24;
+    arg0->f_34C = M2C_FIELD(arg0->f_2B0, f32 *, 4) + sp24;
     arg0->f_350 = M2C_FIELD(arg0->f_2B0, f32 *, 8) + sp28;
     sp18 += lbl_8038793C;
     fn_800131C4(&sp20, &sp14, &sp2C);
     arg0->f_338 = M2C_FIELD(arg0->f_2B0, f32 *, 0) + sp20;
-    if (arg0->f_338) arg0->f_33C = M2C_FIELD(arg0->f_2B0, f32 *, 4) + sp24;
+    arg0->f_33C = M2C_FIELD(arg0->f_2B0, f32 *, 4) + sp24;
     temp_r4 = arg0->f_2B0;
     temp_f1_4 = M2C_FIELD(temp_r4, f32 *, 8);
     arg0->f_340 = temp_f1_4 + sp28;

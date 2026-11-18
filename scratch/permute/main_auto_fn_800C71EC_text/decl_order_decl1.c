@@ -47,8 +47,8 @@ u32 fn_800C71EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 temp_r28;
     s32 temp_r3_3;
     s32 temp_r3_4;
-    s32 temp_r6;
     s32 temp_ret;
+    s32 temp_r6;
     u8 *phi_r29;
     s32 temp_ret_3;
     s32 temp_ret_4;
@@ -80,8 +80,8 @@ u32 fn_800C71EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 phi_r22_3;
     M2C_UNK *phi_r26;
     s32 phi_r24;
-    s32 phi_r6_2;
     u32 phi_r3_3;
+    s32 phi_r6_2;
 
     fn_800C7964(arg0, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), farg0, farg1, farg2, farg3, farg4, farg5, farg6, farg7);
     temp_r22 = *((u8 *)&lbl_8025A8C0 + (M2C_FIELD(&lbl_802A2B60, u8 *, 0x140) * 8));

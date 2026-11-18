@@ -47,10 +47,10 @@ void fn_8006BA14(u32 arg0, u32 arg1) {
             arg_sp10 = 0;
             arg_sp10 = 0x4000;
             arg_sp14 = 0;
-            fn_80014E84((u32) &arg_sp20, (u32) &arg_sp10, 0U, 0U);
+            fn_80014E84((u32) &arg_sp20, (u32) &arg_sp10, 0U);
             fn_8007017C(lbl_80385DCC, arg1, (u32) &arg_sp20, lbl_80387DE8);
             arg_sp10 = -0x8000;
-            fn_80014E84((u32) &arg_sp20, (u32) &arg_sp10, 0U, 0U);
+            fn_80014E84((u32) &arg_sp20, (u32) &arg_sp10, 0U);
             fn_8007017C(lbl_80385DCC, arg1, (u32) &arg_sp20, lbl_80387DE8);
             arg_sp10 = -0x4000;
             fn_80014E84((u32) &arg_sp20, (u32) &arg_sp10, 0U, 0U);

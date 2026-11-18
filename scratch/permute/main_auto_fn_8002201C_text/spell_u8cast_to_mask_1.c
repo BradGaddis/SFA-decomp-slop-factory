@@ -17,7 +17,7 @@ extern void *memcpy(...);
     extern M2C_UNK fn_8002248C;
     extern M2C_UNK fn_800226DC;
 u32 fn_8002201C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
-    s32 temp_r4;
+    s32 sp20;
     s32 sp50;
     s32 sp4C;
     s32 sp48;
@@ -30,14 +30,15 @@ u32 fn_8002201C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     s32 sp2C;
     s32 sp28;
     s32 sp24;
-    s32 sp20;
+    s32 temp_r4;
     M2C_UNK sp18;
     s32 sp14;
-    s32 *sp10;
+    s32 temp_r0;
     s32 spC;
+    u32 b0;
     s32 *sp8;
     s32 *temp_r3_2;
-    s32 temp_r0;
+    s32 *sp10;
     s32 sp54;
     s32 temp_r5;
     s32 temp_r5_2;

@@ -64,7 +64,7 @@ u32 fn_8004C084(u32 arg0) {
             var_r5 = 1;
         }
         M2C_FIELD(temp_r28, u8 *, 0xA4) = var_r5;
-        M2C_FIELD(temp_r28, s8 *, 0xA5) = 0;
+        if (M2C_FIELD(temp_r28, u8 *, 0xA4)) M2C_FIELD(temp_r28, s8 *, 0xA5) = 0;
         if (M2C_FIELD(temp_r28, s8 *, 0xA5)) M2C_FIELD(temp_r28, s8 *, 0xA6) = 0;
         M2C_FIELD(arg0, s32 *, 0x2AC) = (s32) (M2C_FIELD(arg0, s32 *, 0x2AC) + 1);
         goto block_7;

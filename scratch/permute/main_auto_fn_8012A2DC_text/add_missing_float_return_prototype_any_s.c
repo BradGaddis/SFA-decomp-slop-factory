@@ -55,6 +55,7 @@ extern void fn_8012A7F4(void);
         return 0U;
     }
     temp_r28 = (((s32) (arg3 + 0x2027) / 8192) << 0xE) + 0x2000;
+    /* add `extern f32 fn_8015FFD4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_3 = fn_8015FFD4(temp_r28);
     if (temp_r3_3 == 0) {
         return 0U;
@@ -128,7 +129,7 @@ loop_29:
             temp_r5_4 = temp_r5_3 + 4;
             temp_r0_4 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_4);
             if (temp_r0_4 != 0U) {
-                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_4) = (u32) ((u8 *) &temp_r0_4 + lbl_80260490);
+                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_4) = (u32) ((u8 *) &lbl_80260490 + temp_r0_4);
                 temp_r6_4 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_4);
                 if ((u8) M2C_FIELD(temp_r6_4, u8 *, 2) == 0) {
                     M2C_FIELD(temp_r6_4, u32 *, 8) = (u32) ((u8 *) &lbl_80260490 + M2C_FIELD(temp_r6_4, u32 *, 8));
@@ -167,7 +168,6 @@ loop_34:
         M2C_FIELD(var_r30, u32 *, 0) = fn_8001EBF4(arg3 + 0x10);
         var_r30 += ((s32) (arg3 + 0x2013) / 8192) << 0xD;
     } while (var_r19_3 < 2);
-    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x400);
     if (temp_r3 != 0) {
         M2C_FIELD( (void *) (temp_r3), u32 (**)(u32), 0x20) = (u32 (*)(u32)) fn_8012A7F4;

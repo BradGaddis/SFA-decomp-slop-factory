@@ -2,17 +2,17 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_8029A8B0;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
-extern volatile f32 lbl_80385AF8;
+extern f32 lbl_80385AF8;
 extern const f32 lbl_80387A98;
 extern const f32 lbl_80387AAC;
 extern const f32 lbl_80387AB0;
-extern f32 lbl_80387AB4;
+extern volatile f32 lbl_80387AB4;
 extern const f32 lbl_80387AC4;
 extern const f32 lbl_80387AE4;
 
 u32 fn_80058A14(u32 arg0) {
     s32 temp_r0;
-    s32 temp_r3;
+    s32 __attribute__((aligned(16))) temp_r3;
     u32 temp_r30;
     u32 var_r3;
     void *temp_r31;

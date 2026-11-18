@@ -23,6 +23,8 @@ extern f32 lbl_80387028;
 extern const f32 lbl_8038702C;
 extern const f32 lbl_80387030;
 
+extern f32 fn_8015EFD0();
+extern f64 fn_8015F068();
 u32 fn_800226DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 sp10;
     f32 spC;
@@ -52,17 +54,17 @@ u32 fn_800226DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f32 temp_f9;
     f32 var_f0;
     f32 var_f30;
-    f32 var_f31;
     s32 temp_r0;
+    f32 var_f31;
     u32 *temp_r3;
     u32 temp_ret;
     u32 temp_ret_2;
     u32 temp_ret_3;
     u8 temp_r6;
-    void *temp_r5;
-    void *temp_r30;
     u8 var_r4;
     u8 var_r4_2;
+    void *temp_r30;
+    void *temp_r5;
 
     u32 saved_reg_f30;
     u32 saved_reg_f31;

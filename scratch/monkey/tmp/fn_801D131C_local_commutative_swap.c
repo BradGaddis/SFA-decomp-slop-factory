@@ -8,12 +8,12 @@ u32 fn_801D131C(u32 arg0, u32 arg1) {
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r30;
-    temp_r4 * void;
+    void *temp_r4;
     u32 *phi_r3;
     s32 phi_ctr;
     s32 phi_r0;
     u8 *phi_r29;
-    u8 *phi_r28;
+    phi_r28 * u8;
     s32 phi_r30;
 
     temp_r4 = (u8 *)&lbl_8036CE28 + 0x58;

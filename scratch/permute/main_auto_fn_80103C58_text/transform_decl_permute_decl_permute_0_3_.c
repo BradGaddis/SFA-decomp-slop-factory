@@ -24,9 +24,9 @@ extern f32 fn_800317AC();
 extern f32 fn_8015F068();
 u32 fn_80103C58(u32 arg0) {
     u32 var_r4;
-    s32 sp1C;
-    s32 sp18;
+    s32 __attribute__((aligned(16))) sp18;
     s32 sp10;
+    s32 sp1C;
     u32 temp_r3_2;
     M2C_UNK *var_r29;
     f32 temp_f1;

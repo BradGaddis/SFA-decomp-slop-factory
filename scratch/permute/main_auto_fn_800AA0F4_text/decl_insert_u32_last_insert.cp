@@ -69,7 +69,7 @@ u32 fn_800AA0F4(u32 arg0) {
     var_r30 = 0;
 loop_12:
     if (var_r29 < (u32) M2C_FIELD(arg0, u32 *, 0x124)) {
-        fn_800B0424(*((u8 *) lbl_80386040+ (var_r30 + 0x130)), 0U);
+        fn_800B0424(*((u8 *) lbl_80386040+ (var_r30 + 0x130)));
         var_r30 += 4;
         var_r29 += 1;
         goto loop_12;

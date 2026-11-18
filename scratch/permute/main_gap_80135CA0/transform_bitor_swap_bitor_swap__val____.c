@@ -740,7 +740,7 @@ void OSClearStack(u8 val) {
     u32 size;
     u32 i;
 
-    pattern = (val << 24) | (val << 16) | val | (val << 8);
+    pattern = (val << 16) | (val << 24) | (val << 8) | val;
     end = fn_8012F93C();
     sp = __OSCurrentThread->stackEnd + 1;
     size = ((u32)end - (u32)sp) >> 2;

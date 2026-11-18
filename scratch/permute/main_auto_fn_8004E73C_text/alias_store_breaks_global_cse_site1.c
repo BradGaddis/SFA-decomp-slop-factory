@@ -122,7 +122,7 @@ block_20:
     sp18 = sp60;
     spC = 0;
     spA = 0;
-    sp14 = lbl_8038789C + (sp5C + temp_f31_2);
+    sp14 = lbl_8038789C + (temp_f31_2 + sp5C);
     sp8 = 0;
     sp1C = temp_f30;
     sp20 = temp_f31_2;

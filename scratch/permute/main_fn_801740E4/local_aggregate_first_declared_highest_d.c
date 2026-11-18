@@ -12,11 +12,11 @@ extern M2C_UNK lbl_80385930;
 extern u32 lbl_803869A0;
 extern s32 lbl_803869A4;
 extern s16 lbl_803869A8;
-extern s32 lbl_803869AC;
+extern volatile s32 lbl_803869AC;
 extern u16 lbl_803869B0;
-extern s32 lbl_803869B4;
+extern volatile s32 lbl_803869B4;
 extern M2C_UNK lbl_803869BC;
-extern u32 lbl_803869C4;
+extern volatile u32 lbl_803869C4;
 extern M2C_UNK lbl_803869C8;
 extern void *lbl_803869D8;
 extern u32 lbl_803869DC;
@@ -26,9 +26,9 @@ extern const f32 lbl_8038ADAC;
 
 void fn_801740E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     M2C_UNK *var_r26;
-    f32 var_f1;
-    u8 var_r27;
     s32 var_r29;
+    u8 var_r27;
+    f32 var_f1;
     s8 var_r28;
     u16 temp_r3_7;
     u32 temp_r3_2;
@@ -44,8 +44,8 @@ void fn_801740E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
     u32 var_r31;
     u32 temp_r3_6;
     void *temp_r3;
-    void *temp_ret_2;
     void *temp_ret;
+    void *temp_ret_2;
 
     u32 saved_reg_r31;
     u32 saved_reg_r30;

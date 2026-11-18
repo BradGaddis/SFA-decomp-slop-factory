@@ -10,9 +10,9 @@ void fn_800A0170(u32 arg0, u32 arg1) {
     u16 s0;
     f32 temp_f2;
     f32 __attribute__((aligned(16))) temp_f31;
-    s32 temp_r28;
-    s32 temp_r27;
-    s32 temp_r3_2;
+    s32 __attribute__((aligned(16))) temp_r28;
+    s32 __attribute__((aligned(16))) temp_r27;
+    s32 __attribute__((aligned(16))) temp_r3_2;
     s32 var_r27;
     s32 var_r28;
     u8 var_r31;
@@ -21,7 +21,7 @@ void fn_800A0170(u32 arg0, u32 arg1) {
     u32 temp_ret;
     u32 var_r30;
 
-    if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) == 1) {
+    if ((s32) M2C_FIELD(&lbl_802A2D0C, u8 *, 6) != 1) {
         goto block_2;
     }
     goto block_3;

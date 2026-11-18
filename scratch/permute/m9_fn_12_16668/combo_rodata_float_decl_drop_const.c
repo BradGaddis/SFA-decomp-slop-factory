@@ -103,7 +103,7 @@ block_6:
     M2C_FIELD(arg0, s32 *, 0x348) = 0;
     M2C_FIELD(arg0, f32 *, 0x1AC) = (f32) lbl_12_rodata_A14;
     temp_r0 = M2C_FIELD(arg1, u8 *, 0x32);
-    if (temp_r0 == 0) {
+    if (!temp_r0) {
         goto block_8;
     }
     M2C_FIELD(arg0, s16 *, 0xE4) = (s16) (temp_r0 * 0x64);

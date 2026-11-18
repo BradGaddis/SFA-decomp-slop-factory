@@ -25,7 +25,7 @@ extern void fn_801FA8E4(u8 *, s32);
 
 void fn_6_11184(u8 *o)
 {
-    u8 *q;
+    q * u8;
     u8 t;
     s32 n;
     s32 mode;
@@ -74,7 +74,7 @@ void fn_6_11184(u8 *o)
     case 2:
         I(lbl_802995E0, 0x24) = 0;
         B(lbl_80385C90, 0) = mode;
-        B(lbl_802A2D20, 0) = *(&mode + lbl_80385120_8);
+        B(lbl_802A2D20, 0) = *(&lbl_80385120_8 + mode);
         I(lbl_802995E0, 0x28) = 0;
         H(lbl_802995E0, 0x40) = 0;
         B(q, 0x6d) = 1;

@@ -142,7 +142,7 @@ loop_8:
     temp_r5_2 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     sp2C = M2C_FIELD(var_r26, f32 *, 4);
     temp_f6 = M2C_FIELD(var_r26, f32 *, 0);
-    sp24 = var_f8;
+    *((s32 *) &sp24) = var_f8;
     sp20 = var_f28;
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_2 + 4);
     temp_r4 = (var_r3 % 20) * 4;
@@ -180,7 +180,7 @@ loop_8:
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_10 + 4);
     *temp_r5_10 = sp14;
     temp_f0_3 = var_f28 + temp_f25;
-    sp10 = var_f8;
+    *((s32 *) &sp10) = var_f8;
     var_f8 += temp_f26;
     temp_r5_11 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     var_f28 += temp_f27;

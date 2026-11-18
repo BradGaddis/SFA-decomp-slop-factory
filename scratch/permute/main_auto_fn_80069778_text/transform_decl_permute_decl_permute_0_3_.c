@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_8008D454(); /* extern */
@@ -7,7 +8,7 @@ extern s32 *lbl_80385DD0;
 extern const f32 lbl_80387DE8;
 extern const f32 lbl_80387E70;
 extern f32 lbl_80387E74;
-extern f32 lbl_80387E78;
+extern volatile f32 lbl_80387E78;
 
 void fn_80069778(u32 arg0, u32 arg1) {
     u8 sp_frame[64] __attribute__((aligned(16)));
@@ -25,9 +26,9 @@ void fn_80069778(u32 arg0, u32 arg1) {
 
     f32 temp_f1;
     f32 temp_f2_2;
-    f32 temp_f2;
     f32 temp_f3;
-    s16 temp_r0;
+    f32 temp_f2;
+    s32 temp_r0;
     u8 *temp_r30;
     u8 *temp_r3;
     u8 *temp_r4;
@@ -59,7 +60,7 @@ block_9:
     if ((s32 *) lbl_80385DD0 == NULL) {
         goto block_20;
     }
-    temp_r30 = (unsigned char *) (*lbl_80385DD0 + (arg1 * 8));
+    temp_r30 = (unsigned char *) (lbl_80385DD0[0] + (arg1 * 8));
     fn_80015A30(&arg_sp50);
     temp_r3 = (u8 *)&lbl_8022A2D0 + 0x200;
     temp_f3 = M2C_FIELD(temp_r3, f32 *, 4);
@@ -71,7 +72,7 @@ block_9:
     if (temp_r0 == 1) {
         goto block_15;
     }
-    if (temp_r0 >= 1) {
+    if (1 <= temp_r0) {
         goto block_16;
     }
     if (temp_r0 >= 0) {
@@ -83,9 +84,7 @@ block_14:
     arg_sp88 = (M2C_FIELD(lbl_80385190, f32 *, 8) * lbl_80387DE8) + temp_f2;
     goto block_16;
 block_15:
-    arg_sp80 = (M2C_FIELD(lbl_80385190, f32 *, 0) * lbl_80387DE8) + M2C_FIELD(&lbl_8022A2D0, f32 *, 0x200);
     arg_sp84 = (M2C_FIELD(lbl_80385190, f32 *, 4) * lbl_80387DE8) + temp_f3;
-    arg_sp88 = (M2C_FIELD(lbl_80385190, f32 *, 8) * lbl_80387DE8) + temp_f2;
 block_16:
     fn_8015D214((s32) &arg_sp50);
     fn_8016106C((s32) M2C_FIELD(temp_r30, s16 *, 0), 3);

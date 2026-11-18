@@ -22,7 +22,7 @@ __declspec(section ".data") extern M2C_UNK lbl_11_rodata_146C;
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_1474;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385AF8;
+extern volatile f32 lbl_80385AF8;
 extern u8 lbl_80385C90;
 extern s32 lbl_80385CD8;
 extern u32 lbl_80385F88;
@@ -112,7 +112,7 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
         M2C_FIELD(temp_r3, u16 *, 0xC8) = (u16) (M2C_FIELD(temp_r3, u16 *, 0xC8) & 0xFFFFF7FF);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_11_2DB08);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x24) = (int *) (&fn_11_2DAC8);
-        M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
+        M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD1) | (temp_r3, u16 *, 6);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = (int *) (&fn_11_2D798);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *) (&fn_11_2D680);
         M2C_FIELD(temp_r3, M2C_UNK **, 0xC4) = (int *) (&fn_11_2D52C);
@@ -191,10 +191,10 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
              temp_f1_2 = (temp_f25 * (f32) M2C_FIELD(temp_r3, s16 *, 0x124)) / temp_f27;
             __m2c_bw1 = (fn_80013454(temp_f1_2, temp_f2, ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
             fn_80013454((*( f32 *)(void *)&__m2c_bw1), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-  temp_r5 = (void *) (temp_r3 + ((1 - var_r24) * 0x84));
-   temp_f7 = (temp_f29 * lbl_80385AF8) / temp_f30;
+  temp_f7 = (temp_f29 * lbl_80385AF8) / temp_f30;
+             temp_r5 = (void *) (temp_r3 + ((1 - var_r24) * 0x84));
             temp_f3 = M2C_FIELD(temp_r5, f32 *, 0x240) - sp30;
-            *((s32 *) &sp30) = temp_f3;
+            sp30 = temp_f3;
             temp_f3_2 = (temp_f28 * temp_f3) + sp24;
             temp_f2_2 = M2C_FIELD(temp_r5, f32 *, 0x244) - sp34;
             sp34 = temp_f2_2;
@@ -272,7 +272,7 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
             M2C_FIELD(temp_r3_2, M2C_UNK **, 0x20) = (int *) (&fn_11_2BFF4);
             M2C_FIELD(temp_r3_2, M2C_UNK **, 0x2C) = (int *) (&fn_11_2BF4C);
             M2C_FIELD(temp_r3_2, u16 *, 6) = (u16) (M2C_FIELD(temp_r3_2, u16 *, 6) | 1);
-            M2C_FIELD(temp_r3_2, u16 *, 0xC8) = (u16) (M2C_FIELD0x800) | (temp_r3_2, u16 *, 0xC8);
+            M2C_FIELD(temp_r3_2, u16 *, 0xC8) = (u16) (M2C_FIELD(temp_r3_2, u16 *, 0xC8) | 0x800);
         }
         M2C_FIELD(temp_r3, u32 *, 0x100) = temp_r3_2;
         temp_r4 = M2C_FIELD(temp_r3, u32 *, 0x100);

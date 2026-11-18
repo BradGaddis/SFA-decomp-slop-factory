@@ -30,8 +30,8 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
     u32 temp_r3_3;
     u32 temp_r3_4;
     u32 temp_ret;
-    u32 temp_ret_2;
     u32 temp_ret_3;
+    u32 temp_ret_2;
     void *temp_r4;
     void *temp_r6;
 

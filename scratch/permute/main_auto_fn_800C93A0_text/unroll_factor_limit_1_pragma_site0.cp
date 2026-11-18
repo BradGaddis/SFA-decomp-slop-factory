@@ -6,7 +6,7 @@ typedef struct {
 } Vec;
 
 extern const f32 lbl_803892F0;
-extern f32 lbl_803892F4;
+extern const f32 lbl_803892F4;
 extern const f32 lbl_803892F8;
 extern const f32 lbl_803892FC;
 extern const f64 lbl_803892E8;
@@ -23,7 +23,7 @@ extern "C" void fn_800C93A0(f32 *out, Vec *n, Vec *up) {
     if (sq < lbl_803892F0) {
         n->x = lbl_803892F4;
         n->y = lbl_803892F4;
-        n->z = lbl_803892F8;
+        if (n->y) n->z = lbl_803892F8;
     }
     sq = n->z * n->z + (n->x * n->x + n->y * n->y);
     inv = lbl_803892F8;

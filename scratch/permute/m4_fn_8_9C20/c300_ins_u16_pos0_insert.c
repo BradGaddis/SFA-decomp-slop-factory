@@ -28,8 +28,8 @@ void fn_8_9C20(u8 *arg0, s32 arg1, void *arg2) {
     u32 var_r3;
     u32 var_r3_2;
     void *temp_r25;
-    void *temp_r6;
     void *temp_r29;
+    void *temp_r6;
 
     u8 *sp18;
     u8 *sp54;

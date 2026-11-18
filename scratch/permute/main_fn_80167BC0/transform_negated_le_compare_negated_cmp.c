@@ -321,7 +321,7 @@ loop_52:
                 }
             }
             var_ctr_3 = var_r10;
-            if (!(var_r10 <= 0)) {
+            if (var_r10 > 0) {
                 do {
                     M2C_ERROR(/* unknown instruction: mtspr GQR0, $r0 */);
                     var_r7_2 -= 1;
@@ -376,7 +376,7 @@ loop_64:
                 }
             }
             var_ctr_5 = var_r9;
-            if (var_r9 > 0) {
+            if (!(var_r9 <= 0)) {
                 do {
                     M2C_ERROR(/* unknown instruction: mtspr GQR0, $r0 */);
                     temp_f8 = M2C_FIELD(var_r31, f32 *, 0);
@@ -540,7 +540,7 @@ loop_99:
                 }
             }
             var_ctr_9 = var_r9_3;
-            if (!(var_r9_3 <= 0)) {
+            if (var_r9_3 > 0) {
                 do {
                     temp_f21_5 = M2C_FIELD(var_r31, f32 *, 4);
                     temp_f26_5 = M2C_FIELD(var_r31, f32 *, 0);

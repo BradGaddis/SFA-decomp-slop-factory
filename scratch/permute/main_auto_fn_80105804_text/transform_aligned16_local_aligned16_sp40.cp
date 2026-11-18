@@ -1,21 +1,25 @@
 #include "types.h"
 
-extern s32 lbl_80385AF4;
-extern f32 lbl_80386364;
-extern f32 lbl_80389F60;
-extern f32 lbl_80389F64;
-extern f32 lbl_80389F68;
-extern f32 lbl_80389F6C;
-extern const f32 lbl_80389F70;
 
-extern M2C_UNK fn_8015E904(...);
-extern M2C_UNK fn_8015E8A8(...);
-extern M2C_UNK fn_800FA400(...);
-extern M2C_UNK fn_80106A28(...);
-extern M2C_UNK fn_801072C4(...);
-extern M2C_UNK fn_800F98F0(...);
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+extern "C" s32 lbl_80385AF4;
+extern "C" f32 lbl_80386364;
+extern "C" f32 lbl_80389F60;
+extern "C" f32 lbl_80389F64;
+extern "C" f32 lbl_80389F68;
+extern "C" f32 lbl_80389F6C;
+extern "C" const f32 lbl_80389F70;
+
+extern "C" M2C_UNK fn_8015E904(...);
+extern "C" M2C_UNK fn_8015E8A8(...);
+extern "C" M2C_UNK fn_800FA400(...);
+extern "C" M2C_UNK fn_80106A28(...);
+extern "C" M2C_UNK fn_801072C4(...);
+extern "C" M2C_UNK fn_800F98F0(...);
     extern M2C_UNK fn_8010740C();
-u32 fn_80105804(u32 arg0, f32 farg0, f32 farg1) {
+extern "C" u32 fn_80105804(u32 arg0, f32 farg0, f32 farg1) {
     f32 __attribute__((aligned(16))) sp40;
     f32 sp3C;
     f32 temp_f31;

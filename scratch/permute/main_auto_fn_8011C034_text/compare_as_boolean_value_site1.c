@@ -19,7 +19,7 @@ u32 fn_8011C034(u32 arg0, f32 farg0) {
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 
-    f32 temp_f31;
+    f32 __attribute__((aligned(16))) temp_f31;
     f32 var_f1;
     s32 temp_r3;
     s32 temp_r3_2;

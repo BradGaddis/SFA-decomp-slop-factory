@@ -68,7 +68,7 @@ loop_1:
     var_r8 = (int *) (temp_r8_6 + 0x5C + 0x5C);
     var_r31 += 1;
     var_ctr -= 1;
-    if (var_ctr != 0) {
+    if (var_ctr) {
         goto loop_1;
     }
 block_10:
@@ -119,10 +119,10 @@ block_21:
     if ((temp_r4 >= 4) != 0) {
         goto block_35;
     }
-    if (2 <= temp_r4) {
+    if (!(2 > temp_r4)) {
         goto block_32;
     }
-    if (temp_r4 >= 0) {
+    if ((temp_r4 >= 0) != 0) {
         goto block_26;
     }
     goto block_35;

@@ -80,7 +80,7 @@ loop_9:
                     M2C_FIELD(lbl_80385BF8, s32 *, -0x20) = (s32) M2C_FIELD(&lbl_8029B148, s32 *, 0);
                     M2C_FIELD(temp_r3, u8 *, 4) = (u8) M2C_FIELD(&lbl_8029B148, u8 *, 4);
                     M2C_FIELD(temp_r3, u8 *, 5) = (u8) M2C_FIELD(&lbl_8029B148, u8 *, 5);
-                    if (M2C_FIELD(temp_r3, u8 *, 5)) M2C_FIELD(temp_r3, u16 *, 6) = (u16) M2C_FIELD(&lbl_8029B148, u16 *, 6);
+                    M2C_FIELD(temp_r3, u16 *, 6) = (u16) M2C_FIELD(&lbl_8029B148, u16 *, 6);
                     M2C_STRUCT_COPY(temp_r3, &lbl_8029B148, 0x18);
                     temp_ret = fn_8017AF20((u32) temp_r3, 0U, 0U, M2C_FIELD(&lbl_8029B008, s32 *, 0) + 2);
                     temp_r3_2 = temp_ret;

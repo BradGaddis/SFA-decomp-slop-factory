@@ -10,7 +10,7 @@ extern const f32 lbl_8038ADB8;
 void fn_80174A94(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     s32 temp_r0;
     u32 temp_r31;
-    u32 b0;
+    u32 __attribute__((aligned(16))) b0;
     s32 temp_r0_2;
 
     temp_r0 = arg0 & 0x300;

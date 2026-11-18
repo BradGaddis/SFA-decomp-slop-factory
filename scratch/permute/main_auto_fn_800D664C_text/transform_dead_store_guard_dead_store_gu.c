@@ -38,9 +38,9 @@ extern void fn_800D6B48(void);
 
     M2C_FIELD(arg0, u32 *, 0x38) = arg1;
     M2C_FIELD(arg0, void (**)(), 0x20) = fn_800D6B48;
-    M2C_FIELD(arg0, void (**)(), 0x24) = fn_800D6B44;
+    if (M2C_FIELD(arg0, void (**)(), 0x20)) M2C_FIELD(arg0, void (**)(), 0x24) = fn_800D6B44;
     M2C_FIELD(arg0, void (**)(), 0x2C) = fn_800D6B24;
-    if (M2C_FIELD(arg0, void (**)(), 0x2C)) M2C_FIELD(arg0, void (**)(), 0x28) = fn_800D6B04;
+    M2C_FIELD(arg0, void (**)(), 0x28) = fn_800D6B04;
     M2C_FIELD(arg0, u16 *, 6) = (u16) (M2C_FIELD(arg0, u16 *, 6) | 1);
     var_r10 = -1;
     M2C_FIELD(arg0, s8 *, 4) = 0xB;

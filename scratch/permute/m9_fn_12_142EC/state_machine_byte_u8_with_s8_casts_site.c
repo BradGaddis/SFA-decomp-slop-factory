@@ -15,9 +15,9 @@ u32 fn_12_142EC(s32 arg0, void *arg1, void *arg2, void *arg3, s8 arg4, s8 arg5, 
     s32 var_r3;
     u8 temp_r28;
     u32 temp_r0;
-    u32 temp_r3;
     u32 temp_r6;
     void *temp_r3_2;
+    u32 temp_r3;
     u32 temp_ret;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x1D0);

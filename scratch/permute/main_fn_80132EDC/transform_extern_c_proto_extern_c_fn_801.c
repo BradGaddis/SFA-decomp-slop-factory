@@ -9,8 +9,8 @@ extern "C" u32 fn_80132EDC(u32 arg0, u32 arg1) {
     s32 var_r6_2;
     s32 var_r7;
     u16 var_r5;
-    u32 var_r3;
     u16 var_r6;
+    u32 var_r3;
 
     var_r3 = arg0;
     temp_r0 = CLZ(var_r3);
@@ -94,7 +94,7 @@ block_28:
 block_29:
     var_r5_2 = *(s32 *)0xCC006C00 & ~0x2C;
     if ((u32) (arg1 & 0x800000) != 0) {
-        goto block_41;
+        goto block_31;
     }
     var_r5_2 |= 4;
 block_31:
@@ -122,7 +122,7 @@ block_38:
 block_39:
     var_r7 = *(s32 *)0xCC006814 & ~0xC0F;
     if ((u32) (arg1 & 0x80000) != 0) {
-        goto block_53;
+        goto block_41;
     }
     var_r7 |= 1;
 block_41:
@@ -155,7 +155,7 @@ block_50:
 block_51:
     var_r5_4 = 0xF0;
     if ((u32) (arg1 & 0x4000) != 0) {
-        goto block_31;
+        goto block_53;
     }
     var_r5_4 = 0xF0 | 0x800;
 block_53:

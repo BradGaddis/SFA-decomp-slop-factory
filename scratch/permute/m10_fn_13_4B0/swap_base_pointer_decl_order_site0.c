@@ -84,7 +84,7 @@ block_9:
     if (temp_r0 == 1) {
         goto block_26;
     }
-    if (temp_r0 >= 1) {
+    if ((temp_r0 >= 1) != 0) {
         goto block_52;
     }
     if (temp_r0 >= 0) {
@@ -145,8 +145,8 @@ block_26:
     return;
 block_30:
     fn_8003E828(1U);
-  temp_r4 = M2C_FIELD(arg0, void **, 0x48);
-     lbl_13_bss_0 = 1U;
+  lbl_13_bss_0 = 1U;
+   temp_r4 = M2C_FIELD(arg0, void **, 0x48);
     if (temp_r4 == NULL) {
         goto block_32;
     }

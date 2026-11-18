@@ -24,7 +24,7 @@ __declspec(section ".data") extern M2C_UNK lbl_6_rodata_630;
 __declspec(section ".data") extern M2C_UNK lbl_6_rodata_638;
 extern M2C_UNK lbl_802A2D0C;
 
-void fn_6_15E8(void *arg0, f32 farg3, f32 farg4) {
+void fn_6_15E8(void arg0[0], f32 farg3, f32 farg4) {
     u16 s0;
     s32 temp_r22_3;
     s32 var_r21;
@@ -184,7 +184,7 @@ block_33:
     }
     temp_r4 = M2C_FIELD(var_r25, u32 *, 0);
     temp_r22_2 = (unsigned char *) (*((u8 *)&lbl_6_data_0 + 0x730 + (((s8) M2C_FIELD(&lbl_6_bss_264, u8 *, 0x10) * 0xA8) + ((s8) M2C_FIELD(arg0, u8 *, 0x146) * 0x38) + var_r24_2)));
-    if ((s32) temp_r22_2[0] != 0x63) {
+    if ((s32) *temp_r22_2 != 0x63) {
         goto block_40;
     }
     fn_800A8E6C(var_r26, (s32) temp_r4);

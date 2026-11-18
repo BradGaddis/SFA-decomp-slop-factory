@@ -16,9 +16,9 @@ extern M2C_UNK lbl_802B2900;
     extern M2C_UNK fn_8003D75C;
 void fn_18_32E4(s32 arg0) {
     u32 temp_r3_2;
-    u32 temp_ret_2;
-    u32 temp_ret;
     u32 temp_r3;
+    u32 temp_ret;
+    u32 temp_ret_2;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x110);
     temp_r3 = temp_ret;

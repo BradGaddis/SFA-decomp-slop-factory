@@ -21,8 +21,8 @@ extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
 void fn_12_13C50(u32 arg0) {
-    f32 __m2c_bw2;
     f32 __m2c_bw1;
+    f32 __m2c_bw2;
     f32 __m2c_bw3;
     u8 sp_frame[32] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
@@ -146,7 +146,7 @@ block_22:
     M2C_FIELD(arg0, u8 *, 0x1F8) = 2U;
     goto block_24;
 block_23:
-    M2C_FIELD(arg0, u16 *, 0x100) = (u16) (M2C_FIELD(arg0, u16 *, 0x100) | 0x800);
+    M2C_FIELD(arg0, u16 *, 0x100) = (u16) (M2C_FIELD0x800) | (arg0, u16 *, 0x100);
     M2C_FIELD(arg0, s16 *, 0x1E0) = (s16) ((lbl_12_rodata_8C8 * lbl_80385B08) + (f32) M2C_FIELD(arg0, s16 *, 0x1E0));
 block_24:
     temp_r3_4 = M2C_FIELD(arg0, u16 *, 0x100);
@@ -185,7 +185,7 @@ block_33:
     if (fn_80124060((s32) arg0, arg0 + 0x80, 0x3F) == 0) {
         goto block_35;
     }
-    M2C_FIELD(arg0, u16 *, 0x100) = (u16) (M2C_FIELD0x6000) | (arg0, u16 *, 0x100);
+    M2C_FIELD(arg0, u16 *, 0x100) = (u16) (M2C_FIELD(arg0, u16 *, 0x100) | 0x6000);
     M2C_FIELD(arg0, u8 *, 0x1F8) = 2U;
 block_35:
     temp_r3_5 = M2C_FIELD(arg0, u16 *, 0x100);

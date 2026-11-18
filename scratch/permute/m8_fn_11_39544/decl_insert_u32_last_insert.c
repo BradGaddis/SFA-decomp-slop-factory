@@ -5,8 +5,8 @@ extern M2C_UNK fn_11_33D20();                        /* extern */
 extern s32 fn_11_33E64();          /* extern */
 void *fn_11_34440(u8, s16);                         /* extern */
 extern M2C_UNK fn_11_34C88();            /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_1538;
-__declspec(section ".data") extern f32 lbl_11_rodata_153C;
+__declspec(section ".data") extern const f32 lbl_11_rodata_1538;
+__declspec(section ".data") extern const f32 lbl_11_rodata_153C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1540;
 __declspec(section ".data") extern f32 lbl_11_rodata_1544;
 __declspec(section ".data") extern f32 lbl_11_rodata_1548;
@@ -22,8 +22,8 @@ extern u8 *lbl_80386450;
 
 void fn_11_39544(void *arg0) {
     s32 sp20;
-    s32 sp18;
     s32 sp10;
+    s32 sp18;
     s32 sp8;
     f32 temp_f0;
     f32 temp_f1;
@@ -33,6 +33,7 @@ void fn_11_39544(void *arg0) {
     f32 temp_f1_5;
     f32 temp_f1_6;
     s16 temp_r7;
+    u32 b0;
     s32 *var_r26;
     s32 *var_r27;
     s32 *var_r28;
@@ -69,7 +70,6 @@ void fn_11_39544(void *arg0) {
     u8 *var_r23;
     u8 *var_r3;
     u8 *var_r3_2;
-    u32 b0;
 
     u8 *spC;
     M2C_FIELD(arg0, f32 *, 0x13C) = (f32) (M2C_FIELD(arg0, f32 *, 0x13C) + lbl_80385B08);
@@ -112,7 +112,7 @@ block_5:
     M2C_FIELD(temp_r3, u8 *, 9) = 0U;
     temp_r5 = M2C_FIELD(temp_r3, u8 *, 0xB);
     temp_r7 = M2C_FIELD(temp_r3, s16 *, 2);
-    var_r29[8] += (s8) M2C_FIELD(temp_r3, u8 *, 0xB);
+    var_r29[4] += (s8) M2C_FIELD(temp_r3, u8 *, 0xB);
     *var_r28 += temp_r7;
     *var_r26 += (s8) temp_r5;
     *var_r27 += (s8) temp_r5 - temp_r7;
@@ -157,7 +157,7 @@ block_17:
     if (var_ctr != 0) {
         goto loop_9;
     }
-    if (var_r19_2 >= 0) {
+    if ((var_r19_2 >= 0) != 0) {
         goto block_20;
     }
     var_r19_2 = 0;
@@ -242,7 +242,7 @@ block_39:
     M2C_FIELD(var_r19_3, f32 *, 0x148) = (f32) (M2C_FIELD(var_r19_3, f32 *, 0x158) - M2C_FIELD(var_r19_3, f32 *, 0x150));
     goto block_41;
 block_40:
-    M2C_FIELD(var_r19_3, f32 *, 0x148) = (f32) (temp_f1_2 + lbl_80385B08);
+    M2C_FIELD(var_r19_3, f32 *, 0x148) = (f32) (lbl_80385B08 + temp_f1_2);
 block_41:
     var_r23_2 += 1;
     var_r20_2 += 2;

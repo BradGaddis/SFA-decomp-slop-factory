@@ -101,8 +101,8 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     u8 *sp78;
     sp50 = NULL;
     sp54 = -1U;
-    sp40 = M2C_FIELD(arg0, s32 *, 0x3C);
-    sp44 = M2C_FIELD(arg0, s32 *, 0x40);
+  sp40 = M2C_FIELD(arg0, s32 *, 0x3C);
+   sp44 = M2C_FIELD(arg0, s32 *, 0x40);
     fn_800D27A8(&sp40);
     M2C_FIELD(arg0, f32 *, 0x60) = (f32) (M2C_FIELD(arg0, f32 *, 0x60) - lbl_80385B08);
     if (M2C_FIELD(arg0, f32 *, 0x60) < lbl_803895A8) {

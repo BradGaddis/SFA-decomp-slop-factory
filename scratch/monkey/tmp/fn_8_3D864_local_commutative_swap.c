@@ -4,6 +4,22 @@
 
 
 
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -16,8 +32,8 @@ extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_
 
 typedef struct {
     void * f00;
-    u32 f04;
     void * f08;
+    u32 f04;
     u32 f0C;
     u32 f10;
     u32 f14;
@@ -64,7 +80,7 @@ extern "C" void fn_8_3D864(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2
     M2C_UNK *temp_r4_5;
     M2C_UNK *var_r3;
     M2C_UNK *var_r4;
-    M2C_UNK *var_r5_2;
+    var_r5_2 * M2C_UNK;
     M2C_UNK *var_r6_2;
     M2C_UNK *var_r8_2;
     s32 temp_cr0_eq;
@@ -177,7 +193,7 @@ loop_35:
                             }
                             var_r4 = (M2C_UNK *) var_r8_2;
                         } else if (temp_r6 > 0x10U) {
-                            var_r4 = temp_r6 + var_r8_2;
+                            var_r4 = var_r8_2 + temp_r6;
                             M2C_FIELD(var_r8_2, s32 *, 8) = (s32) (temp_r7 - temp_r11);
                         } else {
                             var_r8_2 = M2C_FIELD(var_r8_2, M2C_UNK **, 0);
@@ -288,8 +304,8 @@ loop_54:
                     if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_5) {
                         lbl_8_bss_2C = (M2C_UNK *) M2C_FIELD(temp_r3_5, M2C_UNK **, 0);
                     }
-                    temp_r7_3 = M2C_FIELD(temp_r3_5, u32 *, 8);
-                    var_r6_3 = (1 << (temp_r7_3 + (lbl_8_bss_30 + 1))) + 0x10;
+  var_r6_3 = (1 << (temp_r7_3 + (lbl_8_bss_30 + 1))) + 0x10;
+                     temp_r7_3 = M2C_FIELD(temp_r3_5, u32 *, 8);
                     if (temp_r7_3 >= (u32) lbl_8_bss_34) {
                         var_r6_3 = ((temp_r7_3 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }

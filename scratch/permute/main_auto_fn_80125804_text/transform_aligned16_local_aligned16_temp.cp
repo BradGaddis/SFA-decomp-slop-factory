@@ -21,9 +21,9 @@ extern "C" void fn_80125804(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
 #define arg_sp10 (*(M2C_UNK *)(sp_frame + 0x10))
 
     f32 temp_f1;
-    s32 temp_ctr;
+    s32 __attribute__((aligned(16))) temp_ctr;
     s32 temp_ctr_2;
-    s32 __attribute__((aligned(16))) temp_ctr_3;
+    s32 temp_ctr_3;
     s32 temp_r0;
     u32 temp_r3;
     u8 *phi_r7;

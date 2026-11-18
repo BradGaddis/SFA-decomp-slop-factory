@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern lbl_80386450 * u8;
+extern u8 *lbl_80386450;
 
 void fn_11_31560(void) {
     s32 *temp_r3_2;
@@ -68,7 +68,7 @@ void fn_11_31560(void) {
     s32 *phi_r5;
     s32 *phi_r4_3;
     s32 phi_ctr_3;
-    s32 *phi_r5_2;
+    phi_r5_2 * s32;
     s32 *phi_r4_4;
     s32 phi_ctr_4;
     s32 phi_r8_2;
@@ -77,15 +77,15 @@ void fn_11_31560(void) {
     s32 phi_ctr_5;
     void *phi_r5_3;
     s32 phi_r6_3;
-    void *phi_r6_4;
     s32 phi_r3_3;
+    void *phi_r6_4;
 
     if ((void *) lbl_80386450 != NULL) {
         if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0) == 0U) {
             phi_r5_3 = lbl_80386450;
         } else {
-            temp_r5 = lbl_80386450 + 0x18;
-            phi_r5_3 = temp_r5;
+  phi_r5_3 = temp_r5;
+             temp_r5 = lbl_80386450 + 0x18;
             if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0x18) == 0U) {
 
             } else {

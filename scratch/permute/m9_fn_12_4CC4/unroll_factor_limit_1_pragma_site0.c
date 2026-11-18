@@ -131,7 +131,7 @@ loop_13:
     arg_sp24 = (s16) M2C_FIELD(arg0, s32 *, 0x158);
     fn_8001295C((s32) &arg_spB8, (s32) &arg_sp20, 4);
     *((s32 *) &arg_sp48) = arg_sp60;
-    *((s32 *) &arg_sp4C) = arg_sp64;
+    arg_sp4C = arg_sp64;
     arg_sp50 = arg_sp68;
     fn_800131C4(&arg_sp48, &arg_sp48, &arg_spB8);
     arg_sp60 = arg_sp48;
@@ -151,7 +151,7 @@ loop_13:
     arg_sp1C = (s16) M2C_FIELD(arg0, s32 *, 0x218);
     fn_8001295C((s32) &arg_sp94, (s32) &arg_sp18, 4);
     arg_sp3C = arg_sp60;
-    arg_sp40 = arg_sp64;
+    *((s32 *) &arg_sp40) = arg_sp64;
     arg_sp44 = arg_sp68;
     fn_800131C4(&arg_sp3C, &arg_sp3C, &arg_sp94);
     arg_sp60 = arg_sp3C;

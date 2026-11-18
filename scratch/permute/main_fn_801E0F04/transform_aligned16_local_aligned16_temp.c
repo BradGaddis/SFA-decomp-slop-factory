@@ -32,12 +32,12 @@ void fn_801E0F04(u32 arg0, u32 arg1, u32 arg2) {
     if (temp_r0 >= 2) {
         goto block_4;
     }
-    if (temp_r0 >= 1) {
+    if (!(temp_r0 < 1)) {
         goto block_6;
     }
     goto block_9;
 block_4:
-    if (temp_r0 >= 4) {
+    if (!(temp_r0 < 4)) {
         goto block_9;
     }
     goto block_8;

@@ -106,7 +106,6 @@ extern "C" P *fn_8008D558(void *arg0, s32 arg1, f32 *arg2, s16 *arg3, u32 *arg4,
     f32 c;
 
     base = lbl_8022CBA0;
-        sp = lbl_803853D8;
     g = lbl_80385EEC;
     if (g == 0) {
         return 0;
@@ -126,6 +125,7 @@ extern "C" P *fn_8008D558(void *arg0, s32 arg1, f32 *arg2, s16 *arg3, u32 *arg4,
         p->f100 = 1;
         p->fFE = 0x7FF;
         p->fE8 = arg7;
+        sp = lbl_803853D8;
         if (arg3 != 0) {
             sp = arg3;
         }

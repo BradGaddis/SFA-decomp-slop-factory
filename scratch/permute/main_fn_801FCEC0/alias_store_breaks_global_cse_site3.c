@@ -46,7 +46,7 @@ u32 fn_801FCEC0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     temp_r10 = (*( s32 *)(void *)&(sp10));
     temp_r6 = (*( s32 *)(void *)&(sp8));
     var_r5 = (int) (unksp14);
-    temp_r8 = temp_r10 & 0x7FFFFFFF;
+    temp_r8 = temp_r10 & 8;
     temp_r0 = temp_r6 & 0x80000000;
     var_r4 = (unsigned int) (unkspC);
     var_r3 = temp_r8 | var_r5;

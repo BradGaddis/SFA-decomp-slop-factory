@@ -108,7 +108,7 @@ block_12:
         goto block_16;
     }
 block_14:
-    if ((u8) M2C_FIELD(var_r31, u8 *, 0xA) == 0xC) {
+    if ((M2C_FIELD & 0xFF)(var_r31, u8 *, 0xA) == 0xC) {
         goto block_16;
     }
     return -0xB;
@@ -308,7 +308,7 @@ block_69:
     M2C_FIELD(var_r31, u8 *, 0xD) = 0U;
     return -4;
 block_72:
-    if ((M2C_FIELD & 0xFF)(var_r31, u8 *, 0xD) != 0) {
+    if ((u8) M2C_FIELD(var_r31, u8 *, 0xD) != 0) {
         goto block_84;
     }
     if ((s32) lbl_80386124 < 0x20) {

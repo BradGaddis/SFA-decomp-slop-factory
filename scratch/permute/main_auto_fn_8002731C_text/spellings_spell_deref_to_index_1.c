@@ -186,8 +186,8 @@ s32 fn_8002731C(S_auto_fn_8002731C_text_0 *arg0, S_auto_fn_8002731C_text_1 arg1[
     u8 *temp_r3_2;
     u8 *temp_r3_4;
 
-    var_r31 = 0;
-    var_r29 = 0;
+  var_r29 = 0;
+     var_r31 = 0;
     var_f31 = arg0->f_01C * lbl_80385B08;
     fn_8015E8DC(&arg_sp30, &arg0->pad_00C[4], var_f31);
     fn_8015E874(&arg_sp30, &arg_sp30, arg0);

@@ -8,7 +8,7 @@ __declspec(section ".data") extern M2C_UNK lbl_80263208;
 extern s32 lbl_803864D8;
 extern s32 lbl_803864DC;
 
-u32 fn_801307B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
+extern "C" u32 fn_801307B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     s32 spD0;
     void *spCC;
     M2C_UNK spDC;
@@ -148,5 +148,5 @@ loop_54:
     ICInvalidateRange((void *)0x81300000, (M2C_FIELD(temp_r30, s32 *, 0x18) + 0x1F) & 0xFFFFFFE0);
     OSDisableInterrupts();
     ICFlashInvalidate();
-    extern "C" return fn_801305FC(0x81300000U);
+    return fn_801305FC(0x81300000U);
 }

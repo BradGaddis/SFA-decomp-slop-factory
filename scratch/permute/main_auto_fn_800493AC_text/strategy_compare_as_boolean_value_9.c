@@ -62,8 +62,8 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 spC;
     var_f28 = saved_reg_f28;
     var_f29 = saved_reg_f29;
-    var_f1 = farg0;
-    temp_f27 = var_f1;
+  temp_f27 = var_f1;
+     var_f1 = farg0;
     if (((u8) M2C_FIELD(arg0, u8 *, 0x156) != 0) && (temp_f27 > lbl_8038775C) && ((void *) lbl_80385B10 != NULL)) {
         sp18 = 0U;
         var_r27 = &sp18;

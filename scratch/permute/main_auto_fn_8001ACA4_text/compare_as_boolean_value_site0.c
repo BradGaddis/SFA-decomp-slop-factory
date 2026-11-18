@@ -93,8 +93,8 @@ loop_10:
         goto loop_10;
     }
 block_11:
-  temp_r6 = var_r3 * 4;
-   var_r5 = (int *)(arg4 + temp_r6);
+  var_r5 = (int *)(arg4 + temp_r6);
+     temp_r6 = var_r3 * 4;
     var_r4_2 = (u8 *)&lbl_8029E440 + temp_r6;
     var_ctr_2 = var_r27 - var_r3;
     if (var_r3 >= (s32) var_r27) {
@@ -113,7 +113,7 @@ loop_12:
 block_13:
     var_r3_2 = 4 - var_r3;
     var_r5_2 = (u8 *)&lbl_8029E440 + (var_r3 * 4);
-    if (var_r3 >= 4) {
+    if ((var_r3 >= 4) != 0) {
         goto block_19;
     }
     temp_r0_3 = var_r3_2 >> 3U;

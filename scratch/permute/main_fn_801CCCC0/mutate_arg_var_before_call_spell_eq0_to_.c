@@ -3,9 +3,9 @@
 
 void fn_801CCCC0(u32 arg0, u32 arg1, u32 arg2) {
     M2C_UNK sp20;
-    M2C_UNK sp18;
-    s32 sp14;
     u32 sp10;
+    s32 sp14;
+    M2C_UNK sp18;
     u32 sp8;
     M2C_UNK **temp_r26;
     M2C_UNK *temp_r25;
@@ -62,7 +62,7 @@ void fn_801CCCC0(u32 arg0, u32 arg1, u32 arg2) {
             temp_r6_4 = *temp_r26_2;
             M2C_FIELD(temp_r6_4, M2C_UNK (**)(void **, M2C_UNK, u32 *, void *), 0x1C)(temp_r26_2, 1, &sp8, temp_r6_4);
             temp_r4 = M2C_FIELD(temp_r31, u32 *, 0x18);
-            if (((temp_r4 < sp8) || (temp_r4 >= (u32) (spC + sp8))) && ((temp_r4 < sp10) || (temp_r4 >= (u32) (sp10 + sp14)))) {
+            if (((temp_r4 < sp8) || (temp_r4 >= (u32) (sp8 + spC))) && ((temp_r4 < sp10) || (temp_r4 >= (u32) (sp10 + sp14)))) {
                 M2C_FIELD(temp_r31, u32 *, 0x18) = 0U;
                 M2C_FIELD(temp_r31, s32 *, 0x1C) = 0;
             }

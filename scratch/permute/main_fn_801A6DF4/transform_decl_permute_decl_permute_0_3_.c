@@ -57,8 +57,8 @@ block_4:
         goto block_25;
     }
     *((s32 *) &var_r3) = arg0;
-    var_r4 = &sp134;
-    var_r6 = 0;
+  var_r6 = 0;
+     var_r4 = &sp134;
     var_ctr = 0x63;
 loop_6:
     temp_r5 = M2C_FIELD(var_r3, u8 *, 0);

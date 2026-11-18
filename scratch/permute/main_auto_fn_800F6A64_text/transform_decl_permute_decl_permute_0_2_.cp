@@ -26,11 +26,11 @@ extern "C" f32 lbl_80389BA4;
 
 extern "C" u32 fn_800F6A64(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 __m2c_bw1;
-    f32 __m2c_bw4;
+    f32 __m2c_bw5;
     f32 __m2c_bw3;
     f32 __m2c_bw2;
-    f32 __m2c_bw5;
     f32 __m2c_bw6;
+    f32 __m2c_bw4;
     u8 sp_frame[32] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x8C))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x7C))

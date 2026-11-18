@@ -58,8 +58,8 @@ u32 fn_8011B7DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1) {
         if ((s32) arg3 != 0) {
             M2C_FIELD(temp_r3_2, f32 *, 0x44) = (f32) M2C_FIELD(temp_r3, f32 *, 0xD0);
         }
-        sp8 = (s16) M2C_FIELD(temp_r3, s32 *, 0x90);
-        spA = M2C_FIELD(temp_r3, s32 *, 0x94);
+        sp8 = M2C_FIELD(temp_r3, s32 *, 0x90);
+        spA = (s16) M2C_FIELD(temp_r3, s32 *, 0x94);
         spC = M2C_FIELD(temp_r3, s32 *, 0x98);
         fn_80014E84((u32) temp_r3_2, (u32) &sp8, (u32) M2C_FIELD(temp_r3, u8 *, 0xAC), temp_r3 + 0x80);
         temp_ret_2 = fn_80067D2C(0x64U, temp_r3, 0U, (u32) temp_r3_2, 0x207DU);

@@ -34,7 +34,7 @@ u32 fn_801BD788(u32 arg0) {
     s32 temp_r21_2;
     s32 temp_r21_3;
     s32 temp_r21_4;
-    s32 var_ctr_4;
+    s32 temp_r22;
     s32 temp_r22_2;
     s32 temp_r22_3;
     s32 temp_r22_4;
@@ -62,7 +62,7 @@ u32 fn_801BD788(u32 arg0) {
     s32 var_ctr;
     s32 var_ctr_2;
     s32 var_ctr_3;
-    s32 temp_r22;
+    s32 var_ctr_4;
     s32 var_r10;
     s32 var_r3;
     s32 var_r5;
@@ -77,7 +77,7 @@ u32 fn_801BD788(u32 arg0) {
     u32 temp_r24_4;
     u32 temp_r25_3;
     s32 temp_r8_8;
-    u32 temp_r26_2;
+    u8 *var_r5_3;
     u32 temp_r27_3;
     u32 temp_r28;
     u32 temp_r28_2;
@@ -92,7 +92,7 @@ u32 fn_801BD788(u32 arg0) {
     u32 temp_r8_9;
     u8 *var_r4;
     u8 *var_r5_2;
-    u8 *var_r5_3;
+    u32 temp_r26_2;
     u8 *var_r5_4;
     u8 *var_r6;
     u8 *var_r6_2;

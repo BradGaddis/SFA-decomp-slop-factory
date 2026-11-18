@@ -182,7 +182,7 @@ loop_16:
                 M2C_FIELD(var_r23_2, f32 *, 0x80) = temp_f28;
                 if (M2C_FIELD(var_r23_2, f32 *, 0x80)) M2C_FIELD(var_r23_2, f32 *, 0x84) = temp_f28;
                 M2C_FIELD(var_r23_2, f32 *, 0x88) = temp_f28;
-                M2C_FIELD(var_r23_2, s32 *, 0x90) = 0;
+                if (M2C_FIELD(var_r23_2, f32 *, 0x88)) M2C_FIELD(var_r23_2, s32 *, 0x90) = 0;
                 M2C_FIELD(var_r23_2, s32 *, 0x94) = 0;
                 M2C_FIELD(var_r23_2, s32 *, 0x98) = 0;
                 memcpy(var_r23_2 + 0x40, (u32) &lbl_8021D1E0, 0x40);

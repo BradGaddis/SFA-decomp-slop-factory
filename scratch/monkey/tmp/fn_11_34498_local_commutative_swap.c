@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern lbl_80386450 * u8;
+extern u8 *lbl_80386450;
 
 void fn_11_34498(void) {
     s32 *var_r9;
@@ -19,7 +19,7 @@ void fn_11_34498(void) {
     u8 *temp_r11;
     void *temp_r4;
     u8 *var_r8;
-    u8 *var_r12;
+    var_r12 * u8;
     u8 *var_r7;
 
     var_r3 = 0;

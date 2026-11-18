@@ -9,10 +9,6 @@ extern u16 *lbl_80386424;
 extern s32 lbl_80386428;
 
 u32 fn_80114A18(u32 arg0, f32 farg0) {
-    u8 sp_frame[104] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x20))
-#define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
-#define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
 
     s32 var_r28_2;
     s32 var_r29;
@@ -24,6 +20,9 @@ u32 fn_80114A18(u32 arg0, f32 farg0) {
     u32 *temp_r4;
 
     f32 __m2c_bw1;
+    M2C_UNK arg_sp20;
+    M2C_UNK arg_sp10;
+    void* arg_sp0;
     var_r29 = 0;
     var_r28 = lbl_80386424;
     var_r31 = var_r28;

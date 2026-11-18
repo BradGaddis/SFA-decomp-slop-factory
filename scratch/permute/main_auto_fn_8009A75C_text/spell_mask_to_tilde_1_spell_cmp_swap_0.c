@@ -55,8 +55,8 @@ void fn_8009A75C(f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
             fn_800139B8((s32) &sp40, (s32) var_r26, 2, (s32) var_r27);
             temp_r28 = (void *)(var_r29 + 0xE9A);
             if ((s16) M2C_FIELD(var_r30, s16 *, 0) != 1) {
-  spA = 0;
-                 spC = 0;
+                spC = 0;
+                spA = 0;
                 sp8 = (s16) ((f32) temp_r25 * ((f32) M2C_FIELD(var_r30, s16 *, 2) * lbl_803888B0));
                 var_f30 = lbl_803888B4 - fn_8015EFD0((s32) ((f32) temp_r25 * ((f32) M2C_FIELD(var_r30, s16 *, 4) * lbl_803888B0)));
                 if (lbl_803888B8 > var_f30) {

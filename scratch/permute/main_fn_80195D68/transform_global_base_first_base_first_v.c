@@ -6,7 +6,7 @@ extern M2C_UNK (*lbl_80386B68)(s32, void *, M2C_UNK);
 extern s32 lbl_80386B6C;
 
 u32 fn_80195D68(u32 arg0) {
-    M2C_UNK *temp_r5_4;
+    u32 b0;
     M2C_UNK *temp_r5;
     M2C_UNK *temp_r5_3;
     M2C_UNK *temp_r5_5;
@@ -15,13 +15,13 @@ u32 fn_80195D68(u32 arg0) {
     M2C_UNK *temp_r5_2;
     M2C_UNK *temp_r5_7;
     M2C_UNK *temp_r5_8;
-    M2C_UNK *var_r5;
-    M2C_UNK *var_r30;
     M2C_UNK *temp_r5_9;
+    M2C_UNK *var_r30;
+    M2C_UNK *var_r5;
     s32 temp_r6;
     u16 s0;
     s32 var_r4;
-    u32 b0;
+    M2C_UNK *temp_r5_4;
     var_r5 = &lbl_803360E8;
 
     if (arg0 == 0) {

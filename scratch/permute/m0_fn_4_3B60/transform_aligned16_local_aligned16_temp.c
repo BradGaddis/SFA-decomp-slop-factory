@@ -9,9 +9,9 @@ extern M2C_UNK lbl_802A2B60;
 
 s32 fn_4_3B60(s32 arg0, s32 arg1, void const *arg2, void *arg3, s32 *arg4) {
     s32 temp_r0;
-    s32 temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0_2;
     s32 temp_r0_3;
-    s32 __attribute__((aligned(16))) temp_r8;
+    s32 temp_r8;
     s32 var_r9;
     void *temp_r4;
     void *temp_r4_2;

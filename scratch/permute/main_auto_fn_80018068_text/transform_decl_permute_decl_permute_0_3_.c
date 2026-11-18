@@ -1,7 +1,7 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern u8 *lbl_80385190;
+extern u32 lbl_80385190;
 extern s32 lbl_80385194;
 extern const f32 lbl_80386D50;
 extern const f32 lbl_80386D54;

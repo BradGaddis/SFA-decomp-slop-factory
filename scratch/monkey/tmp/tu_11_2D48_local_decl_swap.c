@@ -59,7 +59,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f1_2;
-    f32 temp_f1_3;
+    f32 var_f31;
     f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f2_3;
@@ -67,7 +67,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     f32 var_f0;
     f32 var_f1;
     f32 var_f30;
-    u32 saved_reg_r30;
+    f32 temp_f1_3;
     s16 temp_r0;
     s16 temp_r0_2;
     s16 temp_r4_2;
@@ -86,11 +86,11 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     u8 *sp;
     u32 saved_reg_r29;
     u32 saved_reg_r28;
-    f32 var_f31;
+    u32 saved_reg_r30;
     u32 saved_reg_r31;
     u32 saved_reg_f30;
     u32 saved_reg_f31;
-    u32 saved_reg_lr;
+    s16 temp_r0_2;
     var_r29 = saved_reg_r29;
     *(sp + (-0x100 - ((s32) sp & 0xF))) = (unsigned char) (sp);
     M2C_FIELD(sp, s32 *, 4) = (s32) saved_reg_lr;
@@ -437,7 +437,7 @@ block_126:
 
 u32 fn_11_3B04(s32 arg0, void *arg1, void *arg2) {
     s16 temp_r0;
-    s16 temp_r0_2;
+    u32 saved_reg_lr;
     s16 temp_r9;
     s32 temp_cr0_eq;
     u32 temp_r3;

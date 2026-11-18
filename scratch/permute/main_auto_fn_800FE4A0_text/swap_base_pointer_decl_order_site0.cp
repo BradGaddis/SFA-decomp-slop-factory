@@ -35,7 +35,8 @@ extern "C" u32 fn_800FE4A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     var_r3 = arg0;
     if ((s32) var_r3 >= 0) {
         if ((s32) var_r3 >= 4) {
-                }
+            return var_r3;
+        }
         if ((void *) lbl_80386328 != NULL) {
   temp_r8 = ((u32) CLZ(1 - (s8) temp_r0) >> 3U) & 0x1FFFFFFC;
              temp_r0 = M2C_FIELD(((u8 *)&lbl_802A2B60 + (var_r3 * 0x48)), u8 *, 0x13);
@@ -96,13 +97,17 @@ extern "C" u32 fn_800FE4A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
                 case 0:
                     M2C_FIELD(temp_r7_2, u16 *, 0x18) = 0U;
                     /* Duplicate return node #22. Try simplifying control flow for better match */
-                                }
+                    return var_r3;
+                }
             } else {
                 /* Duplicate return node #22. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
         } else {
             /* Duplicate return node #22. Try simplifying control flow for better match */
-                }
-    } else {
+            return var_r3;
         }
+    } else {
+        return var_r3;
+    }
 }

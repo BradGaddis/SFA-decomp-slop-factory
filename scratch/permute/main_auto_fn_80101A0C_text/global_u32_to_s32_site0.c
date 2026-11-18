@@ -7,11 +7,11 @@ extern s32 lbl_80385B14;
 extern void *lbl_8038631C;
 extern const f32 lbl_80389D50;
 extern const f32 lbl_80389E1C;
-extern const f32 lbl_80389E20;
+extern f32 lbl_80389E20;
 
 void fn_80101A0C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
-    void *temp_r5;
     void *temp_r11;
+    void *temp_r5;
     f32 temp_f2;
 
     temp_r5 = (u8 *)&lbl_802D94D0 + (lbl_80385B14 * 0x38);

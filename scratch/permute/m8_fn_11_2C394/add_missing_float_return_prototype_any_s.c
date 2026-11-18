@@ -1,5 +1,8 @@
 #include "types.h"
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_135C;
 __declspec(section ".data") extern f64 lbl_11_rodata_1360;
@@ -19,7 +22,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_13DC;
 __declspec(section ".data") extern f32 lbl_11_rodata_13E0;
 __declspec(section ".data") extern f32 lbl_11_rodata_13E4;
 __declspec(section ".data") extern f32 lbl_11_rodata_13E8;
-__declspec(section ".data") extern f32 lbl_11_rodata_13EC;
+__declspec(section ".data") extern const f32 lbl_11_rodata_13EC;
 __declspec(section ".data") extern f32 lbl_11_rodata_13F0;
 __declspec(section ".data") extern f32 lbl_11_rodata_13F4;
 __declspec(section ".data") extern f32 lbl_11_rodata_13F8;
@@ -155,6 +158,7 @@ void fn_11_2C394(u8 *arg0) {
         } else {
             var_f1 = (f64) temp_f1_2 * __frsqrte(temp_f1_2);
         }
+        /* add `extern f32 fn_8015F1BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r30 = fn_8015F1BC(-sp14, (f32) var_f1, (f32) var_f3);
         temp_r29 = fn_8015F1BC(sp10, sp18, ((s32)0));
         temp_f0_3 = M2C_FIELD(var_r27, f32 *, 0) - M2C_FIELD(arg0, f32 *, 0x100);
@@ -177,7 +181,6 @@ void fn_11_2C394(u8 *arg0) {
             var_f1_2 = (f64) temp_f1_4 * __frsqrte(temp_f1_4);
         }
         temp_r28 = fn_8015F1BC(-sp14, (f32) var_f1_2, (f32) var_f3_2);
-        /* add `extern f32 fn_8015F1BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_ret = fn_8015F1BC(sp10, sp18, ((s32)0));
         temp_f1_5 = M2C_BITWISE(f32, temp_ret);
         temp_r27 = temp_ret;

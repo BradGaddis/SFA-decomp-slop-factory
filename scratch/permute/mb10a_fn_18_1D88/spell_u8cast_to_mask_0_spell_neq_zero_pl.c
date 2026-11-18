@@ -46,6 +46,7 @@ void fn_18_1D88(u8 *arg0) {
     s32 phi_r26;
     u8 *phi_r25;
     s16 phi_r27;
+    u32 b0;
 
     sp1C = 0;
     sp20 = lbl_18_rodata_D8;

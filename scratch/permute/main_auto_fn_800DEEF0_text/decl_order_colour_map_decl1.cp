@@ -40,8 +40,8 @@ extern "C" u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 sp68;
     f32 sp8;
     f32 sp50;
-    f32 sp44;
     f32 sp38;
+    f32 sp44;
     u8 *sp58;
     u8 *sp54;
     u8 *sp64;
@@ -57,8 +57,8 @@ extern "C" u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 *unksp32;
     u8 *sp40;
     u8 *unksp2E;
-    u8 *unksp2F;
     u8 *unksp2D;
+    u8 *unksp2F;
     s32 sp34;                                       /* compiler-managed */
     s32 sp30;                                       /* compiler-managed */
     s32 sp2C;                                       /* compiler-managed */

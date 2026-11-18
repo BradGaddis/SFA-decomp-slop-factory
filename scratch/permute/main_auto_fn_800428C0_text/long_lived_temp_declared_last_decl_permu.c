@@ -2,10 +2,10 @@
 
 typedef struct S_auto_fn_800428C0_text_0 {
     f32 f_000;
-    u8 * f_010;
-    f32 f_008;
-    u8 pad_00C[0x4];
     s32 f_004;
+    u8 * f_010;
+    u8 pad_00C[0x4];
+    f32 f_008;
     u8 pad_014[0x2C];
     f32 f_040;
     f32 f_044;

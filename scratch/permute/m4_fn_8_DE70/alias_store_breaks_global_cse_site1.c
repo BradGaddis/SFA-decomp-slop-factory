@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_8_39790(M2C_UNK *, void *, void **);     /* extern */

@@ -1,9 +1,9 @@
 #include "types.h"
 
 u32 fn_801CE72C(u32, u32, u32);
-extern "C" u32 fn_801DF2A4(u32, u32);
+u32 fn_801DF2A4(u32, u32);
 s32 fn_801DF00C(u32, s32 *);
-u32 fn_801DF278(u32);
+extern "C" u32 fn_801DF278(u32);
 
 u32 fn_801CE870(u32 arg0, s32 arg1, u8 *arg2, u8 *arg3, u32 *arg4) {
     u8 *pp;

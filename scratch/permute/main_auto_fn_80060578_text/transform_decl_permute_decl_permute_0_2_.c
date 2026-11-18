@@ -66,8 +66,8 @@ u32 fn_80060578(u32 arg0, u32 arg1, u32 *arg2, f32 farg0, f32 farg1) {
     }
     return (*( u32 *)(void *)&(farg0));
 block_2:
-    temp_f1 = M2C_FIELD(arg1, f32 *, 8);
-    sp20 = M2C_FIELD(arg1, f32 *, 0);
+  sp20 = M2C_FIELD(arg1, f32 *, 0);
+     temp_f1 = M2C_FIELD(arg1, f32 *, 8);
     sp24 = M2C_FIELD(arg1, f32 *, 4);
     sp28 = temp_f1;
     if ((s16) !lbl_80385DA4) {

@@ -12,7 +12,7 @@ extern const f32 lbl_80387AE4;
 
 u32 fn_80058A14(u32 arg0) {
     s32 temp_r0;
-    s32 temp_r3;
+    s32 __attribute__((aligned(16))) temp_r3;
     u32 temp_r30;
     u32 var_r3;
     void *temp_r31;

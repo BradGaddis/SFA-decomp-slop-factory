@@ -11,8 +11,8 @@ extern const f32 lbl_8038AFB8;
 u32 fn_8018AD34(u32 arg0, u32 arg1) {
     M2C_UNK *var_r4_2;
     u32 temp_r28;
-    s32 temp_r29;
     s32 temp_r25_2;
+    s32 temp_r29;
     s32 temp_r31;
     s32 temp_r30;
     s32 temp_r3;

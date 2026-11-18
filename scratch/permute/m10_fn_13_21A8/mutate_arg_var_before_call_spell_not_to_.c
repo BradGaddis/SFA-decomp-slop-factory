@@ -20,8 +20,8 @@ void fn_13_21A8(u8 const *arg0, s32 arg3) {
 #define arg_sp38 (*(f32 *)(sp_frame + 0x18))
 
     f32 temp_f1;
-    f32 temp_f5;
     f32 temp_f6;
+    f32 temp_f5;
     u32 *var_r29;
     u32 *var_r5;
     u8 *temp_r3;
@@ -31,7 +31,7 @@ void fn_13_21A8(u8 const *arg0, s32 arg3) {
     M2C_FIELD(arg0, M2C_UNK **, 0x20) = (int *) (&fn_13_1A60);
     M2C_FIELD(arg0, s32 *, 0x24) = 0;
     var_r29 = M2C_FIELD(&lbl_13_bss_190, u32 **, 0x2C0);
-    if ((!var_r29)) {
+    if ((var_r29 == 0)) {
         goto block_3;
     }
     if ((u32) *var_r29 != (u32) M2C_FIELD(((u8 *)&lbl_13_bss_190 + 0x2C0), u32 *, 4)) {

@@ -77,7 +77,7 @@ void fn_800FA9E0(double param_1,u32 *param_2,float *param_3,float *param_4,float
                                      (float)((double)(fVar2 * fVar6) * param_1)));
   dVar22 = (double)(fVar3 * (fVar7 + (((*param_6 - *param_5) - fVar8) - fVar13) * fVar1 +
                                      (float)((double)(fVar2 * fVar13) * param_1)));
-  dVar21 = (double)(fVar3 * (fVar9 + (((param_6[2] - param_5[6]) - fVar10) - fVar11) * fVar1 +
+  dVar21 = (double)(fVar3 * (fVar9 + (((param_6[2] - param_5[2]) - fVar10) - fVar11) * fVar1 +
                                      (float)((double)(fVar2 * fVar11) * param_1)));
   fVar1 = (float)(dVar21 * dVar21 +
                  (double)(float)(dVar22 * dVar22 + (double)(float)(dVar16 * dVar16)));
@@ -87,8 +87,8 @@ void fn_800FA9E0(double param_1,u32 *param_2,float *param_3,float *param_4,float
     dVar19 = *(double *)(u8 *)&lbl_80389C20;
     dVar18 = *(double *)(u8 *)&lbl_80389C28;
     dVar17 = dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18);
-  dVar17 = dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18);
-   dVar20 = (double)(float)(dVar20 * dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18));
+    dVar17 = dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18);
+    dVar20 = (double)(float)(dVar20 * dVar19 * dVar17 * -(dVar20 * dVar17 * dVar17 - dVar18));
   }
   else if (dVar20 < (double)*(float *)(u8 *)&lbl_80389BE4) {
     dVar20 = (double)lbl_80385AA8;

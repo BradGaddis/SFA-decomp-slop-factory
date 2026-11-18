@@ -15,8 +15,8 @@ s16 fn_11_3D8E0(void *);                            /* extern */
 f32 fn_80020650(f32 *, void *, f32, f32);           /* extern */
 f32 memset(void **, M2C_UNK, M2C_UNK);              /* extern */
 extern void fn_11_4028();
-__declspec(section ".data") extern f32 lbl_11_rodata_4B8;
-__declspec(section ".data") extern f32 lbl_11_rodata_4BC;
+__declspec(section ".data") extern const f32 lbl_11_rodata_4B8;
+__declspec(section ".data") extern const f32 lbl_11_rodata_4BC;
 __declspec(section ".data") extern f32 lbl_11_rodata_4C0;
 __declspec(section ".data") extern f32 lbl_11_rodata_4C4;
 __declspec(section ".data") extern f32 lbl_11_rodata_4C8;
@@ -59,7 +59,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f1_2;
-    f32 temp_f1_3;
+    f32 var_f31;
     f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f2_3;
@@ -67,7 +67,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     f32 var_f0;
     f32 var_f1;
     f32 var_f30;
-    f32 var_f31;
+    f32 temp_f1_3;
     s16 temp_r0;
     s16 temp_r0_2;
     s16 temp_r4_2;
@@ -267,7 +267,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
         M2C_FIELD(arg0, f32 *, 0x124) = (f32) M2C_FIELD(temp_r3, f32 *, 0x18);
         M2C_FIELD(arg0, f32 *, 0x128) = (f32) M2C_FIELD(temp_r3, f32 *, 0x1C);
         if (var_r29 != 0) {
-            M2C_FIELD(arg0, f32 *, 0x124) = (f32) M2C_FIELD(arg0, u32 *, 0x94);
+            M2C_FIELD(arg0, f32 *, 0x124) = (f32) M2C_FIELD(arg0, s32 *, 0x94);
             M2C_FIELD(arg0, s16 *, 0x190) = 5;
         }
         M2C_FIELD(arg0, f32 *, 0x218) = (f32) (M2C_FIELD(arg0, f32 *, 0x218) - lbl_80385B08);
@@ -332,7 +332,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
                 break;
             case 2:                                 /* switch 2 */
                 M2C_FIELD(arg0, s16 *, 0x192) = 3;
-                fn_8001F520((s32) arg0, 0);
+                fn_8001F520((s32) arg0);
                 M2C_FIELD(arg0, s16 *, 0x23C) = (s16) ((s32)0);
                 M2C_FIELD(arg0, f32 *, 0x1BC) = (f32) lbl_11_rodata_4D8;
                 /* fallthrough */

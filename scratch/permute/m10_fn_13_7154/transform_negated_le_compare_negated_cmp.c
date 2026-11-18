@@ -83,7 +83,7 @@ void fn_13_7154(u8 *arg0) {
     if (var_r31 == NULL) {
         goto block_3;
     }
-    if ((u32) *var_r31 != (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
+    if ((u32) *var_r31 == (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
         goto block_3;
     }
     goto block_4;
@@ -107,7 +107,7 @@ block_4:
     if (temp_r0 == 0) {
         goto block_13;
     }
-    if (temp_r0 >= 0) {
+    if (!(temp_r0 < 0)) {
         goto block_20;
     }
     goto block_29;
@@ -234,7 +234,7 @@ loop_38:
     M2C_FIELD(var_r31_2, s32 *, 0x16C) = fn_80031848(M2C_FIELD(var_r31_2, s32 *, 0x16C), var_r28, (s32) M2C_FIELD(var_r29, s16 *, 0x178), 0);
     var_r29 += 2;
     var_r31_2 += 4;
-    if (!(var_r27 >= 3)) {
+    if (var_r27 < 3) {
         goto loop_38;
     }
     if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0) {

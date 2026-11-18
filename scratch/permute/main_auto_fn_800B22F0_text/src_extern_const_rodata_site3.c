@@ -23,7 +23,7 @@ extern const f32 lbl_80389040;
 extern const f32 lbl_80389044;
 extern const f32 lbl_80389048;
 extern const f32 lbl_8038904C;
-extern f32 lbl_80389050;
+extern const f32 lbl_80389050;
 extern const f32 lbl_80389054;
 
 void fn_800B22F0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {

@@ -89,8 +89,8 @@ void fn_17_8C10(u8 const *arg0) {
     if (!(M2C_FIELD(arg0, f32 *, 0x384) > lbl_17_rodata_C0)) {
         goto block_6;
     }
-  arg_sp8C = M2C_FIELD(&lbl_17_rodata_70, s32 *, 4);
-   arg_sp88 = M2C_FIELD(&lbl_17_rodata_70, s32 *, 0);
+  arg_sp88 = M2C_FIELD(&lbl_17_rodata_70, s32 *, 0);
+   arg_sp8C = M2C_FIELD(&lbl_17_rodata_70, s32 *, 4);
     arg_sp90 = M2C_FIELD(&lbl_17_rodata_70, s32 *, 8);
     fn_80015884(&arg_sp94, &arg_sp88, arg0 + 0x3A0);
     memset(&lbl_17_bss_270, 0, 0x2C);

@@ -891,10 +891,10 @@ loop_89:
                                         *(u32 *)temp_r11_4 = *(u32 *)&(arg_spA8);
                                         arg_sp9C = var_f27_2;
                                         temp_r11_5 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
-                                        arg_sp98 = arg_sp144 * temp_f2_5 * temp_f0_9;
+                                        arg_sp98 = arg_sp144 * (temp_f2_5 * temp_f0_9);
                                         M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r11_5 + 4);
                                         *(u32 *)temp_r11_5 = *(u32 *)&(arg_spA4);
-                                        arg_sp94 = arg_sp148 * temp_f2_5 * temp_f2_6;
+                                        arg_sp94 = arg_sp148 * (temp_f2_5 * temp_f2_6);
                                         temp_r11_6 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
                                         arg_sp90 = arg_sp14C * M2C_FIELD(var_r7_2, f32 *, 4);
                                         M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r11_6 + 4);

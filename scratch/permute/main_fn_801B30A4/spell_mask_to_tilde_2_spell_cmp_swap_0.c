@@ -1,9 +1,10 @@
 #include "types.h"
 
-__declspec(section ".data") extern u8 lbl_8036C160[];
-__declspec(section ".data") extern u8 lbl_8036C164[];
+__declspec(section ".data") extern u8 *lbl_8036C160;
+__declspec(section ".data") extern u8 *lbl_8036C164;
 
 u32 fn_801B30A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
+    u16 s0;
     M2C_UNK sp10;
     M2C_UNK sp8;
     s16 var_r9_2;
@@ -39,8 +40,8 @@ u32 fn_801B30A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     void *temp_r6_4;
 
     M2C_FIELD(M2C_FIELD(arg1, M2C_UNK *, 0), M2C_UNK (**)(u32, M2C_UNK, M2C_UNK, s32), 0x18)(arg1, 1, 0x7FFFFFFF, arg0 + 0x1308);
-    temp_r0 = M2C_FIELD(arg0, s32 *, 0x1308);
-    temp_r4 = M2C_FIELD(arg0, s32 *, 0x1310);
+  temp_r4 = M2C_FIELD(arg0, s32 *, 0x1310);
+     temp_r0 = M2C_FIELD(arg0, s32 *, 0x1308);
     temp_r7 = temp_r0 & 0xFFFFFFFC;
     temp_r5 = (temp_r0 - temp_r7) * 8;
     var_r6 = M2C_FIELD(temp_r7, u32 *, 4);
@@ -118,7 +119,7 @@ loop_24:
             M2C_FIELD(arg0, M2C_UNK (**)(u32), 0x2D0)(arg0);
             temp_r0_2 = M2C_FIELD(arg0, s32 *, 0x1324) - 1;
             M2C_FIELD(arg0, s32 *, 0x1324) = temp_r0_2;
-            if (temp_r0_2 <= 0) {
+            if (0 >= temp_r0_2) {
                 M2C_FIELD(arg0, s32 *, 0x1324) = (s32) M2C_FIELD(arg0, s32 *, 0x1AC);
                 M2C_FIELD(arg0, M2C_UNK (**)(s32), 0x1B0)(M2C_FIELD(arg0, s32 *, 0x1B4));
             }

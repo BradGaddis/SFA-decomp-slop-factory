@@ -202,7 +202,7 @@ loop_85:
                     temp_r0_2 = M2C_FIELD(var_r7, u32 *, 0x58);
                     var_r3 = *var_r4;
                     var_ctr = temp_r0_2;
-                    if (temp_r0_2 > 0U) {
+                    if ((temp_r0_2 > 0U) != 0) {
 loop_81:
                         if ((s32) M2C_FIELD(var_r3, u16 *, 4) == 0x4A2) {
 

@@ -160,7 +160,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     if (temp_r31 == NULL) {
         return (*( u32 *)(void *)&(lbl_80387DB4));
     }
-    var_f31 = farg0;
+    *((s32 *) &var_f31) = farg0;
     var_r30 = -1U;
     var_f30 = farg0 * farg0;
     sp78 = (u8 *)&lbl_802B2CD0 + 0x59A0;

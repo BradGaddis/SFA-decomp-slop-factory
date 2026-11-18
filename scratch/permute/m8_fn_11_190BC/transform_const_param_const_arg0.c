@@ -157,7 +157,7 @@ void fn_11_190BC(u8 const *arg0) {
         }
         fn_8001FCF0(arg0);
         fn_11_3E51C(arg0);
-        if (!(var_f31 >= lbl_11_rodata_E90)) {
+        if (var_f31 < lbl_11_rodata_E90) {
             fn_8015D214((s32) (arg0 + 0x40));
             fn_8015D840((s32) &lbl_11_rodata_EE8, (s32) &lbl_11_rodata_EE4, (s32) &lbl_11_rodata_E98);
             fn_8015D8DC((s32) &lbl_11_rodata_E90, (s32) (u32) (u64) fn_8015D2A4(M2C_FIELD(arg0, u32 *, 0x1A4)));

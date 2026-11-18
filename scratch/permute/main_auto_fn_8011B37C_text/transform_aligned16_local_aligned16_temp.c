@@ -27,8 +27,8 @@ u32 fn_8011B37C(u32 arg0) {
 #define arg_sp58 (*(f32 *)(sp_frame + 0x38))
 #define arg_sp60 (*(M2C_UNK *)(sp_frame + 0x40))
 
-    s32 temp_r0;
-    s32 __attribute__((aligned(16))) temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0;
+    s32 temp_r0_2;
     s32 var_r27;
     s8 var_r0;
     s8 var_r24;

@@ -1,119 +1,77 @@
 #include "types.h"
 
+typedef struct S_fn_801A43EC_0 {
+    u8 pad_000[0x4];
+    s32 f_004;
+    u8 pad_008[0x4];
+    s32 f_00C;
+    u8 pad_010[0x32];
+    s16 f_042;
+    s16 f_044;
+} S_fn_801A43EC_0;
+extern s32 fn_80197F5C();
+extern s32 fn_8019815C();
+extern void fn_801A550C();
 
-void fn_801A43EC(u32 arg0) {
+void fn_801A43EC(S_fn_801A43EC_0 *arg0) {
+    u32 spC;
     s32 sp8;
     s16 temp_r5;
     s16 temp_r5_2;
     s16 temp_r5_3;
     s32 *var_r29;
-    s32 var_r28;
-    u32 temp_r3;
+    s32 temp_r30;
+    s32 temp_r3;
+    u32 var_r28;
 
-    u8 *spC;
-    fn_8019815C(M2C_FIELD(arg0, void **, 4));
-  var_r28 = 0;
-     var_r29 = &sp8;
-loop_1:
-    temp_r3 = fn_80197F5C((s32) M2C_FIELD(arg0, void **, 4), var_r28);
-    var_r28 += 1;
-    *var_r29 = (s32) (s16) temp_r3;
-    var_r29 += 4;
-    if ((2 > var_r28) != 0) {
-        goto loop_1;
+  var_r29 = &sp8;
+     temp_r30 = fn_8019815C((void *) arg0->f_004);
+    var_r28 = 0;
+    do {
+        temp_r3 = fn_80197F5C((u32) arg0->f_004, var_r28);
+        var_r28 += 1;
+        *var_r29 = (s32) (s16) temp_r3;
+        var_r29 += 4;
+    } while ((s32) var_r28 < 2);
+    if (temp_r30 == 1) {
+        temp_r5 = arg0->f_042;
+        if ((temp_r5 == -0x80) && (sp8 == -0x80)) {
+            fn_801A550C((u32) arg0->f_00C, 0U, 0U);
+            return;
+        }
+        if ((temp_r5 != -0x80) && (sp8 == -0x80)) {
+            fn_801A550C((u32) arg0->f_00C, 0U);
+            return;
+        }
+        if ((temp_r5 == -0x80) && (sp8 != -0x80)) {
+            fn_801A550C((u32) arg0->f_00C, 0U, (u32) sp8);
+            return;
+        }
+        fn_801A550C((u32) arg0->f_00C, 0U, temp_r5 + sp8);
+        return;
     }
-    if ((s32) ((s32)0) != 1) {
-        goto block_13;
+    temp_r5_2 = arg0->f_042;
+    if ((temp_r5_2 == -0x80) && (sp8 == -0x80)) {
+        fn_801A550C((u32) arg0->f_00C, 0U, -0xFU);
+    } else if ((temp_r5_2 != -0x80) && (sp8 == -0x80)) {
+        fn_801A550C((u32) arg0->f_00C, 0U);
+    } else if ((temp_r5_2 == -0x80) && (sp8 != -0x80)) {
+        fn_801A550C((u32) arg0->f_00C, 0U, (u32) sp8);
+    } else {
+        fn_801A550C((u32) arg0->f_00C, 0U, temp_r5_2 + sp8);
     }
-    temp_r5 = M2C_FIELD(arg0, s16 *, 0x42);
-    if (temp_r5 != -0x80) {
-        goto block_6;
+    temp_r5_3 = arg0->f_044;
+    if ((temp_r5_3 == -0x80) && (spC == -0x80)) {
+        fn_801A550C((u32) arg0->f_00C, 1U, 0xFU);
+        return;
     }
-    if (sp8 != -0x80) {
-        goto block_6;
+    if ((temp_r5_3 != -0x80) && (spC == -0x80)) {
+        fn_801A550C((u32) arg0->f_00C, 1U);
+        return;
     }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, 0);
-    return;
-block_6:
-    if (temp_r5 == -0x80) {
-        goto block_9;
+    if ((temp_r5_3 == -0x80) && (spC != -0x80)) {
+        fn_801A550C((u32) arg0->f_00C, 1U, (u32) spC);
+        return;
     }
-    if (sp8 != -0x80) {
-        goto block_9;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, (s32) temp_r5);
-    return;
-block_9:
-    if (temp_r5 != -0x80) {
-        goto block_12;
-    }
-    if (sp8 == -0x80) {
-        goto block_12;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, sp8);
-    return;
-block_12:
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, sp8 + temp_r5);
-    return;
-block_13:
-    temp_r5_2 = M2C_FIELD(arg0, s16 *, 0x42);
-    if (temp_r5_2 != -0x80) {
-        goto block_16;
-    }
-    if (sp8 != -0x80) {
-        goto block_16;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, -0xF);
-    goto block_23;
-block_16:
-    if (temp_r5_2 == -0x80) {
-        goto block_19;
-    }
-    if (sp8 != -0x80) {
-        goto block_19;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, (s32) temp_r5_2);
-    goto block_23;
-block_19:
-    if (temp_r5_2 != -0x80) {
-        goto block_22;
-    }
-    if (sp8 == -0x80) {
-        goto block_22;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, sp8);
-    goto block_23;
-block_22:
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 0, temp_r5_2 + sp8);
-block_23:
-    temp_r5_3 = M2C_FIELD(arg0, s16 *, 0x44);
-    if (temp_r5_3 != -0x80) {
-        goto block_26;
-    }
-    if ((u32) spC != -0x80) {
-        goto block_26;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 1, 0xF);
-    return;
-block_26:
-    if (temp_r5_3 == -0x80) {
-        goto block_29;
-    }
-    if ((u32) spC != -0x80) {
-        goto block_29;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 1, (s32) temp_r5_3);
-    return;
-block_29:
-    if (temp_r5_3 != -0x80) {
-        goto block_32;
-    }
-    if ((u32) spC == -0x80) {
-        goto block_32;
-    }
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 1, spC);
-    return;
-block_32:
-    fn_801A550C(M2C_FIELD(arg0, s32 *, 0xC), 1, temp_r5_3 + spC);
-    return;
+    fn_801A550C((u32) arg0->f_00C, 1U, temp_r5_3 + spC);
 }

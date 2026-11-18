@@ -14,7 +14,7 @@ extern M2C_UNK lbl_8022BE28;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802A2E54;
 
-void fn_7_3458(u8 arg0[0], s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
+void fn_7_3458(u8 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     f32 sp10;
     f32 spC;
     f32 sp8;
@@ -65,7 +65,7 @@ void fn_7_3458(u8 arg0[0], s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     if (temp_r29 != 0) {
         goto block_2;
     }
-    if ((M2C_FIELD & 0xFF)((&lbl_802A2E54 + arg1), u8 *, 0x10) == 0) {
+    if ((u8) M2C_FIELD((&lbl_802A2E54 + arg1), u8 *, 0x10) == 0) {
         goto block_6;
     }
 block_2:
@@ -240,7 +240,7 @@ block_35:
 block_36:
     fn_800AFD24((s32) M2C_FIELD(M2C_FIELD(arg0, void **, 0x300), u16 *, 2) >> 1, (s32) M2C_FIELD(arg0, u32 *, 0x208), (s32) M2C_FIELD(arg0, u32 *, 0x204));
     temp_r4_4 = (unsigned short *) (&lbl_8022BE28 + 0x48 + (temp_r29 * 0x10));
-    fn_8017B510(*temp_r4_4 + 0x10000000, *(temp_r4_4 + (arg1 * 2)) + 0x10000000);
+    fn_8017B510(temp_r4_4[0] + 0x10000000, *(temp_r4_4 + (arg1 * 2)) + 0x10000000);
     fn_8015CD34();
     fn_8015D974(((s32)0), ((s32)0));
     temp_r4_5 = (unsigned char *) (&lbl_8022BE28 + 0x18);

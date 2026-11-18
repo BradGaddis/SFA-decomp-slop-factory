@@ -52,9 +52,9 @@ typedef struct {
 extern const f32 lbl_8038850C;
 extern f32 lbl_80385B00;
 
-extern "C" void fn_800139B8(u32, u32, s32, u32);
+ void fn_800139B8(u32, u32, s32, u32);
 
-extern "C" void fn_8008B614(Self *self, d * Delta) {
+ extern "C" void fn_8008B614(Self *self, Delta *d) {
     s16 a, b, c;
     f32 t;
 
@@ -65,8 +65,8 @@ extern "C" void fn_8008B614(Self *self, d * Delta) {
     if (lbl_80385B00 < d->f3C) {
         t = lbl_80385B00 * __fres(d->f3C);
         a = d->h00 - self->h11C;
-        b = d->h02 - self->h11E;
-        c = d->h04 - self->h120;
+  c = d->h04 - self->h120;
+         b = d->h02 - self->h11E;
         self->h11C += (s32)((f32)a * t);
         self->h11E += (s32)((f32)b * t);
         self->h120 += (s32)((f32)t * c);

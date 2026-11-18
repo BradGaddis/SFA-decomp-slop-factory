@@ -1,0 +1,9 @@
+[
+  {
+    "unit": "main:auto_fn_80042504_text",
+    "src": "scratch/work/w_laneD_extab2/sub_D1/auto_fn_80042504_text_best.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p", "-Cpp_exceptions", "on", "-opt", "nocse"],
+    "post": "all"
+  }
+]

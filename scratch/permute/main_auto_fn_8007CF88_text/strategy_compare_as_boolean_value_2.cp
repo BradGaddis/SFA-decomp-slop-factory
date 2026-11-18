@@ -72,7 +72,7 @@ extern "C" u32 fn_8007CF88(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
         if ((var_r3 < -0x3000) != 0) {
             var_r3 = -0x3000;
         }
-        if (var_r3 > 0x3000) {
+        if ((var_r3 > 0x3000) != 0) {
             var_r3 = 0x3000;
         }
         M2C_FIELD(arg0, s16 *, 0x1E6) = (s16) ((lbl_80388264 * (temp_f31 * (f32) (var_r3 - temp_r7))) + (f32) M2C_FIELD(arg0, s16 *, 0x1E6));

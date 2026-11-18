@@ -25,8 +25,8 @@ u32 fn_800F373C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 temp_f1_6;
     f32 temp_f24;
     f32 temp_f24_2;
-    f32 temp_f1_4;
     f32 temp_f31;
+    f32 temp_f1_4;
     u8 *temp_r3;
     f32 var_f26;
     f32 var_f27;
@@ -38,10 +38,10 @@ u32 fn_800F373C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u32 temp_ret_3;
     u32 var_r3;
     u32 var_r4;
-    void *__restrict var_r3_2;
-    u8 *temp_r4;
     u8 temp_r0;
     f32 temp_f30;
+    u8 *temp_r4;
+    void *__restrict var_r3_2;
 
     var_r3 = arg0;
     if ((u8) M2C_FIELD(var_r3, u8 *, 0xB) != 0) {
@@ -54,8 +54,8 @@ u32 fn_800F373C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
         if (temp_f1 > lbl_80389A6C) {
             var_f27 = lbl_80389A38;
         } else {
-  temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
-   temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
+            temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
+            temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
             temp_f1_3 = M2C_BITWISE(f32, temp_ret);
             var_r4 = (u32) (u64) temp_ret;
             var_f27 = (lbl_80389A14 * temp_f1_3) + lbl_80389A38;

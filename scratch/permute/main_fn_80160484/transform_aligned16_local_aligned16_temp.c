@@ -13,9 +13,9 @@ u32 fn_80160484(u32 arg0, f32 farg0) {
     M2C_UNK sp8;
     M2C_UNK *var_r27_2;
     M2C_UNK *var_r6;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f1_2;
-    f32 __attribute__((aligned(16))) temp_f2;
+    f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f2_3;
     f32 temp_f2_4;

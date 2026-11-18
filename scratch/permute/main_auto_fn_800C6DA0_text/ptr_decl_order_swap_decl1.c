@@ -21,8 +21,9 @@ extern const f32 lbl_80389258;
 u32 fn_800C6DA0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     u32 sp18;
     u32 sp14;
-    s32 sp8;
     s32 sp10;
+    u32 b0;
+    s32 sp8;
     M2C_UNK *var_r24_3;
     f32 temp_f0;
     f32 temp_f0_2;

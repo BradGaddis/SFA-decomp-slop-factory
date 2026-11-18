@@ -9,11 +9,10 @@ extern f32 lbl_80388E7C;
 
 u32 fn_800A9104(u32 arg0) {
     s16 var_r4;
-    s16 var_r4_2;
+    s16 __attribute__((aligned(16))) var_r4_2;
     s16 var_r4_3;
-    s16 __attribute__((aligned(16))) var_r4_4;
+    s16 var_r4_4;
     s32 temp_r0;
-    u32 b0;
     u8 *var_r6;
     s32 temp_r0_3;
     s32 temp_r0_4;

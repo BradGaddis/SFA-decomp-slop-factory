@@ -2,11 +2,11 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern f32 lbl_80385AA8;
-extern f32 lbl_80385B00;
+extern const f32 lbl_80385B00;
 extern const f32 lbl_80387540;
 extern const f32 lbl_80387544;
-extern f32 lbl_80387560;
-extern f64 lbl_80387578;
+extern const f32 lbl_80387560;
+extern const f64 lbl_80387578;
 extern const f64 lbl_80387580;
 extern const f32 lbl_80387588;
 extern const f32 lbl_8038758C;
@@ -49,9 +49,9 @@ u32 fn_8003F224(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     M2C_UNK (*temp_r12)();
     M2C_UNK (*temp_r12_2)();
     f32 temp_f0;
-    f32 temp_f0_2;
+    f32 __attribute__((aligned(16))) temp_f0_2;
     f32 temp_f1_4;
-    f32 __attribute__((aligned(16))) temp_f1_5;
+    f32 temp_f1_5;
     f32 temp_f1_6;
     f32 temp_f1_7;
     f32 temp_f29;

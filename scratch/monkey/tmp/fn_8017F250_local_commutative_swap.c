@@ -1,12 +1,12 @@
 #include "types.h"
 
 u32 fn_8017F250(u32 arg0) {
-    sp14 * M2C_UNK;
+    M2C_UNK *sp14;
     M2C_UNK *sp10;
     M2C_UNK *spC;
     M2C_UNK *sp8;
     M2C_UNK *temp_r5;
-    M2C_UNK *var_r6;
+    var_r6 * M2C_UNK;
 
     var_r6 = M2C_FIELD(arg0, M2C_UNK **, 0x44);
     sp14 = var_r6;

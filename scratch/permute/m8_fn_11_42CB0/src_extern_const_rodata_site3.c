@@ -6,7 +6,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_16D4;
 __declspec(section ".data") extern f64 lbl_11_rodata_16E8;
 __declspec(section ".data") extern f32 lbl_11_rodata_16F4;
 __declspec(section ".data") extern const f32 lbl_11_rodata_16F8;
-__declspec(section ".data") extern f32 lbl_11_rodata_16FC;
+__declspec(section ".data") extern const f32 lbl_11_rodata_16FC;
 __declspec(section ".data") extern f32 lbl_11_rodata_170C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1710;
 extern M2C_UNK lbl_802B2900;
@@ -14,27 +14,6 @@ extern s32 lbl_80385AF4;
 extern f32 lbl_80385B08;
 
 void fn_11_42CB0(u8 *arg0) {
-    u8 sp_frame[112] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x20))
-#define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
-#define arg_sp18 (*(s16 *)(sp_frame - 0x8))
-#define arg_sp1C (*(u16 *)(sp_frame - 0x4))
-#define arg_sp20 (*(f32 *)(sp_frame + 0x0))
-#define arg_sp24 (*(f32 *)(sp_frame + 0x4))
-#define arg_sp28 (*(f32 *)(sp_frame + 0x8))
-#define arg_sp30 (*(void* *)(sp_frame + 0x10))
-#define arg_sp34 (*(f32 *)(sp_frame + 0x14))
-#define arg_sp38 (*(f32 *)(sp_frame + 0x18))
-#define arg_sp3C (*(f32 *)(sp_frame + 0x1C))
-#define arg_sp40 (*(f32 *)(sp_frame + 0x20))
-#define arg_sp50 (*(u8 *)(sp_frame + 0x30))
-#define arg_sp54 (*(s32 *)(sp_frame + 0x34))
-#define arg_sp58 (*(u16 *)(sp_frame + 0x38))
-#define arg_sp5C (*(M2C_UNK *)(sp_frame + 0x3C))
-#define arg_sp64 (*(M2C_UNK *)(sp_frame + 0x44))
-#define arg_sp70 (*(M2C_UNK *)(sp_frame + 0x50))
-#define arg_sp90 (*(s32 *)(sp_frame + 0x70))
-#define arg_sp94 (*(s32 *)(sp_frame + 0x74))
 
     f32 temp_f1;
     f32 temp_f1_2;
@@ -63,6 +42,26 @@ void fn_11_42CB0(u8 *arg0) {
     f32 __m2c_bw2;
     f32 __m2c_bw3;
     f32 __m2c_bw4;
+    s32 arg_sp94;
+    s32 arg_sp90;
+    M2C_UNK arg_sp70;
+    M2C_UNK arg_sp64;
+    M2C_UNK arg_sp5C;
+    u16 arg_sp58;
+    s32 arg_sp54;
+    u8 arg_sp50;
+    f32 arg_sp40;
+    f32 arg_sp3C;
+    f32 arg_sp38;
+    f32 arg_sp34;
+    void* arg_sp30;
+    f32 arg_sp28;
+    f32 arg_sp24;
+    f32 arg_sp20;
+    u16 arg_sp1C;
+    s16 arg_sp18;
+    M2C_UNK arg_sp10;
+    void* arg_sp0;
     temp_ret = fn_8001DB04(0U);
     temp_r3 = temp_ret;
     if (temp_r3 == 0) {
@@ -118,7 +117,7 @@ block_8:
     __m2c_bw2 = (fn_80061F84((u32) (arg0 + 0x80), (u32) (arg0 + 0x110), (u32) &arg_sp5C, (u32) arg0, 0x30U, lbl_11_rodata_16FC, (temp_f3 * lbl_80385B08) + lbl_11_rodata_16F4, temp_f3, temp_f4));
     temp_f1_4 = (*( f32 *)(void *)&__m2c_bw2);
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if ((temp_f1_4 >= lbl_11_rodata_16D0) != 0) {
+    if (temp_f1_4 >= lbl_11_rodata_16D0) {
         goto block_10;
     }
     temp_r29 = M2C_FIELD(arg0, u16 *, 0x108);

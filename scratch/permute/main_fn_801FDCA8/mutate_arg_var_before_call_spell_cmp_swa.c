@@ -6,7 +6,7 @@ extern const f64 lbl_8038B498;
 extern const f64 lbl_8038B4A0;
 extern const f64 lbl_8038B4A8;
 extern f64 lbl_8038B4B0;
-extern f64 lbl_8038B4B8;
+extern const f64 lbl_8038B4B8;
 extern const f64 lbl_8038B4C0;
 extern const f64 lbl_8038B4C8;
 extern const f64 lbl_8038B4D0;
@@ -54,7 +54,7 @@ u32 fn_801FDCA8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     sp8 = (f64) farg0;
     temp_r31 = (*( s32 *)(void *)&(sp8));
     temp_r6 = temp_r31 & 0x7FFFFFFF;
-    if (temp_r6 > 0x3FE921FB) {
+    if (0x3FE921FB < temp_r6) {
         goto block_2;
     }
     M2C_FIELD(arg0, f64 *, 0) = (f64) farg0;
@@ -67,8 +67,8 @@ block_2:
     if (temp_r31 <= 0) {
         goto block_8;
     }
-    temp_f2 = (f64) farg0 - lbl_8038B4A0;
-    sp10 = temp_f2;
+  sp10 = temp_f2;
+     temp_f2 = (f64) farg0 - lbl_8038B4A0;
     if ((u32) (temp_r6 + 0xC0070000) == 0x21FBU) {
         goto block_6;
     }
@@ -177,7 +177,7 @@ loop_26:
         goto block_25;
     }
     var_r3 = fn_801FE13C((u32) &sp18, arg0, temp_r5, var_r6, 2U, (u32) &lbl_8021CC10, (f32) lbl_8038B498, (f32) temp_f2_8, (f32) temp_f3_4, (f32) lbl_8038B4E0, (f32) lbl_8038B4E8, ((s32)0));
-    if (0 <= temp_r31) {
+    if (temp_r31 >= 0) {
     goto loop_26;
     }
     var_r3 = -var_r3;

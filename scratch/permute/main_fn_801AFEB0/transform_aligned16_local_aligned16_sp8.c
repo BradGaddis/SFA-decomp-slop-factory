@@ -70,7 +70,7 @@ loop_2:
         temp_f4 = *((u8 *) (arg0) + ((var_r25 + 5) * 8));
         temp_f3 = M2C_FIELD(temp_r24, f64 *, 0x180);
         temp_f1 = M2C_FIELD(temp_r24, f64 *, 0x1C0);
-        temp_r24_2 = (void *) (temp_r27 + arg2);
+        temp_r24_2 = (void *) (arg2 + temp_r27);
         temp_f29 = (M2C_FIELD(temp_r24, f64 *, 0xC0) * temp_f8) + ((M2C_FIELD(temp_r24, f64 *, 0x80) * temp_f10) + ((M2C_FIELD(temp_r24, f64 *, 0x40) * temp_f12) + ((M2C_FIELD(temp_r24, f64 *, 0) * temp_f31) + lbl_80219F60)));
         temp_f2 = *((u8 *) (arg0) + ((var_r25 + 6) * 8));
         temp_f0 = *((u8 *) (arg0) + ((var_r25 + 7) * 8));

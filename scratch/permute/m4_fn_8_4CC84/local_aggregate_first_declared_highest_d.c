@@ -19,9 +19,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_ED0;
 M2C_UNK *fn_8_4CC84(void *arg0, s32 arg1, u8 arg2, u8 arg3, void *arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     M2C_UNK **temp_r4;
     M2C_UNK *temp_r4_2;
-    M2C_UNK *temp_r4_3;
-    M2C_UNK *var_r31;
     M2C_UNK *var_r4;
+    M2C_UNK *var_r31;
+    M2C_UNK *temp_r4_3;
     M2C_UNK *var_r7;
     s32 *temp_r4_4;
     s32 temp_r6;
@@ -30,8 +30,8 @@ M2C_UNK *fn_8_4CC84(void *arg0, s32 arg1, u8 arg2, u8 arg3, void *arg4, f32 farg
     s32 var_r6;
     u32 temp_r0;
     u32 temp_r10;
-    u32 temp_r6_3;
     u32 temp_r5;
+    u32 temp_r6_3;
 
     if ((u32) M2C_FIELD(arg0, u32 *, 0) <= -2U) {
         goto block_2;

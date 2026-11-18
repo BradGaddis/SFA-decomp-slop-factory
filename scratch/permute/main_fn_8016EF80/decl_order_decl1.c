@@ -17,7 +17,7 @@ u32 fn_8016EF80(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 var_f13;
     f32 var_f14;
     f64 temp_f0;
-    f64 temp_f10;
+    f64 temp_f3;
     f64 temp_f19;
     f64 temp_f1;
     f64 temp_f20;
@@ -30,7 +30,7 @@ u32 fn_8016EF80(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f64 temp_f27;
     f64 temp_f27_2;
     f64 temp_f2;
-    f64 temp_f3;
+    f64 temp_f10;
     f64 temp_f4;
     f64 temp_f5;
     f64 temp_f6;
@@ -39,8 +39,8 @@ u32 fn_8016EF80(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f64 temp_f9;
     f64 var_f10;
     f64 var_f8;
-    f64 var_f9;
     s32 var_ctr;
+    f64 var_f9;
     u8 *temp_r5;
     u8 *temp_r6;
     u8 *temp_r6_2;
@@ -56,8 +56,8 @@ u32 fn_8016EF80(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 *temp_r7_4;
     u8 *temp_r7_5;
     u8 *var_r5;
-    u8 *var_r7;
     u8 *var_r6;
+    u8 *var_r7;
 
     var_ctr = arg5 - 1;
     temp_f0 = M2C_FIELD(arg0, f64 *, 0);

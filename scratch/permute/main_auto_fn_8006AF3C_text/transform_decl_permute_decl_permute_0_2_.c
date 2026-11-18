@@ -31,7 +31,6 @@ extern void fn_800139B8(void* a, void* b, s32 c, s32 d);
 extern void fn_8006F414(u32 a, u32 b, u32 c, f32 d);
 
 void fn_8006AF3C(s32 arg0, s32 arg1) {
-    u16 s0;
     Mtx m;
     Vec3 v;
     Sample w;
@@ -39,10 +38,10 @@ void fn_8006AF3C(s32 arg0, s32 arg1) {
     Shorts g;
     Shorts h;
     Entry* e;
-    s32 r0;
-    s32 i;
     u8* p;
     f32 rr;
+    s32 r0;
+    s32 i;
     f64 fz;
     f64 f4;
     f64 f3;

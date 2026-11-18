@@ -1,150 +1,139 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_80298858;
-__declspec(section ".data") extern M2C_UNK lbl_80298A58;
+/* MSL number-scan core, 32-bit accumulator/limit variant. */
 
-u32 fn_801FC0C8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
-    s32 temp_r27;
-    s32 var_r23;
-    s32 var_r31;
-    s32 var_r4_2;
-    u32 temp_r22;
-    u32 var_r0;
-    u32 var_r25;
-    u32 var_r26;
-    u32 var_r27;
-    u32 var_r29;
-    u32 var_r4;
-    u8 temp_r3;
-    u8 var_r3;
-    u8 var_r3_2;
+extern u8 lbl_80298858[];   /* character class table  (and 0x10 digit / 0xC0 hex) */
+extern u8 lbl_80298A58[];   /* digit value table for the hex letters */
 
-    var_r4 = arg1;
-    *((s32 *) &var_r29) = arg0;
-    temp_r22 = var_r4;
-    var_r25 = 1;
-    var_r31 = 0;
-    var_r23 = 0;
-    var_r27 = 0;
-    var_r26 = 0;
-    M2C_FIELD(arg6, M2C_UNK *, 0) = 0;
-    M2C_FIELD(arg5, M2C_UNK *, 0) = 0;
-    if ((var_r29 < 0) || ((s32) var_r29 == 1) || ((s32) var_r29 > 0x24) || ((s32) temp_r22 < 1)) {
-        var_r25 = 0x40;
+typedef s32 (*GetFn)(u32 ctx, s32 c, s32 push);
+
+u32 fn_801FC0C8(s32 base, s32 maxlen, GetFn get, u32 ctx, s32 *nread,
+                s32 *neg, s32 *overflow) {
+    u32 lim;
+    u32 val;
+    u32 prod;
+    s32 c;
+    s32 st;
+    s32 n;
+    s32 d;
+    s32 blank;
+    s32 v;
+    s32 t;
+
+    st = 1;
+    n = 0;
+    blank = 0;
+    val = 0;
+    lim = 0;
+    *overflow = 0;
+    *neg = 0;
+
+    if (base < 0 || base == 1 || base > 0x24 || maxlen < 1) {
+        st = 0x40;
     } else {
-        var_r31 = 1;
-        var_r4 = ((u32 (*)(u32, M2C_UNK, M2C_UNK)) arg2)(arg3, 0, 0);
+        c = get(ctx, 0, 0);
+        n = 1;
     }
-    if ((s32) var_r29 != 0) {
-        var_r26 = -1U / var_r29;
+
+    if (base != 0) {
+        lim = (u32) -1 / (u32) base;
     }
-loop_54:
-    if ((var_r31 <= (s32) temp_r22) && ((s32) var_r4 != -1) && !(var_r25 & 0x60)) {
-        switch (var_r25) {
+
+    while (n <= maxlen && c != -1 && !(st & 0x60)) {
+        switch (st) {
         case 1:
-            if (*((u8 *)&lbl_80298858 + (u8) var_r4) & 6) {
-                var_r4 = ((u32 (*)(u32, M2C_UNK, M2C_UNK)) arg2)(arg3, 0, 0);
-                var_r23 += 1;
+            if (lbl_80298858[(u8) c] & 6) {
+                c = get(ctx, 0, 0);
+                blank++;
             } else {
-                if ((s32) var_r4 == 0x2B) {
-                    var_r31 += 1;
-                    var_r4 = ((u32 (*)(u32, M2C_UNK, M2C_UNK)) arg2)(arg3, 0, 0);
-                } else if ((s32) var_r4 == 0x2D) {
-                    var_r31 += 1;
-                    var_r4 = ((u32 (*)(u32, M2C_UNK, M2C_UNK)) arg2)(arg3, 0, 0);
-                    M2C_FIELD(arg5, M2C_UNK *, 0) = 1;
+                if (c == 0x2B) {
+                    n++;
+                    c = get(ctx, 0, 0);
+                } else if (c == 0x2D) {
+                    n++;
+                    c = get(ctx, 0, 0);
+                    *neg = 1;
                 }
-                var_r25 = 2;
+                st = 2;
             }
             break;
         case 2:
-            if ((((s32) var_r29 == 0) || ((s32) var_r29 == 0x10)) && ((s32) var_r4 == 0x30)) {
-                var_r25 = 4;
-                var_r31 += 1;
-                var_r4 = ((u32 (*)(u32, M2C_UNK, M2C_UNK)) arg2)(arg3, 0, 0);
+            if ((base == 0 || base == 0x10) && c == 0x30) {
+                st = 4;
+                n++;
+                c = get(ctx, 0, 0);
             } else {
-                var_r25 = 8;
+                st = 8;
             }
             break;
         case 4:
-            if (((s32) var_r4 == 0x58) || ((s32) var_r4 == 0x78)) {
-                var_r29 = 0x10;
-                var_r25 = 8;
-                var_r31 += 1;
-                var_r4 = ((u32 (*)(u32, M2C_UNK, M2C_UNK)) arg2)(arg3, 0, 0);
+            if (c == 0x58 || c == 0x78) {
+                base = 0x10;
+                st = 8;
+                n++;
+                c = get(ctx, 0, 0);
             } else {
-                if ((s32) var_r29 == 0) {
-                    var_r29 = 8;
+                if (!base) {
+                    base = 8;
                 }
-                var_r25 = 0x10;
+                st = 0x10;
             }
             break;
         case 8:
-        case 16:
-            if ((s32) !var_r29) {
-                var_r29 = 0xA;
+        case 0x10:
+            if (base == 0) {
+                base = 10;
             }
-            if (!var_r26) {
-                var_r26 = -1U / var_r29;
+            if (lim == 0) {
+                lim = (u32) -1 / (u32) base;
             }
-            temp_r3 = *((u8 *)&lbl_80298858 + (u8) var_r4);
-            if (temp_r3 & 0x10) {
-                var_r4_2 = var_r4 - 0x30;
-                if (var_r4_2 >= (s32) var_r29) {
-                    var_r0 = 0x40;
-                    if ((s32) var_r25 == 0x10) {
-                        var_r0 = 0x20;
-                    }
-                    var_r25 = var_r0;
-                    var_r4 = var_r4_2 + 0x30;
-                } else {
-                    goto block_49;
+            t = lbl_80298858[(u8) c];
+            if (t & 0x10) {
+                c -= 0x30;
+                if (c < base) {
+                    goto add;
                 }
-            } else if (temp_r3 & 0xC0) {
-                if ((s32) var_r4 == -1) {
-                    var_r3 = -1U;
-                } else {
-                    var_r3 = *((u8 *)&lbl_80298A58 + (u8) var_r4);
-                }
-                if ((s32) (var_r3 - 0x37) >= (s32) var_r29) {
-                    goto block_42;
-                }
-                if ((s32) var_r4 == -1) {
-                    var_r3_2 = -1U;
-                } else {
-                    var_r3_2 = *((u8 *)&lbl_80298A58 + (u8) var_r4);
-                }
-                var_r4_2 = var_r3_2 - 0x37;
-block_49:
-                if (var_r27 > var_r26) {
-                    M2C_FIELD(arg6, M2C_UNK *, 0) = 1;
-                }
-                temp_r27 = var_r27 * var_r29;
-                if ((u32) var_r4_2 > (u32) (-1 - temp_r27)) {
-                    M2C_FIELD(arg6, M2C_UNK *, 0) = 1;
-                }
-                var_r27 = temp_r27 + var_r4_2;
-                var_r25 = 0x10;
-                var_r31 += 1;
-                var_r4 = ((u32 (*)(u32, M2C_UNK, M2C_UNK)) arg2)(arg3, 0, 0);
-            } else {
-block_42:
-                if ((s32) var_r25 == 0x10) {
-                    var_r25 = 0x20;
-                } else {
-                    var_r25 = 0x40;
+st = (st == 0x10) ? 0x20 : 0x40;
+                c += 0x30;
+                break;
+            }
+            if (t & 0xC0) {
+                v = (c == -1) ? -1 : lbl_80298A58[(u8) c];
+                if (v - 0x37 < base) {
+                    goto hexok;
                 }
             }
+            if (st == 0x10) {
+                    st = 0x20;
+                } else {
+                    st = 0x40;
+                }
+            break;
+        hexok:
+            v = (c == -1) ? -1 : lbl_80298A58[(u8) c];
+            c = v - 0x37;
+        add:
+            if (val > lim) {
+                *overflow = 1;
+            }
+            prod = val * base;
+            if ((u32) c > (u32) -1 - prod) {
+                *overflow = 1;
+            }
+            val = prod + c;
+            st = 0x10;
+            n++;
+            c = get(ctx, 0, 0);
             break;
         }
-        goto loop_54;
     }
-    if (!(var_r25 & 0x34)) {
-        var_r27 = 0;
-        M2C_FIELD(arg4, M2C_UNK *, 0) = 0;
+
+    if (!(st & 0x34)) {
+        *nread = 0;
+        val = 0;
     } else {
-        M2C_FIELD(arg4, M2C_UNK *, 0) = (s32) ((var_r31 + var_r23) - 1);
+        *nread = (n - 1) + blank;
     }
-    ((M2C_UNK (*)(u32, M2C_UNK)) arg2)(arg3, 1);
-    return var_r27;
+    get(ctx, c, 1);
+    return val;
 }

@@ -4,17 +4,17 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_801ADC44(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_801AE05C(void *);
-extern "C" M2C_UNK fn_801AE064(void *, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_801AE098(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_801AE0CC(void *, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_801AE698(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_801E7964(M2C_UNK);
-extern "C" M2C_UNK fn_801E7B8C(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801ADC44(M2C_UNK, M2C_UNK, M2C_UNK);
+ extern "C" M2C_UNK fn_801AE05C(void *);
+ M2C_UNK fn_801AE064(void *, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801AE098(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801AE0CC(void *, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801AE698(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801E7964(M2C_UNK);
+ M2C_UNK fn_801E7B8C(M2C_UNK, M2C_UNK);
 
 typedef struct {
-    u8 f00;
+    u8 __attribute__((aligned(16))) f00;
     u8 f01;
     u8 f02;
     u8 f03;
@@ -56,7 +56,8 @@ typedef struct {
 __declspec(section ".data") extern volatile f32 lbl_80219C98;
 __declspec(section ".data") extern M2C_UNK lbl_80219CA8;
 
-extern "C" void fn_801AD658(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
+ void fn_801AD658(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
+    u16 s0;
     f32 temp_f3;
     f32 temp_f4;
     f32 temp_f4_2;
@@ -232,7 +233,7 @@ block_45:
     ((CObj *)(temp_r3))->f0F = 0;
 block_47:
     var_r4 = 0x10;
-    if (0x10 > 0xEB) {
+    if (!(0x10 <= 0xEB)) {
         goto block_52;
     }
     var_ctr = 0x1B;
@@ -249,7 +250,7 @@ loop_49:
     var_r4 += 8;
     M2C_FIELD(temp_r11, s8 *, 0) = (s8) temp_f4;
     M2C_FIELD(temp_r11, s8 *, 1) = (s8) temp_f4_2;
-    M2C_FIELD(temp_r11, s8 *, 2) = (s8) (temp_f3 * lbl_80219C98);
+    M2C_FIELD(temp_r11, s8 *, 2) = (s8) (lbl_80219C98 * temp_f3);
     M2C_FIELD(temp_r11, s8 *, 3) = (s8) (lbl_80219C98 * (f32) temp_r0_2);
     M2C_FIELD(temp_r11, s8 *, 4) = (s8) (lbl_80219C98 * (f32) temp_r5);
     M2C_FIELD(temp_r11, s8 *, 5) = (s8) (lbl_80219C98 * (f32) temp_r0_3);

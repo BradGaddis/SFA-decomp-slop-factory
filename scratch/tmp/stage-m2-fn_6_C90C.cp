@@ -15,15 +15,15 @@ extern u8 lbl_802995E0[];
 extern u8 lbl_802A2B60[];
 extern u8 lbl_802A2E40[];
 extern u32 fn_8001C924();
-extern u32 fn_8001CAB4();
+extern "C" u32 fn_8001CAB4();
 extern u32 fn_8001D904();
-extern "C" u32 fn_8001E43C();
+extern u32 fn_8001E43C();
 extern u32 fn_801FA8E4();
 void fn_6_C90C(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7)
 {
     u16 s0;
-  u32 c0;
   u32 c1;
+  u32 c0;
   fn_8001D904(a0, (u8 *)(lbl_6_data_0));
   *(u8 *)(((u8 *)(lbl_802995E0) + 0x3)) = (u8)(*(u32 *)((u8 *)(((u8 *)(lbl_6_data_0) + 1372)) + (u32)(((u32)((s8)(*(u8 *)(((u8 *)(lbl_802995E0) + 0x4)))) << 3))));
   *(u8 *)(lbl_802A2E40) = (u8)(*(u32 *)((u8 *)(((u8 *)(lbl_6_data_0) + 1372)) + (u32)(((u32)((s8)(*(u8 *)(((u8 *)(lbl_802995E0) + 0x4)))) << 3))));
@@ -67,12 +67,12 @@ void fn_6_C90C(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7)
   goto L_CAD0;
   L_CA48: ;
   if ((s32)((s8)(*(u8 *)(((u8 *)(lbl_802995E0) + 0x11)))) >= 4) goto L_CAD0;
-  goto L_CAB4;
+  goto L_CAD0;
   L_CA54: ;
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x11)) = (u8)(1);
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x12)) = (u8)(2);
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x13)) = (u8)(3);
-  goto L_CAD0;
+  goto L_CAB4;
   L_CA78: ;
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x11)) = (u8)(1);
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x12)) = (u8)(1);

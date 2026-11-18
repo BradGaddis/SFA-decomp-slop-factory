@@ -211,6 +211,7 @@ block_35:
     fn_80162108();
     fn_8015CD98();
     fn_8015CD34();
+    /* add `extern f32 fn_8015D974(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_8015D974(((s32)0), ((s32)0));
     fn_8015D840(temp_ret_2, (s32) (u32) (u64) temp_ret_2, ((s32)0));
     fn_8015D484(0x4000U, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
@@ -232,7 +233,6 @@ block_35:
     fn_80162108();
     fn_8015CD98();
     fn_8015CD34();
-    /* add `extern f32 fn_8015D974(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_3 = fn_8015D974(((s32)0), ((s32)0));
     fn_8015D840(temp_ret_3, (s32) (u32) (u64) temp_ret_3, ((s32)0));
     fn_8015D484(0x4000U, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));

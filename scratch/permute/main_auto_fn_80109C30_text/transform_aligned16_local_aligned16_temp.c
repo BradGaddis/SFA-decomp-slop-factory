@@ -15,9 +15,9 @@ extern const f32 lbl_8038A090;
 
 u32 fn_80109C30(u32 arg0) {
     f32 temp_f31;
-    s32 temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0_2;
     s32 temp_r24;
-    s32 __attribute__((aligned(16))) temp_r25;
+    s32 temp_r25;
     s32 temp_r3_2;
     s32 temp_r3_3;
     u32 temp_r3;

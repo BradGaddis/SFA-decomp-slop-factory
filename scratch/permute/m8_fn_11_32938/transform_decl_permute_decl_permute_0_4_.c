@@ -341,7 +341,7 @@ block_100:
         goto block_106;
     }
     if (temp_r0_4 == 0xE1) {
-        goto block_108;
+        goto block_294;
     }
     if (temp_r0_4 >= 0xE1) {
         goto block_109;
@@ -836,7 +836,7 @@ block_272:
     goto block_295;
 block_278:
     if (temp_r0_8 >= 0x55) {
-        goto block_294;
+        goto block_108;
     }
     goto block_295;
 block_280:

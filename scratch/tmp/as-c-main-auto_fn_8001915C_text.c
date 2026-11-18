@@ -38,7 +38,7 @@ s32 fn_8001915C(s32 arg0) {
         var_r31 = -1;
         lbl_80385C28 = 0x20;
     }
-    if (var_r31) {
+    if (var_r31 != 0) {
         fn_8001747C((s32) lbl_802099D0, arg0, lbl_80385C28, M2C_FIELD(lbl_8029BD9C, u32 *, 0x18));
         fn_8001A658(M2C_FIELD(lbl_8029BD9C, u32 *, 0x18));
         if ((s32) lbl_80385C18 > 0) {

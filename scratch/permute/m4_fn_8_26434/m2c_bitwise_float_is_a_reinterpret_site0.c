@@ -90,8 +90,8 @@ s32 fn_8_26434(u8 *arg0) {
                     if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_3) {
                         lbl_8_bss_2C = M2C_FIELD(temp_r3_3, M2C_UNK **, 0);
                     }
-                    temp_r7 = M2C_FIELD(temp_r3_3, u32 *, 8);
-                    var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
+  var_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
+                     temp_r7 = M2C_FIELD(temp_r3_3, u32 *, 8);
                     if (temp_r7 >= (u32) lbl_8_bss_34) {
                         var_r6 = ((temp_r7 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }
@@ -120,7 +120,7 @@ s32 fn_8_26434(u8 *arg0) {
     }
     temp_ret = M2C_FIELD(*sp18, f32 (**)(void **), 0x28)(sp18);
     var_f1 = temp_ret;
-    temp_r3 = (^*(s32 *) &temp_ret);
+    temp_r3 = ( *(s32 *) &temp_ret);
     if (temp_r3 != 0) {
         var_f1 = M2C_FIELD(M2C_FIELD(arg0, void **, 0), f32 (**)(void *, s32), 0x2C)(arg0, temp_r3);
     }

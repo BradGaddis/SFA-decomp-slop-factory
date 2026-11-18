@@ -5,9 +5,9 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 extern void *lbl_80386138;
 extern f32 lbl_80389140;
 extern f32 lbl_80389144;
-extern f32 lbl_80389148;
-extern const f32 lbl_8038914C;
-extern f32 lbl_80389150;
+extern const f32 lbl_80389148;
+extern f32 lbl_8038914C;
+extern const f32 lbl_80389150;
 extern const f32 lbl_80389154;
 
 void fn_800C2EC8(u32 arg0, u32 arg1) {

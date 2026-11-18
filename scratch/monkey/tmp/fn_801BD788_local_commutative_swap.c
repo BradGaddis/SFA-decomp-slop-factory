@@ -94,7 +94,7 @@ u32 fn_801BD788(u32 arg0) {
     u8 *var_r5_2;
     u8 *var_r5_3;
     u8 *var_r5_4;
-    var_r6 * u8;
+    u8 *var_r6;
     u8 *var_r6_2;
     u8 *var_r6_3;
     u8 *var_r6_4;
@@ -184,7 +184,7 @@ loop_13:
     temp_r8_4 = temp_r27 ^ temp_r25;
     temp_r22_2 = (M2C_FIELD(var_r5_2, u8 *, 0x10) & ~0xFFFFFF00) | (temp_r24_2 << 8);
     temp_r21_2 = (M2C_FIELD(var_r6_2, u8 *, 0x10) & ~0xFFFFFF00) | (temp_r23_2 << 8);
-    M2C_FIELD(var_r4, s32 *, 0) = (s32) ((temp_r10 & temp_r11_2) + (((u32) (temp_r31 & 0xFEFEFEFE) >> 1U) + (temp_r31 & 0x01010101)));
+    M2C_FIELD(var_r4, s32 *, 0) = (s32) ((temp_r11_2 & temp_r10) + (((u32) (temp_r31 & 0xFEFEFEFE) >> 1U) + (temp_r31 & 0x01010101)));
     temp_r18_3 = temp_r22_2 ^ temp_r21_2;
     M2C_FIELD(var_r4, s32 *, 4) = (s32) ((temp_r12_2 & temp_r29_2) + (((u32) (temp_r18_2 & 0xFEFEFEFE) >> 1U) + (temp_r18_2 & 0x01010101)));
     temp_r8_5 = (u32) (temp_r18_3 & 0xFEFEFEFE) >> 1U;

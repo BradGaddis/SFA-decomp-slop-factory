@@ -1,10 +1,10 @@
 #include "types.h"
 
-extern f32 lbl_17_rodata_1AC;
+extern const f32 lbl_17_rodata_1AC;
 extern const f32 lbl_17_rodata_1B0;
 extern const f32 lbl_17_rodata_13C;
-extern f32 lbl_17_rodata_1B4;
-extern const f32 lbl_17_rodata_F4;
+extern const f32 lbl_17_rodata_1B4;
+extern f32 lbl_17_rodata_F4;
 extern u8 lbl_802B2900[];
 extern u8 lbl_17_bss_270[];
 extern void fn_8003CE84(void *, void *);
@@ -15,8 +15,8 @@ extern void fn_800D335C(void *, void *, u32, u32, void *, u32, u32, u32, f32);
 extern void fn_800D32DC(void *, u32, f32, f32);
 
 void fn_17_53A4(u8 *self) {
-u32 a = 0;
- u32 b = (u32)-1;
+u32 b = (u32)-1;
+ u32 a = 0;
     u8 t0[8];
     u8 pair[8];
 

@@ -35,6 +35,7 @@ extern f32 lbl_80389EC8;
 extern f32 lbl_80389ECC;
 
     extern M2C_UNK fn_8001E398;
+extern f32 fn_8015EFD0();
 void fn_80102E94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     M2C_UNK *sp58;
     s32 sp4C;

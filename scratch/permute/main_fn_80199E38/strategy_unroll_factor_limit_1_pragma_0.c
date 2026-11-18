@@ -1,5 +1,8 @@
 #pragma ppc_unroll_factor_limit 1
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern void *lbl_80296F98;
@@ -7,7 +10,7 @@ extern void *lbl_80296F9C;
 
 u32 fn_80199E38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, s32 * __restrict arg_sp8, s32 * __restrict arg_spC, s16 * __restrict arg_sp10) {
     s32 *self = arg_sp8;
-    s32 temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0_2;
     s32 var_r18;
     s32 var_r18_2;
     u16 temp_r3_2;
@@ -48,7 +51,7 @@ block_6:
 block_8:
     temp_r31 = (void *) (var_r18 + arg0);
     temp_r3_2 = M2C_FIELD(temp_r31, u16 *, 8);
-    if ((s16) (((temp_r3_2 << 8) & 0xFF00 & ~0xFF) | ((temp_r3_2 >> 8U) & 0xFF)) <= 1) {
+    if ((s16) (((temp_r3_2 >> 8U) & 0xFF) | ((temp_r3_2 << 8) & 0xFF00 & ~0xFF)) <= 1) {
         goto block_10;
     }
     return -1U;

@@ -89,7 +89,7 @@ void fn_800FA9E0(double param_1,u32 *param_2,float *param_3,float *param_4,float
     dVar18 = *(double *)(u8 *)&lbl_80389C28;
     dVar17 = dVar19 * dVar17 * -(dVar20 * (dVar17 * dVar17) - dVar18);
   dVar17 = dVar19 * dVar17 * -(dVar20 * (dVar17 * dVar17) - dVar18);
-   dVar20 = (double)(float)(dVar20 * (dVar19 * dVar17) * -(dVar20 * dVar17 * dVar17 - dVar18));
+   dVar20 = (double)(float)(dVar20 * (dVar19 * dVar17) * -(dVar20 * (dVar17 * dVar17) - dVar18));
   }
   else if (dVar20 < (double)*(float *)(u8 *)&lbl_80389BE4) {
     dVar20 = (double)lbl_80385AA8;

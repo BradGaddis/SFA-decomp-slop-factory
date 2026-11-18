@@ -13,7 +13,7 @@ extern s32 lbl_80386094;
 extern s32 lbl_80386098;
 extern s32 lbl_8038609C;
 extern s32 lbl_803860A0;
-extern const f32 lbl_80388F70;
+extern f32 lbl_80388F70;
 
 u32 fn_800AF724(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 temp_f0;

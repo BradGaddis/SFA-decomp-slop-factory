@@ -6,7 +6,7 @@ __declspec(section ".data") extern M2C_UNK lbl_6_rodata_A18;
 __declspec(section ".data") extern f32 lbl_6_rodata_BB8;
 __declspec(section ".data") extern f32 lbl_6_rodata_CBC;
 __declspec(section ".data") extern M2C_UNK lbl_6_rodata_CE4;
-__declspec(section ".data") extern f32 lbl_6_rodata_CEC;
+__declspec(section ".data") extern const f32 lbl_6_rodata_CEC;
 __declspec(section ".data") extern f32 lbl_6_rodata_CF0;
 __declspec(section ".data") extern f32 lbl_6_rodata_CF4;
 __declspec(section ".data") extern f32 lbl_6_rodata_CF8;
@@ -14,8 +14,9 @@ __declspec(section ".data") extern M2C_UNK lbl_6_rodata_CFC;
 
 void fn_6_150DC(void const *__restrict arg0, s32 arg2, s32 arg3) {
     M2C_UNK sp8;
-    u8 temp_r0;
     f32 *var_r3;
+    u32 b0;
+    u8 temp_r0;
     f32 temp_f26;
     s32 temp_r26;
     s32 temp_r24;
@@ -47,7 +48,7 @@ void fn_6_150DC(void const *__restrict arg0, s32 arg2, s32 arg3) {
             temp_f31 = lbl_6_rodata_BB8;
             var_r25 = 0;
 loop_13:
-            if (var_r25 < temp_r24) {
+            if (!(var_r25 >= temp_r24)) {
                 temp_f25 = (temp_f27 * (f32) (var_r25 % 7)) + temp_f29;
                 temp_r26 = (s32) ((temp_f26 * (f32) (var_r25 / 7)) + temp_f30);
                 fn_800A719C(temp_r26, (s32) (temp_f31 + temp_f25));

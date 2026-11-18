@@ -83,7 +83,7 @@ u32 fn_8008C328(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     if ((void *) lbl_80385EEC == NULL) {
         M2C_FIELD(arg4, f32 *, 0) = (f32) lbl_80388508;
         M2C_FIELD(arg4, f32 *, 4) = (f32) lbl_80388508;
-        M2C_FIELD(arg4, f32 *, 8) = (f32) lbl_80388508;
+        if (M2C_FIELD(arg4, f32 *, 4)) M2C_FIELD(arg4, f32 *, 8) = (f32) lbl_80388508;
         M2C_FIELD(arg2, M2C_UNK *, 0) = (f32) lbl_8038850C;
         M2C_FIELD(arg3, M2C_UNK *, 0) = (f32) lbl_80388508;
         M2C_FIELD(arg6, M2C_UNK *, 0) = (f32) lbl_80388508;
@@ -256,6 +256,6 @@ loop_35:
     M2C_FIELD(arg3, M2C_UNK *, 0) = (f32) (var_f30 * temp_f1_4);
     M2C_FIELD(arg4, f32 *, 0) = var_f0_2;
     M2C_FIELD(arg4, f32 *, 4) = var_f1_2;
-    if (M2C_FIELD(arg4, f32 *, 4)) M2C_FIELD(arg4, f32 *, 8) = var_f2;
+    M2C_FIELD(arg4, f32 *, 8) = var_f2;
     return 0U;
 }

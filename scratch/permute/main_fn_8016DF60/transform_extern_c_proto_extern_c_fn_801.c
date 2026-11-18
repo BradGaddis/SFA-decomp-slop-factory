@@ -8,7 +8,7 @@ extern u32 lbl_80386974;
 extern const f32 lbl_8038ACC8;
 extern f32 lbl_8038ACCC;
 extern const f64 lbl_8038ACD0;
-extern const f32 lbl_8038AD0C;
+extern f32 lbl_8038AD0C;
 
 extern "C" u32 fn_8016DF60(u32 arg0) {
     f32 sp1C;

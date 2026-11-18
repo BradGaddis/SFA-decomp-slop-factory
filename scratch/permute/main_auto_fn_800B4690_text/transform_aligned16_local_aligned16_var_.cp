@@ -87,6 +87,7 @@ block_5:
         switch ((s32) var_r4) {                     /* irregular */
         case 8:
             break;
+        case 0:
         default:
             var_r6_2 = var_r3;
             var_r8_2 = var_r5;

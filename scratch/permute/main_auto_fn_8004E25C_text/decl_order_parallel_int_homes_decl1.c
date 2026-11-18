@@ -165,7 +165,7 @@ u32 fn_8004E25C(u32 arg0) {
         }
         if (phi_r4_2 == 0) {
             sp38 = lbl_8038780C;
-            sp34 = lbl_8038780C;
+            *((s32 *) &sp34) = lbl_8038780C;
             sp30 = lbl_8038780C;
             if ((u8) M2C_FIELD(arg0, u8 *, 0x155) == 1) {
                 sp34 = lbl_80387810;

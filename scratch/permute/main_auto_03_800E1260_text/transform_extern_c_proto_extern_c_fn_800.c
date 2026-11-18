@@ -1,7 +1,7 @@
 #include "types.h"
 
-extern void *lbl_803861DC;
-extern void *lbl_803861E0;
+extern u32 lbl_803861DC;
+extern u32 lbl_803861E0;
 extern M2C_UNK ********lbl_803861E4;
 extern const f32 lbl_803894F0;
 extern f32 lbl_803894F4;
@@ -25,7 +25,7 @@ u32 fn_800E1260(u32 arg0, u32 arg1) {
     }
     if (var_r0 != 0) {
         temp_r5 = temp_r3 + 1;
-        var_r7 = (arg1 + *(arg0 + ((u8 *) M2C_FIELD((u32) lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r5;
+        var_r7 = (arg1 + *(arg0 + ((u8 *) M2C_FIELD(lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r5;
         if (temp_r5 <= 2) {
             return arg0 + (M2C_FIELD(lbl_803861DC, u8 *, 0x57) + (var_r7 * 4));
         }
@@ -85,7 +85,7 @@ u32 fn_800E13B0(u32 arg0, u32 arg1) {
     u32 var_r4;
 
     temp_r5 = M2C_FIELD(lbl_803861E0, u8 *, 0x70) + 1;
-    var_r7 = (arg1 + *(arg0 + ((u8 *) M2C_FIELD((u32) lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r5;
+    var_r7 = (arg1 + *(arg0 + ((u8 *) M2C_FIELD(lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r5;
     if (temp_r5 <= 2) {
         return arg0 + (M2C_FIELD(lbl_803861DC, u8 *, 0x56) + 0x18 + (var_r7 * 2));
     }
@@ -128,7 +128,7 @@ extern "C" u32 fn_800E1470(u32 arg0, u32 arg1) {
     u32 var_r4;
 
     temp_r5 = M2C_FIELD(lbl_803861E0, u8 *, 0x70) + 1;
-    var_r7 = (arg1 + *(arg0 + ((u8 *) M2C_FIELD((u32) lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r5;
+    var_r7 = (arg1 + *(arg0 + ((u8 *) M2C_FIELD(lbl_803861DC, u8 ***, 0x55) + 8))) % temp_r5;
     if (temp_r5 <= 2) {
         return arg0 + (M2C_FIELD(lbl_803861DC, u8 *, 0x56) + (var_r7 * 0xC));
     }

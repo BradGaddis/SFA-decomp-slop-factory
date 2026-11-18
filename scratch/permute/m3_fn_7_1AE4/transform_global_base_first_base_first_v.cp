@@ -307,7 +307,6 @@ extern "C" void fn_7_1AE4(S_fn_7_1AE4_0 *arg0, S_fn_7_1AE4_1 *arg1, S_fn_7_1AE4_
     u8 *var_r5_3;
     u8 *var_r6_5;
                         var_r26_2 = lbl_802A2B60;
-                        var_r4 = lbl_802A2E54;
 
     if ((u32) arg0->f_03C != 0U) {
         temp_r3 = fn_8_7CC0();
@@ -444,6 +443,7 @@ loop_24:
                         } while (var_r28_2 < 4);
                         fn_7_3CF8((s32) arg0);
                         fn_800A0D70(0xF, 3);
+                        var_r4 = lbl_802A2E54;
                         var_r5 = arg0;
                         var_r7 = &arg0->f_110;
                         var_r6 = 0;

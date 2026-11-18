@@ -70,7 +70,7 @@ block_7:
     temp_r0 = lbl_80385C24 - sp2C;
     lbl_80385C20 += sp2C;
     lbl_80385C24 = temp_r0;
-    if ((temp_r0 > 0) != 0) {
+    if (temp_r0 > 0) {
         goto block_17;
     }
     fn_8018D11C((s32) (u16) M2C_FIELD(&lbl_8029BD9C, s32 *, 0), 3);

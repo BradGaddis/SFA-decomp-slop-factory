@@ -147,8 +147,7 @@ block_16:
                     phi_r4_2 = (s32) (u32) (u64) temp_ret_2;
                     phi_r31_2 = temp_r31_2;
                     if (temp_r31_2 < temp_ret_2) {
-                        goto block_16;
-                    }
+                            }
                     phi_r31_5 = phi_r22_2;
                     phi_r31_5 = phi_r22_2;
                 }

@@ -10,12 +10,12 @@ u32 fn_801ADCF0(u32 arg0, u32 arg1) {
     s32 *var_r30;
     u8 *var_p;
     u8 *cb = (u8 *)&lbl_80219D10;
-    s32 temp_r3;
+    u32 temp_r3_3;
     s32 var_ctr;
     u32 temp_r28;
     u32 temp_r28_2;
     u32 temp_r3_2;
-    u32 temp_r3_3;
+    s32 temp_r3;
 
     var_p = (u8 *)&lbl_803657A0 + 0x18;
     var_ctr = M2C_FIELD(&lbl_803657A0, s32 *, 4);

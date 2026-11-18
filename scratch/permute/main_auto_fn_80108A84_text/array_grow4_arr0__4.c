@@ -16,7 +16,7 @@ extern const f32 lbl_8038A024;
 extern const f64 lbl_8038A028;
 
 u32 fn_80108A84(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, u32 arg0) {
-    u8 sp_frame[84] __attribute__((aligned(16)));
+    u8 sp_frame[88] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(f32 *)(sp_frame - 0xC))
@@ -32,9 +32,9 @@ u32 fn_80108A84(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
 #define arg_sp48 (*(f32 *)(sp_frame + 0x28))
 
     f32 temp_f0;
+    f32 temp_f30;
     f32 temp_f0_2;
     f32 temp_f29;
-    f32 temp_f30;
     f32 temp_f31;
     f32 temp_f5;
     f32 temp_f6;
@@ -108,7 +108,7 @@ loop_8:
     if (temp_f0_2 >= (lbl_8038A024 * temp_f5)) {
         goto block_10;
     }
-    if (var_r4 <= 0x2710) {
+    if (0x2710 >= var_r4) {
         goto loop_8;
     }
 block_10:

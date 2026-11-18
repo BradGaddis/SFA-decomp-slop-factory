@@ -52,7 +52,7 @@ block_5:
     var_r3 = lbl_80385F20;
     goto loop_9;
 block_6:
-    if (var_r3 < 0x80) {
+    if (0x80 > var_r3) {
         goto block_8;
     }
     var_r3 = 0;
@@ -151,7 +151,7 @@ block_31:
     M2C_FIELD(var_r30, s32 *, 0x68) = (s32) lbl_80385F34;
     lbl_80385F34 = (lbl_80385F34 + 1) & 0x7FFF;
     M2C_FIELD(var_r30, u32 *, 0x6C) = arg3;
-    if (!arg3) {
+    if (arg3 == 0) {
         goto block_33;
     }
     M2C_FIELD(var_r30, u8 ***, 0x70) = (unsigned char **) ((s32) M2C_FIELD(arg3, M2C_UNK *, 0));

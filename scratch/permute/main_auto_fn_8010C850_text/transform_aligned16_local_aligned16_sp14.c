@@ -25,7 +25,7 @@ extern f32 lbl_8038A254;
 u32 fn_8010C850(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 sp18;
     f32 __attribute__((aligned(16))) sp14;
-    f32 sp10;
+    f32 var_f30;
     f32 spC;
     f32 sp8;
     M2C_UNK *var_r3;
@@ -38,7 +38,7 @@ u32 fn_8010C850(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 temp_f8_4;
     f32 temp_f8_5;
     f32 temp_f8_6;
-    f32 var_f30;
+    f32 sp10;
     s32 temp_r0;
     s32 temp_r23;
     s32 temp_r28;
@@ -58,7 +58,7 @@ u32 fn_8010C850(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     u32 saved_reg_f30;
     var_f30 = saved_reg_f30;
     var_r3 = &lbl_802A2E54;
-    temp_r23 = lbl_80385B14;
+    *((s32 *) &temp_r23) = lbl_80385B14;
     temp_r21 = arg0 + 0x40;
     if ((u8) M2C_FIELD(&lbl_802A2E54, u8 *, 1) == 1) {
         var_r3 = &lbl_802A2B60;

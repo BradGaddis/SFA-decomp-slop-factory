@@ -1,3 +1,11 @@
+#include "types.h"
+
+M2C_UNK memset(void *, M2C_UNK, M2C_UNK, f32);      /* extern */
+extern const f32 lbl_803871EC;
+extern f32 lbl_80387224;
+extern f32 lbl_80387248;
+extern const f32 lbl_803872F8;
+
 void fn_8002FDD0(void * __restrict arg0, void * __restrict arg1, void * __restrict arg2) {
     void *self = arg0;
     u8 temp_r0;
@@ -90,7 +98,6 @@ block_39:
     M2C_FIELD(arg1, f32 *, 4) = (f32) lbl_803871EC;
     M2C_FIELD(arg1, f32 *, 8) = (f32) ((f32) M2C_FIELD(arg2, s16 *, 0x5C) * lbl_803872F8);
     if ((s32) temp_r0 != 0) {
-        void * self_b = arg0;
-        M2C_FIELD(self_b, f32 *, 0x2DC) = (f32) lbl_80387224;
+        M2C_FIELD(self, f32 *, 0x2DC) = (f32) lbl_80387224;
     }
 }

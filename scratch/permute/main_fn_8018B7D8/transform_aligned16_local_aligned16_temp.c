@@ -63,7 +63,7 @@ block_15:
     var_r29 += 1;
     var_r30 += 0x48;
     var_r31 += 4;
-    if (var_r29 >= 0x100) {
+    if (!(var_r29 < 0x100)) {
         return 0U;
     }
     goto loop_1;

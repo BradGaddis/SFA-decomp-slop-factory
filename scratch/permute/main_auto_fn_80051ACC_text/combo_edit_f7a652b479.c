@@ -1,5 +1,7 @@
 #include "types.h"
 
+extern f32 fn_8003C180();
+extern f32 fn_80054C98();
 M2C_UNK fn_800C29C4();                              /* extern */
 extern Elem51344 lbl_802A2B60[];
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;

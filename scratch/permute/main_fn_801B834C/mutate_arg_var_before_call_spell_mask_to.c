@@ -82,7 +82,7 @@ void fn_801B834C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
             temp_r12 = temp_r28 ^ temp_r29;
             M2C_FIELD(var_r4, s32 *, 0) = (s32) ((temp_r8 & temp_r9) + (((u32) (temp_r7_2 & 0xFEFEFEFE) >> 1U) + (temp_r7_2 & ~0xFEFEFEFE)));
             temp_r6 = var_r6 + temp_r0;
-            M2C_FIELD(var_r4, s32 *, 4) = (s32) ((temp_r28 & temp_r29) + (((u32) (temp_r12 & 0xFEFEFEFE) >> 1U) + (temp_r12 & 0x01010101)));
+            M2C_FIELD(var_r4, s32 *, 4) = (s32) ((temp_r28 & temp_r29) + (((u32) (temp_r12 & ~0x1010101) >> 1U) + (temp_r12 & 0x01010101)));
             temp_r8_2 = M2C_FIELD(temp_r5, s32 *, 0);
             temp_r9_2 = M2C_FIELD(temp_r6, s32 *, 0);
             temp_r28_2 = M2C_FIELD(temp_r5, s32 *, 4);
@@ -105,7 +105,7 @@ void fn_801B834C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
             temp_r11 = M2C_FIELD(var_r5_2, u32 *, 4);
             temp_r30 = M2C_FIELD(var_r6_2, u32 *, 4);
             temp_r3 = ((temp_r11 >> 0x18U) & ~0xFFFFFF00) | (M2C_FIELD(var_r5_2, s32 *, 0) << 8);
-            temp_r9_3 = ((temp_r30 >> 0x18U) & ~0xFFFFFF00) | (M2C_FIELD(var_r6_2, s32 *, 0) << 8);
+            temp_r9_3 = (M2C_FIELD(var_r6_2, s32 *, 0) << 8) | ((temp_r30 >> 0x18U) & ~0xFFFFFF00);
             temp_r29_3 = (M2C_FIELD(var_r5_2, u8 *, 8) & ~0xFFFFFF00) | (temp_r11 << 8);
             temp_r8_3 = temp_r3 ^ temp_r9_3;
             temp_r28_3 = (M2C_FIELD(var_r6_2, u8 *, 8) & ~0xFFFFFF00) | (temp_r30 << 8);
@@ -163,7 +163,7 @@ void fn_801B834C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
             var_r6_4 += temp_r0;
             temp_r8_6 = temp_r28_5 ^ temp_r29_5;
             M2C_FIELD(var_r4, s32 *, 0) = (s32) (temp_r11_4 + ((temp_r3_5 >> 1U) + temp_r7_7));
-            M2C_FIELD(var_r4, s32 *, 4) = (s32) ((temp_r29_5 & temp_r28_5) + (((u32) (temp_r8_6 & 0xFEFEFEFE) >> 1U) + (temp_r8_6 & ~0xFEFEFEFE)));
+            M2C_FIELD(var_r4, s32 *, 4) = (s32) ((temp_r29_5 & temp_r28_5) + (((u32) (temp_r8_6 & 0xFEFEFEFE) >> 1U) + (temp_r8_6 & 0x01010101)));
             var_r4 += 8;
             var_ctr_4 -= 1;
         } while (var_ctr_4 != 0);

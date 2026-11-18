@@ -35,11 +35,12 @@ extern f32 lbl_80389EC8;
 extern f32 lbl_80389ECC;
 
     extern M2C_UNK fn_8001E398;
+extern f32 fn_8015EFD0();
 void fn_80102E94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     M2C_UNK *sp58;
-    M2C_UNK *sp54;
-    M2C_UNK *sp50;
     s32 sp4C;
+    M2C_UNK *sp50;
+    M2C_UNK *sp54;
     u8 *sp48;
     s32 sp44;
     s32 sp40;
@@ -104,10 +105,10 @@ void fn_80102E94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
     void *temp_r4_3;
     void *temp_r4_4;
     void *temp_r4_5;
-    void *temp_r5_2;
-    void *temp_r6;
     void *temp_r4_6;
     void *temp_r4_7;
+    void *temp_r6;
+    void *temp_r5_2;
 
     u32 saved_reg_f24;
     u32 saved_reg_f23;
@@ -250,8 +251,8 @@ void fn_80102E94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
         temp_r24_2 = temp_r22 * 4;
         sp50 = &lbl_802A2D20;
         sp4C = temp_r24_2 + 0xB8;
-        temp_r5_2 = (u8 *)&lbl_802A2E54 + temp_r22;
-        sp48 = (u8 *)&lbl_802A2B60 + temp_r22 + 0x143;
+  sp48 = (u8 *)&lbl_802A2B60 + temp_r22 + 0x143;
+         temp_r5_2 = (u8 *)&lbl_802A2E54 + temp_r22;
         sp54 = &lbl_802D7E38;
         sp58 = &lbl_802D7E28;
 loop_179:

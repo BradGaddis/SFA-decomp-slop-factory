@@ -30,9 +30,9 @@ extern M2C_UNK lbl_80386170;
 void fn_12_20D20(u8 * __restrict arg0) {
     u8 *self = arg0;
     M2C_UNK sp64;
-    M2C_UNK sp34;
-    f32 sp30;
     f32 sp2C;
+    f32 sp30;
+    M2C_UNK sp34;
     f32 sp28;
     s32 sp24;
     s32 sp20;
@@ -48,10 +48,10 @@ void fn_12_20D20(u8 * __restrict arg0) {
     f32 temp_f4;
     void *temp_r30;
     f32 phi_f0;
-    u32 *phi_r6;
     u8 phi_r5_2;
-    u8 phi_r5;
     f32 phi_f0_2;
+    u32 *phi_r6;
+    u8 phi_r5;
 
     M2C_FIELD(self, f32 *, 0xD8) = (f32) (M2C_FIELD(self, f32 *, 0xD8) + M2C_FIELD(self, f32 *, 0xCC));
     M2C_FIELD(self, f32 *, 0xDC) = (f32) (M2C_FIELD(self, f32 *, 0xDC) + M2C_FIELD(self, f32 *, 0xD0));

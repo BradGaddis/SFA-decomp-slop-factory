@@ -12,9 +12,9 @@ extern void fn_18_2C28(s32, f32, f32, f32, f32, f32);
     extern M2C_UNK fn_8003D75C;
 void fn_18_28C0(s32 arg0) {
     u16 s0;
-    u32 temp_r3;
-    u32 temp_r3_2;
     u32 temp_ret;
+    u32 temp_r3_2;
+    u32 temp_r3;
     u32 temp_ret_2;
 
     temp_ret = fn_8003D1D4((u32) lbl_802B2900, (u32) arg0, -1U, 0x170U);

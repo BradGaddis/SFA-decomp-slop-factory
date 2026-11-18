@@ -75,7 +75,7 @@ block_8:
     if (var_r3 != 0) {
         goto block_13;
     }
-    if (sp8 <= 0x14U) {
+    if (!(sp8 > 0x14U)) {
         goto block_11;
     }
     var_r27 = (u32) (sp8 - 0x14) / (u32) ((&lbl_8021CA18)[var_r6] + 4);
@@ -90,7 +90,7 @@ block_13:
     if (var_r3 != 0) {
         goto block_17;
     }
-    if (!(var_r27 < temp_r26)) {
+    if (var_r27 >= temp_r26) {
         goto block_17;
     }
     var_r3 = fn_801F2388((void *) temp_r28, (temp_r26 * ((&lbl_8021CA18)[var_r6] + 4)) + 0x14);

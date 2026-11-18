@@ -28,9 +28,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_2D0;
     extern M2C_UNK __m2c_bw1;
 M2C_UNK *fn_8_9660(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4, u8 arg5, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     void *sp24;
-    M2C_UNK *sp20;
-    void *sp1C;
     M2C_UNK *sp18;
+    void *sp1C;
+    M2C_UNK *sp20;
     void *sp14;
     M2C_UNK *sp10;
     void *spC;
@@ -69,6 +69,8 @@ M2C_UNK *fn_8_9660(u8 *arg0, s32 arg1, s32 arg2, s32 *arg3, s32 arg4, u8 arg5, f
 
     var_f1 = farg0;
     temp_r3 = 0x113U >> lbl_8_bss_30;
+    var_r7 = lbl_8_bss_28;
+    var_r4_2 = lbl_8_bss_18;
     if (temp_r3 != 0) {
         goto block_2;
     }
@@ -115,7 +117,6 @@ block_12:
     if (temp_r0 <= (u32) lbl_8_bss_1C) {
         goto block_28;
     }
-    var_r7 = lbl_8_bss_28;
     goto loop_25;
 block_14:
     temp_r6_2 = M2C_FIELD(var_r7, s32 *, 8);
@@ -231,7 +232,6 @@ block_46:
     goto block_67;
 block_47:
     var_r6_2 = 0x30;
-    var_r4_2 = lbl_8_bss_18;
     if (var_r3_2 == -1) {
         goto block_49;
     }

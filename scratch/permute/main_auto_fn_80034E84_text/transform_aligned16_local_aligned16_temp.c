@@ -28,9 +28,9 @@ u32 fn_80034E84(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
 #define arg_sp90 (*(u32 *)(sp_frame + 0x70))
 
     f32 temp_f1;
-    s16 temp_r0_4;
+    s16 __attribute__((aligned(16))) temp_r0_4;
     s16 temp_r30;
-    s16 __attribute__((aligned(16))) temp_r4_3;
+    s16 temp_r4_3;
     s32 temp_r10_2;
     u16 temp_r0;
     u16 temp_r0_2;

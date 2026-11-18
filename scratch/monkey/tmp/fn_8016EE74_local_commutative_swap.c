@@ -25,7 +25,7 @@ void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
     f64 var_f8;
     f64 var_f9;
     s32 var_ctr;
-    u8 *temp_r4;
+    temp_r4 * u8;
     u8 *temp_r4_2;
     u8 *temp_r4_3;
     u8 *temp_r4_4;

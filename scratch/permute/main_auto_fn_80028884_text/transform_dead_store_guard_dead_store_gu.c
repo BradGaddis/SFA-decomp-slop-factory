@@ -13,6 +13,7 @@ extern const f32 lbl_803870E8;
 extern f32 lbl_803870F8;
 
     extern M2C_UNK fn_80027E64;
+extern f32 fn_80076534();
 u32 fn_80028884(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     f32 __m2c_bw1;
     u8 sp_frame[208] __attribute__((aligned(16)));
@@ -104,9 +105,9 @@ block_11:
     }
     M2C_FIELD(temp_r3_2, u32 (**)(u32), 0x20) = (unsigned int (*)(unsigned int)) (fn_80027E64);
     M2C_FIELD(temp_r3_2, s32 *, 0x24) = 0;
-    M2C_FIELD(temp_r3_2, s8 *, 5) = 1;
+    if (M2C_FIELD(temp_r3_2, s32 *, 0x24)) M2C_FIELD(temp_r3_2, s8 *, 5) = 1;
     M2C_FIELD(temp_r3_2, f32 *, 0x80) = (f32) M2C_FIELD(arg2, f32 *, 0);
-    if (M2C_FIELD(temp_r3_2, f32 *, 0x80)) M2C_FIELD(temp_r3_2, f32 *, 0x84) = (f32) M2C_FIELD(arg2, f32 *, 4);
+    M2C_FIELD(temp_r3_2, f32 *, 0x84) = (f32) M2C_FIELD(arg2, f32 *, 4);
     M2C_FIELD(temp_r3_2, f32 *, 0x88) = (f32) M2C_FIELD(arg2, f32 *, 8);
     M2C_FIELD(temp_r3_2, void **, 0xC0) = temp_r31;
     M2C_FIELD(temp_r3_2, u32 *, 0x15C) = arg5;

@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 lbl_8038839C;
@@ -22,8 +23,8 @@ u32 fn_80087510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     s16 temp_r0;
     s16 temp_r30;
     s16 temp_r30_2;
-    s32 temp_r3_2;
     s16 temp_r30_3;
+    s32 temp_r3_2;
     void *temp_r3;
     u32 b0;
 

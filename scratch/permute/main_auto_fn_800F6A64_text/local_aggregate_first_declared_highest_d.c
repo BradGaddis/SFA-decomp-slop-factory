@@ -1,21 +1,36 @@
 #include "types.h"
 
-extern f32 lbl_80385AF8;
-extern f32 lbl_80385B08;
-extern const f32 lbl_80389B70;
-extern f32 lbl_80389B74;
-extern const f32 lbl_80389B78;
-extern f32 lbl_80389B7C;
-extern const f32 lbl_80389BA0;
-extern f32 lbl_80389BA4;
 
-u32 fn_800F6A64(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800159AC(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8001DA20(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8008C92C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800F675C(void *);
+ M2C_UNK fn_800FACA8(void *, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FB840(void *);
+ M2C_UNK fn_8015D1C4();
+ M2C_UNK fn_8015D25C(M2C_UNK);
+ M2C_UNK fn_8015D840();
+ M2C_UNK fn_8015E8A8(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015ECE4();
+
+ f32 lbl_80385AF8;
+ f32 lbl_80385B08;
+ const f32 lbl_80389B70;
+ f32 lbl_80389B74;
+ const f32 lbl_80389B78;
+ f32 lbl_80389B7C;
+ const f32 lbl_80389BA0;
+ f32 lbl_80389BA4;
+
+ u32 fn_800F6A64(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
     f32 __m2c_bw3;
-    f32 __m2c_bw6;
-    f32 __m2c_bw4;
     f32 __m2c_bw5;
+    f32 __m2c_bw4;
+    f32 __m2c_bw6;
     u8 sp_frame[32] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x8C))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x7C))
@@ -88,7 +103,7 @@ block_5:
     }
     goto block_58;
 block_8:
-    temp_r8 = M2C_FIELD(arg0, void **, 0xE0);
+    temp_r8 = (unsigned char *) (M2C_FIELD(arg0, void **, 0xE0));
     var_r30 = 0;
     var_r29 = 0;
     temp_f10 = M2C_FIELD(arg0, f32 *, 0x84);
@@ -191,7 +206,7 @@ block_28:
     M2C_FIELD(arg0, f32 *, 0x1BC) = (f32) lbl_80389B74;
     goto block_70;
 block_30:
-    temp_r8_2 = M2C_FIELD(arg0, void **, 0xE0);
+    temp_r8_2 = (unsigned char *) (M2C_FIELD(arg0, void **, 0xE0));
     var_r29_2 = 0;
     var_r30_2 = 0;
     temp_f10_2 = M2C_FIELD(arg0, f32 *, 0x84);

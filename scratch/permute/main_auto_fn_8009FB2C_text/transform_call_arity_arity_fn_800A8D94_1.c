@@ -25,7 +25,7 @@ u32 fn_800A7D78(s32, u32, s32);
 void fn_80177604(void);
 
 __declspec(section ".data") extern u8 lbl_80235580;
-extern u8 lbl_802A2D0C;
+__declspec(section ".data") extern u8 lbl_802A2D0C;
 extern s32 lbl_80385FD8;
 extern f32 lbl_80388A88;
 extern f32 lbl_80388A90;
@@ -42,53 +42,52 @@ extern f32 lbl_80388ABC;
 void fn_8009FB2C(u32 arg0) {
     u8 sp9;
     u8 sp8;
-    u32 b0;
     u8 *g;
     u32 *p;
     s32 r;
     u32 t;
     s8 v29;
     u32 a;
-        p = (u32 *)&lbl_80388A90;
+    u8 *base = &lbl_80235580;
 
-    if ((s32)arg0 == 0 || (s32)arg0 == 1) {
+    p = NULL;
+    if ((s32)arg0 == 0) {
         return;
     }
-    p = NULL;
-    switch (arg0) {
+    if ((s32)arg0 == 1) {
+        return;
+    }
+    switch (arg0 + 1) {
     case 0:
         break;
-    case 1:
-        break;
-    case 2:
-        break;
-    case 3:
-        break;
+
     case 4:
-        p = (u32 *)&lbl_80388A88;
         break;
+
     case 5:
-        break;
-    case 6:
         p = (u32 *)&lbl_80388A88;
         break;
+
+    case 6:
+        p = (u32 *)&lbl_80388A90;
+        break;
+
     case 7:
+        p = (u32 *)&lbl_80388A88;
         break;
-    case 8:
-        break;
-    case 9:
-        break;
-    case 10:
-        break;
-    case 11:
+
+    case 12:
         p = (u32 *)&lbl_80388A98;
         break;
-    case 12:
-        return;
+
+    default:
+        break;
+
     }
     if (p != NULL) {
         g = &lbl_802A2D0C;
-        a = fn_800A8E98(&lbl_80235580, p, (u32)(*(u8 *)(g + 6) != 1));
+        a = fn_800A8E98(base, p, (u32)(*(u8 *)(g + 6) != 1));
+        /* add `extern f32 fn_800A9068(s32);` at file scope if retail shows a bare `bl` with no conversion */
         r = fn_800A9068(a);
         fn_801775E4();
         fn_801803D0(0x2000, lbl_80388AA0, lbl_80388AA4, lbl_80388AA8);
@@ -100,7 +99,7 @@ void fn_8009FB2C(u32 arg0) {
                     lbl_80388AAC, lbl_80388AAC, lbl_80388AB8);
         fn_800A16B4(t);
         fn_800A8D68(&sp9, &sp8);
-        if (*(u8 *)(g + 6) == 1) {
+        if (*(s8 *)(g + 6) == 1) {
             v29 = 0x24;
             fn_800A8D94(0);
             r = fn_800A8D4C();
@@ -120,7 +119,7 @@ void fn_8009FB2C(u32 arg0) {
         fn_800A8E6C(0x28, 0xA0);
         fn_800A7D78(0x230, a, 3);
         fn_800A8DF0(lbl_80388AB8, lbl_80388AB8);
-        if (*(u8 *)(g + 6) == 1) {
+        if (*(s8 *)(g + 6) == 1) {
             fn_800A8D5C(r);
         } else {
             fn_800A6ECC(r);

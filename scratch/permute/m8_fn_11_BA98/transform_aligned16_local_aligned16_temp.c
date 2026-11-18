@@ -18,7 +18,7 @@ u32 fn_11_BA98(u8 *arg0, s32 arg1) {
 #define arg_sp18 (*(s32 *)(sp_frame - 0x8))
 #define arg_sp1C (*(s32 *)(sp_frame - 0x4))
 #define arg_sp20 (*(s32 *)(sp_frame + 0x0))
-#define arg_sp24 (*(s32 *)(sp_frame + 0x4))
+#define arg_sp24 (*(s32 *)((u8 *)sp_frame + 0))
 #define arg_sp28 (*(s32 *)(sp_frame + 0x8))
 #define arg_sp2C (*(s32 *)(sp_frame + 0xC))
 #define arg_sp30 (*(s32 *)(sp_frame + 0x10))
@@ -32,7 +32,7 @@ u32 fn_11_BA98(u8 *arg0, s32 arg1) {
     u32 temp_r3;
     u32 __attribute__((aligned(16))) temp_r4;
 
-    if ((void *) lbl_80386450 == NULL) {
+    if ((void *) (lbl_80386450 == 0)) {
         return 0U;
     }
     temp_r4 = M2C_FIELD(lbl_80386450, u32 *, 0x10C);
@@ -40,8 +40,8 @@ u32 fn_11_BA98(u8 *arg0, s32 arg1) {
         return 0U;
     }
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r4, -1, 0x50);
-    if (temp_r3 != 0) {
-        fn_80020288((s32) temp_r3, 0);
+    if (temp_r3) {
+        fn_80020288((u32) temp_r3, 0);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_11_BD0C);
         M2C_FIELD(temp_r3, void **, 0x4C) = arg0;
         M2C_FIELD(temp_r3, s32 *, 0x3C) = (s32) M2C_FIELD(arg0, u8 *, 4);
@@ -50,7 +50,7 @@ u32 fn_11_BA98(u8 *arg0, s32 arg1) {
             if (arg1 < 0x71) {
                 goto block_10;
             }
-            if (arg1 < 0x73) {
+            if (0x73 > arg1) {
                 arg_sp40 = lbl_11_rodata_92C;
                 arg_sp44 = lbl_11_rodata_92C;
                 arg_sp48 = lbl_11_rodata_96C;

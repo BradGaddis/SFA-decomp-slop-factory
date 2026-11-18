@@ -1,5 +1,8 @@
 #include "types.h"
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_135C;
 __declspec(section ".data") extern f64 lbl_11_rodata_1360;
@@ -123,7 +126,7 @@ void fn_11_2C394(u8 *arg0) {
     u8 *sp38;
     temp_f31 = lbl_80385B00;
     temp_f29 = temp_f31 * temp_f31;
-            var_f1_2 = lbl_11_rodata_1360;
+            var_f1 = lbl_11_rodata_1360;
     if (!(M2C_FIELD(&lbl_802A2B60, u16 *, 0x14A) & 0x100)) {
         temp_r26 = M2C_FIELD(arg0, void **, 0x10);
         var_r27 = arg0 + 0x100;
@@ -152,7 +155,6 @@ void fn_11_2C394(u8 *arg0) {
         temp_f30 = (f32) var_f3;
         temp_f1_2 = (sp10 * sp10) + (sp18 * sp18);
         if (lbl_11_rodata_1368 == temp_f1_2) {
-            var_f1 = lbl_11_rodata_1360;
         } else {
             var_f1 = (f64) temp_f1_2 * __frsqrte(temp_f1_2);
         }
@@ -173,6 +175,7 @@ void fn_11_2C394(u8 *arg0) {
         temp_f28 = (f32) var_f3_2;
         temp_f1_4 = (sp10 * sp10) + (sp18 * sp18);
         if (lbl_11_rodata_1368 == temp_f1_4) {
+            var_f1_2 = lbl_11_rodata_1360;
         } else {
             var_f1_2 = (f64) temp_f1_4 * __frsqrte(temp_f1_4);
         }

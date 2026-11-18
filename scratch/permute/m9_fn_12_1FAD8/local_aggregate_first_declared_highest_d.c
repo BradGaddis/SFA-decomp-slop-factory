@@ -13,9 +13,9 @@ extern f32 lbl_80385B00;
 
 s32 fn_12_1FAD8(void *arg0, void *arg1, s32 arg2) {
     s16 temp_r3_2;
-    s16 temp_r3_3;
+    s16 __attribute__((aligned(16))) temp_r3_3;
+    s32 __attribute__((aligned(16))) temp_r3_4;
     s32 temp_r4;
-    s32 temp_r3_4;
     u32 temp_r3;
 
     if ((u8) M2C_FIELD(arg1, u8 *, 0x2A) == 5) {

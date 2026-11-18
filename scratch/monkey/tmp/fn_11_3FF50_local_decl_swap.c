@@ -1,7 +1,7 @@
 #include "types.h"
 
 typedef struct S_fn_11_3FF50_0 {
-    f32 f_124;
+    s32 f_000;
     u8 pad_004[0x2];
     u8 f_006;
     u8 pad_007[0x2D];
@@ -20,12 +20,12 @@ typedef struct S_fn_11_3FF50_0 {
     u8 * f_104;
     s32 f_108;
     s16 f_10C;
-    u8 pad_10E[0x2];
+    f32 f_120;
     s32 f_110;
     u8 pad_114[0x8];
     f32 f_11C;
-    f32 f_120;
-    s32 f_000;
+    u8 pad_10E[0x2];
+    f32 f_124;
 } S_fn_11_3FF50_0;
 extern s32 fn_11_35BA4(s32, s32);
 extern s32 fn_11_35C78(s32, s32, s32, s32, s32);

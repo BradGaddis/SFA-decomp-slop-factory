@@ -20,9 +20,9 @@ u32 fn_8006A9DC(u32 arg0, u32 arg1) {
 #define arg_sp60 (*(M2C_UNK *)(sp_frame + 0x40))
 
     s32 var_r27;
-    s32 var_r27_2;
+    s32 __attribute__((aligned(16))) var_r27_2;
     u32 temp_r3;
-    u32 __attribute__((aligned(16))) var_r3;
+    u32 var_r3;
 
     *((s32 *) &var_r3) = arg0;
     if ((s32) var_r3 == 2) {
@@ -64,8 +64,8 @@ block_11:
     return var_r3;
 block_14:
   *((s32 *) &arg_sp1C) = lbl_80387DEC;
-  var_r27 = -1;
-   arg_sp18 = lbl_80387DEC;
+  arg_sp18 = lbl_80387DEC;
+   var_r27 = -1;
     arg_sp20 = lbl_80387DEC;
     arg_sp10 = 0;
     arg_sp10 = 0;

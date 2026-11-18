@@ -7,7 +7,7 @@ __declspec(section ".data") extern f32 lbl_6_rodata_510;
 __declspec(section ".data") extern f32 lbl_6_rodata_514;
 __declspec(section ".data") extern f64 lbl_6_rodata_570;
 
-void fn_6_D27C(s32 arg0, void *arg1) {
+void fn_6_D27C(s32 arg0, void const *arg1) {
     u8 sp_frame[92] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -46,7 +46,7 @@ void fn_6_D27C(s32 arg0, void *arg1) {
 
     M2C_UNK (*temp_r12)();
     f32 temp_f1;
-    f32 temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_2;
     s32 temp_r4;
     u8 *temp_r4_2;
     u8 *temp_r5;
@@ -68,8 +68,8 @@ void fn_6_D27C(s32 arg0, void *arg1) {
     }
     temp_r12();
 block_4:
-    *((s32 *) &arg_sp50) = lbl_6_rodata_514;
-    arg_sp54 = lbl_6_rodata_514;
+  *((s32 *) &arg_sp54) = lbl_6_rodata_514;
+     arg_sp50 = lbl_6_rodata_514;
     arg_sp58 = lbl_6_rodata_514;
     arg_sp60 = lbl_6_rodata_514;
     arg_sp64 = lbl_6_rodata_514;

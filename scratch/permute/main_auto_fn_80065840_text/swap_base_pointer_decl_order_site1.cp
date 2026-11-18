@@ -149,9 +149,9 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     u8 *unksp10;
     u8 *unksp1C;
     lbl_80385D84 = -1;
-    sp8 = arg2;
-  lbl_80385D88 = -1;
-     var_r29 = -1;
+    *((s32 *) &sp8) = arg2;
+    var_r29 = -1;
+    lbl_80385D88 = -1;
     lbl_80385D8C = -1U;
     if ((arg0 < 0) || ((s32) arg0 >= 0x2D0)) {
         return (*( u32 *)(void *)&(lbl_80387DB4));
@@ -160,8 +160,8 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     if (temp_r31 == NULL) {
         return (*( u32 *)(void *)&(lbl_80387DB4));
     }
-    var_f31 = farg0;
-    var_r30 = -1U;
+  var_r30 = -1U;
+     var_f31 = farg0;
     var_f30 = farg0 * farg0;
     sp78 = (u8 *)&lbl_802B2CD0 + 0x59A0;
     M2C_FIELD(sp78, s32 *, 0x14) = (s32) ((s32)0);

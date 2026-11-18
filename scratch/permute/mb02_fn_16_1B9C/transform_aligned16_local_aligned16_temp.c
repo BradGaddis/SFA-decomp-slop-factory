@@ -23,9 +23,9 @@ void fn_16_1B9C(void *arg0) {
 #define arg_sp38 (*(f32 *)(sp_frame + 0x8))
 
     f32 temp_f1;
-    s32 temp_r5;
+    s32 __attribute__((aligned(16))) temp_r5;
     u32 *var_r4;
-    u32 __attribute__((aligned(16))) temp_r3;
+    u32 temp_r3;
 
     var_r4 = M2C_FIELD(arg0, u32 **, 0x38);
     if (var_r4 == NULL) {

@@ -127,6 +127,7 @@ block_17:
     fn_800A8D94(-2, 0);
     fn_800A8DA8(0x18);
 block_18:
+    /* add `extern f32 fn_800A8E98(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), temp_r22, (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU);
     fn_800A8774(temp_ret_2, 3U, ((s32)0), ((s32)0), (*( f32 *)(void *)&(temp_ret_2)), ((s32)0));
     fn_800A8DA8(0);
@@ -437,7 +438,6 @@ block_101:
     fn_800A8D94(-2, 0);
     fn_800A8DA8(0x18);
 block_102:
-    /* add `extern f32 fn_800A8E98(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_11 = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), temp_r22_5, (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU);
     fn_800A8774(temp_ret_11, 3U, ((s32)0), ((s32)0), (*( f32 *)(void *)&(temp_ret_11)), ((s32)0));
     fn_800A8DA8(0);

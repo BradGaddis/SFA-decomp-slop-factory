@@ -77,9 +77,9 @@ void fn_8004C38C(u32 arg0) {
     s32 temp_r3_9;
     u32 var_r0;
     u32 var_r0_2;
+    u8 temp_r3_6;
     u8 temp_r3_2;
     void *temp_r3_8;
-    u8 temp_r3_6;
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;
@@ -378,7 +378,7 @@ block_81:
     }
     fn_800472AC((s32) arg0);
     temp_r3_9 = M2C_FIELD(arg0, s32 *, 0x3D4);
-    if (temp_r3_9 < 0) {
+    if (0 > temp_r3_9) {
         goto block_85;
     }
     if (fn_80090D98((u32) temp_r3_9) == 0) {

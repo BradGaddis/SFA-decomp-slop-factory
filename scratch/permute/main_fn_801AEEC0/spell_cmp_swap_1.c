@@ -146,7 +146,7 @@ void fn_801AEEC0(undefined4 param_1,int param_2,int param_3,undefined4 *param_4)
       iVar5 = iVar3 + -10;
       iVar3 = iVar3 + 8;
       piVar2[1] = param_2 + iVar4 * uVar1;
-      piVar2[2] = iVar10 + param_2 * uVar1;
+      piVar2[2] = param_2 + iVar10 * uVar1;
       piVar2[3] = param_2 + iVar9 * uVar1;
       piVar2[4] = param_2 + iVar8 * uVar1;
       piVar2[5] = param_2 + iVar7 * uVar1;

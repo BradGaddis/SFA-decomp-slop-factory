@@ -52,6 +52,7 @@ void fn_6_15E8(void *arg0, f32 farg3, f32 farg4) {
     u32 var_r22;
     u32 var_r24;
     u32 var_r4;
+    u32 b0;
     u8 *temp_r21;
     u8 *temp_r22_2;
     u8 temp_r0;
@@ -61,7 +62,6 @@ void fn_6_15E8(void *arg0, f32 farg3, f32 farg4) {
     u8 temp_r7;
     u8 *var_r25;
     u8 temp_r7_2;
-    u32 b0;
     u32 b0;
 
     M2C_FIELD((M2C_FIELD(M2C_FIELD(arg0, void **, 0x1D4), s32 *, 0x10) + (M2C_FIELD(arg0, s32 *, 0x98) * 0x10)), s8 *, 8) = 1;

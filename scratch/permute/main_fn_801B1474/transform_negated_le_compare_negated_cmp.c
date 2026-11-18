@@ -1,7 +1,7 @@
 #include "types.h"
 
 
-u32 fn_801B1474(u32 arg0, u32 arg1, u32 *arg2, u32 arg3, u32 arg4) {
+u32 fn_801B1474(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 sp14;
     s8 sp13;
     s8 sp12;
@@ -60,7 +60,7 @@ u32 fn_801B1474(u32 arg0, u32 arg1, u32 *arg2, u32 arg3, u32 arg4) {
     temp_r6 = temp_r0 & 0xFFFFFFFC;
     temp_r3 = (temp_r0 - temp_r6) * 8;
     var_r5 = M2C_FIELD(temp_r6, u32 *, 4);
-    var_r6 = (unsigned int *)(temp_r6 + 8);
+    var_r6 = (unsigned int *) (temp_r6 + 8);
     temp_r0_2 = M2C_FIELD(temp_r6, s32 *, 0) << temp_r3;
     if (temp_r3 < 0x10) {
         goto block_5;
@@ -85,7 +85,7 @@ block_5:
     var_r3_2 = temp_r3 + 0x10;
 block_6:
     var_r3_3 = var_r3_2 + 1;
-    if (var_r3_3 < 0x20) {
+    if (!(var_r3_3 >= 0x20)) {
         goto block_8;
     }
     var_r3_3 -= 0x20;
@@ -119,7 +119,7 @@ block_14:
     var_r3_4 = var_r3_3 + 0x16;
 block_15:
     var_r3_5 = var_r3_4 + 1;
-    if (!(var_r3_5 >= 0x20)) {
+    if (var_r3_5 < 0x20) {
         goto block_17;
     }
     var_r3_5 -= 0x20;
@@ -339,8 +339,8 @@ block_71:
     sp14 += 1;
     goto loop_52;
 block_72:
-    temp_r28 = (unsigned char *)((var_r6 + ((s32) (var_r3_13 + 7) >> 3)) - 8);
-    *arg2 = (s32) (temp_r28 - arg1);
+    temp_r28 = (unsigned char *) ((var_r6 + ((s32) (var_r3_13 + 7) >> 3)) - 8);
+    M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) (temp_r28 - arg1);
     var_r3 = fn_801B1F08(temp_r28);
     if (var_r3 != 0) {
         goto block_75;
@@ -349,8 +349,8 @@ block_72:
     if ((u32) (var_r3 + 0xFFFC0000) != 0U) {
         goto block_75;
     }
-    var_r3 = *arg2;
-    *arg2 = (s32) (var_r3 + 1);
+    var_r3 = M2C_FIELD(arg2, M2C_UNK *, 0);
+    M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) (var_r3 + 1);
 block_75:
     temp_r12 = M2C_FIELD(arg0, s32 (**)(s32, u32 *, u32), 0xE4);
     if (temp_r12 == NULL) {

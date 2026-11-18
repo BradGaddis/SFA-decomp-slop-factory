@@ -121,7 +121,7 @@ block_19:
 block_21:
     var_r28 += 1;
     var_r30 += 8;
-    if (var_r28 < 3) {
+    if (!(var_r28 >= 3)) {
         goto loop_4;
     }
 block_22:

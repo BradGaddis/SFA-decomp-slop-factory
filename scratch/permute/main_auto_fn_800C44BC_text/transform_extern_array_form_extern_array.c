@@ -54,8 +54,8 @@ void fn_800C44BC(u32 arg0) {
         return;
     default:                                        /* switch 1 */
     case 1:                                         /* switch 1 */
-  phi_r24 = &lbl_8029A8B0;
-         phi_r23 = 0;
+        phi_r23 = 0;
+        phi_r24 = &lbl_8029A8B0;
         phi_ctr = 4;
         do {
   temp_r8 = temp_r22 & 0x40004;

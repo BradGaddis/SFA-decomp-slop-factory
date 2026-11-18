@@ -211,7 +211,7 @@ void fn_80052A60(S_auto_fn_80052A60_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
     sp1C = arg0->f_2BC;
     fn_800131C4(&sp20, &sp14, &sp2C);
     arg0->f_348 = M2C_FIELD(arg0->f_2B0, f32 *, 0) + sp20;
-    if (arg0->f_348) arg0->f_34C = M2C_FIELD(arg0->f_2B0, f32 *, 4) + sp24;
+    arg0->f_34C = M2C_FIELD(arg0->f_2B0, f32 *, 4) + sp24;
     arg0->f_350 = M2C_FIELD(arg0->f_2B0, f32 *, 8) + sp28;
     sp18 += lbl_8038793C;
     fn_800131C4(&sp20, &sp14, &sp2C);

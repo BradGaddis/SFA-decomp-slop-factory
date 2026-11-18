@@ -38,7 +38,7 @@ block_1:
 loop_2:
     temp_r30 = *var_r10;
     temp_r10 = temp_r0 + var_r10;
-    M2C_FIELD(var_r9, s32 *, 0) = (s32) (M2C_FIELD(var_r9, s32 *, 0) & (((temp_r30 >> 8U) & 0xFF00 & ~0xFF000000) | 0xFF0000 | 0xFF)) | (temp_r30 & 0xFF000000);
+    M2C_FIELD(var_r9, s32 *, 0) = (s32) (M2C_FIELD(var_r9, s32 *, 0) & (0xFF0000 | ((temp_r30 >> 8U) & 0xFF00 & ~0xFF000000) | 0xFF)) | (temp_r30 & 0xFF000000);
     M2C_FIELD(var_r9, s32 *, 4) = (s32) (M2C_FIELD(var_r9, s32 *, 4) & (((temp_r30 << 8) & 0xFF00 & ~0xFF000000) | ((temp_r30 << 0x10) & 0xFF000000) | 0xFF0000 | 0xFF));
     temp_r30_2 = *temp_r10;
     temp_r10_2 = temp_r10 + temp_r0;

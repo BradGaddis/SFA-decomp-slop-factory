@@ -382,7 +382,7 @@ void fn_15_AE8(void * __restrict arg0) {
             temp_f3_3 = -M2C_FIELD(self, f32 *, 0xD0);
             temp_f1_7 = temp_f4_3 - M2C_FIELD(self, f32 *, 0x11C);
             temp_f2_3 = temp_f3_3 - M2C_FIELD(self, f32 *, 0x118);
-            sp54 = lbl_15_rodata_C0;
+            *((s32 *) &sp54) = lbl_15_rodata_C0;
             sp50 = temp_f1_7;
             sp4C = temp_f2_3;
             fn_8015ECE4(temp_f1_7, temp_f2_3, temp_f3_3, temp_f4_3);

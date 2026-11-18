@@ -30,7 +30,7 @@ u32 fn_13_36C0(s32 arg0, void *arg1) {
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))
 
     s16 temp_r4;
-    f32 temp_f30;
+    f32 __attribute__((aligned(16))) temp_f30;
     u32 temp_ret;
     M2C_UNK *var_r28;
     s32 temp_r29;

@@ -1,0 +1,19 @@
+[
+ {
+  "unit": "m2:fn_6_4084",
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/chainvar-pr2vt5y1/body.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nopropagation",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ }
+]

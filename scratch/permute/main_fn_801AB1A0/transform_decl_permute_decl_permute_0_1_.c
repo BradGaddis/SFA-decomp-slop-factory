@@ -6,13 +6,14 @@ __declspec(section ".data") extern M2C_UNK lbl_803632C0;
 
 u32 fn_801AB1A0(u32 arg0, u32 arg1) {
     s32 temp_r3;
-    u8 *temp_r5;
-    s32 temp_r7;
     void *temp_r3_2;
+    u8 *temp_r5;
+    u32 b0;
+    s32 temp_r7;
     u32 phi_r3;
 
-    if ((arg1 < 0) || ((s32) arg1 >= 6)) {
-        fn_801FA8A0((u8 *)&lbl_803632C0 + 0x40, &lbl_8021999C, 0x7F);
+    if ((arg1 < 0) || ((u32) arg1 >= 6)) {
+        fn_801FA8A0((u8 *)&lbl_803632C0 + 0x40, &lbl_8021999C, 0);
         if (((M2C_UNK (*)(s32, void *)) M2C_FIELD(&lbl_803632C0, M2C_UNK (**)(s32, void *), 0xC0)) != NULL) {
             M2C_FIELD(&lbl_803632C0, M2C_UNK (**)(s32, void *), 0xC0)(M2C_FIELD(((u8 *)&lbl_803632C0 + 0xC0), s32 *, 4), (u8 *)&lbl_803632C0 + 0x40);
         }

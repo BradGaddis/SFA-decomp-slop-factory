@@ -21,13 +21,13 @@ extern "C" void fn_80181324(u32 arg0) {
     u8 temp_r0_3;
     u8 temp_r0_4;
     u8 temp_r0_5;
-    u8 temp_r3_2;
     u8 temp_r4_2;
+    u8 temp_r3_2;
     void *temp_r3;
 
     M2C_FIELD(arg0, s32 *, 4) = 0;
-  temp_r3 = (u8 *)&lbl_802FCB08 + (M2C_FIELD(arg0, s32 *, 0x38) * 0xC);
-     temp_r5 = M2C_FIELD(arg0, s32 *, 0x10);
+    temp_r5 = M2C_FIELD(arg0, s32 *, 0x10);
+    temp_r3 = (u8 *)&lbl_802FCB08 + (M2C_FIELD(arg0, s32 *, 0x38) * 0xC);
     M2C_FIELD(arg0, s32 *, 0x10) = (s32) M2C_FIELD(temp_r3, u16 *, 0);
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x10);
     M2C_FIELD(arg0, s32 *, 0x14) = (s32) ~(temp_r0 | temp_r0);

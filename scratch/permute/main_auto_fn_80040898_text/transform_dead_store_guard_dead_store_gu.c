@@ -35,7 +35,7 @@ u32 fn_80040898(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     }
     M2C_FIELD(temp_r29, f32 *, 0) = (f32) M2C_FIELD(arg2, f32 *, 0);
     M2C_FIELD(temp_r29, f32 *, 4) = (f32) M2C_FIELD(arg2, f32 *, 4);
-    M2C_FIELD(temp_r29, f32 *, 8) = (f32) M2C_FIELD(arg2, f32 *, 8);
+    if (M2C_FIELD(temp_r29, f32 *, 4)) M2C_FIELD(temp_r29, f32 *, 8) = (f32) M2C_FIELD(arg2, f32 *, 8);
     M2C_FIELD(arg3, u32 *, 0) = 0U;
     return var_r3;
 block_2:
@@ -65,7 +65,7 @@ block_8:
     temp_r3 = temp_ret;
     M2C_FIELD(temp_r29, f32 *, 0) = (f32) (M2C_FIELD(arg1, f32 *, 0) + temp_f31);
     M2C_FIELD(temp_r29, f32 *, 4) = (f32) (M2C_FIELD(arg1, f32 *, 4) + temp_f30_2);
-    if (M2C_FIELD(temp_r29, f32 *, 4)) M2C_FIELD(temp_r29, f32 *, 8) = (f32) (M2C_FIELD(arg1, f32 *, 8) + temp_f1);
+    M2C_FIELD(temp_r29, f32 *, 8) = (f32) (M2C_FIELD(arg1, f32 *, 8) + temp_f1);
     return temp_r3;
 block_9:
     temp_f5 = M2C_FIELD(arg2, f32 *, 0) - M2C_FIELD(arg1, f32 *, 0);

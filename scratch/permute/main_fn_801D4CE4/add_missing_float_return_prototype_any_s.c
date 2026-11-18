@@ -10,7 +10,7 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_UNK sp18;
     M2C_UNK sp10;
     u8 *sp3C;
-    s32 var_r24_4;
+    u8 *sp34;
     u8 *sp38;
     s32 spC;                                        /* compiler-managed */
     u32 sp8;
@@ -27,7 +27,7 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r24;
     s32 var_r24_2;
     s32 var_r24_3;
-    u8 *sp34;
+    s32 var_r24_4;
     s32 var_r25;
     s32 var_r25_2;
     s32 var_r25_3;
@@ -66,6 +66,7 @@ block_2:
     return 0U;
 block_4:
     var_r30 = 0;
+    /* add `extern f32 fn_801B46BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r22 = fn_801B46BC(sp30, (u32) sp34, 0xCEU);
     if (var_r22 == 0) {
         goto block_6;
@@ -421,7 +422,6 @@ block_116:
     }
 block_118:
     temp_r25_3 = M2C_FIELD(arg0, u32 *, 0x1FC0);
-    /* add `extern f32 fn_801CCBF0(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r26_3 = fn_801CCBF0((s32) arg0, (s32) temp_r25_3);
     if ((s32) (temp_r26_3 - fn_801CC8D0((s32) arg0, (s32) temp_r25_3)) >= (s32) M2C_FIELD(arg0, s32 *, 0x28)) {
         goto block_120;

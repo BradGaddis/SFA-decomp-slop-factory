@@ -300,7 +300,7 @@ u32 fn_801172B8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
             sp60 = (f32) M2C_FIELD(((u8 *)&lbl_802A3050 + ((u16) temp_r26_2 * 0x28)), s16 *, 6);
             temp_ret_6 = fn_80025264((u32) &sp50, temp_f1_7);
             var_f1_2 = M2C_BITWISE(f32, temp_ret_6);
-            if (temp_ret_6 == 0) {
+            if (!temp_ret_6) {
                 sp7C = -1;
                 spAC = 0U;
                 var_f1_2 = M2C_BITWISE(f32, fn_80065284((u32) &sp54, (u32) &sp7C, arg0, 0x1FFU, sp60));

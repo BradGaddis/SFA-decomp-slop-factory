@@ -14,6 +14,7 @@ extern "C" f32 lbl_803897B8;
 extern "C" const f32 lbl_803897DC;
 
 extern "C" u32 fn_800EB2E4(u32 arg0) {
+    u16 s0;
     u8 var_r7;
     u32 *var_r4;
     u32 temp_r3;

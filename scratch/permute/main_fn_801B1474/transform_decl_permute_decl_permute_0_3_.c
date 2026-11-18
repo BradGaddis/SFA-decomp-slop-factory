@@ -105,7 +105,7 @@ block_9:
     }
     M2C_FIELD(arg0, u32 *, 0x2C) = (u32) ((u32) (var_r0_2 | (var_r5 >> (0x16 - var_r3_4))) >> 0xAU);
     var_r0_3 = var_r5 << var_r3_4;
-    goto block_13;
+        goto block_58;
 block_12:
     var_r0_3 = var_r5;
     M2C_FIELD(arg0, u32 *, 0x2C) = (u32) (var_r0_2 >> 0xAU);
@@ -266,7 +266,7 @@ loop_52:
         goto block_72;
     }
     if (var_r3_13 < 0x18) {
-        goto block_58;
+    goto block_13;
     }
     var_r3_14 = var_r3_13 - 0x18;
     if (var_r3_14 == 0) {

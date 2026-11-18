@@ -6,7 +6,7 @@ extern void *lbl_80386138;
 extern f32 lbl_80389140;
 extern f32 lbl_80389144;
 extern const f32 lbl_80389148;
-extern f32 lbl_8038914C;
+extern const f32 lbl_8038914C;
 extern f32 lbl_80389150;
 extern const f32 lbl_80389154;
 

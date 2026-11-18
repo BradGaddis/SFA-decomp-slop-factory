@@ -54,8 +54,8 @@ u32 fn_8002C5DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     temp_ret = fn_8015F1BC(M2C_FIELD(arg0, f32 *, 0x200), M2C_FIELD(arg0, f32 *, 0x208));
     fn_8015D484(temp_ret, (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret)));
     *((s32 *) &var_r27) = arg0;
-    var_r31 = &lbl_8020A150;
-    var_r22 = 0;
+  var_r22 = 0;
+     var_r31 = &lbl_8020A150;
     var_r28 = &lbl_8020A150;
 loop_1:
     fn_8015EA1C(var_r27 + 0x23C, var_r28, M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
@@ -87,7 +87,7 @@ loop_3:
     temp_f1 = (*( f32 *)(void *)&__m2c_bw1);
     M2C_FIELD(var_r26, f32 *, 0) = arg_sp50;
     M2C_FIELD(var_r26, f32 *, 4) = arg_sp54;
-    M2C_FIELD(var_r26, f32 *, 8) = arg_sp58;
+    if (M2C_FIELD(var_r26, f32 *, 4)) M2C_FIELD(var_r26, f32 *, 8) = arg_sp58;
     M2C_FIELD(var_r25, s16 *, 0x40) = arg_sp40;
     var_f28 = M2C_FIELD(var_r27_2, f32 *, 0x240) - (temp_f1 + *var_r28_2);
     if (!(var_f28 < temp_f30)) {
@@ -131,7 +131,7 @@ block_14:
     var_r21 += 1;
     temp_f4 = (lbl_80387220 - var_f28) / lbl_80387220;
     M2C_FIELD(var_r27_2, f32 *, 0x23C) = (f32) (M2C_FIELD(var_r27_2, f32 *, 0x23C) + arg_sp20);
-    if (M2C_FIELD(var_r27_2, f32 *, 0x23C)) M2C_FIELD(var_r27_2, f32 *, 0x240) = (f32) (M2C_FIELD(var_r27_2, f32 *, 0x240) + arg_sp24);
+    M2C_FIELD(var_r27_2, f32 *, 0x240) = (f32) (M2C_FIELD(var_r27_2, f32 *, 0x240) + arg_sp24);
     M2C_FIELD(var_r27_2, f32 *, 0x244) = (f32) (M2C_FIELD(var_r27_2, f32 *, 0x244) + arg_sp28);
     M2C_FIELD(var_r23, f32 *, 0x27C) = var_f28;
     M2C_FIELD(arg2, f32 *, 4) = (f32) ((lbl_803871F0 * (temp_f4 * temp_f4)) + M2C_FIELD(arg2, f32 *, 4));

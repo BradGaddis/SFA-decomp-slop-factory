@@ -1,9 +1,14 @@
 #include "types.h"
+extern u32 sp28;
+extern u32 sp24;
+extern u32 sp34;
+extern u32 sp30;
+extern u32 saved_reg_lr;
 
 extern u8 *lbl_803861D8;
 extern void *lbl_803861DC;
 extern void *lbl_803861E0;
-extern const f32 lbl_803894F0;
+extern f32 lbl_803894F0;
 
 extern void *memcpy(...);
 u32 fn_800D9878(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
@@ -34,13 +39,9 @@ u32 fn_800D9878(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     f32 var_f1;
     u8 temp_r0;
     u8 var_r3;
-    u8 var_r3_2;
     void *temp_r3;
+    u8 var_r3_2;
 
-    u8 *sp28;
-    u8 *sp24;
-    u8 *sp34;
-    u8 *sp30;
     var_f1 = farg0;
     if (arg2 != 0) {
         var_r3_2 = 0;
@@ -54,16 +55,16 @@ u32 fn_800D9878(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
             goto block_5;
         }
         temp_f1 = M2C_BITWISE(f32, fn_800D9AA4((u32) &sp2C, arg1, arg2 - 1, ((s32)0), ((s32)0), var_f1, farg1, farg2, farg3));
-        sp44 = sp2C;
-        sp48 = (unsigned int) (sp30);
-        sp4C = (float)(u32) (sp34);
+        *((s32 *) &sp44) = sp2C;
+        sp48 = sp30;
+        sp4C = sp34;
         fn_800D9AA4((u32) &sp20, arg1, arg2, sp30, sp2C, temp_f1, ((s32)0), ((s32)0), ((s32)0));
         sp38 = sp20;
-        sp3C = (float)(u32) (sp24);
-        sp40 = (float)(u32) (sp28);
+        sp3C = sp24;
+        sp40 = sp28;
         temp_f2 = M2C_BITWISE(f32, sp44) - sp38;
         temp_f4 = M2C_BITWISE(f32, sp48) - sp3C;
-        temp_f6 = (float)(u32) (*(arg1 + M2C_FIELD(lbl_803861DC, u8 ***, 0x55)));
+        temp_f6 = M2C_FIELD(arg1 + M2C_FIELD(lbl_803861DC, u8 *, 0x55), M2C_UNK *, 0);
         temp_f3 = sp4C - sp40;
         sp14 = temp_f2;
         sp18 = temp_f4;

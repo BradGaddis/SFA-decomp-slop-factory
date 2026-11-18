@@ -19,6 +19,8 @@ extern M2C_UNK lbl_802B2900;
 
     extern M2C_UNK __m2c_bw2;
     extern M2C_UNK __m2c_bw1;
+extern f32 fn_80026E48();
+extern f32 fn_80028700();
 void fn_12_156AC(u8 *arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;

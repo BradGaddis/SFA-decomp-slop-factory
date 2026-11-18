@@ -93,6 +93,7 @@ void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;
+    lbl_80385B08 = lbl_80386C38;
     fn_800C939C();
     lbl_80386940 = 0;
     if (((OSGetResetCode() >> 0x1FU) != 0) || (OSGetResetCode() == 1)) {
@@ -188,7 +189,6 @@ void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     lbl_80385B20 = 1;
     lbl_80385B24 = 0x10000;
     lbl_80385B68 = lbl_80386C30;
-    lbl_80385B08 = lbl_80386C38;
     lbl_80385B28 = 0x300000;
     do {
         fn_801811D0();

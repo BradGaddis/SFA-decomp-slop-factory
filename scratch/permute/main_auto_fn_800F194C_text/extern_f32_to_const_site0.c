@@ -271,7 +271,7 @@ loop_26:
                 temp_r3_12 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
                 sp10 = sp5C;
                 unksp37 = 0;
-                M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (4 + temp_r3_12);
+                M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_12 + 4);
                 sp18 = (temp_f20 * ((f32) M2C_FIELD(var_r26, s16 *, 0xC) - sp54)) + sp54;
                 *temp_r3_12 = sp18;
                 temp_r3_13 = M2C_FIELD(lbl_80386AF0, s8 **, 8);

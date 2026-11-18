@@ -11,7 +11,7 @@ u32 fn_80166408(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 temp_r5_2;
     s32 temp_r5_3;
     s32 temp_r9;
-    u8 var_r31;
+    s8 var_r31;
     u16 temp_r12;
     u16 temp_r30;
     u16 temp_r5_4;
@@ -33,19 +33,19 @@ u32 fn_80166408(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u8 temp_r0_6;
     u8 temp_r11;
     u8 temp_r5;
-    u32 saved_reg_r31;
+    void *temp_r29;
     void *temp_r4;
     u8 *var_r28;
     u8 *var_r8;
 
-    void *temp_r29;
+    u32 saved_reg_r31;
     var_r31 = saved_reg_r31;
     var_r3 = fn_80169320((s32) arg0);
-    if (!var_r3) {
+    if (var_r3 == 0) {
         goto block_31;
     }
     temp_r0 = M2C_FIELD(var_r3, u32 *, 0xC);
-    if (!temp_r0) {
+    if (temp_r0 == 0) {
         goto block_3;
     }
     var_r3 = temp_r0;
@@ -64,7 +64,7 @@ block_3:
     if ((s8) temp_r5 != 2) {
         goto block_7;
     }
-    fn_8012E91C(lbl_80385790, M2C_FIELD(temp_r4, u32 *, 0x220), (u32) temp_r5, ((s32)0));
+    fn_8012E91C(lbl_80385790, M2C_FIELD(temp_r4, u32 *, 0x220), (u32) temp_r5);
     var_r3 = arg1;
     var_r31 = 1;
     goto block_24;
@@ -90,6 +90,7 @@ block_12:
         goto block_24;
     }
     var_r31 = 2;
+    /* add `extern f32 fn_80169320(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3_2 = fn_80169320((s32) arg0);
     if (var_r3_2 != 0) {
         goto block_15;
@@ -115,11 +116,11 @@ block_17:
         goto block_21;
     }
 loop_19:
-  temp_r4_2 = (((M2C_FIELD(var_r28, u16 *, 0x164) * M2C_FIELD(var_r28, u8 *, 0x167) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0x16C) * M2C_FIELD(var_r28, u8 *, 0x16F) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0xE4) * M2C_FIELD(var_r28, u8 *, 0xE7) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0xEC) * M2C_FIELD(var_r28, u8 *, 0xEF) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0x64) * M2C_FIELD(var_r28, u8 *, 0x67) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0x6C) * M2C_FIELD(var_r28, u8 *, 0x6F) * 4) + 0x1F) & 0xFFFFFFE0) + var_r4)))));
-     temp_r5_2 = M2C_FIELD(var_r28, u16 *, 0x1EC) * M2C_FIELD(var_r28, u8 *, 0x1EF);
+    temp_r5_2 = M2C_FIELD(var_r28, u16 *, 0x1EC) * M2C_FIELD(var_r28, u8 *, 0x1EF);
+    temp_r4_2 = (((M2C_FIELD(var_r28, u16 *, 0x164) * M2C_FIELD(var_r28, u8 *, 0x167) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0x16C) * M2C_FIELD(var_r28, u8 *, 0x16F) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0xE4) * M2C_FIELD(var_r28, u8 *, 0xE7) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0xEC) * M2C_FIELD(var_r28, u8 *, 0xEF) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0x64) * M2C_FIELD(var_r28, u8 *, 0x67) * 4) + 0x1F) & 0xFFFFFFE0) + ((((M2C_FIELD(var_r28, u16 *, 0x6C) * M2C_FIELD(var_r28, u8 *, 0x6F) * 4) + 0x1F) & 0xFFFFFFE0) + var_r4)))));
     temp_r9 = (M2C_FIELD(var_r28, u16 *, 0x1E4) * M2C_FIELD(var_r28, u8 *, 0x1E7) * 4) + 0x1F;
     var_r28 += 0x200;
-    var_r4 = (temp_r9 & 0xFFFFFFE0) + ((((4 * temp_r5_2) + 0x1F) & 0xFFFFFFE0) + temp_r4_2);
+    var_r4 = (temp_r9 & 0xFFFFFFE0) + ((((temp_r5_2 * 4) + 0x1F) & 0xFFFFFFE0) + temp_r4_2);
     var_ctr -= 1;
     if (var_ctr != 0) {
         goto loop_19;
@@ -141,7 +142,6 @@ loop_22:
         goto loop_22;
     }
 block_23:
-    /* add `extern f32 fn_8012E820(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_8012E820(lbl_80385790, var_r4);
 block_24:
     if (var_r3 == 0) {

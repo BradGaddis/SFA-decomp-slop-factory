@@ -12,9 +12,9 @@ u32 fn_80200828(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 var_ctr;
     u32 var_ctr_3;
     u32 var_r30;
+    u32 var_r3;
     u32 var_r31;
     u8 *var_r7;
-    u32 var_r3;
 
     var_r3 = arg0;
     if (arg2 == 0) {
@@ -49,7 +49,7 @@ block_6:
         goto block_8;
     }
 loop_7:
-    var_r30 |= *var_r7 << ((3 - var_r29) * 8);
+    var_r30 |= var_r7[0] << ((3 - var_r29) * 8);
     var_r7 += 1;
     var_r29 += 1;
     var_ctr_2 -= 1;

@@ -27,9 +27,9 @@ void fn_4_1FC0(void *arg0) {
 
     M2C_UNK *var_r4;
     s16 temp_r30;
-    s32 temp_cr0_gt;
+    s32 __attribute__((aligned(16))) temp_cr0_gt;
     s32 temp_r28;
-    s32 __attribute__((aligned(16))) temp_r29;
+    s32 temp_r29;
     s32 temp_r29_2;
     s32 temp_r3;
     s32 temp_r3_11;
@@ -150,7 +150,7 @@ block_23:
         goto loop_31;
     }
     temp_r0 = M2C_FIELD(temp_r3_10, u16 *, 0x168);
-    if (temp_r0 >= 0xBU) {
+    if ((temp_r0 >= 0xBU) != 0) {
         goto block_27;
     }
     M2C_FIELD(arg0, s16 *, 0x3C) = (s16) (M2C_FIELD(arg0, s16 *, 0x3C) + 1);

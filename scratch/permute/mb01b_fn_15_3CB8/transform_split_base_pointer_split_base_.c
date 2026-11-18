@@ -54,8 +54,8 @@ void fn_15_3CB8(u8 * __restrict arg0) {
     void *temp_r30;
     u8 *temp_r31;
     void *temp_r5;
-    void *temp_r5_2;
     u32 b0;
+    void *temp_r5_2;
 
     u8 *spD8;
     u8 *spD4;

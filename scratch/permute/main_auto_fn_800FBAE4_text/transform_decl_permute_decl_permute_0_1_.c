@@ -120,13 +120,13 @@ u32 fn_800FBAE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     void *temp_r3_2;
 
     temp_r7 = lbl_80385B14 * 0x48;
-    sp20 = lbl_80389C50;
+    *((s32 *) &sp20) = lbl_80389C50;
     temp_r3 = (u8 *)&lbl_802A2B60 + temp_r7;
     temp_r6 = M2C_FIELD(temp_r3, s16 *, 0x1A);
     if (temp_r6 != 0) {
         goto block_2;
     }
-    var_f4 = lbl_80389C54;
+    *((s32 *) &var_f4) = lbl_80389C54;
     goto block_3;
 block_2:
     var_f4 = (f32) M2C_FIELD(temp_r3, s16 *, 0x18) / (f32) temp_r6;

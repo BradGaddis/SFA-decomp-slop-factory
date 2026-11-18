@@ -34,8 +34,8 @@ u32 fn_12_2AA94(s32 arg0) {
     s16 sp8;
     s16 temp_r27_2;
     s32 temp_r27;
-    u32 temp_ret;
     u32 temp_r3;
+    u32 temp_ret;
     u32 b0;
     void *temp_r28;
     void *temp_r29;

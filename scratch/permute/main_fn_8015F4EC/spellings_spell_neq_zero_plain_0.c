@@ -1,7 +1,7 @@
 #include "types.h"
 
-M2C_UNK fn_801818A4();                              /* extern */
-M2C_UNK fn_801819CC(M2C_UNK *);                     /* extern */
+extern M2C_UNK fn_801818A4();                              /* extern */
+extern M2C_UNK fn_801819CC();                     /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8029526C;
 __declspec(section ".data") extern M2C_UNK lbl_802FA170;
 __declspec(section ".data") extern M2C_UNK lbl_802FA310;
@@ -11,25 +11,36 @@ extern const f32 lbl_8038AC10;
 extern const f32 lbl_8038AC14;
 extern const f32 lbl_8038AC18;
 
-    extern M2C_UNK arg_sp48;
-    extern M2C_UNK arg_sp40;
-    extern M2C_UNK arg_sp38;
-    extern M2C_UNK arg_sp30;
-    extern M2C_UNK arg_sp68;
-    extern M2C_UNK arg_sp60;
-    extern M2C_UNK arg_sp58;
-    extern M2C_UNK arg_sp50;
-    extern M2C_UNK arg_sp7C;
-    extern M2C_UNK arg_sp88;
-    extern M2C_UNK arg_sp84;
-    extern M2C_UNK arg_sp2C;
-    extern M2C_UNK arg_sp28;
-    extern M2C_UNK arg_sp24;
-    extern M2C_UNK arg_sp20;
-    extern M2C_UNK arg_sp1C;
-    extern M2C_UNK arg_sp18;
-    extern M2C_UNK arg_sp14;
-void fn_8015F4EC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, void *arg_sp0, s32 arg_sp10, s32 arg_sp70, s32 arg_sp74, s32 arg_sp78, s32 arg_sp80, M2C_UNK arg_sp90, M2C_UNK arg_spD0) {
+void fn_8015F4EC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+    u8 *sp;
+    u8 sp_frame[1152] __attribute__((aligned(16)));
+#define arg_sp0 (*(void* *)(sp_frame - 0x20))
+#define arg_sp10 (*(s32 *)(sp_frame - 0x10))
+#define arg_sp14 (*(s32 *)(sp_frame - 0xC))
+#define arg_sp18 (*(s32 *)(sp_frame - 0x8))
+#define arg_sp1C (*(s32 *)(sp_frame - 0x4))
+#define arg_sp20 (*(s32 *)(sp_frame + 0x0))
+#define arg_sp24 (*(s32 *)(sp_frame + 0x4))
+#define arg_sp28 (*(s32 *)(sp_frame + 0x8))
+#define arg_sp2C (*(s32 *)(sp_frame + 0xC))
+#define arg_sp30 (*(f64 *)(sp_frame + 0x10))
+#define arg_sp38 (*(f64 *)(sp_frame + 0x18))
+#define arg_sp40 (*(f64 *)(sp_frame + 0x20))
+#define arg_sp48 (*(f64 *)(sp_frame + 0x28))
+#define arg_sp50 (*(f64 *)(sp_frame + 0x30))
+#define arg_sp58 (*(f64 *)(sp_frame + 0x38))
+#define arg_sp60 (*(f64 *)(sp_frame + 0x40))
+#define arg_sp68 (*(f64 *)(sp_frame + 0x48))
+#define arg_sp70 (*(s32 *)(sp_frame + 0x50))
+#define arg_sp74 (*(s32 *)(sp_frame + 0x54))
+#define arg_sp78 (*(s32 *)(sp_frame + 0x58))
+#define arg_sp7C (*(s32 *)(sp_frame + 0x5C))
+#define arg_sp80 (*(s32 *)(sp_frame + 0x60))
+#define arg_sp84 (*(s32 *)(sp_frame + 0x64))
+#define arg_sp88 (*(s32 *)(sp_frame + 0x68))
+#define arg_sp90 (*(M2C_UNK *)(sp_frame + 0x70))
+#define arg_spD0 (*(M2C_UNK *)(sp_frame + 0xB0))
+
     M2C_UNK *var_r28;
     s32 temp_r31;
     s32 temp_r3_3;
@@ -40,28 +51,18 @@ void fn_8015F4EC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     u32 var_r29;
     u8 temp_r7;
 
-    u8 *sp;
-    u32 saved_reg_r28;
-    u32 saved_reg_r29;
-    u32 saved_reg_r30;
-    u32 saved_reg_r31;
-    u32 saved_reg_lr;
-    *(sp + (-0x4E0 - ((s32) sp & 0xF))) = (unsigned char) (sp);
-    M2C_FIELD(sp, s32 *, 4) = (s32) saved_reg_lr;
-    M2C_FIELD(sp, s32 *, -4) = (s32) saved_reg_r31;
-    M2C_FIELD(sp, s32 *, -8) = (s32) saved_reg_r30;
-    M2C_FIELD(sp, s32 *, -0xC) = (s32) saved_reg_r29;
-    M2C_FIELD(sp, s32 *, -0x10) = (s32) saved_reg_r28;
     if (((s32)0)) {
-        arg_sp30 = (f64) farg0;
-        arg_sp38 = (f64) farg1;
-        arg_sp40 = (f64) farg2;
-        arg_sp48 = (f64) farg3;
-        arg_sp50 = (f64) farg4;
-        arg_sp58 = (f64) farg5;
-        arg_sp60 = (f64) farg6;
-        arg_sp68 = (f64) farg7;
+        goto block_2;
     }
+    arg_sp30 = (f64) farg0;
+    arg_sp38 = (f64) farg1;
+    arg_sp40 = (f64) farg2;
+    arg_sp48 = (f64) farg3;
+    arg_sp50 = (f64) farg4;
+    arg_sp58 = (f64) farg5;
+    arg_sp60 = (f64) farg6;
+    arg_sp68 = (f64) farg7;
+block_2:
     arg_sp10 = ((s32)0);
     arg_sp14 = ((s32)0);
     arg_sp18 = ((s32)0);
@@ -102,29 +103,47 @@ void fn_8015F4EC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     temp_r3_2 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_2 + 2);
     *temp_r3_2 = 0;
+    goto loop_14;
+block_3:
+    if (temp_r7 != 0xA) {
+        goto block_5;
+    }
+    M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) M2C_FIELD(&lbl_802FA310, s32 *, 4);
+    M2C_FIELD(&lbl_802FA310, u16 *, 2) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 2) + 1);
+    goto block_13;
+block_5:
+    if (temp_r7 == 0xD) {
+        goto block_13;
+    }
+    if (temp_r7 != 0x20) {
+        goto block_8;
+    }
+    M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 1);
+    goto block_13;
+block_8:
+    if (temp_r7 >= 0x20U) {
+        goto block_10;
+    }
+    var_r29 = fn_8015F888(var_r29, 0x2EU, (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 2), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xC), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xE), ((s32)0), M2C_FIELD(&lbl_802FA310, f32 *, 8));
+    M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 1);
+    goto block_13;
+block_10:
+    if (!(temp_r7 & 0x80)) {
+        goto block_12;
+    }
+    var_r29 = fn_8015FADC(var_r29, (M2C_FIELD(var_r28, u8 *, 1) & ~0xFFFFFF00) | (temp_r7 << 8), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 2), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xC), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xE), M2C_FIELD(&lbl_802FA310, f32 *, 8));
+    var_r28 += 1;
+    M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 2);
+    goto block_13;
+block_12:
+    var_r29 = fn_8015F888(var_r29, (u32) temp_r7, (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 2), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xC), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xE), ((s32)0), M2C_FIELD(&lbl_802FA310, f32 *, 8));
+    M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 1);
+block_13:
+    var_r28 += 1;
 loop_14:
     temp_r7 = M2C_FIELD(var_r28, u8 *, 0);
     if (temp_r7) {
-        if (temp_r7 == 0xA) {
-            M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) M2C_FIELD(&lbl_802FA310, s32 *, 4);
-            M2C_FIELD(&lbl_802FA310, u16 *, 2) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 2) + 1);
-        } else if (temp_r7 != 0xD) {
-            if (temp_r7 == 0x20) {
-                M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 1);
-            } else if (temp_r7 < 0x20U) {
-                var_r29 = fn_8015F888(var_r29, 0x2EU, (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 2), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xC), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xE), ((s32)0), M2C_FIELD(&lbl_802FA310, f32 *, 8));
-                M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 1);
-            } else if (temp_r7 & 0x80) {
-                var_r29 = fn_8015FADC(var_r29, (M2C_FIELD(var_r28, u8 *, 1) & ~0xFFFFFF00) | (temp_r7 << 8), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 2), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xC), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xE), M2C_FIELD(&lbl_802FA310, f32 *, 8));
-                var_r28 += 1;
-                M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 2);
-            } else {
-                var_r29 = fn_8015F888(var_r29, (u32) temp_r7, (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 2), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xC), (u32) M2C_FIELD(&lbl_802FA310, u16 *, 0xE), ((s32)0), M2C_FIELD(&lbl_802FA310, f32 *, 8));
-                M2C_FIELD(&lbl_802FA310, u16 *, 0) = (u16) (M2C_FIELD(&lbl_802FA310, u16 *, 0) + 1);
-            }
-        }
-        var_r28 += 1;
-        goto loop_14;
+        goto block_3;
     }
     fn_801818A4();
     temp_r3_3 = fn_8017528C();
@@ -138,4 +157,5 @@ loop_14:
     *temp_r6_2 = (s16) ((var_r29 * 2) & 0xFFFE);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) temp_r3_3;
     fn_801767B4(&arg_sp78, 1, 1);
+    return;
 }

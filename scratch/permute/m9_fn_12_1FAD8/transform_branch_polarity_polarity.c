@@ -15,13 +15,13 @@ s32 fn_12_1FAD8(void *arg0, void *arg1, s32 arg2) {
     s16 temp_r3_2;
     s16 temp_r3_3;
     s32 temp_r4;
-    s32 temp_r3_4;
     u32 temp_r3;
+    s32 temp_r3_4;
 
     if ((u8) M2C_FIELD(arg1, u8 *, 0x2A) == 5) {
         return 0;
     }
-    temp_r3 = fn_8001EEC0((u32) arg1, (u32) arg1);
+    temp_r3 = fn_8001EEC0((u32) arg1);
     if ((M2C_FIELD(arg0, s16 *, 0x1AE) == 0) && (M2C_FIELD(arg0, s16 *, 0xDE) > 0) && (M2C_FIELD(arg0, s8 *, 0x188) != 0)) {
         M2C_FIELD(arg0, u16 *, 0xE2) = (u16) (M2C_FIELD(arg0, u16 *, 0xE2) + temp_r3);
         M2C_FIELD(arg0, s16 *, 0xDE) = (s16) (M2C_FIELD(arg0, s16 *, 0xDE) - temp_r3);

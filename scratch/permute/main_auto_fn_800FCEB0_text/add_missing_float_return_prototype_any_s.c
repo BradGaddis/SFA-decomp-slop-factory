@@ -8,10 +8,10 @@ __declspec(section ".data") extern M2C_UNK lbl_802D7DF8;
 __declspec(section ".data") extern M2C_UNK lbl_802D7E70;
 extern s32 lbl_80385B14;
 extern f32 lbl_803862F8;
-extern f32 lbl_803862FC;
+extern const f32 lbl_803862FC;
 extern s16 lbl_80386318;
-extern u8 lbl_8038631C[];
-extern f32 lbl_80386320;
+extern u8 *lbl_8038631C;
+extern const f32 lbl_80386320;
 extern const f32 lbl_80389D50;
 extern const f32 lbl_80389D5C;
 extern const f32 lbl_80389D60;
@@ -20,13 +20,13 @@ extern const f32 lbl_80389D68;
 extern const f32 lbl_80389D70;
 extern const f32 lbl_80389D74;
 extern const f32 lbl_80389D78;
-extern f32 lbl_80389D80;
+extern const f32 lbl_80389D80;
 
 u32 fn_800FCEB0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     f32 sp18;
-    f32 sp14;
     f32 sp10;
     f32 spC;
+    f32 sp14;
     f32 sp8;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -114,6 +114,7 @@ block_8:
         goto block_106;
     }
 block_11:
+    /* add `extern f32 fn_8015F1BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3 = fn_8015F1BC(sp14, temp_f2, ((s32)0));
     temp_f29 = fn_8015EFD0((s32) temp_r3);
     temp_f1_2 = fn_8015F068((s32) temp_r3);
@@ -472,7 +473,6 @@ block_104:
     M2C_FIELD(var_r26, f32 *, 0x20) = (f32) (M2C_FIELD(var_r26, f32 *, 0x20) * lbl_80389D74);
     M2C_FIELD(var_r26, f32 *, 0x24) = (f32) (M2C_FIELD(var_r26, f32 *, 0x24) * lbl_80389D74);
 block_105:
-    /* add `extern f32 fn_8016F89C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_8016F89C((u32) var_r26);
 block_106:
     var_r26 += 0x60;

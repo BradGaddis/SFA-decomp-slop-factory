@@ -10,8 +10,8 @@ extern s32 lbl_80386B6C;
 u32 fn_80196120(u32 arg0, u32 arg1, u32 arg2) {
     M2C_UNK *var_r4;
     s32 temp_r3;
-    s32 temp_r3_2;
-    s32 __attribute__((aligned(16))) temp_r4_8;
+    s32 __attribute__((aligned(16))) temp_r3_2;
+    s32 temp_r4_8;
     s32 var_ctr;
     s32 var_r0;
     s32 var_r0_2;

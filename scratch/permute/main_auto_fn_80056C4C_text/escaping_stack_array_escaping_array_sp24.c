@@ -63,7 +63,7 @@ u32 fn_80056C4C(u32 arg0) {
     phi_f31 = lbl_803879F0 * M2C_FIELD(&lbl_802B2BE0, f32 *, 0x64);
     phi_r30 = M2C_FIELD(&lbl_802B2BE0, s16 *, 0x68);
     if (temp_r0 != 2) {
-        if ((temp_r0 < 2) != 0) {
+        if (temp_r0 < 2) {
             if (temp_r0 != 0) {
                 if (temp_r0 < 0) {
 

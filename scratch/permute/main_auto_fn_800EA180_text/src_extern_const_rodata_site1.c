@@ -13,7 +13,7 @@ extern const f32 lbl_803897B8;
 extern const f32 lbl_803897BC;
 
 u32 fn_800EA180(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
-    f32 sp10;
+    f32 __attribute__((aligned(16))) sp10;
     f32 spC;
     f32 sp8;
     f32 temp_f1;

@@ -20,6 +20,8 @@ extern const f32 lbl_803889B4;
 extern const f32 lbl_803889B8;
 extern const f32 lbl_803889BC;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_8009D228(u32 arg0, u32 arg1, f32 farg0) {
     f32 temp_f1;
     f32 temp_f2;
@@ -39,10 +41,10 @@ u32 fn_8009D228(u32 arg0, u32 arg1, f32 farg0) {
     s16 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r0_4;
-    s32 var_r3;
-    s32 temp_r4_2;
     s16 temp_r30;
     s16 temp_r4;
+    s32 temp_r4_2;
+    s32 var_r3;
 
     temp_f30 = lbl_80385B00 * lbl_80385B00;
     M2C_FIELD(arg0, f32 *, 0x12C) = (f32) ((M2C_FIELD(arg0, f32 *, 0x120) * fn_8015F068((s32) M2C_FIELD(arg0, s32 *, 0x140) >> 1)) + M2C_FIELD(arg0, f32 *, 0x114));

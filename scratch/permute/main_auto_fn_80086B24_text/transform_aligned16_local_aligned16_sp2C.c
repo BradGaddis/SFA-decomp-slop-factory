@@ -1,5 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 sp6C;
 extern u32 sp68;
@@ -10,7 +8,7 @@ extern u32 sp30;
 
 __declspec(section ".data") extern M2C_UNK lbl_8022C4B8;
 extern const f32 lbl_8038839C;
-extern volatile f32 lbl_803883A0;
+extern f32 lbl_803883A0;
 extern f32 lbl_803883A4;
 extern const f32 lbl_803883A8;
 
@@ -86,8 +84,8 @@ u32 fn_80086B24(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
             sp10 = temp_f3_2;
             temp_f7 = (temp_f3_2 * temp_f3_2) + ((temp_f5 * temp_f5) + (temp_f4_2 * temp_f4_2));
             if (lbl_8038839C < temp_f7) {
-  var_f7 = temp_f7 * temp_f6;
-                 temp_f6 = (f32) __frsqrte(temp_f7);
+                temp_f6 = (f32) __frsqrte(temp_f7);
+                var_f7 = temp_f7 * temp_f6;
                 sp8 = temp_f5 * temp_f6;
                 spC = temp_f4_2 * temp_f6;
                 sp10 = temp_f6 * temp_f3_2;

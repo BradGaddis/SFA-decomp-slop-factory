@@ -100,8 +100,8 @@ block_2:
     if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    var_r27 = 0;
-    var_r30 = 0x20;
+  var_r27 = 0;
+   var_r30 = 0x20;
     goto loop_29;
 block_22:
     *((s32 *) &spAArr[1]) = var_r27;

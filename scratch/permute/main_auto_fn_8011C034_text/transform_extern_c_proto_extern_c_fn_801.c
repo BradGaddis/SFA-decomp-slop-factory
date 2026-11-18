@@ -19,7 +19,7 @@ extern "C" u32 fn_8011C034(u32 arg0, f32 farg0) {
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 
-    f32 temp_f31;
+    f32 __attribute__((aligned(16))) temp_f31;
     f32 var_f1;
     s32 temp_r3;
     s32 temp_r3_2;
@@ -45,7 +45,7 @@ block_3:
     goto loop_7;
 block_4:
     temp_r3_2 = M2C_FIELD(var_r30, s32 *, 0x1C0);
-    if (0 > temp_r3_2) {
+    if ((0 > temp_r3_2) != 0) {
         goto block_6;
     }
     fn_800679D4((u32) temp_r3_2);
@@ -59,7 +59,7 @@ loop_7:
     goto block_17;
 block_9:
     var_r3 = M2C_FIELD(arg0, s32 *, 0x34);
-    if (var_r3 < 0) {
+    if ((var_r3 < 0) != 0) {
         goto block_11;
     }
     var_r3 = fn_80067A14((u32) var_r3);

@@ -27,14 +27,14 @@ extern "C" const f32 lbl_803891B4;
 
     extern M2C_UNK fn_800C50DC;
 extern "C" void fn_800C4C74(u32 arg0) {
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     s32 (*temp_r12)();
-    s32 temp_r0_2;
-    u32 temp_r0;
+    s32 __attribute__((aligned(16))) temp_r0_2;
     s32 var_r5;
-    u32 temp_r3;
     u32 temp_r3_2;
+    u32 __attribute__((aligned(16))) temp_r3;
     u32 temp_r3_3;
+    u32 temp_r0;
     u32 temp_r3_4;
     void *temp_r4;
     void *temp_r4_2;

@@ -177,10 +177,10 @@ block_43:
     if (arg1 >= 2) {
         goto block_48;
     }
-    if (!arg1) {
+    if (arg1 == 0) {
         goto block_53;
     }
-    if (arg1 >= 0) {
+    if (!(arg1 < 0)) {
         goto block_50;
     }
     goto block_53;
@@ -206,7 +206,7 @@ block_54:
     if (arg1 == 2) {
         goto block_62;
     }
-    if (!(arg1 < 2)) {
+    if (arg1 >= 2) {
         goto block_59;
     }
     if (arg1 == 0) {

@@ -118,7 +118,7 @@ block_14:
                     temp_r8 = M2C_FIELD(var_r6, s32 *, 0);
                     M2C_FIELD(var_r6, s32 *, 0x20) = (s32) ((s32) (((u32) temp_r8 >> 0x1FU) + temp_r8) >> 1);
                     temp_r7 = M2C_FIELD(var_r6, s32 *, 0x20);
-                    if (temp_r7 < 0x1E) {
+                    if (0x1E > temp_r7) {
                         var_r0 = temp_r7;
                     }
                     M2C_FIELD(var_r6, s32 *, 0x20) = var_r0;

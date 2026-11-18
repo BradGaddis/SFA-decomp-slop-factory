@@ -17,8 +17,8 @@ u32 fn_8008EDEC(u32 arg0) {
     s8 var_r5;
     s8 var_r5_2;
     s8 var_r5_3;
-    u32 temp_r31;
     u32 var_r3;
+    u32 temp_r31;
     void *temp_r29_2;
     void *temp_r30;
     void *temp_r3;
@@ -33,10 +33,10 @@ u32 fn_8008EDEC(u32 arg0) {
     u8 *temp_r4_3;
     u8 *temp_r4_4;
     u8 *temp_r4_5;
-    u8 *temp_r4_9;
-    u8 *temp_r4_8;
     u8 *temp_r4_6;
     u8 *temp_r4_7;
+    u8 *temp_r4_8;
+    u8 *temp_r4_9;
 
     var_r3 = arg0;
     temp_r31 = var_r3;
@@ -69,8 +69,8 @@ block_9:
     if ((s16) M2C_FIELD(temp_r31, s16 *, 0x48) != 1) {
         goto block_127;
     }
-  temp_r29 = M2C_FIELD(temp_r31, s32 *, 0x4C) * 0x3C;
-     temp_r30 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
+  temp_r30 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
+   temp_r29 = M2C_FIELD(temp_r31, s32 *, 0x4C) * 0x3C;
     if (temp_r30 == NULL) {
         goto block_20;
     }

@@ -9,7 +9,7 @@ extern volatile f32 lbl_8038A6D8;
 extern const f32 lbl_8038A7BC;
 
     extern M2C_UNK fn_80121664;
-    extern M2C_UNK __attribute__((aligned(16))) fn_801216F8;
+    extern M2C_UNK fn_801216F8;
     extern M2C_UNK fn_80120BD4;
     extern M2C_UNK fn_80120B68;
 u32 fn_801208E8(u32 arg0) {

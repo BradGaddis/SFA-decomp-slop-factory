@@ -33,7 +33,7 @@ u32 fn_801A89C4(u32 arg0) {
     void *temp_r3_3;
     void *temp_r7;
 
-    var_r3 = arg0;
+    *((s32 *) &var_r3) = arg0;
     temp_r27 = var_r3;
     if ((s32) M2C_FIELD(var_r3, u8 *, 4) == 1) {
         goto block_35;
@@ -63,7 +63,7 @@ block_6:
     if (3 <= temp_r3_2) {
         goto block_10;
     }
-    if (temp_r3_2 >= 2) {
+    if (!(temp_r3_2 < 2)) {
         goto block_12;
     }
     goto block_14;
@@ -131,7 +131,7 @@ block_22:
     temp_r3_6 = strlen(temp_r29);
     var_r6 = 0U;
     var_r5 = 0U;
-    if (!(temp_r3_6 > 0U)) {
+    if (temp_r3_6 <= 0U) {
         goto block_30;
     }
     temp_r4_4 = temp_r3_6 - 8;

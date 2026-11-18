@@ -33,8 +33,8 @@ void fn_8_3C66C(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     M2C_UNK *var_r6_2;
     M2C_UNK *var_r8_2;
     f32 temp_f1;
-    s32 temp_r3;
-    s32 __attribute__((aligned(16))) temp_r7;
+    s32 __attribute__((aligned(16))) temp_r3;
+    s32 temp_r7;
     s32 var_r3_2;
     s32 var_r5;
     s32 var_r6;
@@ -101,7 +101,7 @@ block_10:
 block_12:
     var_r3_2 = 0x1F - CLZ(temp_r0);
     if (var_r3_2 < (s32) lbl_8_bss_34) {
-    goto block_70;
+        goto block_14;
     }
     var_r3_2 = -1;
 block_14:
@@ -225,7 +225,7 @@ block_46:
         goto block_50;
     }
     fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1);
-        goto block_14;
+    goto block_70;
 block_50:
     if ((s32) M2C_FIELD(temp_r3_2, s32 *, 0xC) == 0) {
         goto block_52;

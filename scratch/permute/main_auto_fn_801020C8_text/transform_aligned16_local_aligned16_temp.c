@@ -58,8 +58,8 @@ void fn_801020C8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s32 var_r15;
     s32 var_r23;
     s32 var_r29;
-    s8 temp_r17;
-    s8 temp_r19;
+    u8 temp_r17;
+    u8 temp_r19;
     u32 temp_r0;
     u32 temp_r0_3;
     u8 temp_r16;
@@ -282,7 +282,7 @@ loop_89:
                     case 25:                        /* switch 1 */
                         var_r28 = M2C_FIELD(((u8 *)&lbl_802A2B60 + temp_r14), s16 *, 8);
                         if (var_r28 == -1) {
-                            *((s32 *) &arg_sp8) = lbl_80389E44;
+                            arg_sp8 = lbl_80389E44;
                             arg_spC = M2C_FIELD(var_r30, f32 *, 0x20);
                             arg_sp10 = M2C_FIELD(var_r30, f32 *, 0x24);
                             arg_sp14 = M2C_FIELD(var_r30, f32 *, 0x28);
@@ -298,7 +298,7 @@ loop_89:
                         }
                         break;
                     case 13:                        /* switch 1 */
-                        *((s32 *) &arg_sp8) = lbl_80389E44;
+                        arg_sp8 = lbl_80389E44;
                         arg_spC = M2C_FIELD(var_r30, f32 *, 0x20);
                         arg_sp10 = M2C_FIELD(var_r30, f32 *, 0x24);
                         arg_sp14 = M2C_FIELD(var_r30, f32 *, 0x28);

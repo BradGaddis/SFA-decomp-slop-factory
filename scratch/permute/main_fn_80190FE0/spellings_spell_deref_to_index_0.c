@@ -20,8 +20,8 @@ s32 fn_80190FE0(void) {
     void __restrict[0] temp_r3_3;
     void *__restrict temp_r3_4;
     void *__restrict temp_r4;
-    void *__restrict temp_r4_3;
     void *__restrict temp_r4_2;
+    void *__restrict temp_r4_3;
 
     temp_r3_2 = fn_8018A130(1U, (u32) &sp50);
     if (temp_r3_2 < 0) {

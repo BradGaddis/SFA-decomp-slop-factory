@@ -343,7 +343,7 @@ block_71:
                     var_r3_6 = 0U;
                 } else {
                     var_r3_6 = M2C_FIELD(arg0, u32 *, 0x208);
-                    M2C_FIELD(arg0, u32 *, 0x208) = (u32) (temp_r19_4 + var_r3_6);
+                    M2C_FIELD(arg0, u32 *, 0x208) = (u32) (var_r3_6 + temp_r19_4);
                     M2C_FIELD(arg0, s32 *, 0x20C) = (s32) (M2C_FIELD(arg0, s32 *, 0x20C) + temp_r19_4);
                 }
             } else {
@@ -516,7 +516,7 @@ block_162:
     switch (temp_r21) {                             /* switch 1; irregular */
     case 1:                                         /* switch 1 */
         temp_r4_3 = (u8 *)&lbl_802981A8 + 0x40;
-        M2C_STRUCT_COPY((s32) &sp4C + 4, (s32) 4 + temp_r4_3, 0x40);
+        M2C_STRUCT_COPY((s32) &sp4C + 4, (s32) temp_r4_3 + 4, 0x40);
         M2C_FIELD((&sp4C + 0x40), s32 *, 4) = (s32) M2C_FIELD((temp_r4_3 + 0x40), s32 *, 4);
         M2C_FIELD(arg0, s32 *, 0x1D8) = (s32) M2C_FIELD(&lbl_8037F040, s32 *, 0x68);
         M2C_FIELD(arg0, s32 *, 0x1DC) = (s32) (M2C_FIELD(&lbl_8037F040, s32 *, 0x64) - M2C_FIELD(&lbl_802981A8, s32 *, 0x150));

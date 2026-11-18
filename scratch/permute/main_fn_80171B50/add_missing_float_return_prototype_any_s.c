@@ -68,6 +68,7 @@ u32 fn_80171B50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
    temp_f29 = lbl_8038AD64 / (f32) sp1C;
     fn_8016F2BC(arg3);
     var_f31 = lbl_8038AD60;
+    /* add `extern f32 fn_8017F550(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r31 = fn_8017F550(0, (s32) arg2, sp18, sp14);
     fn_8017B684(arg2, 0U, 0U, (u32) &sp10);
     if ((s32) temp_r31 != 0xD) {
@@ -121,9 +122,8 @@ loop_15:
         goto loop_15;
     }
     fn_801818A4();
-    /* add `extern f32 fn_8017528C(s32);` at file scope if retail shows a bare `bl` with no conversion */
-    sp3C = fn_8017528C() - sp38;
-    temp_f31 = var_f31 / (f32) arg1;
+  temp_f31 = var_f31 / (f32) arg1;
+     sp3C = fn_8017528C() - sp38;
     if ((s32) temp_r31 != 0xD) {
         sp30 = &lbl_802FAA00;
         sp34 = lbl_8038698C;

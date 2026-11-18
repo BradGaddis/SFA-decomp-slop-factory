@@ -111,7 +111,7 @@ block_26:
     if (M2C_FIELD(var_r8, s16 *, 6) != 0) {
         goto block_28;
     }
-    M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << temp_r29));
+    M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(1 << temp_r29) | (var_r12, s16 *, 0x18));
 block_28:
     temp_r29_2 = temp_r29 + 1;
     if (M2C_FIELD(var_r8, s16 *, 8) != 0) {
@@ -123,7 +123,7 @@ block_30:
     if (M2C_FIELD(var_r8, s16 *, 0xA) != 0) {
         goto block_32;
     }
-    M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(1 << temp_r29_3) | (var_r12, s16 *, 0x18));
+    M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << temp_r29_3));
 block_32:
     temp_r29_4 = temp_r29_3 + 1;
     if (M2C_FIELD(var_r8, s16 *, 0xC) != 0) {

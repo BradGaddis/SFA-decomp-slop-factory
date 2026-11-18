@@ -46,11 +46,11 @@ u32 fn_80111718(u32 arg0, f32 farg0) {
 #define arg_sp1C (*(f32 *)(sp_frame - 0x44))
 
     f32 temp_f1;
-    f32 temp_f1_4;
-    f32 temp_f1_2;
-    f32 temp_f1_3;
-    f32 temp_f1_5;
+    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_3;
     f32 temp_f1_6;
+    f32 temp_f1_4;
+    f32 temp_f1_5;
     f32 var_f31;
     f32 var_f31_2;
     s32 temp_r29;

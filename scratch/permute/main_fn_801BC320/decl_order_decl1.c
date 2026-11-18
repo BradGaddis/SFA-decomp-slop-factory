@@ -11,6 +11,7 @@ u32 fn_801BC320(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     s32 var_ctr_4;
     s32 var_r10;
     s32 var_r4;
+    u32 b0;
     u32 var_r5;
     u8 *temp_r4;
     u8 *temp_r4_2;
@@ -18,8 +19,8 @@ u32 fn_801BC320(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     u8 *temp_r4_4;
     u8 *var_r3;
     u8 *var_r9;
-    u8 *var_r7;
     u8 *var_r8;
+    u8 *var_r7;
 
     var_r5 = arg2;
     var_r8 = M2C_FIELD(arg0, void **, 4);

@@ -99,8 +99,8 @@ void fn_11_31560(void) {
                     if ((u32) M2C_FIELD(temp_r5_2, u32 *, 0x18) == 0U) {
 
                     } else {
-  phi_r5_3 = temp_r5_4;
-                         temp_r5_4 = temp_r5_3 + 0x18;
+  temp_r5_4 = temp_r5_3 + 0x18;
+   phi_r5_3 = temp_r5_4;
                         if ((u32) M2C_FIELD(temp_r5_3, u32 *, 0x18) == 0U) {
 
                         } else {

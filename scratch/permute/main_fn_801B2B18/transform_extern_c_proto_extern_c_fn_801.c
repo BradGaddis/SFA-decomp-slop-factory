@@ -9,8 +9,8 @@ typedef struct Big {
     u8 pad00[0x44];             /* 0x000 */
     u8 pad44[0x1C];             /* 0x044 */
     void* ptr60;                /* 0x060 */
-    u32   val68;                /* 0x064 */
-    void* ptr64;                /* 0x068 */
+    void* ptr64;                /* 0x064 */
+    u32   val68;                /* 0x068 */
     void* ptr6C;                /* 0x06C */
     u32   val70;                /* 0x070 */
     u32   val74;                /* 0x074 */
@@ -28,7 +28,7 @@ extern "C" u32 fn_801B2B18(Big* __restrict self) {
     f64 zero = lbl_8021A150;
     Big* obj = self_;
     u8* res = obj->res;
-    u8* sub = (*obj).pad44;
+    u8* sub = obj->pad44;
 
     self_->vec[0] = zero;
     self_->vec[1] = zero;

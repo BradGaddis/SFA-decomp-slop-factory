@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memcpy();               /* extern */
@@ -7,14 +8,14 @@ __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern s32 lbl_80385728;
 extern s32 lbl_80385730;
 extern u32 lbl_80385738;
-extern const f32 lbl_8038A6D8;
+extern f32 lbl_8038A6D8;
 
     extern M2C_UNK fn_80121664;
     extern M2C_UNK fn_801216F8;
     extern M2C_UNK fn_801218F0;
     extern M2C_UNK fn_8011F00C;
 u32 fn_8011EC7C(u32 arg0) {
-    u8 sp_frame[116] __attribute__((aligned(16)));
+    u8 sp_frame[108] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s16 *)(sp_frame - 0xC))
@@ -37,8 +38,8 @@ u32 fn_8011EC7C(u32 arg0) {
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 
     f32 temp_f28;
-    f32 temp_f29;
     f32 temp_f30;
+    f32 temp_f29;
     f32 temp_f31;
     s32 *var_r24;
     s32 *var_r28;
@@ -169,14 +170,14 @@ block_17:
     var_r31 += 0xC;
     var_r25_3 += 1;
 loop_18:
-    if (var_r25_3 < arg_sp10) {
+    if ((var_r25_3 < arg_sp10) != 0) {
         goto block_12;
     }
     var_r27_2 += 1;
     var_r30 += 4;
     var_r29_2 += 4;
     var_r28 += 4;
-    if (var_r27_2 < 2U) {
+    if (2U > var_r27_2) {
         goto loop_11;
     }
     var_r3 = fn_8006F160(6);

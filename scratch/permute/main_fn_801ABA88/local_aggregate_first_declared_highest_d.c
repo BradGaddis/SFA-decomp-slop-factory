@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern void *lbl_803636A4;
@@ -6,9 +7,9 @@ extern void *lbl_803636A4;
     extern M2C_UNK fn_801ABDD8;
 u32 fn_801ABA88(u32 arg0) {
     M2C_UNK sp30;
-    u32 sp28;
-    M2C_UNK sp20;
     void *sp18;
+    M2C_UNK sp20;
+    u32 sp28;
     M2C_UNK sp10;
     u32 sp8;
     s32 temp_cr0_eq;
@@ -38,15 +39,15 @@ u32 fn_801ABA88(u32 arg0) {
     void *temp_r6_2;
     void *temp_r6_3;
     void *temp_r7;
-    void *temp_r7_3;
     void *temp_r7_2;
+    void *temp_r7_3;
 
     u8 *spC;
     u8 *sp1C;
     u8 *sp2C;
     var_r3 = arg0;
     temp_r31 = var_r3;
-    temp_cr0_eq = temp_r31 == 0;
+    temp_cr0_eq = !temp_r31;
     if (temp_cr0_eq != 0) {
         goto block_35;
     }
@@ -74,8 +75,8 @@ block_9:
     if (var_r0_2 != 1) {
         goto block_23;
     }
-  var_r27 = temp_r31;
-     var_r28 = temp_r31;
+  var_r28 = temp_r31;
+   var_r27 = temp_r31;
     var_r26 = temp_r31;
     var_r29 = 0;
     goto loop_21;

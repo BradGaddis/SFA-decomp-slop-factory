@@ -20,7 +20,7 @@ __declspec(section ".data") extern f32 lbl_14_rodata_124;
 __declspec(section ".data") extern f32 lbl_14_rodata_128;
 __declspec(section ".data") extern f32 lbl_14_rodata_12C;
 __declspec(section ".data") extern M2C_UNK lbl_14_rodata_88;
-__declspec(section ".data") extern f32 lbl_14_rodata_A8;
+__declspec(section ".data") extern const f32 lbl_14_rodata_A8;
 __declspec(section ".data") extern f32 lbl_14_rodata_BC;
 extern M2C_UNK lbl_80230734;
 extern M2C_UNK lbl_802B2900;
@@ -35,6 +35,7 @@ void fn_14_19D8(s32 arg0, s8 arg1) {
     s32 sp8;
     s16 temp_r6;
     s16 temp_r6_2;
+    u32 b0;
     s32 *temp_r3_2;
     s32 temp_r26;
     u32 temp_r3;
@@ -46,7 +47,6 @@ void fn_14_19D8(s32 arg0, s8 arg1) {
     s32 phi_r0;
     u8 *phi_r27;
     s32 phi_r26;
-    u32 b0;
     u32 b0;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x180);

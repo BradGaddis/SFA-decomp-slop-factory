@@ -1,20 +1,31 @@
 #include "types.h"
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800D7534(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800D9878(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, f32, f32, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800DA6DC(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800DC318(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800DF928(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015D8DC(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8018898C(M2C_UNK, M2C_UNK);
+
 __declspec(section ".data") extern f32 lbl_8025AD58;
 __declspec(section ".data") extern f32 lbl_8025ADAC;
 __declspec(section ".data") extern M2C_UNK lbl_802FA0B0;
-extern f32 lbl_803861C0;
-extern M2C_UNK lbl_803861C4;
-extern void *lbl_803861D8;
-extern void *lbl_803861DC;
-extern void *lbl_803861E0;
-extern M2C_UNK ********lbl_803861E4;
-extern void *lbl_80386AF0;
-extern const f32 lbl_803894F0;
-extern const f32 lbl_803894F4;
-extern const f32 lbl_8038952C;
+ f32 lbl_803861C0;
+ M2C_UNK lbl_803861C4;
+ void *lbl_803861D8;
+ void *lbl_803861DC;
+ void *lbl_803861E0;
+ M2C_UNK ********lbl_803861E4;
+ void *lbl_80386AF0;
+ const f32 lbl_803894F0;
+ const f32 lbl_803894F4;
+ const f32 lbl_8038952C;
 
-u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
+ u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 sp94;
     f32 sp90;
     f32 sp8C;
@@ -90,7 +101,7 @@ u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     s32 temp_r0_5;
     s32 temp_r26;
     s32 temp_r3_2;
-    s32 temp_r3_4;
+    s8 *temp_r6_2;
     s32 temp_r3_5;
     s32 temp_r4_13;
     s32 temp_r4_3;
@@ -116,7 +127,7 @@ u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     s8 *temp_r5_4;
     s8 *temp_r5_5;
     s8 *temp_r6;
-    s8 *temp_r6_2;
+    s32 temp_r3_4;
     s8 *temp_r6_3;
     s8 *temp_r6_4;
     s8 *var_r3_2;
@@ -145,7 +156,7 @@ u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 var_r3_5;
 
     var_r3 = arg0;
-    temp_r24 = var_r3;
+    *((s32 *) &temp_r24) = var_r3;
     if ((u8) M2C_FIELD(lbl_803861E0, u8 *, 0x71) == 4) {
         temp_f0 = M2C_FIELD(lbl_803861E0, f32 *, 0x68);
         var_f30 = lbl_803894F0;
@@ -198,7 +209,7 @@ loop_39:
             sp8C = temp_f2;
             sp90 = temp_f1_2;
             sp94 = (f32) ((f64) sp94 * (f64) temp_f3);
-            fn_800D9878((u32) &sp50, temp_r24, 0U, temp_f1_2, temp_f2, temp_f3, ((s32)0), ((s32)0), ((s32)0));
+            fn_800D9878((u32) &sp50, temp_r24, 0U, temp_f1_2, (f32)(temp_f2) , (f32)(temp_f3) , ((s32)0), ((s32)0), ((s32)0));
             sp80 = sp50;
             sp84 = (float)(u32) (sp54);
             sp88 = (float)(u32) (sp58);
@@ -259,7 +270,7 @@ block_29:
                 sp34 = (s8) ((s32) ((u8) sp34 * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
                 unksp35 = (unsigned char *) ((s8) ((s32) ((u32) unksp35 * M2C_FIELD(&lbl_803861C4, u8 *, 1)) >> 8));
                 unksp36 = (unsigned char *) ((s8) ((s32) ((u32) unksp36 * M2C_FIELD(&lbl_803861C4, u8 *, 2)) >> 8));
-                unksp37 = (unsigned char *) ((s8) ((s32) ((u8) temp_r0_2 * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8));
+                unksp37 = (unsigned char *) ((s8) ((s32) ((temp_r0_2 & 0xFF) * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8));
             }
             temp_r6 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
             var_r3_3 = &lbl_8025ADAC;
@@ -386,7 +397,7 @@ block_62:
                 temp_r0_4 = (s8) ((f32)(u32) unksp33 * (lbl_803861C0 * var_f27));
                 unksp33 = (unsigned char *) (temp_r0_4);
                 if ((u32) (M2C_FIELD(&lbl_803861C4, s32 *, 0) + 0x10000) != -1U) {
-                    sp30 = (s8) ((s32) ((u8) sp30 * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
+                    sp30 = (s8) ((s32) ((sp30 & 0xFF) * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
                     unksp31 = (unsigned char *) ((s8) ((s32) ((u32) unksp31 * M2C_FIELD(&lbl_803861C4, u8 *, 1)) >> 8));
                     unksp32 = (unsigned char *) ((s8) ((s32) ((u32) unksp32 * M2C_FIELD(&lbl_803861C4, u8 *, 2)) >> 8));
                     unksp33 = (unsigned char *) ((s8) ((s32) ((temp_r0_4 & 0xFF) * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8));
@@ -473,7 +484,7 @@ block_82:
         sp2C = (s8) ((s32) ((u8) sp2C * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
         unksp2D = (unsigned char *) ((s8) ((s32) ((u32) unksp2D * M2C_FIELD(&lbl_803861C4, u8 *, 1)) >> 8));
         unksp2E = (unsigned char *) ((s8) ((s32) ((u32) unksp2E * M2C_FIELD(&lbl_803861C4, u8 *, 2)) >> 8));
-        unksp2F = (unsigned char *) ((s8) ((s32) ((u8) temp_r3_6 * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8));
+        unksp2F = (unsigned char *) ((s8) ((s32) ((temp_r3_6 & 0xFF) * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8));
     }
     var_r3 = (u32) M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (var_r3 + 4);

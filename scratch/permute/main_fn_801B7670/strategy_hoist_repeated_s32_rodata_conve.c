@@ -15,7 +15,6 @@ __declspec(section ".data") extern s32 lbl_8036C138;
     extern M2C_UNK fn_801BE2FC;
     extern M2C_UNK fn_801C2794;
 void fn_801B7670(u32 arg0) {
-    u16 s0;
     s32 temp_r12;
     s32 var_r22;
     u32 temp_r6;
@@ -23,7 +22,7 @@ void fn_801B7670(u32 arg0) {
 
     temp_r12 = arg0 + 0x380;
     temp_r6 = arg0 + 0x400;
-    M2C_FIELD(arg0, s32 *, 0x10) = (s32) lbl_8036C110;
+    M2C_FIELD(arg0, s32 *, 0x10) = a = (s32) lbl_8036C110;   /* once, before the first call that uses it */;
     M2C_FIELD(arg0, s32 *, 0x14) = (s32) (lbl_8036C114 - 0x10);
     M2C_FIELD(arg0, s32 *, 0x18) = (s32) (lbl_8036C118 - 0x20);
     M2C_FIELD(arg0, s32 *, 0x1C) = (s32) (lbl_8036C11C - 0x20);
@@ -61,7 +60,7 @@ void fn_801B7670(u32 arg0) {
     M2C_FIELD(arg0, s32 *, 0x1304) = 0;
     var_r22 = 0;
     M2C_FIELD(arg0, s32 *, 0x1328) = (s32) lbl_8036C138;
-    M2C_FIELD(arg0, s32 *, 0x132C) = a = (s32) lbl_8036C134;   /* once, before the first call that uses it */;
+    M2C_FIELD(arg0, s32 *, 0x132C) = (s32) lbl_8036C134;
     M2C_FIELD(arg0, s32 *, 0x358) = 0;
     M2C_FIELD(arg0, s32 *, 0x35C) = 0;
     M2C_FIELD(arg0, s32 *, 0x360) = 0;

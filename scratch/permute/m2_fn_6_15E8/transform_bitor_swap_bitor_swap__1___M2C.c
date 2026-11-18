@@ -127,7 +127,7 @@ block_17:
     fn_800A8D94(-2, 0);
     fn_800A8DA8(0x18);
 block_18:
-    temp_ret_2 = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), temp_r22, (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU);
+    temp_ret_2 = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), temp_r22, (u32) ((M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1) | (1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6))) >> 0x1FU);
     fn_800A8774(temp_ret_2, 3U, ((s32)0), ((s32)0), (*( f32 *)(void *)&(temp_ret_2)), ((s32)0));
     fn_800A8DA8(0);
     goto block_103;
@@ -228,7 +228,7 @@ block_45:
     fn_800A8D94(-2, 0);
     fn_800A8DA8(0x18);
 block_46:
-    temp_ret_4 = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), (u32) temp_r21, (u32) ((M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1) | (1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6))) >> 0x1FU);
+    temp_ret_4 = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), (u32) temp_r21, (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU);
     fn_800A8774(temp_ret_4, 3U, ((s32)0), ((s32)0), (*( f32 *)(void *)&(temp_ret_4)), ((s32)0));
     fn_800A8DA8(0);
     goto block_48;

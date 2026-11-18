@@ -33,12 +33,12 @@ extern const f32 lbl_80388EA8;
 extern const f32 lbl_80388EB0;
 
 u32 fn_800AA0F4(u32 arg0) {
-    s32 temp_r3;
+    s32 __attribute__((aligned(16))) temp_r3;
     s32 var_r30;
+    u32 __attribute__((aligned(16))) temp_r4;
     void *temp_r3_2;
-    u32 temp_r4;
-    u32 temp_r4_3;
     u32 temp_r4_4;
+    u32 temp_r4_3;
     u32 temp_r4_5;
     u32 var_r29;
     u32 temp_r4_2;
@@ -68,7 +68,7 @@ u32 fn_800AA0F4(u32 arg0) {
     var_r30 = 0;
 loop_12:
     if (var_r29 < (u32) M2C_FIELD(arg0, u32 *, 0x124)) {
-        fn_800B0424(*((u8 *) lbl_80386040+ (var_r30 + 0x130)), 0U);
+        fn_800B0424(*((u8 *) lbl_80386040+ (var_r30 + 0x130)));
         var_r30 += 4;
         var_r29 += 1;
         goto loop_12;

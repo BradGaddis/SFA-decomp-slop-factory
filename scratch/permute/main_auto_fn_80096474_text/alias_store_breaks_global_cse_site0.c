@@ -90,7 +90,7 @@ block_6:
     var_r31 = 0;
     var_r30 = &lbl_802CEC80;
 loop_7:
-    if ((s16) M2C_FIELD(var_r30, s16 *, 0x26) <= 0) {
+    if (M2C_FIELD(var_r30, s16 *, 0x26) <= 0) {
         goto block_18;
     }
     temp_r0 = M2C_FIELD(var_r30, s16 *, 0x24);

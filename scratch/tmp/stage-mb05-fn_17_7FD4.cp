@@ -12,9 +12,9 @@ typedef struct S_fn_17_7FD4_0 {
     u8 f_1FE;
 } S_fn_17_7FD4_0;
 extern void fn_800D23DC(void *);
-extern void fn_800D2718(void *, f32);
+extern "C" void fn_800D2718(void *, f32);
 extern void fn_800D2EF8(void *, u32);
-extern "C" void fn_800D32DC(void *, u32, f32, f32);
+extern void fn_800D32DC(void *, u32, f32, f32);
 extern const f32 lbl_17_rodata_C8;
 extern f32 lbl_17_rodata_D0;
 extern const f32 lbl_17_rodata_F4;
@@ -75,7 +75,7 @@ loop_9:
             temp_f26 = temp_f27 * (f32) var_r26;
             fn_800D2718(&sp20, temp_f26 * temp_f29);
             temp_f1 = temp_f26 + temp_f30;
-            *((s32 *) &sp28) = sp8;
+            sp28 = sp8;
             *((s32 *) &sp2C) = spC;
             fn_800D32DC(&sp28, 0U, temp_f29 * temp_f1, temp_f29 * (temp_f31 + temp_f1));
             sp30 = sp8;

@@ -10,7 +10,7 @@ extern s32 lbl_80385B14;
 extern f32 lbl_803862F8;
 extern f32 lbl_803862FC;
 extern s16 lbl_80386318;
-extern u8 lbl_8038631C[];
+extern u8 *lbl_8038631C;
 extern f32 lbl_80386320;
 extern f32 lbl_80389D50;
 extern f32 lbl_80389D5C;
@@ -24,9 +24,9 @@ extern f32 lbl_80389D80;
 
 u32 fn_800FCEB0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     f32 sp18;
-    f32 sp14;
     f32 sp10;
     f32 spC;
+    f32 sp14;
     f32 sp8;
     f32 temp_f1;
     f32 temp_f1_2;

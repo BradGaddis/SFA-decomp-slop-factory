@@ -53,7 +53,7 @@ u32 fn_800940CC(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     return -1U;
 block_2:
     temp_f1 = M2C_FIELD(arg1, f32 *, 0x10);
-    if (lbl_80388658 > temp_f1) {
+    if (temp_f1 < lbl_80388658) {
         goto block_4;
     }
     ((s32)0);

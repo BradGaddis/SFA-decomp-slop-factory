@@ -92,7 +92,7 @@ block_5:
     var_r3 += 0x40;
     goto block_12;
 block_6:
-    if (var_r4 & ~0xFFFFFFE0) {
+    if (var_r4 & 0x1F) {
         goto block_10;
     }
     var_ctr = 4;

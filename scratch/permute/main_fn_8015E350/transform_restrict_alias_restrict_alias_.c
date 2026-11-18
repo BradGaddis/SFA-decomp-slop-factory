@@ -98,7 +98,7 @@ double fn_8015E350(float * __restrict param_1, int * __restrict param_2) {
     if (dVar20 < dVar21) {
       dVar20 = -dVar20;
     }
-    if (dVar22 < dVar20) {
+    if (dVar20 > dVar22) {
       dVar22 = dVar20;
     }
     iVar5 = 4;
@@ -143,7 +143,7 @@ double fn_8015E350(float * __restrict param_1, int * __restrict param_2) {
           param_2[iVar5] = *piVar6;
           *piVar6 = iVar13;
         }
-        dVar20 = (double)*(float *)((int)iVar17 + self + iVar13 * 0x10);
+        dVar20 = (double)*(float *)((int)self + iVar17 + iVar13 * 0x10);
         dVar21 = (double)(float)(dVar21 * dVar20);
         if ((double)fVar2 == dVar20) {
           return dVar21;
@@ -168,7 +168,7 @@ double fn_8015E350(float * __restrict param_1, int * __restrict param_2) {
               pfVar16[2] = -(*(float *)((int)self + iVar17 + iVar4) * pfVar10[2] - pfVar16[2]);
               pfVar16[3] = -(*(float *)((int)self + iVar17 + iVar4) * pfVar10[3] - pfVar16[3]);
               pfVar16[4] = -(*(float *)((int)self + iVar17 + iVar4) * pfVar10[4] - pfVar16[4]);
-              pfVar16[5] = -(*(float *)((int)self + iVar17 + iVar4) * pfVar10[5] - pfVar16[1]);
+              pfVar16[5] = -(*(float *)((int)self + iVar17 + iVar4) * pfVar10[5] - pfVar16[5]);
               pfVar16[6] = -(*(float *)((int)self + iVar17 + iVar4) * pfVar10[6] - pfVar16[6]);
               pfVar1 = pfVar10 + 7;
               pfVar10 = pfVar10 + 8;

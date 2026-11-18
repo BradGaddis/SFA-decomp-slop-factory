@@ -20,11 +20,13 @@ extern const f32 lbl_803889B4;
 extern const f32 lbl_803889B8;
 extern const f32 lbl_803889BC;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_8009D228(u32 arg0, u32 arg1, f32 farg0) {
     f32 temp_f1;
-    f32 temp_f2;
+    f32 __attribute__((aligned(16))) temp_f2;
     f32 temp_f2_2;
-    f32 __attribute__((aligned(16))) temp_f2_3;
+    f32 temp_f2_3;
     f32 temp_f30;
     f32 temp_f30_2;
     f32 temp_f31;

@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern f32 lbl_11_rodata_14C0;
 __declspec(section ".data") extern f32 lbl_11_rodata_14F8;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 
 s32 fn_11_381A0(void arg0[0], s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u8 sp_frame[96] __attribute__((aligned(16)));

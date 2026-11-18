@@ -1,0 +1,254 @@
+[
+ {
+  "unit": "main:auto_fn_8007017C_text",
+  "src": "scratch/work/w_orch/landed/main__auto_fn_8007017C_text.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "m8:fn_11_2B964",
+  "src": "scratch/work/w_orch/landed/m8__fn_11_2B964.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "m8:fn_11_3E944",
+  "src": "scratch/work/w_orch/landed/m8__fn_11_3E944.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,s",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:auto_fn_800554C8_text",
+  "src": "scratch/work/w_orch/landed/main__auto_fn_800554C8_text.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "on",
+   "-opt",
+   "nocse"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "m8:fn_11_E0EC",
+  "src": "scratch/work/w_orch/landed/m8__fn_11_E0EC.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nopropagation,nocse",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "m8:fn_11_F298",
+  "src": "scratch/work/w_orch/landed/m8__fn_11_F298.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nopropagation,nocse",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "m2:fn_6_11184",
+  "src": "scratch/work/w_orch/landed/m2__fn_6_11184.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_8019EDD0",
+  "src": "scratch/work/w_orch/landed/main__fn_8019EDD0.c",
+  "compiler": "GC/3.0a3",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nopropagation,nocse",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_80176A14",
+  "src": "scratch/work/w_orch/landed/main__fn_80176A14.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_801DF658",
+  "src": "scratch/work/w_orch/landed/main__fn_801DF658.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_8015E670",
+  "src": "scratch/work/w_orch/landed/main__fn_8015E670.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_8016A5EC",
+  "src": "scratch/work/w_orch/landed/main__fn_8016A5EC.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_801800C4",
+  "src": "scratch/work/w_orch/landed/main__fn_801800C4.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_8017CF04",
+  "src": "scratch/work/w_orch/landed/main__fn_8017CF04.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_801891D4",
+  "src": "scratch/work/w_orch/landed/main__fn_801891D4.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_80132214",
+  "src": "scratch/work/w_orch/landed/main__fn_80132214.c",
+  "compiler": "GC/1.2.5n",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_801DF340",
+  "src": "scratch/work/w_orch/landed/main__fn_801DF340.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_801CE870",
+  "src": "scratch/work/w_orch/landed/main__fn_801CE870.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_80175544",
+  "src": "scratch/work/w_orch/landed/main__fn_80175544.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:auto_03_80029520_text",
+  "src": "scratch/work/w_orch/landed/main__auto_03_80029520_text.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O1,p",
+   "-opt",
+   "nocse",
+   "-Cpp_exceptions",
+   "off",
+   "-use_lmw_stmw",
+   "off"
+  ],
+  "post": "all"
+ }
+]

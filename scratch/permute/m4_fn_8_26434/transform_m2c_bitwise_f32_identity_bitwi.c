@@ -133,9 +133,9 @@ s32 fn_8_26434(u8 *arg0) {
                 if ((s32) temp_r3_4 & 0xF) {
                     var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_304, var_f1));
                 } else if ((s32) M2C_FIELD(temp_r3_4, s32 *, 0xC) != 0) {
-                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_330, var_f1));
+                    var_f1 = (fn_801F75F0((u32) &lbl_8_rodata_330, var_f1));
                 } else if (((unsigned int) (u32) sp1C < (u32) lbl_8_bss_10) || ((unsigned int) (u32) sp1C >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
-                    var_f1 = (fn_801F75F0((u32) &lbl_8_rodata_364, var_f1));
+                    var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_364, var_f1));
                 } else {
                     temp_r4_4 = M2C_FIELD(temp_r3_4, M2C_UNK ***, 4);
                     if (temp_r4_4 != NULL) {

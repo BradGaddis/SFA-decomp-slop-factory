@@ -3,7 +3,7 @@
 
 extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
-extern f32 lbl_80387540;
+extern const f32 lbl_80387540;
 extern const f32 lbl_80387544;
 extern f32 lbl_80387560;
 extern f32 lbl_80387594;
@@ -20,9 +20,9 @@ extern f32 lbl_803875BC;
 
 u32 fn_8003FC40(u32 arg0, u32 arg1, u32 arg2) {
     f32 temp_f0;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f1_2;
-    f32 __attribute__((aligned(16))) temp_f2;
+    f32 temp_f2;
     u32 temp_r29;
     f32 temp_f2_3;
     u32 temp_ret_9;

@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_8_39790(M2C_UNK *, void *, void **);     /* extern */
@@ -48,8 +49,8 @@ void fn_8_DE70(u8 *arg0) {
     u32 temp_r7;
     u32 temp_r7_2;
     u8 temp_r5;
-    void *temp_r3_2;
     void *temp_r3;
+    void *temp_r3_2;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);

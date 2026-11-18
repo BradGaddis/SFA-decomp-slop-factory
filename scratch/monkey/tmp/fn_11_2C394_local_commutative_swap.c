@@ -1,5 +1,8 @@
 #include "types.h"
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_135C;
 __declspec(section ".data") extern f64 lbl_11_rodata_1360;
@@ -360,7 +363,7 @@ block_94:
             }
             M2C_FIELD(arg0, s16 *, 0x11E) = (s16) (((f32) var_r6 * var_f5) + (f32) M2C_FIELD(arg0, s16 *, 0x11E));
             M2C_FIELD(arg0, s16 *, 0x120) = (s16) (((f32) var_r5 * var_f5) + (f32) M2C_FIELD(arg0, s16 *, 0x120));
-            M2C_FIELD(arg0, s16 *, 0x122) = (s16) (((f32) var_f5 * var_r8) + (f32) M2C_FIELD(arg0, s16 *, 0x122));
+            M2C_FIELD(arg0, s16 *, 0x122) = (s16) (((f32) var_r8 * var_f5) + (f32) M2C_FIELD(arg0, s16 *, 0x122));
             temp_f7 = M2C_FIELD(arg0, f32 *, 0x100) - M2C_FIELD(&lbl_8029B2F0, f32 *, 0);
             sp10 = temp_f7;
             temp_f6 = M2C_FIELD(arg0, f32 *, 0x104) - M2C_FIELD(&lbl_8029B2F0, f32 *, 4);
@@ -392,7 +395,7 @@ block_94:
             temp_r0_5 = M2C_FIELD(arg0, s16 *, 0x120);
             M2C_FIELD(arg0, s16 *, 0x120) = (s16) -(((f32) temp_r0_5 * temp_f3_5) - (f32) temp_r0_5);
             temp_r0_6 = M2C_FIELD(arg0, s16 *, 0x122);
-            M2C_FIELD(arg0, s16 *, 0x122) = (s16) -(((f32) temp_r0_6 * temp_f3_5) - (f32) temp_r0_6);
+            M2C_FIELD(arg0, s16 *, 0x122) = (s16) -(((f32) temp_f3_5 * temp_r0_6) - (f32) temp_r0_6);
             M2C_FIELD(arg0, f32 *, 0x100) = (f32) (M2C_FIELD(arg0, f32 *, 0x100) + M2C_FIELD(arg0, f32 *, 0x10C));
             M2C_FIELD(arg0, f32 *, 0x104) = (f32) (M2C_FIELD(arg0, f32 *, 0x104) + M2C_FIELD(arg0, f32 *, 0x110));
             M2C_FIELD(arg0, f32 *, 0x108) = (f32) (M2C_FIELD(arg0, f32 *, 0x108) + M2C_FIELD(arg0, f32 *, 0x114));

@@ -2,9 +2,9 @@
 
 typedef struct S_auto_fn_80032E6C_text_0 {
     f32 f_000;
-    f32 f_004;
+    f32 __attribute__((aligned(16))) f_004;
     f32 f_008;
-    f32 __attribute__((aligned(16))) f_00C;
+    f32 f_00C;
     u8 pad_010[0x4];
     u8 f_014;
     u8 pad_015[0xD1];

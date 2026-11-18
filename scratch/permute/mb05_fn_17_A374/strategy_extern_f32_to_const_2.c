@@ -23,15 +23,15 @@ extern M2C_UNK lbl_802B2900;
 void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
     s32 temp_r0;
     s32 temp_r0_2;
-    s32 temp_r0_3;
     s32 temp_r3_2;
+    s32 temp_r0_3;
     s32 temp_r3_5;
     u32 temp_r3;
     u32 temp_r3_3;
     u32 temp_r3_4;
     u32 temp_ret;
-    u32 temp_ret_2;
     u32 temp_ret_3;
+    u32 temp_ret_2;
     void *temp_r4;
     void *temp_r6;
 
@@ -50,11 +50,11 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
         M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_17_AA04);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x24) = (int *) (&fn_17_A960);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = (int *) (&fn_17_A91C);
-        temp_r0 = *((u8 *)&lbl_17_data_0 + 0x278 + (arg2 * 4));
+        temp_r0 = *((u8 *)&lbl_17_data_0 + 0x278 + (arg2 * 7));
         if (temp_r0 < 0x13) {
             temp_r4 = (u8 *)&lbl_17_data_0 + 0xE8 + (temp_r0 * 0x14);
             temp_r0_2 = M2C_FIELD(temp_r4, s32 *, 0);
-            if (temp_r0_2 >= 0) {
+            if (!(temp_r0_2 < 0)) {
                 M2C_FIELD(temp_r3, s32 *, 0xA8) = temp_r0_2;
             } else {
                 M2C_FIELD(temp_r3, s32 *, 0xA8) = 0;
@@ -69,7 +69,7 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
             M2C_FIELD(temp_r3, s32 *, 0x90) = 0;
             M2C_FIELD(temp_r3, u8 *, 0xB0) = (u8) (M2C_FIELD(temp_r3, u8 *, 0xB0) | 0x80);
             temp_r3_2 = M2C_FIELD(temp_r4, s32 *, 4);
-            if (temp_r3_2 >= 0) {
+            if (!(temp_r3_2 < 0)) {
                 M2C_FIELD(temp_r3, s16 *, 0xDC) = fn_80067D2C((u32) temp_r3_2, temp_r3, 0U, temp_r3 + 0x40, 0x1801U);
                 M2C_FIELD(temp_r3, u16 *, 0xC8) = (u16) (M2C_FIELD(temp_r3, u16 *, 0xC8) | 0x2000);
                 M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *) (&fn_17_B548);
@@ -126,7 +126,7 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
                 M2C_FIELD(temp_r3_4, M2C_UNK **, 0x20) = (int *) (&fn_17_B360);
                 M2C_FIELD(temp_r3_4, M2C_UNK **, 0x2C) = (int *) (&fn_17_B31C);
                 temp_r0_3 = M2C_FIELD(temp_r6, s32 *, 0x168);
-                if (temp_r0_3 >= 0) {
+                if (!(temp_r0_3 < 0)) {
                     M2C_FIELD(temp_r3_4, s32 *, 0xA8) = temp_r0_3;
                 } else {
                     M2C_FIELD(temp_r3_4, s32 *, 0xA8) = 0;

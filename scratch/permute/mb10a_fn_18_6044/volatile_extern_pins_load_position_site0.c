@@ -23,6 +23,8 @@ __declspec(section ".data") extern f32 lbl_18_rodata_DC;
 __declspec(section ".data") extern f32 lbl_18_rodata_E0;
 extern volatile f32 lbl_80385B08;
 
+extern f32 fn_8003C92C();
+extern f32 fn_800469A8();
 void fn_18_6044(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     u8 *self = arg0;
     f32 sp30;

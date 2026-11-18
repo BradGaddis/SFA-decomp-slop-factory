@@ -20,9 +20,11 @@ extern const f32 lbl_80389EEC;
 extern f32 lbl_80389EF0;
 extern f32 lbl_80389EF4;
 
+extern f32 fn_800317AC();
+extern f32 fn_8015F068();
 u32 fn_80103C58(u32 arg0) {
     u32 var_r4;
-    s32 sp18;
+    s32 __attribute__((aligned(16))) sp18;
     s32 sp1C;
     s32 sp10;
     u32 temp_r3_2;
@@ -39,10 +41,10 @@ u32 fn_80103C58(u32 arg0) {
     u32 temp_r25;
     u32 temp_r3;
     M2C_UNK *var_r27;
-    u8 temp_r4;
-    s32 sp14;
     u32 var_r3;
     u32 var_r28;
+    s32 sp14;
+    u8 temp_r4;
 
     var_r3 = arg0;
     temp_r25 = var_r3;

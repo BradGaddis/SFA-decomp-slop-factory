@@ -5,9 +5,9 @@ __declspec(section ".data") extern s32 lbl_8036C610;
 
 u32 fn_801CFFC4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 sp18;
-    u32 sp3C;
-    s32 sp8;
     s32 sp10;
+    s32 sp8;
+    u32 sp3C;
     u32 sp28;
     u32 sp14;
     u32 spC;
@@ -55,7 +55,7 @@ u32 fn_801CFFC4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
         if (M2C_FIELD(temp_r5, s32 (*)(void **, M2C_UNK, void *), 0x24)(temp_r26, 0, temp_r5) < sp3C) {
             var_r23 = 0;
         } else {
-            M2C_FIELD(temp_r26[0], M2C_UNK (*)(void **, M2C_UNK, s32, s32 *), 0x18)(temp_r26, 0, sp3C, &sp10);
+            M2C_FIELD(*temp_r26, M2C_UNK (*)(void **, M2C_UNK, s32, s32 *), 0x18)(temp_r26, 0, sp3C, &sp10);
             fn_801B0C68();
             temp_r6 = *temp_r26;
             M2C_FIELD(temp_r6, M2C_UNK (*)(void **, M2C_UNK, s32 *, void *), 0x20)(temp_r26, 1, &sp10, temp_r6);
@@ -64,7 +64,7 @@ u32 fn_801CFFC4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
             } else {
                 temp_r22 = sp3C - sp14;
                 if ((temp_r22 > 0) != 0) {
-                    M2C_FIELD(*temp_r26, M2C_UNK (*)(void **, M2C_UNK, s32, s32 *), 0x18)(temp_r26, 0, temp_r22, &sp8);
+                    M2C_FIELD(temp_r26[0], M2C_UNK (*)(void **, M2C_UNK, s32, s32 *), 0x18)(temp_r26, 0, temp_r22, &sp8);
                     fn_801B0C68();
                     temp_r6_2 = *temp_r26;
                     M2C_FIELD(temp_r6_2, M2C_UNK (*)(void **, M2C_UNK, s32 *, void *), 0x20)(temp_r26, 1, &sp8, temp_r6_2);

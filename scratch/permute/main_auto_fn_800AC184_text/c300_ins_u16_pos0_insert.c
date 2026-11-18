@@ -33,8 +33,8 @@ extern M2C_UNK lbl_80388F64;
     extern M2C_UNK fn_800AAEC8;
 void fn_800AC184(u32 arg0) {
     u16 s0;
-    s32 var_r28;
     s32 var_r28_2;
+    s32 var_r28;
     u8 temp_r0;
     s32 var_r29;
     u8 temp_r0_2;

@@ -118,7 +118,7 @@ block_14:
 block_16:
     var_r0 = 0;
 block_17:
-    if (!var_r0) {
+    if ((!var_r0)) {
         goto block_19;
     }
     fn_801E0538((s32) ((u8 *)&lbl_8021B678 + 0x300), ((s32)0));

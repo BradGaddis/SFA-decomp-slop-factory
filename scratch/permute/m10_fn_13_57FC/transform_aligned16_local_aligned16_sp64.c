@@ -17,7 +17,7 @@ extern f32 lbl_80385AA8;
 extern f32 lbl_80385B08;
 extern M2C_UNK lbl_80386170;
 
-void fn_13_57FC(void *arg0) {
+void fn_13_57FC(void const *arg0) {
     s8 sp66;
     s16 __attribute__((aligned(16))) sp64;
     s32 sp60;
@@ -77,7 +77,8 @@ block_4:
     if ((s8) M2C_FIELD(var_r31, u8 *, 0x222) != 0) {
         goto block_31;
     }
-    if (!(*(M2C_FIELD(arg0, u8 **, 0x4C) + (M2C_FIELD(arg0, s16 *, 0x44) * 4)) <= M2C_FIELD(arg0, f32 *, 0x40))) {
+    ((s32)0);
+    if (*(M2C_FIELD(arg0, u8 **, 0x4C) + (M2C_FIELD(arg0, s16 *, 0x44) * 4)) != M2C_FIELD(arg0, f32 *, 0x40)) {
         goto block_32;
     }
     var_r30 = M2C_FIELD(&lbl_13_bss_450, u32 **, 0);
@@ -102,7 +103,7 @@ block_11:
     sp44 = M2C_FIELD(var_r30, f32 *, 0x84);
     temp_f1 = M2C_FIELD(var_r30, f32 *, 0x88);
     sp48 = temp_f1;
-    sp4C = lbl_13_rodata_6E4;
+    *((s32 *) &sp4C) = lbl_13_rodata_6E4;
     sp64 = 0x80;
     sp66 = 5;
     fn_80025494((u32) &sp3C, temp_f1);
@@ -185,7 +186,7 @@ block_27:
     var_f2 = lbl_80385AA8;
 block_29:
     sp1C = -fn_8015F1BC(-sp28, var_f2, var_f3);
-    unksp1E = (unsigned char *) (fn_8015F1BC(-sp24, -temp_f31));
+    unksp1E = (unsigned char *) (fn_8015F1BC(-sp24, -temp_f31, ((s32)0)));
     fn_800D335C((u32) &sp14, (u32) &lbl_80386170, 0U, 0x140U, (u32) &sp30, (u32) &sp1C, 4U, 1U, lbl_13_rodata_700);
     spC = M2C_FIELD(&lbl_80386170, s32 *, 0);
     sp10 = M2C_FIELD(&lbl_80386170, s32 *, 4);

@@ -73,7 +73,7 @@ void fn_11_168E8(u8 *arg0) {
 #define arg_spE4 (*(M2C_UNK *)(sp_frame + 0xC4))
 #define arg_spEC (*(M2C_UNK *)(sp_frame + 0xCC))
 
-    f32 __attribute__((aligned(16))) temp_f1;
+    f32 temp_f1;
     f32 temp_f1_2;
     f32 temp_f1_3;
     f32 temp_f1_4;
@@ -250,11 +250,11 @@ void fn_11_168E8(u8 *arg0) {
         arg_sp38 = M2C_FIELD(&lbl_11_rodata_C40, s32 *, 8);
         temp_r28 = (((u16) M2C_FIELD(arg0, u16 *, 0x12E) >> 0xBU) & 1) ^ 1;
         fn_8015D214((s32) (arg0 + 0x40));
-        fn_8015EA1C(&arg_sp40, &arg_sp40);
+        fn_8015EA1C(&arg_sp40, &arg_sp40, M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
         fn_8015EA1C(&arg_sp30, &arg_sp30);
         temp_f31 = ((f32) var_r30 * lbl_11_rodata_D50) + var_f31;
         fn_800CC4C0(temp_r29_2, arg0, &arg_sp40, (void *) arg_spB4, (void *) temp_r28, NULL, (void *)1);
-        fn_800CC4C0(temp_r29_2 + 0xC, arg0, &arg_sp30, (void *) arg_spB4, (void *) temp_r28, NULL, (void *)1);
+        fn_800CC4C0(temp_r29_2 + 0xC, arg0, &arg_sp30, (void *) arg_spB4, (void *) temp_r28, NULL, (void *)1, M2C_ERROR(/* Unable to find stack arg 0x0 in block */));
     }
     if ((u32) (M2C_FIELD(arg0, s32 *, 0x100) & 7) == (u32) (fn_801272A4() & 7)) {
         fn_11_38D38(M2C_FIELD(arg0, s32 *, 0x128), 3);

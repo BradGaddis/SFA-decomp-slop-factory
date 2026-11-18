@@ -81,7 +81,8 @@ static void InsertThread(OSThread *thread) {
     if (queue->tail) {
         queue->tail->next = thread;
     } else {
-        queue->head = thread;
+        OSThreadQueue * queue_b____________ = thread->queue;
+        queue_b____________->head = thread;
     }
     thread->prev = queue->tail;
     thread->next = 0;
@@ -98,7 +99,8 @@ static void RemoveThread(OSThread *thread) {
     if (next) {
         next->prev = prev;
     } else {
-        queue->tail = prev;
+        OSThreadQueue * queue_b___________ = thread->queue;
+        queue_b___________->tail = prev;
     }
     if (prev) {
         prev->next = next;

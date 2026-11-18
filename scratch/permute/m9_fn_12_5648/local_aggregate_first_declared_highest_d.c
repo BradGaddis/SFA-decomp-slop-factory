@@ -14,10 +14,10 @@ extern M2C_UNK lbl_80386170;
 void fn_12_5648(void * __restrict arg0, s32 arg1) {
     void *self = arg0;
     M2C_UNK sp34;
-    s32 sp30;
-    s32 sp2C;
-    s32 sp28;
     s32 sp24;
+    s32 __attribute__((aligned(16))) sp2C;
+    s32 sp28;
+    s32 sp30;
     s32 sp20;
     s32 sp1C;
     s32 sp18;
@@ -29,10 +29,10 @@ void fn_12_5648(void * __restrict arg0, s32 arg1) {
     s32 temp_r3;
     s32 var_ctr;
     s32 var_r30;
-    u16 temp_r4;
-    void *temp_r6;
     u8 *var_r29;
     u8 *var_r5;
+    void *temp_r6;
+    u16 temp_r4;
 
     if ((s32) M2C_FIELD(M2C_FIELD(self, void **, 0x368), u8 *, 0x1F0) == 1) {
         temp_f1 = M2C_FIELD(self, f32 *, 0x374);
@@ -59,8 +59,8 @@ loop_11:
                         if (var_r30 < (s8) M2C_FIELD(self, u8 *, 0x378)) {
                             if (var_r30 == (s8) M2C_FIELD(self, u8 *, 0x379)) {
                                 fn_8009145C(0x46U, (u32) (var_r29 + 0x70), 0U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_12_rodata_240, lbl_12_rodata_234);
-                                sp8 = lbl_12_rodata_1F0;
-                                spC = M2C_FIELD(&lbl_80386170, s32 *, 0);
+  spC = M2C_FIELD(&lbl_80386170, s32 *, 0);
+                                 sp8 = lbl_12_rodata_1F0;
                                 sp10 = M2C_FIELD(&lbl_80386170, s32 *, 4);
                                 fn_800D13CC(&spC, var_r29 + 0x70, 0, 0, &sp8, 0, lbl_12_rodata_240);
                                 M2C_FIELD(self, u8 *, 0x379) = (u8) (M2C_FIELD(self, u8 *, 0x379) + 1);

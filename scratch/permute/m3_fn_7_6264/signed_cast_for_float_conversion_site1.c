@@ -659,7 +659,7 @@ block_106:
         M2C_FIELD(arg0, u32 *, 0x318) = temp_r3_11;
         temp_r6_5 = M2C_FIELD(M2C_FIELD(arg0, void **, 0x300), u16 *, 4);
         if (temp_r3_11 >= temp_r6_5) {
-            temp_f2_3 = (f32) M2C_FIELD(arg0, s32 *, 0x318);
+            temp_f2_3 = (f32) M2C_FIELD(arg0, u32 *, 0x318);
             M2C_FIELD(arg0, u32 *, 0x318) = fn_801EFB1C((temp_f2_3 + lbl_80385B00) - (f32) temp_r6_5, temp_f2_3);
         }
         temp_r4_5 = M2C_FIELD(arg0, u8 *, 0x272);

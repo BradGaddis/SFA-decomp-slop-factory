@@ -149,7 +149,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     u8 *unksp10;
     u8 *unksp1C;
     lbl_80385D84 = -1;
-    sp8 = arg2;
+    *((s32 *) &sp8) = arg2;
     var_r29 = -1;
     lbl_80385D88 = -1;
     lbl_80385D8C = -1U;
@@ -160,7 +160,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     if (temp_r31 == NULL) {
         return (*( u32 *)(void *)&(lbl_80387DB4));
     }
-    *((s32 *) &var_f31) = farg0;
+    var_f31 = farg0;
     var_r30 = -1U;
     var_f30 = farg0 * farg0;
     sp78 = (u8 *)&lbl_802B2CD0 + 0x59A0;
@@ -171,7 +171,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     temp_f8 = M2C_FIELD(arg3, f32 *, 0);
     temp_f10 = M2C_FIELD(arg3, f32 *, 4);
     temp_f9 = M2C_FIELD(arg3, f32 *, 8);
-    sp3C = temp_f8;
+    *((s32 *) &sp3C) = temp_f8;
     var_r16 = 1;
     sp40 = temp_f10;
     sp44 = temp_f9;

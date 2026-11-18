@@ -11,8 +11,8 @@ extern void fn_18_2C28(s32, f32, f32, f32, f32, f32);
     extern M2C_UNK fn_18_5DA8;
     extern M2C_UNK fn_8003D75C;
 void fn_18_28C0(s32 arg0) {
-    u32 temp_r3;
     u32 temp_ret;
+    u32 temp_r3;
     u32 temp_r3_2;
     u32 temp_ret_2;
 

@@ -14,8 +14,8 @@ __declspec(section ".data") extern M2C_UNK lbl_13_rodata_3D0;
 __declspec(section ".data") extern M2C_UNK lbl_13_rodata_4F8;
 __declspec(section ".data") extern f32 lbl_13_rodata_6A0;
 __declspec(section ".data") extern f32 lbl_13_rodata_6A4;
-__declspec(section ".data") extern f32 lbl_13_rodata_6A8;
-__declspec(section ".data") extern f32 lbl_13_rodata_6AC;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6A8;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6AC;
 __declspec(section ".data") extern f32 lbl_13_rodata_6B0;
 __declspec(section ".data") extern f32 lbl_13_rodata_6BC;
 __declspec(section ".data") extern f32 lbl_13_rodata_6C4;
@@ -174,7 +174,7 @@ void fn_13_8D0C(u8 * __restrict arg0) {
             M2C_FIELD(self, u32 *, 0x34) = (u32) (M2C_FIELD(self, u32 *, 0x34) + 1);
             /* fallthrough */
         case 2:                                     /* switch 1 */
-            if ((s16) M2C_FIELD(self, s16 *, 0x21E) < (s16) M2C_FIELD(self, s16 *, 0x220)) {
+            if (M2C_FIELD(self, s16 *, 0x21E) < (s16) M2C_FIELD(self, s16 *, 0x220)) {
                 fn_13_5BA0(self);
                 M2C_FIELD(self, u32 *, 0x34) = (u32) (M2C_FIELD(self, u32 *, 0x34) + 1);
             case 3:                                 /* switch 1 */

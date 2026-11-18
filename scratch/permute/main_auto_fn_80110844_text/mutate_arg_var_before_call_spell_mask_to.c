@@ -61,7 +61,7 @@ u32 fn_80110844(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
         temp_r30 = arg2 << 5;
         M2C_FIELD(temp_r3, u32 (**)(u32, f32, f32, f32), 0x20) = (unsigned int (*)(unsigned int, float, float, float)) (fn_80110E74);
         M2C_FIELD(temp_r3, u32 (**)(u32), 0x2C) = (unsigned int (*)(unsigned int)) (fn_80110D0C);
-        M2C_FIELD(temp_r3, s32 *, 0xA8) = (s32) *((u8 *)&temp_r30 + lbl_8025F390);
+        M2C_FIELD(temp_r3, s32 *, 0xA8) = (s32) *((u8 *)&lbl_8025F390 + temp_r30);
         if (arg_spC != 0) {
             fn_8001F4C0((void *) temp_r3, (s32) (u16) arg_spC);
         } else {

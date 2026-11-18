@@ -66,7 +66,7 @@ void fn_19_6600(u16 arg0, u8 arg1) {
     s32 sel;
 
     s = NULL;
-    if ((ch <= 3) != 0) {
+    if (ch <= 3) {
         s = sub + 0xC0;
         p = &bss->ch[0];
         sel = 0;
@@ -111,11 +111,11 @@ void fn_19_6600(u16 arg0, u8 arg1) {
         p->f20 = 0;
         return;
     case 2:
-        p->f0C = (u16)(s[2] | ((s[3] << 8) & 0x700));
+        p->f0C = (u16)(((s[3] << 8) & 0x700) | s[2]);
         p->f08 = fn_19_62E0(p->f0C);
         return;
     case 3:
-        p->f0C = (u16)(s[2] | ((s[3] << 8) & 0x700));
+        p->f0C = (u16)(((s[3] << 8) & 0x700) | s[2]);
         p->f08 = fn_19_62E0(p->f0C);
         p->f18 = ((u8 *)((u8 *)dat + 0x160))[(s[3] >> 3) & 0x1F];
         p->f10 = dat->f3AC * p->f18;

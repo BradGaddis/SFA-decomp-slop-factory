@@ -6,7 +6,7 @@ extern const f64 lbl_8038B498;
 extern const f64 lbl_8038B4A0;
 extern const f64 lbl_8038B4A8;
 extern f64 lbl_8038B4B0;
-extern f64 lbl_8038B4B8;
+extern const f64 lbl_8038B4B8;
 extern const f64 lbl_8038B4C0;
 extern const f64 lbl_8038B4C8;
 extern const f64 lbl_8038B4D0;

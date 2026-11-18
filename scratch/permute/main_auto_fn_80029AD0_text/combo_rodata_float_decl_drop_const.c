@@ -86,8 +86,8 @@ block_3:
     M2C_FIELD(arg0, f32 *, 0x84) = (f32) (M2C_FIELD(arg0, f32 *, 0x84) + M2C_FIELD(arg0, f32 *, 0xC4));
     temp_f1 = M2C_FIELD(arg0, f32 *, 0x88);
     M2C_FIELD(arg0, f32 *, 0x88) = (f32) (temp_f1 + M2C_FIELD(arg0, f32 *, 0xC8));
-    __m2c_bw1 = (fn_80020510(temp_f1, lbl_80385B08));
-    temp_f1_2 = (*( f32 *)(void *)&__m2c_bw1);
+  __m2c_bw1 = (fn_80020510(temp_f1, lbl_80385B08));
+   temp_f1_2 = (*( f32 *)(void *)&__m2c_bw1);
     if (!(temp_f1_2 >= lbl_8038713C)) {
         goto block_6;
     }
@@ -108,7 +108,7 @@ block_7:
     }
     M2C_FIELD(arg0, f32 *, 0x80) = arg_sp74;
     M2C_FIELD(arg0, f32 *, 0x84) = arg_sp78;
-    M2C_FIELD(arg0, f32 *, 0x88) = arg_sp7C;
+    if (M2C_FIELD(arg0, f32 *, 0x84)) M2C_FIELD(arg0, f32 *, 0x88) = arg_sp7C;
     if (!(temp_f1_2 > lbl_80387120)) {
         goto block_10;
     }

@@ -15,6 +15,7 @@ s32 fn_11_31198(void) {
     s32 temp_r25;
     s32 temp_r8;
     u32 temp_r31;
+    u32 b0;
     void *temp_r3;
     void *temp_r3_2;
     void *temp_r3_3;
@@ -28,7 +29,6 @@ s32 fn_11_31198(void) {
     s32 phi_r8;
     s32 phi_r4;
     s32 phi_ctr_2;
-    u32 b0;
 
     if ((void *) lbl_80386450 == NULL) {
         return -1;
@@ -108,8 +108,8 @@ loop_7:
         M2C_FIELD(temp_r3_7, s32 *, 0x14) = 0;
     }
     if ((void *) lbl_80386450 != NULL) {
-  phi_ctr_2 = 0x24;
-         phi_r4 = 0;
+        phi_r4 = 0;
+        phi_ctr_2 = 0x24;
         do {
             temp_r25 = phi_r4 + 0x250;
             temp_r24 = phi_r4 + 0x370;

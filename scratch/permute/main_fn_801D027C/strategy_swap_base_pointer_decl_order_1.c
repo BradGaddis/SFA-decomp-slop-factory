@@ -3,8 +3,8 @@
 
 u32 fn_801D027C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 var_r0;
-    s32 temp_r0_2;
-    s32 temp_r23;
+    s32 __attribute__((aligned(16))) temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r23;
     s32 temp_r4_3;
     void *temp_r5;
     M2C_UNK sp20;
@@ -48,8 +48,8 @@ u32 fn_801D027C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     var_r31 = 0;
     M2C_FIELD(arg3, M2C_UNK *, 0) = 0;
     M2C_FIELD(arg4, M2C_UNK *, 0) = 0;
-  temp_r21 = M2C_FIELD(arg0, s32 *, 0x1F7C);
-     temp_r30 = M2C_FIELD(arg0, s32 **, 0x1F74);
+  temp_r30 = M2C_FIELD(arg0, s32 **, 0x1F74);
+   temp_r21 = M2C_FIELD(arg0, s32 *, 0x1F7C);
     temp_r23 = M2C_FIELD(temp_r30, s32 *, 0);
     if ((s32) var_r27 < 4) {
         goto block_7;
@@ -327,22 +327,22 @@ block_84:
 block_85:
     M2C_FIELD(arg3, u8 ***, 0) = (unsigned char **) ((s32) M2C_FIELD(arg4, M2C_UNK *, 0));
     temp_r4_3 = M2C_FIELD(arg4, M2C_UNK *, 0);
-    if (temp_r4_3 <= 0) {
+    if (!(temp_r4_3 > 0)) {
         goto block_106;
     }
     temp_r3_2 = M2C_FIELD(temp_r30, s32 *, 0x158);
-    if (temp_r3_2 < 0) {
+    if (!(temp_r3_2 >= 0)) {
         goto block_106;
     }
     temp_r5_2 = M2C_FIELD(arg0, s32 *, 0x28);
-    if (temp_r3_2 < temp_r5_2) {
+    if (!(temp_r3_2 >= temp_r5_2)) {
         goto block_89;
     }
     M2C_FIELD(temp_r30, s32 *, 0x158) = (s32) (temp_r4_3 + temp_r3_2);
     goto block_106;
 block_89:
     temp_r0_2 = temp_r4_3 + temp_r3_2;
-    if (temp_r0_2 <= temp_r5_2) {
+    if (!(temp_r0_2 > temp_r5_2)) {
         goto block_91;
     }
     M2C_FIELD(arg4, M2C_UNK *, 0) = (s32) (temp_r4_3 - (temp_r5_2 - temp_r3_2));

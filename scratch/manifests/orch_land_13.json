@@ -1,0 +1,95 @@
+[
+ {
+  "unit": "main:fn_8015D660",
+  "src": "scratch/work/w_orch/landed/main__fn_8015D660.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off",
+   "-opt",
+   "nopropagation",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-opt",
+   "nocommonsubs",
+   "-use_lmw_stmw",
+   "off"
+  ],
+  "post": "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+ },
+ {
+  "unit": "main:auto_fn_800FB918_text",
+  "src": "scratch/work/w_orch/landed/main__auto_fn_800FB918_text.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nocse",
+   "-opt",
+   "nocommonsubs",
+   "-opt",
+   "nocse",
+   "-fp_contract",
+   "off",
+   "-use_lmw_stmw",
+   "off",
+   "-opt",
+   "nocse",
+   "-opt",
+   "nocse",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+ },
+ {
+  "unit": "main:auto_03_80029520_text",
+  "src": "scratch/work/w_orch/landed/main__auto_03_80029520_text.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O1,p",
+   "-opt",
+   "nocse",
+   "-Cpp_exceptions",
+   "off",
+   "-use_lmw_stmw",
+   "off",
+   "-opt",
+   "nocommonsubs"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "main:fn_801A0D0C",
+  "src": "scratch/work/w_orch/landed/main__fn_801A0D0C.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+ },
+ {
+  "unit": "main:auto_03_80057218_text",
+  "src": "scratch/work/w_orch/landed/main__auto_03_80057218_text.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+ }
+]

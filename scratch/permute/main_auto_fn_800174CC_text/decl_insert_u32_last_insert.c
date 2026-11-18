@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8029B008;
@@ -13,6 +14,7 @@ extern u8 *lbl_80385BF8;
 extern void *memcpy(...);
 s32 fn_800174CC(s32 arg0) {
     M2C_UNK sp8;
+    u32 b0;
     M2C_UNK *temp_r10;
     s32 temp_ctr_2;
     s32 temp_r3_2;
@@ -48,14 +50,13 @@ s32 fn_800174CC(s32 arg0) {
     s32 phi_r3;
     s32 phi_r3_2;
     s32 phi_r3_3;
-    u32 b0;
 
     u8 *sp1C;
     u8 *sp40;
     if ((s32) lbl_80385BEC <= 0) {
         return -1;
     }
-    temp_r28 = (void *) (lbl_80385BDC + lbl_80385BE4);
+    temp_r28 = (void *) (lbl_80385BE4 + lbl_80385BDC);
     fn_8001A598(arg0, &sp8);
     if ((u32) sp40 == 3) {
         if ((s16) !lbl_80385BF4) {
@@ -150,8 +151,8 @@ loop_18:
             phi_r10_2 = &lbl_8029B008;
             phi_r3_3 = temp_r4;
             if (temp_r4 > 0) {
-  temp_r0 = (u32) temp_r4 >> 2U;
-   phi_ctr = temp_r0;
+  phi_ctr = temp_r0;
+   temp_r0 = (u32) temp_r4 >> 2U;
                 if (temp_r0 != 0) {
                     do {
                         temp_r9 = (u8 *)&lbl_8029B008 + ((phi_r8 + 1) * 0x14);

@@ -54,8 +54,8 @@ u32 fn_800F373C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
         if (temp_f1 > lbl_80389A6C) {
             var_f27 = lbl_80389A38;
         } else {
-  temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
-   temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
+            temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
+            temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
             temp_f1_3 = M2C_BITWISE(f32, temp_ret);
             var_r4 = (u32) (u64) temp_ret;
             var_f27 = (lbl_80389A14 * temp_f1_3) + lbl_80389A38;
@@ -64,6 +64,7 @@ u32 fn_800F373C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
             var_f28 = lbl_80389A8C;
         } else {
             temp_f1_4 = lbl_80389A88 * (var_f27 - lbl_80389A38);
+            /* add `extern f32 fn_8015F068(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_ret_2 = fn_8015F068((u32) (s32) (temp_f1_4 / lbl_80389A90), var_r4, temp_f1_4);
             temp_f1_5 = M2C_BITWISE(f32, temp_ret_2);
             var_r4 = (u32) (u64) temp_ret_2;
@@ -118,7 +119,6 @@ loop_16:
             var_r26 += 1;
             goto loop_16;
         }
-        /* add `extern f32 fn_800D6B68(s32);` at file scope if retail shows a bare `bl` with no conversion */
         var_r3 = fn_800D6B68(M2C_FIELD(M2C_FIELD(var_r3, void **, 4), f32 *, 0x188));
     }
 }

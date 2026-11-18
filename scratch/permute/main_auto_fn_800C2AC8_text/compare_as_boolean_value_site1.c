@@ -1,11 +1,17 @@
 #include "types.h"
 
-extern M2C_UNK memcpy();              /* extern */
-extern void *lbl_802D2510;
-extern u8 *lbl_80386118;
-extern s32 lbl_80386124;
 
-s32 fn_800C2AC8(u32 arg0, void *arg5, void **arg6) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800B4690(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ M2C_UNK memcpy(void *, void *, M2C_UNK);              /* extern */
+ void *lbl_802D2510;
+ u8 *lbl_80386118;
+ s32 lbl_80386124;
+
+ s32 fn_800C2AC8(u32 arg0, void *arg5, void **arg6) {
+    s32 s32c_386124 = (s32) lbl_80386124;
     void **sp14;
     s32 sp10;
     s32 spC;
@@ -35,7 +41,7 @@ s32 fn_800C2AC8(u32 arg0, void *arg5, void **arg6) {
 
     var_r8 = arg5;
     var_r9 = arg6;
-    if ((s32) lbl_80386124 != 0) {
+    if (s32c_386124 != 0) {
         goto block_2;
     }
     return 0;
@@ -119,7 +125,7 @@ block_23:
 block_25:
     temp_r6_4 = M2C_FIELD(var_r29, u32 *, 0x58);
     var_r10 = 0;
-    var_r8_2 = *var_r9;
+    var_r8_2 = (unsigned char *) (*var_r9);
     var_ctr = temp_r6_4;
     if (temp_r6_4 <= 0U) {
         goto block_31;
@@ -133,7 +139,7 @@ loop_26:
     }
     sp8 = var_r11;
 block_29:
-    spC = var_r10;
+    *((s32 *) &spC) = var_r10;
     goto block_33;
 block_30:
     var_r10 += 1;
@@ -157,8 +163,8 @@ block_33:
     goto loop_41;
 block_34:
     temp_r6_5 = M2C_FIELD(var_r12, u32 *, 0x58);
-    var_r9 = NULL;
-    var_r7_2 = *var_r8_3;
+    var_r9 = (void **) 0;
+    var_r7_2 = (unsigned char *) (*var_r8_3);
     var_ctr_2 = temp_r6_5;
     if ((temp_r6_5 <= 0U) != 0) {
         goto block_40;
@@ -190,8 +196,8 @@ loop_41:
         goto block_34;
     }
 block_42:
-    var_r8 = NULL;
-    if (sp10 < sp8) {
+    var_r8 = (void *) 0;
+    if (sp8 > sp10) {
         goto block_45;
     }
     if (sp10 != sp8) {
@@ -216,14 +222,14 @@ block_49:
         goto block_51;
     }
     fn_800B4690(arg0, (u32) M2C_FIELD(*var_r30, u16 *, 4), (u32) lbl_80386124, (u32) var_r6, (u32) var_r7, (u32) var_r8, (u32) var_r9);
-    memcpy(var_r30, var_r30 + 4, ((lbl_80386124 - var_r31) - 1) * 4);
+    memcpy( (void *)(M2C_UNK)(var_r30) , (void *)(M2C_UNK)(var_r30 + 4) , ((lbl_80386124 - var_r31) - 1) * 4);
     lbl_80386124 -= 1;
     return -1;
 block_51:
     var_r31 += 1;
     var_r30 += 4;
 loop_52:
-    if (var_r31 < (s32) lbl_80386124) {
+    if (var_r31 < s32c_386124) {
         goto block_3;
     }
     return 0;

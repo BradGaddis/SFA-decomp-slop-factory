@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_8027B96C;
 __declspec(section ".data") extern M2C_UNK lbl_8027F6D4;
-extern void *lbl_80386AF0;
+extern u32 lbl_80386AF0;
 
 u32 fn_8015FADC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0) {
     f32 sp28;
@@ -12,8 +12,8 @@ u32 fn_8015FADC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     f32 sp18;
     f32 sp14;
     f32 sp10;
-    f32 sp8;
     f32 spC;
+    f32 sp8;
     u32 b0;
     f32 *temp_r11;
     f32 *temp_r11_2;

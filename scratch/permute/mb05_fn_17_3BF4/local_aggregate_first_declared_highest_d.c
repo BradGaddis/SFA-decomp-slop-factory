@@ -34,10 +34,10 @@ void fn_17_3BF4(s32 arg0, s32 arg1, f32 farg0) {
     s32 temp_r3_2;
     s32 temp_ret;
     s32 var_ctr;
-    u8 var_r5;
-    u8 temp_r0;
     s32 var_r6;
     u32 temp_r3;
+    u8 temp_r0;
+    u8 var_r5;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x1F0);
     if (temp_r3 == 0) {

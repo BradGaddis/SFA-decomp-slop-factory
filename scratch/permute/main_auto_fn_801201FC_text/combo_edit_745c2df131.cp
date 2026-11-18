@@ -38,7 +38,7 @@ extern "C" u32 fn_801201FC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
      temp_ret = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x160U);
     if (temp_r3 != 0) {
         temp_r30 = (void *)(temp_r3 + 0x40);
-        fn_8002010C(temp_r3, 4U, M2C_BITWISE(f32, temp_ret), M2C_ERROR(/* Read from unset register $f2 */));
+        fn_8002010C(temp_r3, 4U, (temp_ret), M2C_ERROR(/* Read from unset register $f2 */));
         M2C_FIELD(temp_r3, f32 *, 0xF0) = (f32) lbl_8038A7B8;
         M2C_FIELD(temp_r3, u32 (**)(u32, f32, f32), 0x20) = (unsigned int (*)(unsigned int, float, float))(fn_801203DC);
         M2C_FIELD(temp_r3, void (**)(void *), 0x2C) = (void (*)(void *))(fn_801207D0);
@@ -50,7 +50,7 @@ extern "C" u32 fn_801201FC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(temp_r30, s32 *, 0x54) = (s32) M2C_FIELD(arg2, s16 *, 2);
         M2C_FIELD(temp_r30, s32 *, 0x58) = (s32) M2C_FIELD(arg2, s16 *, 4);
         sp8 = (s16) M2C_FIELD(temp_r3, s32 *, 0x90);
-        spA = (s16) M2C_FIELD(temp_r3, s32 *, 0x94);
+        spA = M2C_FIELD(temp_r3, s32 *, 0x94);
         spC = (s16) M2C_FIELD(temp_r3, s32 *, 0x98);
         fn_80014E84((u32) temp_r30, (u32) &sp8, (u32) M2C_FIELD(temp_r3, u8 *, 0xAC), temp_r3 + 0x80);
         fn_8001F4C0((void *) temp_r3, 0x3E8);

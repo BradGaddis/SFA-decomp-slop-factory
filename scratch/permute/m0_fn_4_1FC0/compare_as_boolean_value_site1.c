@@ -156,7 +156,7 @@ block_23:
     M2C_FIELD(arg0, s16 *, 0x3C) = (s16) (M2C_FIELD(arg0, s16 *, 0x3C) + 1);
     goto loop_31;
 block_27:
-    if (temp_r0 >= 0x11U) {
+    if ((temp_r0 >= 0x11U) != 0) {
         goto block_29;
     }
     M2C_FIELD(arg0, s16 *, 0x42) = (s16) (M2C_FIELD(arg0, s16 *, 0x42) + 1);
@@ -185,7 +185,7 @@ block_32:
     if (var_r4_2 < 0) {
         goto block_36;
     }
-    if (var_r4_2 <= 0x20) {
+    if (0x20 >= var_r4_2) {
         goto block_37;
     }
 block_36:
@@ -314,7 +314,7 @@ block_76:
     var_r4_4 = 0;
     goto block_89;
 block_77:
-    if (var_r4_4 >= 0x1D) {
+    if ((var_r4_4 >= 0x1D) != 0) {
         goto block_79;
     }
     goto block_89;

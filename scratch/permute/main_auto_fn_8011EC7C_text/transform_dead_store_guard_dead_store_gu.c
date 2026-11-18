@@ -38,8 +38,8 @@ u32 fn_8011EC7C(u32 arg0) {
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 
     f32 temp_f28;
-    f32 temp_f29;
     f32 temp_f30;
+    f32 temp_f29;
     f32 temp_f31;
     s32 *var_r24;
     s32 *var_r28;
@@ -72,12 +72,12 @@ u32 fn_8011EC7C(u32 arg0) {
     var_r28 = &lbl_80385728;
     M2C_FIELD(temp_r26, u32 (**)(u32), 0x20) = (unsigned int (*)(unsigned int)) (fn_8011F00C);
     M2C_FIELD(temp_r26, u32 (**)(u32, f32), 0x2C) = (unsigned int (*)(unsigned int, float)) (fn_801218F0);
-    M2C_FIELD(temp_r26, void (**)(void *), 0x24) = (void (*)(void *)) (fn_801216F8);
+    if (M2C_FIELD(temp_r26, u32 (**)(u32, f32), 0x2C)) M2C_FIELD(temp_r26, void (**)(void *), 0x24) = (void (*)(void *)) (fn_801216F8);
     var_r24 = &lbl_80385728;
     var_r25 = 0U;
     M2C_FIELD(temp_r26, void (**)(void *), 0x28) = (void (*)(void *)) (fn_80121664);
     M2C_FIELD(temp_r26, u16 *, 6) = (u16) (M2C_FIELD(temp_r26, u16 *, 6) | 1);
-    if (M2C_FIELD(temp_r26, u16 *, 6)) M2C_FIELD(temp_r26, u8 *, 0xC4) = 0U;
+    M2C_FIELD(temp_r26, u8 *, 0xC4) = 0U;
 loop_2:
     temp_r3 = fn_8006F160(*var_r24) + 1;
     var_r25 += 1;

@@ -110,7 +110,7 @@ block_24:
     temp_r23_3 = (M2C_FIELD(temp_r3_8, u8 *, 3) * 4) | (temp_r25 & ~12);
     *((s32 *) &sp3C) = temp_r25;
     temp_r28_2 = (temp_r27 & 0xFFFFFFF3) | (M2C_FIELD(temp_r3_8, u8 *, 0xB) * 4);
-    sp3E = temp_r27;
+    *((s32 *) &sp3E) = temp_r27;
     temp_r25_2 = (temp_r23_3 & 0xFFFFFFCF) | (M2C_FIELD(temp_r3_8, u8 *, 4) * 0x10);
     *((s32 *) &sp3C) = temp_r23_3;
     temp_r26 = (sp36 & 0xFFFFFFFC) | *((u8 *)&lbl_80336D00 + temp_r7);

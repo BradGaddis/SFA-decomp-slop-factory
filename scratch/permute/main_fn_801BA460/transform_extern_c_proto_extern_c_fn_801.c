@@ -1,7 +1,7 @@
 #include "types.h"
 
 
-extern "C" u32 fn_801BA460(u32 arg0) {
+ extern "C" u32 fn_801BA460(u32 arg0) {
     M2C_FIELD(arg0, s16 *, 0) = 0;
     M2C_FIELD(arg0, s16 *, 2) = 0;
     M2C_FIELD(arg0, s16 *, 4) = -0x18F7;

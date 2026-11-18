@@ -5,8 +5,9 @@ extern s32 fn_11_34BCC();                               /* extern */
 extern M2C_UNK fn_11_3E684();        /* extern */
 
 s32 fn_11_34CD4(void *arg0, s32 arg1) {
-    s32 spC;
+    u16 s0;
     s32 sp8;
+    s32 spC;
     s16 *var_r3;
     s16 *var_r3_2;
     s16 *var_r6;
@@ -36,8 +37,8 @@ s32 fn_11_34CD4(void *arg0, s32 arg1) {
     u8 *temp_r5;
     u8 *temp_r5_2;
     void *temp_r9;
-    u8 *var_r4_2;
     u8 *var_r4;
+    u8 *var_r4_2;
 
     temp_r3 = fn_11_3438C(M2C_FIELD(arg0, u8 *, 0xE));
     if (temp_r3 != NULL) {
@@ -133,7 +134,7 @@ block_27:
     return -1;
 block_29:
     var_r26 = var_r30;
-    if (var_r30 >= 0) {
+    if ((var_r30 >= 0) != 0) {
         goto block_44;
     }
     temp_r25 = M2C_FIELD(arg0, s16 *, 0xA);

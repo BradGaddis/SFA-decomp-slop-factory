@@ -13,7 +13,7 @@ extern const f32 lbl_803897B8;
 extern const f32 lbl_803897BC;
 
 u32 fn_800EA180(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
-    f32 sp10;
+    u32 temp_ret_2;
     f32 spC;
     f32 sp8;
     f32 temp_f1;
@@ -21,17 +21,17 @@ u32 fn_800EA180(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 temp_f1_3;
     f32 temp_f22;
     f32 temp_f23;
-    f32 temp_f31;
+    f32 temp_f24;
     f32 temp_f25;
     f32 temp_f26;
     f32 temp_f28;
     f32 temp_f29;
     f32 temp_f30;
-    f32 temp_f24;
+    f32 temp_f31;
     s32 temp_r29;
     s32 temp_ret;
     s32 var_r3;
-    u32 temp_ret_2;
+    f32 sp10;
     void *temp_r28;
     void *temp_r3;
     u32 b0;

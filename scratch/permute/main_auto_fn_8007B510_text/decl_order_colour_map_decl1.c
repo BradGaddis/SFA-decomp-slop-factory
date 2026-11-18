@@ -50,8 +50,8 @@ u32 fn_8007B510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_r5_2;
     f32 temp_f4_4;
     s16 temp_r0;
-    f32 temp_f1;
     f32 temp_f4_5;
+    f32 temp_f1;
     void *__restrict temp_r3;
     u32 b0;
 

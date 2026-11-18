@@ -23,6 +23,8 @@ __declspec(section ".data") extern f32 lbl_18_rodata_DC;
 __declspec(section ".data") extern f32 lbl_18_rodata_E0;
 extern f32 lbl_80385B08;
 
+extern f32 fn_8003C92C();
+extern f32 fn_800469A8();
 void fn_18_6044(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     u8 *self = arg0;
     f32 sp30;
@@ -117,6 +119,7 @@ block_18:
             M2C_FIELD(self, f32 *, 0x40) = (f32) M2C_FIELD(self, f32 *, 0x9C);
             M2C_FIELD(self, f32 *, 0x44) = (f32) M2C_FIELD(self, f32 *, 0xA0);
             M2C_FIELD(self, f32 *, 0x48) = (f32) M2C_FIELD(self, f32 *, 0xA4);
+            /* add `extern f32 fn_8003C92C(s32);` at file scope if retail shows a bare `bl` with no conversion */
             var_f1 = fn_8003C92C((s32) &lbl_18_rodata_104, (s32) &lbl_18_rodata_74);
             if (var_f1 < lbl_18_rodata_7C) {
                 var_f1 = M2C_BITWISE(f32, fn_80045AA8((u32) M2C_FIELD(self, void **, 0x38), (s16) (u16) M2C_FIELD(temp_r31, s32 *, 0x98) > 0));
@@ -185,7 +188,6 @@ block_18:
             M2C_FIELD(self, s16 *, 0xAA) = (s16) (M2C_FIELD(self, s16 *, 0xAA) + 1);
             if ((s16) M2C_FIELD(self, s16 *, 0xAA) >= 3) {
                 M2C_FIELD(self, s16 *, 0xAA) = 0;
-                /* add `extern f32 fn_8003C92C(s32);` at file scope if retail shows a bare `bl` with no conversion */
                 var_f1 = fn_8003C92C((s32) &lbl_18_rodata_A8, (s32) &lbl_18_rodata_AC);
                 M2C_FIELD(self, f32 *, 0xAC) = (f32) (M2C_FIELD(self, f32 *, 0xAC) + var_f1);
             }

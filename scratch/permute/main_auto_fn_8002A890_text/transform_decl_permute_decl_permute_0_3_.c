@@ -78,7 +78,7 @@ u32 fn_8002A890(u32 arg0, u32 arg1) {
         sp20 = M2C_FIELD(temp_r3, s32 *, 0x134);
         sp24 = M2C_FIELD(temp_r3, s32 *, 0x138);
         fn_800D2EF8(&sp20, temp_r3 + 0x40);
-        *((s32 *) &sp8) = spC;
+        sp8 = spC;
         temp_r6 = M2C_FIELD(temp_r3, s32 *, 0x134);
         sp18 = temp_r6;
         sp1C = M2C_FIELD(temp_r3, s32 *, 0x138);

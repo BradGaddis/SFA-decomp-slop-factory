@@ -51,6 +51,9 @@ extern const f32 lbl_8038885C;
 extern const f32 lbl_80388860;
 extern f32 lbl_80388864;
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_80098D60(u32 arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
@@ -174,6 +177,7 @@ u32 fn_80098D60(u32 arg0) {
     s8 var_r29_3;
     u32 temp_r3;
     u32 var_r6;
+    u32 b0;
     u8 *var_r6_2;
     u8 *var_r6_3;
     u8 temp_r0_3;
@@ -182,7 +186,6 @@ u32 fn_80098D60(u32 arg0) {
     u8 var_r5_2;
     void **var_r29;
     void *temp_r28;
-    u32 b0;
 
     temp_f26 = lbl_80385B00;
     temp_f24 = temp_f26 * temp_f26;
@@ -500,7 +503,7 @@ block_62:
     if (var_r29_2 <= 0) {
         goto block_72;
     }
-    fn_80022D38(arg0 + 0x80, (s32) (u8) var_r29_2);
+    fn_80022D38(arg0 + 0x80, (s32) (var_r29_2 & 0xFF));
     lbl_80385F94 = 0;
     goto block_72;
 block_64:

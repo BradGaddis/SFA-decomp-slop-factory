@@ -12,10 +12,10 @@ extern u8 lbl_80385C90;
 void fn_13_2678(u8 * __restrict arg0) {
     u8 *self = arg0;
     s32 spC;
-    f32 sp8;
-    M2C_UNK (*temp_r12)(void *);
-    s16 temp_r0_2;
     s16 temp_r6;
+    M2C_UNK (*temp_r12)(void *);
+    f32 sp8;
+    s16 temp_r0_2;
     s32 temp_r0;
     s32 temp_r3;
     u32 *temp_r3_2;
@@ -37,7 +37,7 @@ void fn_13_2678(u8 * __restrict arg0) {
 block_3:
     fn_80106DBC(&spC, &sp8);
     temp_r0 = (s32) (lbl_13_rodata_1A0 * sp8) + (spC * 0x64);
-    spC = temp_r0;
+    *((s32 *) &spC) = temp_r0;
     M2C_FIELD(&lbl_13_bss_190, s16 *, 0x2DC) = (s16) temp_r0;
     goto loop_13;
 block_4:

@@ -1,0 +1,45 @@
+[1/20] m8:fn_11_13240: no chain closes it
+[2/20] main:auto_fn_800FEFBC_text: no chain closes it
+[3/20] m9:fn_12_2153C: no chain closes it
+[4/20] m8:fn_11_24EC4: no chain closes it
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+cand_store: fn_13_8D0C: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp4C;) - re-author from the split assembly instead
+[5/20] m10:fn_13_8D0C: no chain closes it
+[6/20] main:auto_fn_800E7584_text: no chain closes it
+[7/20] main:auto_fn_800B2C9C_text: no chain closes it
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+[8/20] m8:fn_11_17758: no chain closes it
+[9/20] main:auto_fn_8010EF00_text: no chain closes it
+[10/20] m5:fn_9_19B0: no chain closes it
+[11/20] main:auto_fn_8004AE38_text: no chain closes it
+[12/20] mbg0:fn_19_1088: no chain closes it
+[13/20] mbg1:fn_20_1088: no chain closes it
+[14/20] main:auto_fn_800FD76C_text: no chain closes it
+[15/20] m4:fn_8_F240: no chain closes it
+[16/20] m4:fn_8_23324: no chain closes it
+[17/20] m8:fn_11_11AF0: no chain closes it
+[18/20] main:auto_fn_800D4BA4_text: no chain closes it
+[19/20] m8:fn_11_30704: no chain closes it
+[20/20] mb10a:fn_18_1308: no chain closes it
+{
+ "units": 20,
+ "rows": 0,
+ "by_chain": {
+  "none": 20
+ },
+ "manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/manifests/chain_variant_07.json",
+ "skipped": []
+}

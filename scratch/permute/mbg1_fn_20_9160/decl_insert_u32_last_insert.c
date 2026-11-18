@@ -11,6 +11,7 @@ __declspec(section ".data") extern f32 lbl_20_rodata_178;
 
 void fn_20_9160(M2C_UNK arg_sp0) {
     s32 temp_r3;
+    u32 b0;
     void *temp_r10;
     void *temp_r11;
     void *temp_r12;
@@ -21,7 +22,6 @@ void fn_20_9160(M2C_UNK arg_sp0) {
     void *temp_r7;
     void *temp_r9;
     void *temp_r8;
-    u32 b0;
 
     fn_20_8960(&lbl_20_bss_18, &lbl_20_data_B388);
     fn_20_6040((u8 *)&lbl_20_bss_18 + 0x24, 0x4C);

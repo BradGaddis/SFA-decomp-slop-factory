@@ -67,7 +67,7 @@ undefined4 fn_801677F8(int param_1,int param_2)
   pbVar16 = *(byte **)(iVar14 + 0x210);
   for (sVar9 = 0; sVar9 < 8; sVar9 = sVar9 + 1) {
     cVar4 = *(char *)(iVar14 + sVar9);
-    if ((cVar4 < '\0') != 0) {
+    if (cVar4 < '\0') {
       uVar5 = *(undefined4 *)(&lbl_8038AC8C);
       uVar6 = *(undefined4 *)(;
       uVar6 = uVar6 & lbl_8038AC80);
@@ -87,7 +87,7 @@ undefined4 fn_801677F8(int param_1,int param_2)
     else {
       puVar11 = (undefined4 *)(param_2 + cVar4 * 0x40);
       *(undefined4 *)puVar7 = *puVar11;
-      *(undefined4 *)(puVar7 + 2) = puVar11[9];
+      *(undefined4 *)(puVar7 + 2) = puVar11[5];
       *(undefined4 *)(puVar7 + 4) = puVar11[2];
       *(undefined4 *)(puVar7 + 6) = puVar11[4];
       *(undefined4 *)(puVar7 + 8) = puVar11[5];

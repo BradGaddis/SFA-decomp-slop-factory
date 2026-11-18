@@ -23,8 +23,8 @@ u32 fn_801EB2C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     *((s32 *) &var_r26) = saved_reg_r26;
     var_r28 = saved_reg_r28;
     var_r29 = saved_reg_r29;
-  var_r30 = 0;
-     var_r27 = 1 + arg3;
+  var_r27 = 1 + arg3;
+   var_r30 = 0;
     var_r24 = 1;
     M2C_FIELD(arg1, M2C_UNK *, 0) = -1;
         goto loop_4;

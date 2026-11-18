@@ -23,6 +23,7 @@ void fn_800A6738(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     u16 s0;
     s32 sp18;
     s8 spD0;
+    u32 b0;
     s32 *sp9C;
     M2C_UNK *sp98;
     s32 sp94;

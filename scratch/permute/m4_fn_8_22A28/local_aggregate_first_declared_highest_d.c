@@ -17,11 +17,11 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 void fn_8_22A28(u8 * __restrict arg0) {
     u8 *self = arg0;
     M2C_UNK sp40;
-    s32 *sp3C;
+    s32 *sp2C;
     void **sp38;
     s32 *sp34;
     void **sp30;
-    s32 *sp2C;
+    s32 *sp3C;
     void **sp28;
     s32 *sp24;
     void **sp20;
@@ -71,8 +71,8 @@ void fn_8_22A28(u8 * __restrict arg0) {
     s32 phi_r6_2;
     f32 phi_f1_2;
     s32 phi_r6_3;
-    s32 phi_r6_4;
     f32 phi_f1_3;
+    s32 phi_r6_4;
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;

@@ -42,9 +42,9 @@ extern "C" void fn_80021438(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u8 *temp_r6;
 
     var_r30 = arg2;
-    if (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x142) == 5) && (arg0 < 4U)) {
-        if ((M2C_FIELD & 0xFF)(&lbl_802A2B60, u8 *, 0x13D) != 1) {
-            if (((!arg0)) && ((s32) arg3 >= 0)) {
+    if (((M2C_FIELD & 0xFF)(&lbl_802A2B60, u8 *, 0x142) == 5) && (arg0 < 4U)) {
+        if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) != 1) {
+            if (((arg0 == 0)) && ((s32) arg3 >= 0)) {
                 M2C_FIELD(&lbl_802A2D20, u32 *, 0xBC) = arg3;
             }
         } else {

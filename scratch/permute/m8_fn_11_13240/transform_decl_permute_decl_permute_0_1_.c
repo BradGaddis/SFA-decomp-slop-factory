@@ -194,8 +194,8 @@ s32 fn_11_13240(void *arg0, u32 arg1, s32 *arg2) {
 
     f32 *temp_r4;
     f32 *temp_r5_2;
-    f32 *temp_r6_2;
     f32 *temp_r6;
+    f32 *temp_r6_2;
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f1_10;
@@ -779,7 +779,7 @@ temp_cbc = lbl_11_rodata_CBC;
         temp_r0_17 = *arg2;
         if (temp_r0_17 == 1) {
             temp_r3_5 = fn_8001DB04(0);
-            if (temp_r3_5 == NULL) {
+            if (!temp_r3_5) {
                 M2C_FIELD(arg0, s32 *, 8) = 2;
                 M2C_FIELD(arg0, s8 *, 0xC) = 1;
             } else {

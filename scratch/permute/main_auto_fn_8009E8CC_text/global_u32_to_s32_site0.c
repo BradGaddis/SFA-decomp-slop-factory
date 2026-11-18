@@ -12,7 +12,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8020B8D0;
 __declspec(section ".data") extern M2C_UNK lbl_80234F00;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern s32 lbl_80385FB8;
-extern f32 lbl_803889DC;
+extern const f32 lbl_803889DC;
 extern const M2C_UNK lbl_80388A3C;
 extern const M2C_UNK lbl_80388A44;
 

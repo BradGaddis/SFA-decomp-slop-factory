@@ -29,7 +29,7 @@ void fn_800EB088(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     var_r31 = arg1;
     *((s32 *) &var_r30) = arg2;
-    if (!arg3) {
+    if (arg3 == 0) {
         __m2c_bw1 = (fn_800D335C((u32) &sp8, (u32) &lbl_80386170, 0U, 0x1C0U, 0U, 0U, 0U, 1U, lbl_803897A0));
         temp_f1 = (*( f32 *)(void *)&__m2c_bw1);
         var_r3 = M2C_FIELD(&lbl_80386170, u32 **, 0);

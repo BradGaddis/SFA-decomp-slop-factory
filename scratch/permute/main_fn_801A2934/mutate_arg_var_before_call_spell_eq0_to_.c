@@ -31,10 +31,10 @@ u32 fn_801A2934(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
     void *temp_r5;
     void *temp_r5_2;
 
-    if (!arg0) {
+    if (arg0 == 0) {
         goto block_3;
     }
-    if (arg1 == 0) {
+    if (!arg1) {
         goto block_3;
     }
     if (arg2 != 0) {
@@ -95,7 +95,7 @@ block_15:
     M2C_FIELD(arg2, M2C_UNK *, 0) = 1;
 block_16:
     temp_r3 = M2C_FIELD(arg1, M2C_UNK *, 0);
-    M2C_FIELD(arg1, M2C_UNK *, 0) = (s32) (M2C_FIELD + temp_r3(arg0, s32 *, 0x88));
+    M2C_FIELD(arg1, M2C_UNK *, 0) = (s32) (temp_r3 + M2C_FIELD(arg0, s32 *, 0x88));
     return (u32) temp_r3;
 block_17:
     M2C_FIELD(&lbl_80350B18, f32 *, 0x44) = (f32) M2C_FIELD(&lbl_80217310, f32 *, 0x294);

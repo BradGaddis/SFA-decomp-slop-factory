@@ -32,7 +32,7 @@ s32 fn_11_B3CC(void *arg0, void *arg1, s32 arg2) {
         return 0;
     }
     temp_ret = fn_8001CFEC();
-    if (temp_ret != 0) {
+    if (temp_ret) {
         return 0;
     }
     if (M2C_FIELD(temp_r30, s16 *, 0xDE) <= 0) {

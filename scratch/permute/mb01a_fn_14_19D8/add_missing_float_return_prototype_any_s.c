@@ -20,7 +20,7 @@ __declspec(section ".data") extern f32 lbl_14_rodata_124;
 __declspec(section ".data") extern f32 lbl_14_rodata_128;
 __declspec(section ".data") extern f32 lbl_14_rodata_12C;
 __declspec(section ".data") extern M2C_UNK lbl_14_rodata_88;
-__declspec(section ".data") extern f32 lbl_14_rodata_A8;
+__declspec(section ".data") extern const f32 lbl_14_rodata_A8;
 __declspec(section ".data") extern f32 lbl_14_rodata_BC;
 extern M2C_UNK lbl_80230734;
 extern M2C_UNK lbl_802B2900;
@@ -51,6 +51,7 @@ void fn_14_19D8(s32 arg0, s8 arg1) {
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x180);
     if (temp_r3) {
         M2C_FIELD(temp_r3, u32 *, 0x13C) = fn_8015FFD4(0x640);
+        /* add `extern f32 fn_8015FFD4(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_ret = fn_8015FFD4(0x640);
         M2C_FIELD(temp_r3, u32 *, 0x140) = temp_ret;
         if (((u32) M2C_FIELD(temp_r3, u32 *, 0x13C) != 0) && ((u32) M2C_FIELD(temp_r3, u32 *, 0x140) != 0)) {
@@ -132,7 +133,6 @@ void fn_14_19D8(s32 arg0, s8 arg1) {
             phi_r27 = (u8 *)&lbl_14_data_2BC + (arg1 * 0x78);
             phi_r26 = 0;
             do {
-                /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
                 temp_ret_3 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x110);
                 temp_r3_4 = temp_ret_3;
                 if (temp_r3_4 != 0) {

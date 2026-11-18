@@ -156,7 +156,7 @@ u32 fn_800DFB3C(u32 arg0) {
         }
         temp_r0_7 = M2C_FIELD(M2C_FIELD(arg0, void **, 8), u8 *, 4);
         if (temp_r0_7 != 0) {
-            phi_r4_4 = (void **) (M2C_FIELD(temp_r31 + temp_r0_7, M2C_UNK *, 0));
+            phi_r4_4 = (void **) (M2C_FIELD(temp_r0_7 + temp_r31, M2C_UNK *, 0));
         } else {
             phi_r4_4 = NULL;
         }

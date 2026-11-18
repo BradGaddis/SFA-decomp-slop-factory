@@ -3,7 +3,7 @@
 extern const f32 lbl_8038839C;
 extern volatile f32 lbl_803883A0;
 extern const f64 lbl_803883B0;
-extern const f32 lbl_803883C8;
+extern f32 lbl_803883C8;
 extern const f32 lbl_803883CC;
 extern const f32 lbl_803883D0;
 extern const f32 lbl_803883D4;

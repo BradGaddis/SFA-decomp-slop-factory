@@ -1,17 +1,21 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_802A2B60;
-extern f32 lbl_80385B08;
-extern const f32 lbl_8038A6D8;
-extern const f32 lbl_8038A720;
-extern f32 lbl_8038A724;
-extern f32 lbl_8038A748;
-extern const f32 lbl_8038A760;
-extern const f32 lbl_8038A798;
-extern const f32 lbl_8038A7CC;
-extern const f32 lbl_8038A7D0;
 
-void fn_801211D0(u32 arg0) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+__declspec(section ".data") extern M2C_UNK lbl_802A2B60;
+ f32 lbl_80385B08;
+ const f32 lbl_8038A6D8;
+ const f32 lbl_8038A720;
+ f32 lbl_8038A724;
+ f32 lbl_8038A748;
+ const f32 lbl_8038A760;
+ const f32 lbl_8038A798;
+ const f32 lbl_8038A7CC;
+ const f32 lbl_8038A7D0;
+
+ void fn_801211D0(u32 arg0) {
     f32 temp_f1;
     s32 temp_r0;
     s32 temp_r9;
@@ -21,7 +25,7 @@ void fn_801211D0(u32 arg0) {
     u8 *temp_r5;
     u8 *var_r5;
 
-    temp_r5 = M2C_FIELD(arg0, void **, 0xC0);
+    temp_r5 = (unsigned char *) (M2C_FIELD(arg0, void **, 0xC0));
     var_r8 = arg0;
     var_r4 = 0;
     M2C_FIELD(temp_r5, s32 *, 0x94) = (s32) ((lbl_8038A748 * lbl_80385B08) + (f32) M2C_FIELD(temp_r5, s32 *, 0x94));
@@ -30,9 +34,8 @@ void fn_801211D0(u32 arg0) {
     M2C_FIELD(temp_r5, s32 *, 0x2D4) = (s32) -((lbl_8038A7CC * lbl_80385B08) - (f32) M2C_FIELD(temp_r5, s32 *, 0x2D4));
     M2C_FIELD(temp_r5, s32 *, 0x394) = (s32) -((lbl_8038A7CC * lbl_80385B08) - (f32) M2C_FIELD(temp_r5, s32 *, 0x394));
     M2C_FIELD(temp_r5, s32 *, 0x454) = (s32) -((lbl_8038A7CC * lbl_80385B08) - (f32) M2C_FIELD(temp_r5, s32 *, 0x454));
-    var_ctr = 4;
     var_r5 = temp_r5 + 0x480;
-    do {
+    for (var_ctr = 0; var_ctr < 4; var_ctr++) {
         temp_f1 = M2C_FIELD(var_r8, f32 *, 0xD0);
         if (lbl_8038A6D8 == temp_f1) {
             temp_r9 = var_r4 + 0xE0;
@@ -56,8 +59,7 @@ void fn_801211D0(u32 arg0) {
         var_r8 += 4;
         var_r4 += 1;
         var_r5 += 0xC0;
-        var_ctr -= 1;
-    } while (var_ctr != 0);
+    }
     M2C_FIELD(var_r5, s32 *, 0x90) = (s32) ((lbl_8038A7D0 * lbl_80385B08) + (f32) M2C_FIELD(var_r5, s32 *, 0x90));
     if ((M2C_FIELD & 0xFF)(&lbl_802A2B60, u8 *, 0x13D) == 1) {
         M2C_FIELD(var_r5, s32 *, 0x154) = (s32) -((lbl_8038A798 * lbl_80385B08) - (f32) M2C_FIELD(var_r5, s32 *, 0x154));

@@ -1,37 +1,45 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_8029B2F0;
-__declspec(section ".data") extern volatile $f32 $lbl_802BD060;
-__declspec(section ".data") extern f32 lbl_802BD080;
-extern s32 lbl_80385194;
-extern f32 lbl_80385B00;
-extern s32 lbl_80385C00;
-extern u8 *lbl_80385DD0;
-extern f32 lbl_80385DD4;
-extern f32 lbl_80385DD8;
-extern f32 lbl_80385DE0;
-extern const f32 lbl_80387DE8;
-extern const f32 lbl_80387DEC;
-extern const f32 lbl_80387DFC;
-extern const f32 lbl_80387E14;
-extern f32 lbl_80387E28;
-extern const f64 lbl_80387E30;
-extern const f64 lbl_80387E38;
 
-void fn_80071054(f32 farg0, f32 farg1) {
+
+ M2C_UNK fabs(M2C_UNK);
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8015F068(M2C_UNK);
+
+__declspec(section ".data") extern M2C_UNK lbl_8029B2F0;
+__declspec(section ".data") extern volatile f32 lbl_802BD060;
+__declspec(section ".data") extern f32 lbl_802BD080;
+ s32 lbl_80385194;
+ f32 lbl_80385B00;
+ s32 lbl_80385C00;
+ u8 *lbl_80385DD0;
+ f32 lbl_80385DD4;
+ f32 lbl_80385DD8;
+ f32 lbl_80385DE0;
+ const f32 lbl_80387DE8;
+ const f32 lbl_80387DEC;
+ const f32 lbl_80387DFC;
+ const f32 lbl_80387E14;
+ f32 lbl_80387E28;
+ const f64 lbl_80387E30;
+ const f64 lbl_80387E38;
+
+ void fn_80071054(f32 farg0, f32 farg1) {
     M2C_UNK *var_r31;
-    f32 *var_r29;
-    f32 *var_r30;
+    f32 temp_f30;
+    f64 temp_f25;
     f32 temp_f23;
     f32 temp_f26;
     f32 temp_f27;
     f32 temp_f28;
     f32 temp_f29;
-    f32 temp_f30;
+    f32 *var_r29;
     f32 temp_f31;
     f32 var_f0;
     f64 temp_f24;
-    f64 temp_f25;
+    f32 *var_r30;
     s32 var_r0;
     s32 var_r0_2;
     s32 var_r28;

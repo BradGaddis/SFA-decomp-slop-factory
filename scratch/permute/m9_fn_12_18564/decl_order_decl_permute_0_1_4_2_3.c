@@ -35,7 +35,7 @@ void fn_12_18564(u8 *arg0) {
     }
     fn_801243BC(arg0 + 0x1F8);
     fn_8015D214(M2C_FIELD(arg0, s32 *, 0x150));
-    fn_8015EA1C(&arg_sp40, &lbl_12_data_910);
+    fn_8015EA1C(&arg_sp40, &lbl_12_data_910, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */), M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
     fn_8001DA20(0U, (u32) &arg_sp50);
     fn_80124060((s32) arg0, (s32) (arg0 + 0x80), 0x3F);
     fn_8015E8A8(&arg_sp30, &arg_sp50, &arg_sp40);

@@ -133,7 +133,7 @@ void fn_11_19988(u8 *arg0) {
         }
         fn_80094654(var_f1, lbl_11_rodata_F00, M2C_ERROR(/* Read from unset register $f3 */));
     }
-    M2C_FIELD(arg0, f32 *, 0x324) = (f32) (M2C_FIELD(arg0, f32 *, 0x324) - (lbl_11_rodata_F04 * (lbl_80385B08 * lbl_80385B08)));
+    M2C_FIELD(arg0, f32 *, 0x324) = (f32) (M2C_FIELD(arg0, f32 *, 0x324) - (lbl_11_rodata_F04 * lbl_80385B08 * lbl_80385B08));
     M2C_FIELD(arg0, f32 *, 0x84) = (f32) (M2C_FIELD(arg0, f32 *, 0x84) + M2C_FIELD(arg0, f32 *, 0x324));
     M2C_FIELD(arg0, f32 *, 0x80) = (f32) (M2C_FIELD(arg0, f32 *, 0x80) + M2C_FIELD(arg0, f32 *, 0x320));
     M2C_FIELD(arg0, f32 *, 0x88) = (f32) (M2C_FIELD(arg0, f32 *, 0x88) + M2C_FIELD(arg0, f32 *, 0x328));

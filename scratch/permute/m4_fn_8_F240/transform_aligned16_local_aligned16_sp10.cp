@@ -3,6 +3,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -319,9 +323,9 @@ loop_96:
         var_r30 += 1;
         goto loop_96;
     }
-    fn_8_7634((void ***)(&sp2C),(void *)((void *)(temp_r3_2)));
+    fn_8_7634((void ***)(&sp2C),(void *)((void *)((void *)(temp_r3_2))));
     sp10 = (int) (arg0 + 0x138);
-    var_f1_2 = fn_8_4131C((M2C_UNK *)(&spC),arg0 + 0x134,(s32 *)((s32 *)(&sp10)),(void ***)(&sp2C));
+    var_f1_2 = fn_8_4131C((M2C_UNK *)(&spC),arg0 + 0x134,(s32 *)((s32 *)((s32 *)(&sp10))),(void ***)(&sp2C));
     if (sp30 != NULL) {
         temp_r0_4 = (int *) (*sp30 - 1);
         *sp30 = (int) temp_r0_4;

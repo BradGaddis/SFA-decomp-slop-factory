@@ -92,9 +92,9 @@ extern BOOL OSDisableInterrupts(void);
 extern void OSRestoreInterrupts(BOOL level);
 extern void OSEnableInterrupts(void);
 extern OSThread *fn_8012F7D8(void);
-extern BOOL fn_8012F7E4(void);
+extern "C" BOOL fn_8012F7E4(void);
 extern u32 *fn_8012F93C(void);
-extern "C" void fn_8012F998(OSThread *thread, void *func, void *stack);
+extern void fn_8012F998(OSThread *thread, void *func, void *stack);
 extern void fn_80134520(OSThread *thread);
 
 extern s32 __cntlzw(u32);

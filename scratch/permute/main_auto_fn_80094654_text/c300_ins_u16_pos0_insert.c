@@ -1,12 +1,16 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_802C9640;
-extern f32 lbl_80385B00;
-extern f32 lbl_8038864C;
-extern const f32 lbl_80388658;
-extern f32 lbl_8038865C;
 
-u32 fn_80094654(f32 farg0, f32 farg1, f32 farg2) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+__declspec(section ".data") extern M2C_UNK lbl_802C9640;
+ f32 lbl_80385B00;
+ f32 lbl_8038864C;
+ const f32 lbl_80388658;
+ f32 lbl_8038865C;
+
+ u32 fn_80094654(f32 farg0, f32 farg1, f32 farg2) {
     u16 s0;
     s32 spC;
     s32 sp8;

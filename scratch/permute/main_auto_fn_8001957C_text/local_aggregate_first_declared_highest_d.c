@@ -20,14 +20,14 @@ extern u8 lbl_80385C30;
 
 s32 fn_8001957C(void) {
     M2C_UNK *var_r4;
-    f32 var_f1;
-    s16 temp_r3;
     s32 *var_r4_2;
+    s16 temp_r3;
+    f32 var_f1;
     s32 var_ctr;
-    u32 temp_ret;
-    u32 temp_r30;
     s32 var_ctr_2;
     s32 var_r5;
+    u32 temp_r30;
+    u32 temp_ret;
 
     if ((s8) lbl_80385C30 == 0) {
         lbl_80385C2C = (u8 *)&lbl_80201870 + 0x81B0;
@@ -90,13 +90,13 @@ s32 fn_8001957C(void) {
             *var_r4_2 = 0;
             var_r4_2 += 4;
             var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        } while (var_ctr_2);
     }
     lbl_80385C14 = 0;
     lbl_80385C0C = 0x28000;
     if ((u32) lbl_80385B74 != 0U) {
         if ((s32) (lbl_80385B7C - lbl_80385B78) >= 0x28000) {
-            lbl_80385C08 = lbl_80385B74 + lbl_80385B78;
+            lbl_80385C08 = lbl_80385B78 + lbl_80385B74;
             lbl_80385B78 += 0x28000;
         } else {
             goto block_15;

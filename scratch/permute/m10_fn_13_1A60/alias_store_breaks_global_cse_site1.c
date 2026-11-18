@@ -72,13 +72,13 @@ void fn_13_1A60(u8 *arg0) {
                 if (temp_f1 > lbl_13_rodata_1A4) {
                     M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) = (f32) lbl_13_rodata_1A4;
                 }
-  arg_sp14 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 4) - M2C_FIELD(&lbl_13_data_40, f32 *, 4))) + M2C_FIELD(&lbl_13_data_40, f32 *, 4);
-                 arg_sp10 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 0) - M2C_FIELD(&lbl_13_data_40, f32 *, 0))) + M2C_FIELD(&lbl_13_data_40, f32 *, 0);
+  arg_sp10 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 0) - M2C_FIELD(&lbl_13_data_40, f32 *, 0))) + M2C_FIELD(&lbl_13_data_40, f32 *, 0);
+   arg_sp14 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 4) - M2C_FIELD(&lbl_13_data_40, f32 *, 4))) + M2C_FIELD(&lbl_13_data_40, f32 *, 4);
                 arg_sp18 = (M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4) * (M2C_FIELD(&lbl_13_data_50, f32 *, 8) - M2C_FIELD(&lbl_13_data_40, f32 *, 8))) + M2C_FIELD(&lbl_13_data_40, f32 *, 8);
                 fn_8015D1C4();
                 fn_80020318(var_r30 + 0x80);
-                fn_8015D484(M2C_FIELD(var_r30, u32 *, 0x94), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
-                fn_8015EA1C(&arg_sp50, &arg_sp10, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */), M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
+                fn_8015D484(M2C_FIELD(var_r30, u32 *, 0x94));
+                fn_8015EA1C(&arg_sp50, &arg_sp10);
                 var_r5 = M2C_FIELD(&lbl_13_bss_190, u32 **, 0x2B8);
                 if ((var_r5 != NULL) && ((u32) *var_r5 == (u32) M2C_FIELD(((u8 *)&lbl_13_bss_190 + 0x2B8), u32 *, 4))) {
 
@@ -95,7 +95,7 @@ void fn_13_1A60(u8 *arg0) {
                     arg_sp48 = M2C_FIELD(var_r30, f32 *, 0x88);
                 }
                 fn_8015E8A8(&arg_sp1C, &arg_sp50, &arg_sp40);
-                fn_800319F0(arg0 + 0x50, arg0 + 0x54, (u32) &arg_sp1C, M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
+                fn_800319F0(arg0 + 0x50, arg0 + 0x54, (u32) &arg_sp1C);
             }
             M2C_FIELD(arg0, f32 *, 0x1C0) = arg_sp50;
             M2C_FIELD(arg0, f32 *, 0x1C4) = arg_sp54;
@@ -171,7 +171,7 @@ void fn_13_1A60(u8 *arg0) {
             arg_sp34 = temp_f4 + arg_sp44;
             arg_sp38 += arg_sp48;
             fn_8015E8A8(&arg_sp30, arg0 + 0x1C0, &arg_sp30);
-            fn_800319F0((u32) (arg0 + 0x1D0), (u32) (arg0 + 0x1D4), (u32) &arg_sp30, M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
+            fn_800319F0((u32) (arg0 + 0x1D0), (u32) (arg0 + 0x1D4), (u32) &arg_sp30);
             M2C_FIELD(arg0, f32 *, 0x40) = (f32) M2C_FIELD(arg0, f32 *, 0x1C0);
             M2C_FIELD(arg0, f32 *, 0x44) = (f32) M2C_FIELD(arg0, f32 *, 0x1C4);
             M2C_FIELD(arg0, f32 *, 0x48) = (f32) M2C_FIELD(arg0, f32 *, 0x1C8);

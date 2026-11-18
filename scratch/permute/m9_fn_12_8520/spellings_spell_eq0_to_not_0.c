@@ -100,7 +100,7 @@ block_19:
 block_20:
     fn_8015D840((s32) var_r3);
     temp_r3 = M2C_FIELD(var_r29, s32 *, 0x158);
-    if (temp_r3 == 0) {
+    if (!temp_r3) {
         goto block_22;
     }
     fn_8015D660((u32) temp_r3);

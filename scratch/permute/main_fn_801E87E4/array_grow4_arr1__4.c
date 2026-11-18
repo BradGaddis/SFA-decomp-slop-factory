@@ -150,7 +150,7 @@ LAB_801e896c:
   iVar11 = 2;
   iVar12 = 0x80;
   do {
-    iVar8 = iVar12;
+    *((s32 *) &iVar8) = iVar12;
     pcVar5 = (char *)(param_2 + iVar8);
     pcVar3 = (char *)(param_3 + iVar8);
     cVar15 = (char)iVar10;

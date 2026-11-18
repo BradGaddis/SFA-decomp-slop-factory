@@ -2,11 +2,24 @@
 
 
 
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_8017C434(void *);
 extern "C" M2C_UNK fn_8017E4A4(M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_8017EEEC(M2C_UNK, M2C_UNK);
+
+class CUnit {
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual M2C_UNK v6();
+    virtual u32 v7();
+};
 
 extern "C" u32 fn_8017E630(u32 arg0, u32 arg1) {
     M2C_UNK *sp14;
@@ -21,8 +34,8 @@ extern "C" u32 fn_8017E630(u32 arg0, u32 arg1) {
     u32 temp_r3_4;
     void *temp_r28;
     u8 *temp_r29;
-    u32 phi_r29;
     u8 *temp_r29_2;
+    u32 phi_r29;
     void *phi_r29_2;
 
     if (!(arg1 >= -0x10U)) {
@@ -39,20 +52,20 @@ extern "C" u32 fn_8017E630(u32 arg0, u32 arg1) {
         if (phi_r29 == 0) {
         phi_r29_2 = (void *) (arg0 + 0x14);
         }
-        if (M2C_FIELD(M2C_FIELD(phi_r29_2, void **, 0), u32 (**)(void *), 0x24)(phi_r29_2) != 0U) {
+        if (((CUnit *)(phi_r29_2))->v7() != 0U) {
         return 0U;
         }
         M2C_FIELD(phi_r29_2, s16 *, 0x20) = (s16) (M2C_FIELD(phi_r29_2, s16 *, 0x20) - 1);
-        if ((s16) M2C_FIELD(phi_r29_2, s16 *, 0x20) < 0) {
+        if (M2C_FIELD(phi_r29_2, s16 *, 0x20) < 0) {
         M2C_FIELD(phi_r29_2, s16 *, 0x20) = 0;
         }
-        if ((s16) M2C_FIELD(phi_r29_2, s16 *, 0x20) != 0) {
+        if (M2C_FIELD(phi_r29_2, s16 *, 0x20) != 0) {
         return 1U;
         }
         temp_r28 = M2C_FIELD(phi_r29_2, void **, 0x24);
-        if (M2C_FIELD(M2C_FIELD(temp_r28, void **, 0), u32 (**)(void *), 0x24)(temp_r28) == 0U) {
-        M2C_FIELD(M2C_FIELD(phi_r29_2, void **, 0), M2C_UNK (**)(void *), 0x20)(phi_r29_2);
-        if (((s16) M2C_FIELD(temp_r28, s16 *, 0x24) == 0) && ((s16) M2C_FIELD(temp_r28, s16 *, 0x20) == 0)) {
+        if (((CUnit *)(temp_r28))->v7() == 0U) {
+        ((CUnit *)(phi_r29_2))->v6();
+        if ((M2C_FIELD(temp_r28, s16 *, 0x24) == 0) && (M2C_FIELD(temp_r28, s16 *, 0x20) == 0)) {
         fn_8017E4A4(arg0, M2C_FIELD(temp_r28, u32 *, 0x18));
         }
         }

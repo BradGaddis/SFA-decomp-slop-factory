@@ -1,11 +1,20 @@
 #include "types.h"
 
-extern f32 lbl_80385B08;
-extern const f32 lbl_803897F8;
-extern f32 lbl_803897FC;
-extern const f32 lbl_80389800;
 
-u32 fn_800EB4A0(u32 arg0) {
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800135E8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ f32 lbl_80385B08;
+ const f32 lbl_803897F8;
+ f32 lbl_803897FC;
+ const f32 lbl_80389800;
+
+ u32 fn_800EB4A0(u32 arg0) {
     f32 sp44;
     f32 sp40;
     f32 sp3C;
@@ -24,8 +33,8 @@ u32 fn_800EB4A0(u32 arg0) {
     f32 temp_f0;
     f32 temp_f0_2;
     f32 temp_f10;
-    f32 temp_f3;
     f32 temp_f3_2;
+    f32 temp_f3;
     u32 *temp_r3;
     u32 *temp_r4_2;
     u8 temp_r0;
@@ -61,55 +70,57 @@ u32 fn_800EB4A0(u32 arg0) {
     s32 phi_r8;
     u8 *phi_r3_4;
     u8 *phi_r7;
-    s32 phi_r4_4;
-    s32 phi_r4_3;
     u8 phi_r5;
     u8 phi_r4_2;
+    s32 phi_r4_3;
+    s32 phi_r4_4;
 
     u8 *spC;
     u8 *unksp12;
+                    phi_f2_2 = lbl_80389800;
+                    phi_f2 = lbl_803897F8;
     if ((u8) M2C_FIELD(arg0, u8 *, 0x3A) != 0) {
         temp_r0 = M2C_FIELD(arg0, u8 *, 0x48);
         if (temp_r0 != 0) {
             phi_r30 = (unsigned char *) (arg0 + ((temp_r0 * 4) & 0x3FC));
         } else {
-            phi_r30 = NULL;
+            phi_r30 = (u8 *) 0;
         }
         temp_r0_2 = M2C_FIELD(arg0, u8 *, 0x49);
         if (temp_r0_2 != 0) {
             phi_r25 = (unsigned char *) (arg0 + ((temp_r0_2 * 4) & 0x3FC));
         } else {
-            phi_r25 = NULL;
+            phi_r25 = (u8 *) 0;
         }
         temp_r0_3 = M2C_FIELD(arg0, u8 *, 0x4A);
         if (temp_r0_3 != 0) {
             phi_r24 = (unsigned char *) (arg0 + ((temp_r0_3 * 4) & 0x3FC));
         } else {
-            phi_r24 = NULL;
+            phi_r24 = (u8 *) 0;
         }
         temp_r0_4 = M2C_FIELD(arg0, u8 *, 0x4C);
         if (temp_r0_4 != 0) {
             phi_r26 = (void **) (arg0 + ((temp_r0_4 * 4) & 0x3FC));
         } else {
-            phi_r26 = NULL;
+            phi_r26 = (void **) 0;
         }
         temp_r0_5 = M2C_FIELD(arg0, u8 *, 0x4D);
         if (temp_r0_5 != 0) {
             phi_r27 = (unsigned char *) (arg0 + ((temp_r0_5 * 4) & 0x3FC));
         } else {
-            phi_r27 = NULL;
+            phi_r27 = (u8 *) 0;
         }
         temp_r0_6 = M2C_FIELD(arg0, u8 *, 0x4E);
         if (temp_r0_6 != 0) {
             phi_r29 = (unsigned char *) (arg0 + ((temp_r0_6 * 4) & 0x3FC));
         } else {
-            phi_r29 = NULL;
+            phi_r29 = (u8 *) 0;
         }
         temp_r0_7 = M2C_FIELD(arg0, u8 *, 0x4F);
         if (temp_r0_7 != 0) {
             phi_r28 = (float *) (arg0 + ((temp_r0_7 * 4) & 0x3FC));
         } else {
-            phi_r28 = NULL;
+            phi_r28 = (f32 *) 0;
         }
         phi_r23 = 0;
 loop_53:
@@ -122,7 +133,6 @@ loop_53:
                 }
                 if (phi_r4 != 0) {
                     temp_f3 = *phi_r28;
-                    phi_f2 = lbl_803897F8;
                     if (temp_f3 < lbl_803897F8) {
                         temp_f0 = (M2C_FIELD(arg0, f32 *, 0x40) * lbl_80385B08) + temp_f3;
                         if (temp_f0 > lbl_803897F8) {
@@ -151,14 +161,13 @@ loop_53:
                     M2C_FIELD(phi_r25, f32 *, 4) = sp40;
                     M2C_FIELD(phi_r25, f32 *, 8) = sp44;
                     fn_800135E8((s32) &sp18, (s32) &sp8, 4, 0);
-                    sp10 = sp8;
+                    *((s32 *) &sp10) = sp8;
                     M2C_FIELD(phi_r24, s16 *, 0) = (s16) sp10;
                     M2C_FIELD(phi_r24, s16 *, 2) = (short) (unksp12);
                     sp14 = (unsigned short) (spC);
                     M2C_FIELD(phi_r24, u16 *, 4) = (unsigned short) (spC);
                 } else {
                     temp_f3_2 = *phi_r28;
-                    phi_f2_2 = lbl_80389800;
                     if (temp_f3_2 > lbl_80389800) {
                         temp_f0_2 = -((M2C_FIELD(arg0, f32 *, 0x44) * lbl_80385B08) - temp_f3_2);
                         if (temp_f0_2 < lbl_80389800) {
@@ -221,12 +230,12 @@ loop_53:
             if (temp_r0_10 != 0) {
                 phi_r3_4 = (unsigned char *) (arg0 + ((temp_r0_10 * 4) & 0x3FC));
             } else {
-                phi_r3_4 = NULL;
+                phi_r3_4 = (u8 *) 0;
             }
             if (temp_r4 != 0) {
                 phi_r7 = (unsigned char *) (arg0 + ((temp_r4 * 4) & 0x3FC));
             } else {
-                phi_r7 = NULL;
+                phi_r7 = (u8 *) 0;
             }
             phi_r8 = 0;
 loop_84:

@@ -92,6 +92,7 @@ block_8:
     if ((s8) M2C_FIELD(arg0, u8 *, 0x119) == 1) {
         goto block_10;
     }
+    /* add `extern f32 fn_80015AB8(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_2 = fn_80015AB8(3);
     arg_sp30 = arg_spAC * fn_8015EFD0(temp_r3_2);
     temp_f1_2 = arg_spB4 * fn_8015F068(temp_r3_2);
@@ -104,7 +105,6 @@ block_8:
     goto block_12;
 block_10:
     arg_sp30 = lbl_8038A854 * (f32) (fn_80015AFC(3) - 0x80);
-    /* add `extern f32 fn_80015AFC(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_3 = fn_80015AFC(3) - 0x80;
     arg_sp12C = temp_r3_3 ^ 0x80000000;
     arg_sp128 = 0x43300000;
@@ -121,8 +121,8 @@ block_10:
     if (arg_sp3C < 0) {
         goto block_12;
     }
-  arg_sp24 = arg_sp48;
-     arg_sp20 = arg_sp44;
+  arg_sp20 = arg_sp44;
+   arg_sp24 = arg_sp48;
     arg_sp28 = arg_sp4C;
     fn_8015E8DC(&arg_sp20, &arg_sp20, ((s32)0));
     arg_sp30 = arg_sp50 + arg_sp20;

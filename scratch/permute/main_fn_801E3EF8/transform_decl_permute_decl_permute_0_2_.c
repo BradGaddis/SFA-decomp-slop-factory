@@ -64,7 +64,7 @@ block_4:
     fn_801A96C0();
     fn_801AA5CC();
     temp_ret = fn_801E092C();
-    if (temp_ret == 0) {
+    if (!temp_ret) {
         goto block_7;
     }
     M2C_FIELD(((u8 *)&lbl_8037F0B0 + 0x154), s32 *, 0x68) = -0x65;
@@ -118,7 +118,7 @@ block_14:
 block_16:
     var_r0 = 0;
 block_17:
-    if (!var_r0) {
+    if ((var_r0 == 0)) {
         goto block_19;
     }
     fn_801E0538((s32) ((u8 *)&lbl_8021B678 + 0x300), ((s32)0));

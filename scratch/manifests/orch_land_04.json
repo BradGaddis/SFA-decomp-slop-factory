@@ -1,0 +1,9 @@
+[
+  {
+    "unit": "m8:fn_11_245F0",
+    "src": "scratch/cand/auto_lane_194339/m8/50a7a57c8eea.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p", "-opt", "nopropagation,nocse", "-sdata", "0", "-sdata2", "0", "-Cpp_exceptions", "off"],
+    "post": "all"
+  }
+]

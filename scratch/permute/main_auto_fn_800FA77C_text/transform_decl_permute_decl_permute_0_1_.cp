@@ -12,9 +12,9 @@ extern "C" u32 fn_800FA77C(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 temp_f2;
     f32 temp_f5;
     f32 temp_f3;
-    f32 temp_f6;
-    f32 temp_f7;
     f32 temp_f8;
+    f32 temp_f7;
+    f32 temp_f6;
 
     temp_f6 = farg0 * farg0;
     temp_f3 = lbl_80389C00 - farg0;

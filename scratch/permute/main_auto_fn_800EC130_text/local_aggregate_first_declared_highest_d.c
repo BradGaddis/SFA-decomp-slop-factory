@@ -24,21 +24,21 @@ void fn_800EC130(void) {
     s32 sp14;
     f32 temp_f31;
     s32 spC;
-    f32 temp_ret;
     s32 sp8;
+    f32 temp_ret;
     f32 *var_r3;
     f32 temp_f1;
     f32 temp_f28;
     s32 var_r29;
     f32 temp_f30;
     s32 sp10;
-    u32 var_r4;
-    f32 temp_f29;
     f32 *var_r28;
     s32 var_r27;
+    f32 temp_f29;
+    u32 var_r4;
 
-  sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
-   var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
     spC = M2C_FIELD(&lbl_8021524C, s32 *, 4);
     sp10 = M2C_FIELD(&lbl_8021524C, s32 *, 8);
     sp14 = M2C_FIELD(&lbl_8021524C, s32 *, 0xC);

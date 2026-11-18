@@ -7,9 +7,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8021C2F0;
 u32 fn_801EA35C(u32 arg0) {
     s8 sp94;
     s8 sp50;
-    s32 __attribute__((aligned(16))) sp8C;
     s8 sp90;
-    s8 sp54;
+    s8 __attribute__((aligned(16))) sp54;
+    s32 sp8C;
     s32 sp4C;
     s8 sp14;
     s8 sp10;

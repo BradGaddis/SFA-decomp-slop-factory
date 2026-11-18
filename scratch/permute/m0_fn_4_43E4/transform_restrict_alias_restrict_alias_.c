@@ -9,7 +9,7 @@ __declspec(section ".data") extern f32 lbl_4_rodata_17C;
 __declspec(section ".data") extern f32 lbl_4_rodata_184;
 __declspec(section ".data") extern const f32 lbl_4_rodata_188;
 extern M2C_UNK lbl_8029A8B0;
-extern s32 lbl_80385AFC;
+extern volatile s32 lbl_80385AFC;
 
 void fn_4_43E4(u8 * __restrict arg0) {
     u8 *self = arg0;
@@ -61,7 +61,7 @@ void fn_4_43E4(u8 * __restrict arg0) {
         goto block_8;
     }
     temp_r0 = M2C_FIELD(temp_r4_2, u8 *, 4);
-    if ((s32) temp_r0 == 7) {
+    if ((u32) temp_r0 == 7) {
         goto block_7;
     }
     if ((s32) temp_r0 >= 7) {
@@ -127,7 +127,7 @@ block_21:
     temp_r6 = var_r3 << 5;
     temp_r30_2 = M2C_FIELD(self, s32 *, 0x11C);
     temp_r31 = M2C_FIELD(self, s32 *, 0x120);
-    fn_80040C8C(self + 0x110, (u8 *)&temp_r6 + lbl_4_data_22C, 1, temp_r6);
+    fn_80040C8C(self + 0x110, (u8 *)&lbl_4_data_22C + temp_r6, 1, temp_r6);
     M2C_FIELD(self, s32 *, 0x13C) = temp_r30_2;
     M2C_FIELD(self, s32 *, 0x140) = temp_r31;
 block_22:

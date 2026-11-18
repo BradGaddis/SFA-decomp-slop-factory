@@ -37,9 +37,9 @@ void fn_8006BD64(u32 arg0, u32 arg1) {
 #define arg_spD0 (*(M2C_UNK *)(sp_frame + 0xB0))
 
     f32 temp_f1;
-    f32 temp_f2;
-    f32 temp_f2_2;
     f32 temp_f3;
+    f32 temp_f2_2;
+    f32 temp_f2;
     s32 temp_r0;
     s32 temp_r30;
     s32 temp_r31;
@@ -88,7 +88,7 @@ block_12:
     arg_spC4 = -((lbl_80387E58 * arg_spB8) - M2C_FIELD(lbl_80385190, f32 *, 0));
     arg_spC8 = -((lbl_80387E58 * arg_spBC) - M2C_FIELD(lbl_80385190, f32 *, 4));
     arg_spCC = -((lbl_80387E58 * arg_spC0) - M2C_FIELD(lbl_80385190, f32 *, 8));
-    fn_8016106C((s32) M2C_FIELD(temp_r30 + temp_r31, M2C_UNK *, 0), 3);
+    fn_8016106C((s32) M2C_FIELD(temp_r31 + temp_r30, M2C_UNK *, 0), 3);
     fn_80016E6C((s32) M2C_FIELD(temp_r30 + temp_r31, M2C_UNK *, 0), (s32) &arg_spA0);
     return;
 block_14:

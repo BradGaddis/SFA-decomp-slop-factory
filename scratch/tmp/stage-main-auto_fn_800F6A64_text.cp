@@ -1,31 +1,30 @@
 #include "types.h"
 
 
-extern f32 fn_8015ECE4();
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_800159AC(M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8001DA20(M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8008C92C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_800F675C(void *);
-extern "C" M2C_UNK fn_800FACA8(void *, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_800FB840(void *);
-extern "C" M2C_UNK fn_8015D1C4();
-extern "C" M2C_UNK fn_8015D25C(M2C_UNK);
-extern "C" M2C_UNK fn_8015D840();
-extern "C" M2C_UNK fn_8015E8A8(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8015ECE4();
+ M2C_UNK fn_800159AC(M2C_UNK, M2C_UNK);
+ extern "C" M2C_UNK fn_8001DA20(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8008C92C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800F675C(void *);
+ M2C_UNK fn_800FACA8(void *, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FB840(void *);
+ M2C_UNK fn_8015D1C4();
+ M2C_UNK fn_8015D25C(M2C_UNK);
+ M2C_UNK fn_8015D840();
+ M2C_UNK fn_8015E8A8(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015ECE4();
 
-extern "C" f32 lbl_80385AF8;
-extern "C" f32 lbl_80385B08;
-extern "C" const f32 lbl_80389B70;
-extern "C" f32 lbl_80389B74;
-extern "C" const f32 lbl_80389B78;
-extern "C" f32 lbl_80389B7C;
-extern "C" const f32 lbl_80389BA0;
-extern "C" f32 lbl_80389BA4;
+ f32 lbl_80385AF8;
+ f32 lbl_80385B08;
+ const f32 lbl_80389B70;
+ f32 lbl_80389B74;
+ const f32 lbl_80389B78;
+ f32 lbl_80389B7C;
+ const f32 lbl_80389BA0;
+ f32 lbl_80389BA4;
 
-extern "C" u32 fn_800F6A64(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
+ u32 fn_800F6A64(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
     f32 __m2c_bw3;

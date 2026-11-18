@@ -1,0 +1,200 @@
+[land] verify 1/8 m10:fn_13_5BA0
+[land] verify 2/8 mb01b:fn_15_2D18
+[land] verify 3/8 mb01b:fn_15_1ECC
+[land] verify 4/8 main:auto_03_8003E580_text
+[land] verify 5/8 main:auto_fn_80029620_text
+[land] verify 6/8 main:auto_03_8001C51C_text
+[land] verify 7/8 main:fn_80198B1C
+[land] verify 8/8 main:auto_03_80029520_text
+[land] verify: 8 ok, 0 refused in 22.19s
+[land] image proof: 8 row(s), batch build
+[land] image proof: batch SAFE in 106.55s; registering + submitting
+[land] drain finished in 436.8s; reconciling the wall atlas
+{
+ "manifest": "scratch/orch/install_laneX.json",
+ "wave": "laneX_land",
+ "rows": 8,
+ "verified": [
+  {
+   "unit": "m10:fn_13_5BA0",
+   "ok": true,
+   "size": {
+    "cand": 561,
+    "retail": 561,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "mb01b:fn_15_2D18",
+   "ok": true,
+   "size": {
+    "cand": 754,
+    "retail": 754,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "mb01b:fn_15_1ECC",
+   "ok": true,
+   "size": {
+    "cand": 250,
+    "retail": 250,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_8003E580_text",
+   "ok": true,
+   "size": {
+    "cand": 190,
+    "retail": 190,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_80029620_text",
+   "ok": true,
+   "size": {
+    "cand": 131,
+    "retail": 131,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_8001C51C_text",
+   "ok": true,
+   "size": {
+    "cand": 172,
+    "retail": 172,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_80198B1C",
+   "ok": true,
+   "size": {
+    "cand": 169,
+    "retail": 169,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_80029520_text",
+   "ok": true,
+   "size": {
+    "cand": 53,
+    "retail": 53,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "build_scope": {
+  "ok": true,
+  "total_edges": 24,
+  "compiles": [],
+  "deps_bytes": 776008
+ },
+ "timings": {
+  "preflight": 0.2,
+  "verify": 22.19,
+  "image_proof": 106.55,
+  "register": 8.54,
+  "submit": 0.09,
+  "drain": 436.8,
+  "wall_atlas": 22.66
+ },
+ "clean_manifest": "scratch/orch/manifest.land.json",
+ "proof": {
+  "total": 8,
+  "safe": [
+   "m10:fn_13_5BA0",
+   "mb01b:fn_15_2D18",
+   "mb01b:fn_15_1ECC",
+   "main:auto_03_8003E580_text",
+   "main:auto_fn_80029620_text",
+   "main:auto_03_8001C51C_text",
+   "main:fn_80198B1C",
+   "main:auto_03_80029520_text"
+  ],
+  "bad": [],
+  "batch": true
+ },
+ "safe": [
+  "m10:fn_13_5BA0",
+  "main:auto_03_8001C51C_text",
+  "main:auto_03_80029520_text",
+  "main:auto_03_8003E580_text",
+  "main:auto_fn_80029620_text",
+  "main:fn_80198B1C",
+  "mb01b:fn_15_1ECC",
+  "mb01b:fn_15_2D18"
+ ],
+ "registered": [
+  "m10:fn_13_5BA0",
+  "mb01b:fn_15_2D18",
+  "mb01b:fn_15_1ECC",
+  "main:auto_03_8003E580_text",
+  "main:auto_fn_80029620_text",
+  "main:auto_03_8001C51C_text",
+  "main:fn_80198B1C",
+  "main:auto_03_80029520_text"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261116-115916-laneX_land.json\",\n \"units\": 8,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "rrent build, then `python3 tools/build_check.py`)\n  shapes: +0 registered, 7298 unit shapes / 9952 distinct\n{\n \"drained\": true,\n \"units\": 8,\n \"dropped_in_preflight\": 0,\n \"installed\": 7,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 433.9,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [\n   \"20261116-115916-laneX_land.json\"\n  ],\n  \"recent\": [\n   {\n    \"wave\": \"laneX_land\",\n    \"units\": 8,\n    \"installed\": 7,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"laneX_land\",\n    \"units\": 8,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_1\",\n    \"units\": 15,\n    \"installed\": 15,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_1\",\n    \"units\": 15,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_near\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_near\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_wc\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_wc\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_lost\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_maxed\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_lost\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_maxed\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"install_wave3d\",\n    \"units\": 22,\n    \"installed\": 22,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_wave3d\",\n    \"units\": 22,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 77,\n    \"installed\": 76,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 77,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"laneQ_land2\",\n    \"units\": 44,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_land_4\",\n    \"units\": 6,\n    \"installed\": 6,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_land_4\",\n    \"units\": 6,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   }\n  ]\n }\n}\n",
+  "waited_for_other_drain": false
+ },
+ "landed": [
+  "m10:fn_13_5BA0",
+  "main:auto_03_80029520_text",
+  "main:auto_03_8003E580_text",
+  "main:auto_fn_80029620_text",
+  "main:fn_80198B1C",
+  "mb01b:fn_15_1ECC",
+  "mb01b:fn_15_2D18"
+ ],
+ "submitted_not_matched": [
+  "main:auto_03_8001C51C_text"
+ ],
+ "frontier_pruned": 33,
+ "wall_atlas": {
+  "rc": 0,
+  "out": "]  unit.status=matched (main:auto_03_8003E580_text)\n  installed   main:fn_80198B1C  [allocator-temp-reg]  unit.status=matched (main:fn_80198B1C)\n  installed   m10:fn_13_5BA0  [no-compiling-body]  unit.status=matched (m10:fn_13_5BA0)\n  installed   mb01b:fn_15_2D18  [no-compiling-body]  unit.status=matched (mb01b:fn_15_2D18)\nwall_atlas_reconcile: indexed 27442 defined symbol(s) across matched units\n"
+ },
+ "build_scope_after": {
+  "ok": true,
+  "total_edges": 11,
+  "deps_bytes": 775476
+ },
+ "ok": false
+}

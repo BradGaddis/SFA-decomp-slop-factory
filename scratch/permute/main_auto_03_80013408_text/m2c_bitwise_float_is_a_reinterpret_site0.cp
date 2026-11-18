@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 saved_reg_lr;
 
@@ -24,7 +23,7 @@ u32 fn_80013454(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
     ((s32)0);
     ((s32)0);
     M2C_FIELD(((u8 *)0), f32 *, 8) = (f32) (M2C_FIELD(((u8 *)0), f32 *, 0x2C) + ((M2C_FIELD(((u8 *)0), f32 *, 8) * M2C_FIELD(((u8 *)0), f32 *, 0x20)) + ((M2C_FIELD(((u8 *)0), f32 *, 4) * M2C_FIELD(((u8 *)0), f32 *, 0x14)) + (*((u8 *)0) * temp_f1))));
-    return (^*(u32 *) &temp_f1);
+    return ( *(u32 *) &temp_f1);
 }
 
 u32 fn_800134B4(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {

@@ -1008,7 +1008,8 @@ block_447:
                                 } else {
                                     temp_r0_5 = fn_80015AB8(0) % 5;
                                     switch (temp_r0_5) { /* switch 6; irregular */
-                                    default:        /* switch 6 */
+                                    case 0:
+    default:        /* switch 6 */
                                         var_f1 = fn_800C25B8(0x20A);
                                         break;
                                     case 1:         /* switch 6 */

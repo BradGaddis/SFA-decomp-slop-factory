@@ -8,7 +8,7 @@ extern const f32 lbl_8038864C;
 extern const f32 lbl_80388658;
 
 u32 fn_800940CC(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
-    s32 temp_r4_3;
+    s16 temp_r4_3;
     f32 sp14;
     f32 sp10;
     s16 spC;
@@ -20,7 +20,7 @@ u32 fn_800940CC(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f1_2;
-    s16 temp_r0;
+    s32 temp_r0;
     s16 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r20;

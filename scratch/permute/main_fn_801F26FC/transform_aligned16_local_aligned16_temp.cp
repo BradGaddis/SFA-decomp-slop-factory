@@ -2,11 +2,10 @@
 extern u32 saved_reg_lr;
 
 u32 fn_801F26FC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    u16 s0;
     void *temp_r4_3;
     s32 *temp_r8_2;
     s32 *var_r6;
-    s32 __attribute__((aligned(16))) temp_r0_2;
+    s32 temp_r0_2;
     s32 __attribute__((aligned(16))) temp_r4_2;
     s32 temp_r5_2;
     s32 temp_r5_4;

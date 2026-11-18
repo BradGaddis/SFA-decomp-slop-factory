@@ -22,10 +22,10 @@ extern const f32 lbl_8038A45C;
 extern f32 fn_8015F068();
 void fn_80112690(u32 arg0) {
     M2C_UNK sp20;
-    s32 sp1C;
     s32 sp18;
-    s32 sp14;
     s32 sp10;
+    s32 __attribute__((aligned(16))) sp14;
+    s32 sp1C;
     s32 spC;
     s32 sp8;
     f32 temp_f0;
@@ -41,8 +41,8 @@ void fn_80112690(u32 arg0) {
     s32 temp_r3;
     s32 temp_r3_2;
     s32 temp_r3_3;
-    s32 var_r0;
     s32 temp_r5;
+    s32 var_r0;
 
     if (M2C_FIELD(&lbl_802A2B60, u16 *, 0x148) & 1) {
         goto block_41;

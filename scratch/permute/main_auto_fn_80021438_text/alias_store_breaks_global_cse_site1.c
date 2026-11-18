@@ -1,25 +1,33 @@
 #include "types.h"
 
-extern f32 fn_80020650();              /* extern */
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8001DA20(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80107D6C(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801094CC(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80112D24(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ f32 fn_80020650(void *, void *);              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802A2D20;
 __declspec(section ".data") extern M2C_UNK lbl_802A2E54;
-extern s32 lbl_80385AF4;
-extern const f32 lbl_80386F90;
-extern const f32 lbl_80386F94;
+ s32 lbl_80385AF4;
+ const f32 lbl_80386F90;
+ const f32 lbl_80386F94;
 
-void fn_80021438(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+ void fn_80021438(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u8 sp_frame[32] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
 
-    M2C_UNK *var_r26;
+    u8 temp_r31;
     f32 var_f1;
     f32 var_f31;
     u32 var_r25;
     u32 var_r30;
-    u8 temp_r31;
+    M2C_UNK *var_r26;
     u8 var_r0;
     u8 var_r0_2;
     u8 var_r7;
@@ -36,12 +44,12 @@ void fn_80021438(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     var_r30 = arg2;
     if (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x142) == 5) && (arg0 < 4U)) {
         if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) != 1) {
-            if ((arg0 == 0) && ((s32) arg3 >= 0)) {
+            if (((arg0 == 0)) && ((s32) arg3 >= 0)) {
                 M2C_FIELD(&lbl_802A2D20, u32 *, 0xBC) = arg3;
             }
         } else {
             temp_r3 = (u8 *)&lbl_802A2E54 + 0x14;
-            temp_r31 = *(temp_r3 + arg0);
+            temp_r31 = *(arg0 + temp_r3);
             if (var_r30 < 4U) {
                 var_r7 = *(temp_r3 + var_r30);
             } else {
@@ -64,7 +72,7 @@ void fn_80021438(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
                     }
                     var_r30 = (u32) var_r0;
                     if (var_r30 < 4U) {
-                        var_r0_2 = *(temp_r3 + var_r30);
+                        var_r0_2 = *(var_r30 + temp_r3);
                     } else {
                         var_r0_2 = 4;
                     }

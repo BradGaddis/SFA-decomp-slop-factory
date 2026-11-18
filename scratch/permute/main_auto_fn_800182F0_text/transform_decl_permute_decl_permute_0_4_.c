@@ -2,7 +2,7 @@
 
 extern M2C_UNK fn_80011C68();           /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8029B2F0;
-extern u8 *lbl_80385190;
+extern u32 lbl_80385190;
 extern s32 lbl_80385194;
 extern s32 lbl_80385B14;
 extern s32 lbl_80385C00;
@@ -34,10 +34,10 @@ u32 fn_800182F0(u32 arg0, u32 arg1) {
     if ((s32) arg1 >= 8) {
         goto block_3;
     }
-    lbl_80385190 = (u8 *)&lbl_8029B2F0 + (arg1 * 0xBC);
+    lbl_80385190 = (unsigned int)((u8 *)&lbl_8029B2F0 + (arg1 * 0xBC));
 block_3:
     M2C_FIELD(lbl_80385190, s16 *, 0x12) = 4;
-    temp_r29 = lbl_80385190;
+    temp_r29 = (unsigned char *)(lbl_80385190);
     M2C_FIELD(lbl_80385190, s16 *, 0xC) = 0;
     M2C_FIELD(lbl_80385190, s16 *, 0xE) = 0;
     M2C_FIELD(lbl_80385190, s16 *, 0x10) = 0;
@@ -97,7 +97,7 @@ block_15:
 block_17:
     M2C_FIELD(temp_r29, f32 *, 0xA0) = (f32) lbl_80386D5C;
 block_18:
-    temp_r30 = lbl_80385190;
+    temp_r30 = (unsigned char *)(lbl_80385190);
     temp_f31_2 = fn_8015F068((s16) M2C_FIELD(temp_r30, s16 *, 0x14) >> 1);
     if ((lbl_80386D50 * (lbl_80386D6C * (f32) fn_8015F1BC(temp_f31_2 * M2C_FIELD(temp_r30, f32 *, 0x20), fn_8015EFD0((s16) M2C_FIELD(temp_r30, s16 *, 0x14) >> 1)))) <= lbl_80386D64) {
         goto block_20;

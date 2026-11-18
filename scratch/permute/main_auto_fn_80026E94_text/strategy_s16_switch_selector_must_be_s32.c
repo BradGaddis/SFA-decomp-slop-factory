@@ -15,18 +15,18 @@ extern const f32 lbl_803870EC;
     extern M2C_UNK fn_800267A4;
 u32 fn_80026E94(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     f32 temp_f31;
-    s16 temp_r0;
+    s32 temp_r0;
     s16 temp_r3_3;
     s16 temp_r3_4;
-    s32 temp_r4;
+    s16 temp_r4;
     s32 temp_r29;
     u32 temp_r3;
     u8 var_r27;
     u32 var_r30;
+    void *temp_r3_2;
+    void *temp_r31;
     u32 temp_ret;
     void *temp_r26;
-    void *temp_r31;
-    void *temp_r3_2;
 
     if ((arg4 < 0) || ((s32) arg4 >= 0xA8)) {
         return M2C_BITWISE(u32, lbl_803870B8);

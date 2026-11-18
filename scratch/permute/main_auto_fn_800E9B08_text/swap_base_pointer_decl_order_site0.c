@@ -1,8 +1,5 @@
-extern unsigned int sp44;
-extern unsigned int sp40;
-extern unsigned int sp3C;
-extern unsigned int sp3A;
 #include "types.h"
+extern u32 fn_800E9D04();
 
 __declspec(section ".data") extern M2C_UNK lbl_80212980;
 __declspec(section ".data") extern M2C_UNK lbl_80214F58;
@@ -10,8 +7,11 @@ extern const f32 lbl_80389708;
 extern const f32 lbl_8038972C;
 extern const f32 lbl_80389770;
 
-void fn_800E9B08(u32 arg0) {
-extern u32 fn_800E9D04();
+void fn_800E9B08(u32 arg0, u8 *arg1) {
+    u32 sp3A;
+    u32 sp3C;
+    u32 sp40;
+    u32 sp44;
     M2C_UNK sp34;
     f32 sp30;
     f32 sp2C;
@@ -24,14 +24,15 @@ extern u32 fn_800E9D04();
     s32 spC;
     s32 sp8;
     f32 temp_f1;
-    s32 var_r3;
-    u8 var_r0;
+    u8 phi_r0;
+    s32 phi_r3;
 
+    f32 __m2c_bw1;
     M2C_FIELD(arg0, u32 *, 0x20) = (u32) fn_800E9D04;
     M2C_FIELD(arg0, s32 *, 0x28) = 0;
-    M2C_FIELD(arg0, f32 *, 0x80) = (f32) *(u32 *) 0;
-    M2C_FIELD(arg0, f32 *, 0x84) = (f32) M2C_FIELD(0, f32 *, 4);
-    M2C_FIELD(arg0, f32 *, 0x88) = (f32) M2C_FIELD(0, f32 *, 8);
+    M2C_FIELD(arg0, f32 *, 0x80) = (f32) M2C_FIELD(arg1, f32 *, 0);
+    M2C_FIELD(arg0, f32 *, 0x84) = (f32) M2C_FIELD(arg1, f32 *, 4);
+    M2C_FIELD(arg0, f32 *, 0x88) = (f32) M2C_FIELD(arg1, f32 *, 8);
     M2C_FIELD(arg0, f64 *, 0x40) = (f64) M2C_FIELD(&lbl_80212980, f64 *, 0);
     M2C_FIELD(arg0, f64 *, 0x48) = (f64) M2C_FIELD(&lbl_80212980, f64 *, 8);
     M2C_FIELD(arg0, f64 *, 0x50) = (f64) M2C_FIELD(&lbl_80212980, f64 *, 0x10);
@@ -52,16 +53,17 @@ extern u32 fn_800E9D04();
     sp28 = M2C_FIELD(arg0, f32 *, 0x80);
     sp2C = M2C_FIELD(arg0, f32 *, 0x84);
     sp30 = M2C_FIELD(arg0, f32 *, 0x88);
-    M2C_FIELD(arg0, f32 *, 0xC8) = M2C_BITWISE(f32, fn_80066520((u32) &sp28, (u32) &sp34, 0U, 0x7FFU, temp_f1));
-    var_r0 = 0;
+    __m2c_bw1 = (fn_80066520((u32) &sp28, (u32) &sp34, 0U, 0x7FFU, temp_f1));
+    M2C_FIELD(arg0, f32 *, 0xC8) = (*( f32 *)(u8 *)&__m2c_bw1);
+    phi_r0 = 0U;
     if ((sp3A == 4) || (sp3A == 5)) {
-        var_r0 = 1;
+        phi_r0 = 1U;
     }
-    var_r3 = 0x17C;
-    if (var_r0 != 0) {
-        var_r3 = 0x17D;
+    phi_r3 = 0x17C;
+    if (phi_r0 != 0) {
+        phi_r3 = 0x17D;
     }
-    M2C_FIELD(arg0, s32 *, 0x104) = var_r3;
+    M2C_FIELD(arg0, s32 *, 0x104) = phi_r3;
     M2C_FIELD(arg0, f32 *, 0xCC) = sp3C;
     M2C_FIELD(arg0, f32 *, 0xD0) = sp40;
     M2C_FIELD(arg0, f32 *, 0xD4) = sp44;
@@ -78,5 +80,5 @@ extern u32 fn_800E9D04();
     fn_800D2EF8(&sp10, arg0 + 0x40);
     sp8 = sp20;
     spC = sp24;
-    fn_800D32DC(&sp8, 1, sp20, 0);
+    fn_800D32DC(&sp8, 1, sp20);
 }

@@ -10,11 +10,11 @@ extern M2C_UNK ********lbl_803861E4;
 extern void *memcpy(...);
 void fn_800D9AA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 __attribute__((aligned(16))) sp10;
+    f32 *var_r6_2;
     f32 spC;
-    f32 sp8;
     M2C_UNK ********var_r6;
     M2C_UNK ********var_r7_3;
-    f32 *var_r6_2;
+    f32 sp8;
     f32 temp_f3;
     f32 temp_f6;
     f32 temp_f7;

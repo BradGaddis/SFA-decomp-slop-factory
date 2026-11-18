@@ -64,7 +64,7 @@ block_3:
     if ((s8) temp_r5 != 2) {
         goto block_7;
     }
-    fn_8012E91C(lbl_80385790, M2C_FIELD(temp_r4, u32 *, 0x220), (u32) temp_r5, ((s32)0));
+    fn_8012E91C(lbl_80385790, M2C_FIELD(temp_r4, u32 *, 0x220), (u32) temp_r5);
     var_r3 = arg1;
     var_r31 = 1;
     goto block_24;

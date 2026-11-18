@@ -43,8 +43,8 @@ void fn_8007C7A4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 var_f4;
     s16 temp_r0;
     s16 temp_r3;
-    s16 temp_r5;
     s16 temp_r5_2;
+    s16 temp_r5;
 
     temp_f31 = lbl_80385B00;
     temp_f30 = temp_f31 * temp_f31;

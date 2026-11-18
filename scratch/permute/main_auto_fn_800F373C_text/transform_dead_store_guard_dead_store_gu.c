@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802FA0B0;
@@ -55,8 +54,8 @@ u32 fn_800F373C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
         if (temp_f1 > lbl_80389A6C) {
             var_f27 = lbl_80389A38;
         } else {
-  temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
-   temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
+            temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
+            temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
             temp_f1_3 = M2C_BITWISE(f32, temp_ret);
             var_r4 = (u32) (u64) temp_ret;
             var_f27 = (lbl_80389A14 * temp_f1_3) + lbl_80389A38;
@@ -98,9 +97,9 @@ loop_16:
             }
             M2C_FIELD(&lbl_802FA0B0, f32 *, 0) = (f32) M2C_FIELD(var_r3_2, f32 *, 0);
             M2C_FIELD(&lbl_802FA0B0, f32 *, 4) = (f32) M2C_FIELD(var_r3_2, f32 *, 4);
-            M2C_FIELD(&lbl_802FA0B0, f32 *, 8) = (f32) M2C_FIELD(var_r3_2, f32 *, 8);
+            if (M2C_FIELD(&lbl_802FA0B0, f32 *, 4)) M2C_FIELD(&lbl_802FA0B0, f32 *, 8) = (f32) M2C_FIELD(var_r3_2, f32 *, 8);
             M2C_FIELD(&lbl_802FA0B0, f32 *, 0xC) = temp_f31;
-            if (M2C_FIELD(&lbl_802FA0B0, f32 *, 0xC)) M2C_FIELD(&lbl_802FA0B0, f32 *, 0x10) = (f32) M2C_FIELD(var_r3_2, f32 *, 0xC);
+            M2C_FIELD(&lbl_802FA0B0, f32 *, 0x10) = (f32) M2C_FIELD(var_r3_2, f32 *, 0xC);
             M2C_FIELD(&lbl_802FA0B0, f32 *, 0x14) = (f32) M2C_FIELD(var_r3_2, f32 *, 0x10);
             M2C_FIELD(&lbl_802FA0B0, f32 *, 0x18) = (f32) M2C_FIELD(var_r3_2, f32 *, 0x14);
             M2C_FIELD(&lbl_802FA0B0, f32 *, 0x1C) = temp_f31;

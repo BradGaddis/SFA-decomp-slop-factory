@@ -16,9 +16,9 @@ extern f32 lbl_80385B08;
 void fn_18_55C4(u8 * __restrict arg0) {
     u8 *self = arg0;
     f32 sp50;
-    M2C_UNK sp4C;
-    f32 sp48;
     s32 sp44;
+    f32 sp48;
+    M2C_UNK sp4C;
     s32 sp40;
     f32 sp38;
     M2C_UNK sp34;
@@ -44,10 +44,10 @@ void fn_18_55C4(u8 * __restrict arg0) {
     u32 temp_r3;
     u32 temp_ret;
     u8 temp_r0;
-    void *temp_r6_3;
-    void *temp_r6_2;
     void *temp_r4;
     void *temp_r6;
+    void *temp_r6_2;
+    void *temp_r6_3;
 
     if ((u8) M2C_FIELD(self, u8 *, 0x118) == 0) {
         goto block_3;

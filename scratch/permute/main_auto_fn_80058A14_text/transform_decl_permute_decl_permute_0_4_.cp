@@ -19,8 +19,8 @@ u32 fn_80058A14(u32 arg0) {
 
     var_r3 = arg0;
     temp_r30 = var_r3;
-    temp_r0 = M2C_FIELD(var_r3, s32 *, 0x34);
-    temp_r31 = M2C_FIELD(var_r3, void **, 0x10);
+  temp_r31 = M2C_FIELD(var_r3, void **, 0x10);
+     temp_r0 = M2C_FIELD(var_r3, s32 *, 0x34);
     if (temp_r0 == 1) {
         goto block_7;
     }

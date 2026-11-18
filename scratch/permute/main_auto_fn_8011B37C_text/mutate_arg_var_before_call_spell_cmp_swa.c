@@ -57,7 +57,7 @@ block_1:
     if (temp_r0 == 0x484) {
         goto block_22;
     }
-    if (temp_r0 >= 0x484) {
+    if (0x484 <= temp_r0) {
         goto block_5;
     }
     if (temp_r0 == 0x482) {
@@ -65,7 +65,7 @@ block_1:
     }
     goto block_47;
 block_5:
-    if (0x486 <= temp_r0) {
+    if (temp_r0 >= 0x486) {
         goto block_47;
     }
     goto block_23;

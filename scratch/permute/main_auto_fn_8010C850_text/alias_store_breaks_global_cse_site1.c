@@ -25,7 +25,7 @@ extern f32 lbl_8038A254;
 u32 fn_8010C850(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 sp18;
     f32 sp14;
-    f32 sp10;
+    f32 var_f30;
     f32 spC;
     f32 sp8;
     M2C_UNK *var_r3;
@@ -38,7 +38,7 @@ u32 fn_8010C850(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 temp_f8_4;
     f32 temp_f8_5;
     f32 temp_f8_6;
-    f32 var_f30;
+    f32 sp10;
     s32 temp_r0;
     s32 temp_r23;
     s32 temp_r28;
@@ -84,7 +84,7 @@ u32 fn_8010C850(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
                             temp_r29 = (void *) (arg0 + temp_r23);
                             if ((s8) M2C_FIELD(temp_r29, u8 *, 0x90) >= 2) {
                                 if (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) == 1) && ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x153) == 2)) {
-                                    var_f30 = lbl_8038A224;
+                                    *((s32 *) &var_f30) = lbl_8038A224;
                                 }
                                 temp_r28 = temp_r23 * 4;
                                 sp8 = lbl_8038A220;

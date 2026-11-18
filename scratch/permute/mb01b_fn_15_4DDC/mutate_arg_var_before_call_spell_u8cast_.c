@@ -17,7 +17,7 @@ extern M2C_UNK lbl_80386170;
 void fn_15_4DDC(u8 const *arg0) {
     f32 sp8C;
     f32 sp88;
-    f32 sp84;
+    f32 __attribute__((aligned(16))) sp84;
     f32 sp80;
     f32 sp7C;
     f32 sp78;
@@ -57,7 +57,7 @@ void fn_15_4DDC(u8 const *arg0) {
         M2C_FIELD(arg0, s8 *, 0xCC) = 0x10;
     }
     fn_8003D75C(arg0);
-    if ((u8) M2C_FIELD(temp_r31, u8 *, 0x109) == 1) {
+    if ((M2C_FIELD & 0xFF)(temp_r31, u8 *, 0x109) == 1) {
         sp58 = M2C_FIELD(arg0, s32 *, 0x100);
         sp5C = M2C_FIELD(arg0, s32 *, 0x104);
         fn_800D22B4(&sp58, (s32) &lbl_15_rodata_1C0, (s32) &lbl_15_rodata_1B4);
@@ -90,7 +90,7 @@ void fn_15_4DDC(u8 const *arg0) {
         if ((u8) M2C_FIELD(temp_r31, u8 *, 0x104) < 4U) {
             var_f1 = M2C_FIELD(temp_r30, f32 *, 0xDC) - lbl_15_rodata_F4;
         } else {
-            var_f1 = M2C_FIELD + lbl_15_rodata_F4(temp_r30, f32 *, 0xDC);
+            var_f1 = lbl_15_rodata_F4 + M2C_FIELD(temp_r30, f32 *, 0xDC);
         }
         sp6C = var_f1 - M2C_FIELD(arg0, f32 *, 0x70);
         sp70 = M2C_FIELD(temp_r30, f32 *, 0xE0) - M2C_FIELD(arg0, f32 *, 0x74);
@@ -112,7 +112,7 @@ void fn_15_4DDC(u8 const *arg0) {
         fn_800D2D78(&sp18, (s32) (arg0 + 0x70));
         M2C_FIELD(temp_r31, u8 *, 0x108) = 0U;
     }
-    if ((M2C_FIELD & 0xFF)(temp_r31, u8 *, 0x108) == 2) {
+    if ((u8) M2C_FIELD(temp_r31, u8 *, 0x108) == 2) {
         sp10 = M2C_FIELD(arg0, s32 *, 0x100);
         sp14 = M2C_FIELD(arg0, s32 *, 0x104);
         fn_800D22B4(&sp10, (s32) &lbl_15_rodata_1C0, (s32) &lbl_15_rodata_1B4);

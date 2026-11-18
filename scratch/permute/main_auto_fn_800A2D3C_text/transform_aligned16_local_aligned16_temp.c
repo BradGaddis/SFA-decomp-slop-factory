@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
@@ -14,9 +15,9 @@ extern const f32 lbl_80388BFC;
 
 u32 fn_800A2D3C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 temp_f1;
-    f32 temp_f2;
+    f32 __attribute__((aligned(16))) temp_f2;
     s32 var_ctr;
-    u32 __attribute__((aligned(16))) temp_r30;
+    u32 temp_r30;
     u32 temp_r3;
     u32 temp_r3_2;
     u32 temp_r3_3;

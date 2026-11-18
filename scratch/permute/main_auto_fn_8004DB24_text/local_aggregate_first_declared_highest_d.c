@@ -1,4 +1,7 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK fn_80047C18();                  /* extern */
@@ -73,11 +76,11 @@ void fn_8004DB24(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     u32 temp_ret_2;
     u32 temp_ret_4;
     u32 var_r0;
-    u32 var_r0_2;
     u32 var_r26;
+    u32 var_r0_2;
     void *temp_r25;
-    u8 *var_r28;
     void *temp_r26;
+    u8 *var_r28;
 
     f32 __m2c_bw1;
     if ((s32) M2C_FIELD(arg0, s32 *, 0x2AC) != 0) {

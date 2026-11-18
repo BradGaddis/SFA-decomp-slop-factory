@@ -23,6 +23,7 @@ s32 fn_8019FF04(void *__restrict arg0) {
     void *__restrict temp_r6_3;
     void *__restrict temp_r6_4;
     void *__restrict temp_r6_5;
+    u32 b0;
     void *__restrict temp_r6_6;
 
     temp_r29 = M2C_FIELD(arg0, void ***, 0xC);

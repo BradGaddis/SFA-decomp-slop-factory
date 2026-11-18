@@ -10,22 +10,22 @@
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
-extern "C" M2C_UNK abort();
+ M2C_UNK abort();
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
-extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
+ extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" M2C_UNK __files;
+ M2C_UNK __files;
 __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
 __declspec(section ".data") extern u32 lbl_8_bss_18;
 __declspec(section ".data") extern u32 lbl_8_bss_1C;
 __declspec(section ".data") extern u32 lbl_8_bss_20;
-extern "C" M2C_UNK **lbl_8_bss_24;
-extern "C" M2C_UNK *lbl_8_bss_28;
-extern "C" M2C_UNK *lbl_8_bss_2C;
+ M2C_UNK **lbl_8_bss_24;
+ M2C_UNK *lbl_8_bss_28;
+ M2C_UNK *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
 __declspec(section ".data") extern u32 lbl_8_bss_34;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_994;
@@ -38,7 +38,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_B50;
 
-extern "C" void fn_8_3CBB0(void *arg0, u8 *arg1, u32 arg2, void *arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+ void fn_8_3CBB0(void *arg0, u8 *arg1, u32 arg2, void *arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     M2C_UNK *sp10;
     u32 spC;
     u32 sp8;
@@ -129,7 +129,7 @@ loop_4:
                     goto loop_4;
                 }
                 var_r7 += 4;
-                temp_r3 = 1 << (1 + var_r8);
+                temp_r3 = 1 << (var_r8 + 1);
                 var_r8 += 1;
                 var_r6 += (temp_r3 + 0x10) * var_r5;
                 var_ctr -= 1;

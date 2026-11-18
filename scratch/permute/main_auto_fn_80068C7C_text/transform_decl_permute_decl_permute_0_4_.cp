@@ -13,7 +13,7 @@ typedef struct {
     f32 m[16];
     u8 pad06C[0x94 - 0x6C];
     f32 h;
-    f32 f94;
+    f32 f98;
 } GObj;
 
 extern "C" GObj *lbl_80385190;
@@ -28,7 +28,7 @@ extern "C" void fn_80013160(Vec3 *, Vec3 *);
 
 extern "C" f32 fn_80068C7C(Vec3 *p, f32 a, f32 b, s32 flag) {
     Vec3 v;
-    f32 f98;
+    f32 f94;
     f32 r;
     f32 d2;
 

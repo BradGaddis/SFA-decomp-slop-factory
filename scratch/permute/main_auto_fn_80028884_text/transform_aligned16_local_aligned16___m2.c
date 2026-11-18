@@ -13,6 +13,7 @@ extern const f32 lbl_803870E8;
 extern f32 lbl_803870F8;
 
     extern M2C_UNK fn_80027E64;
+extern f32 fn_80076534();
 u32 fn_80028884(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     f32 __attribute__((aligned(16))) __m2c_bw1;
     u8 sp_frame[208] __attribute__((aligned(16)));

@@ -15,6 +15,7 @@ extern const f32 lbl_80387A30;
 extern f32 lbl_80387A38;
 
 u32 fn_80056C4C(u32 arg0) {
+    u16 s0;
     s32 sp3C;
     s32 sp38;
     M2C_UNK sp30;

@@ -24,10 +24,10 @@ void fn_80054840(u32 arg0) {
     f32 temp_f4;
     f32 var_f1;
     f32 var_f3;
+    u8 temp_r3;
     f32 var_f4;
     f32 var_f4_2;
     s16 temp_r0;
-    u8 temp_r3;
     u32 b0;
 
     if (fn_8001D1C4() != 0) {

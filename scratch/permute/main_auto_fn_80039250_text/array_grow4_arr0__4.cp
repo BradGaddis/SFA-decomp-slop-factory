@@ -146,16 +146,16 @@ extern "C" void fn_80039250(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f3
 block_17:
                 temp_r5_2 = (unsigned char *) (*((u8 *)&lbl_803851D8 + (lbl_80385D00 * 4)));
                 arg_sp10 = (f32) (s16) arg1;
-  arg_sp18 = lbl_803873A8;
-   arg_sp14 = (f32) (s16) arg2;
+                arg_sp18 = lbl_803873A8;
+                arg_sp14 = (f32) (s16) arg2;
                 arg_sp20 = lbl_80387370;
                 arg_sp24 = lbl_80387370;
                 arg_sp28 = (f32) M2C_FIELD(temp_r5_2, s16 *, 0x264);
                 arg_sp2C = (f32) M2C_FIELD(temp_r5_2, s16 *, 0x266);
                 temp_f0 = M2C_FIELD(temp_r5_2, f32 *, 0x268);
                 arg_sp30 = temp_f0;
-  arg_sp38 = 0;
-                 arg_sp34 = temp_f0;
+                arg_sp34 = temp_f0;
+                arg_sp38 = 0;
                 arg_sp3C = 0;
                 arg_sp40 = M2C_FIELD(temp_r5_2, f32 *, 0x270);
                 arg_sp44 = M2C_FIELD(temp_r5_2, f32 *, 0x274);

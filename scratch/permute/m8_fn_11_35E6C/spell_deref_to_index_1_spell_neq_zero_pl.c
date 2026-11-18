@@ -40,11 +40,11 @@ void fn_11_35E6C(void arg0[0], void *arg1) {
                 temp_r3_2 = M2C_FIELD(arg1, u8 *, 0x13);
                 if ((s8) temp_r3_2 == 1) {
                     temp_r6 = M2C_FIELD(lbl_80386450, s16 *, 0x128);
-                    if (temp_r6 < 0x14) {
+                    if ((temp_r6 < 0x14) != 0) {
                         phi_r4 = lbl_80386450;
                         phi_ctr = temp_r6;
                         phi_r7 = 1;
-                        if (temp_r6 > 0) {
+                        if ((temp_r6 > 0) != 0) {
                             do {
                                 if ((u32) M2C_FIELD((u32) phi_r4, u32 *, 0x12C) == (u32) arg0) {
                                     phi_r7 = 0;

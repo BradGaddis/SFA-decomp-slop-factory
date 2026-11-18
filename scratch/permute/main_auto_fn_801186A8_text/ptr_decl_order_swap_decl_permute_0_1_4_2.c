@@ -7,6 +7,7 @@ typedef struct S_auto_fn_801186A8_text_0 {
     u8 f_0EE;
     u8 pad_0EF[0xD];
     f32 temp_f1;
+    u8 _pad8[0x8];
 } S_auto_fn_801186A8_text_0;
 extern f32 fn_8015EFD0();
 extern f32 fn_8015F068();

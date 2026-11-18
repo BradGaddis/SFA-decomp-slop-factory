@@ -7,7 +7,7 @@ extern const f64 lbl_8038B498;
 extern const f64 lbl_8038B4A0;
 extern const f64 lbl_8038B4A8;
 extern f64 lbl_8038B4B0;
-extern f64 lbl_8038B4B8;
+extern const f64 lbl_8038B4B8;
 extern const f64 lbl_8038B4C0;
 extern const f64 lbl_8038B4C8;
 extern const f64 lbl_8038B4D0;
@@ -68,8 +68,8 @@ block_2:
     if (temp_r31 <= 0) {
         goto block_8;
     }
-    temp_f2 = (f64) farg0 - lbl_8038B4A0;
-    sp10 = temp_f2;
+  sp10 = temp_f2;
+     temp_f2 = (f64) farg0 - lbl_8038B4A0;
     if ((u32) (temp_r6 + 0xC0070000) == 0x21FBU) {
         goto block_6;
     }

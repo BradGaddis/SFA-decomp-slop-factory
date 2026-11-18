@@ -118,7 +118,7 @@ block_17:
     sp2C = M2C_FIELD(arg0, u32 *, 0x110);
     fn_800D32DC(&sp28, 1, (s32) temp_r5_2);
 block_19:
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
         goto block_41;
     }
     temp_r0_2 = M2C_FIELD(arg0, u8 *, 0x115);
@@ -186,7 +186,7 @@ block_38:
         goto block_41;
     }
     M2C_FIELD(arg0, f32 *, 0x104) = (f32) lbl_8038A6D8;
-    M2C_FIELD(arg0, u8 *, 0x115) = (u8) (M2C_FIELD(arg0, u8 *, 0x115) + 1);
+    if (M2C_FIELD(arg0, f32 *, 0x104)) M2C_FIELD(arg0, u8 *, 0x115) = (u8) (M2C_FIELD(arg0, u8 *, 0x115) + 1);
     return;
 block_40:
     fn_8003CFD0((u32) &lbl_802B2900, arg0);

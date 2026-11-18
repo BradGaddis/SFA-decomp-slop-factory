@@ -4,8 +4,8 @@ extern s16 lbl_8036BA50[];
 extern s16 lbl_8036BA10[];
 
 void fn_801BA608(void) {
-    p * s16;
-    s16 *q;
+    s16 *p;
+    q * s16;
     s32 i;
     s32 k;
     u32 j;

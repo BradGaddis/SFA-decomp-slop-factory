@@ -21,6 +21,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp54;
     f32 sp48;
     u32 sp44;
+    u32 b0;
     u32 *sp40;
     s32 sp3C;
     s32 sp38;
@@ -72,7 +73,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     *((s32 *) &var_r29) = arg0;
     var_r27 = 0;
     do {
-        if (var_r30 != 0) {
+        if (var_r30) {
             sp38 = M2C_FIELD(var_r29, s32 *, 0x3C);
             sp3C = M2C_FIELD(var_r29, s32 *, 0x40);
             fn_800D1780((u32) &sp38, 0xFFU, 0xFFU, 0xFFU, 0xFFU, -1U);

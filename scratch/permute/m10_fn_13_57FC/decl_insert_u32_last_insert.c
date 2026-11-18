@@ -26,6 +26,7 @@ void fn_13_57FC(void const *arg0) {
     f32 sp48;
     f32 sp44;
     f32 sp40;
+    u32 b0;
     u32 *sp3C;
     f32 sp38;
     f32 sp34;
@@ -35,7 +36,6 @@ void fn_13_57FC(void const *arg0) {
     f32 sp24;
     u16 sp20;
     u8 *unksp1E;
-    u32 b0;
     s32 sp1C;                                       /* compiler-managed */
     M2C_UNK sp14;
     s32 sp10;
@@ -104,7 +104,7 @@ block_11:
     sp44 = M2C_FIELD(var_r30, f32 *, 0x84);
     temp_f1 = M2C_FIELD(var_r30, f32 *, 0x88);
     sp48 = temp_f1;
-    sp4C = lbl_13_rodata_6E4;
+    *((s32 *) &sp4C) = lbl_13_rodata_6E4;
     sp64 = 0x80;
     sp66 = 5;
     fn_80025494((u32) &sp3C, temp_f1);

@@ -5,10 +5,10 @@ __declspec(section ".data") extern M2C_UNK lbl_12_bss_2D4;
 __declspec(section ".data") extern M2C_UNK lbl_12_data_109C;
 __declspec(section ".data") extern const f32 lbl_12_rodata_D54;
 __declspec(section ".data") extern const f32 lbl_12_rodata_D58;
-__declspec(section ".data") extern const f32 lbl_12_rodata_DA0;
-__declspec(section ".data") extern const f32 lbl_12_rodata_DA8;
-__declspec(section ".data") extern const f32 lbl_12_rodata_DB8;
-__declspec(section ".data") extern const f32 lbl_12_rodata_DDC;
+__declspec(section ".data") extern f32 lbl_12_rodata_DA0;
+__declspec(section ".data") extern f32 lbl_12_rodata_DA8;
+__declspec(section ".data") extern f32 lbl_12_rodata_DB8;
+__declspec(section ".data") extern f32 lbl_12_rodata_DDC;
 __declspec(section ".data") extern f32 lbl_12_rodata_DE0;
 __declspec(section ".data") extern f32 lbl_12_rodata_DE4;
 __declspec(section ".data") extern f32 lbl_12_rodata_DE8;
@@ -48,10 +48,10 @@ void fn_12_20D20(u8 * __restrict arg0) {
     f32 temp_f4;
     void *temp_r30;
     f32 phi_f0;
-    u8 phi_r5;
-    f32 phi_f0_2;
     u8 phi_r5_2;
+    f32 phi_f0_2;
     u32 *phi_r6;
+    u8 phi_r5;
 
     M2C_FIELD(self, f32 *, 0xD8) = (f32) (M2C_FIELD(self, f32 *, 0xD8) + M2C_FIELD(self, f32 *, 0xCC));
     M2C_FIELD(self, f32 *, 0xDC) = (f32) (M2C_FIELD(self, f32 *, 0xDC) + M2C_FIELD(self, f32 *, 0xD0));

@@ -109,7 +109,7 @@ block_23:
     fn_800902B0(temp_r31, M2C_FIELD(temp_r31, u32 *, 0x4C), (u32) temp_r0_4);
     M2C_FIELD((temp_r31 + (lbl_80385F14 * 2)), s16 *, 0x40) = 1;
     M2C_FIELD(temp_r31, s16 *, 0x46) = 8;
-    M2C_FIELD(temp_r31, s32 *, 0x54) = 0x50000;
+    if (M2C_FIELD(temp_r31, s16 *, 0x46)) M2C_FIELD(temp_r31, s32 *, 0x54) = 0x50000;
     return 8U;
 block_24:
     var_r3_2 = (void *) (temp_r31 + (lbl_80385F14 * 4));
@@ -129,7 +129,7 @@ block_27:
     M2C_FIELD(temp_r30_2, s16 *, 0x3E) = 3;
     goto block_29;
 block_28:
-    var_r3_2 = (void *) (fn_8001747C(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+    var_r3_2 = (void *) (fn_8001747C());
 block_29:
     M2C_FIELD(temp_r31, s16 *, 0x46) = 0xA;
     return (u32) var_r3_2;
@@ -138,7 +138,7 @@ block_30:
         goto block_58;
     }
     temp_r30_3 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
-    temp_cr0_eq = !temp_r30_3;
+    temp_cr0_eq = temp_r30_3 == NULL;
     if (temp_cr0_eq != 0) {
         goto block_39;
     }
@@ -162,7 +162,7 @@ block_35:
     M2C_FIELD(temp_r30_3, s16 *, 0x3E) = 0;
     goto block_39;
 block_37:
-    if (!temp_r30_3) {
+    if (temp_r30_3 == NULL) {
         goto block_39;
     }
     M2C_FIELD(temp_r30_3, s16 *, 0x3E) = 0;
@@ -186,7 +186,7 @@ block_42:
     return 0xBU;
 block_43:
     temp_r29 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
-    temp_cr0_eq_2 = !temp_r29;
+    temp_cr0_eq_2 = temp_r29 == NULL;
     if (temp_cr0_eq_2 != 0) {
         goto block_54;
     }
@@ -208,7 +208,7 @@ block_43:
 block_48:
     fn_8018E1B8((u32) M2C_FIELD(temp_r29, s16 *, 0x38), (temp_r30_4 * 0x3E8) / 60);
     M2C_FIELD(temp_r29, s16 *, 0x3E) = 7;
-    if (M2C_FIELD(temp_r29, s16 *, 0x3E)) M2C_FIELD(temp_r29, s32 *, 0x44) = (s32) (temp_r30_4 * 0x444);
+    M2C_FIELD(temp_r29, s32 *, 0x44) = (s32) (temp_r30_4 * 0x444);
     goto block_54;
 block_49:
     if (temp_r0_7 != 7) {
@@ -222,7 +222,7 @@ block_49:
     M2C_FIELD(temp_r29, s16 *, 0x3E) = 0;
     goto block_54;
 block_52:
-    if (!temp_r29) {
+    if (temp_r29 == NULL) {
         goto block_54;
     }
     M2C_FIELD(temp_r29, s16 *, 0x3E) = 0;

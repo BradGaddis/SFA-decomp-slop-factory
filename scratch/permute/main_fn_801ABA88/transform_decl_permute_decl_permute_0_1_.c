@@ -7,8 +7,8 @@ extern void *lbl_803636A4;
     extern M2C_UNK fn_801ABDD8;
 u32 fn_801ABA88(u32 arg0) {
     M2C_UNK sp30;
-    u32 sp28;
     void *sp18;
+    u32 sp28;
     M2C_UNK sp20;
     M2C_UNK sp10;
     u32 sp8;

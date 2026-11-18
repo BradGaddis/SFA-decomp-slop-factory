@@ -20,7 +20,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_ctr;
     s16 temp_r0;
     s16 temp_r0_2;
-    s16 temp_r0_3;
+    s32 temp_r0_3;
     s16 temp_r21;
     s16 temp_r25;
     s16 temp_r26;
@@ -36,17 +36,17 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_r5_3;
     s16 temp_r6;
     s16 temp_r7;
-    s16 temp_r8;
     s16 temp_r8_2;
+    s16 temp_r8;
     void *temp_r28;
     u8 *phi_r28;
     M2C_UNK *phi_r11;
     M2C_UNK *phi_r10;
     s16 phi_ctr;
-    u32 phi_r3;
-    u32 phi_r22;
     s32 phi_r23;
     M2C_UNK *phi_r21;
+    u32 phi_r22;
+    u32 phi_r3;
 
     if (!arg0) {
         return -1U;

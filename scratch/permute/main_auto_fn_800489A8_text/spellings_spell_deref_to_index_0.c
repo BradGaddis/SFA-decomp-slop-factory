@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 spC4;
 extern u32 spC0;
@@ -11,12 +12,14 @@ extern const f32 lbl_80385B08;
 extern volatile f32 lbl_8038775C;
 extern f32 lbl_80387760;
 extern const f32 lbl_80387770;
-extern f32 lbl_80387778;
+extern const f32 lbl_80387778;
 extern f32 lbl_8038777C;
 extern const f32 lbl_80387784;
 extern const f32 lbl_80387790;
 extern const f32 lbl_80387794;
 
+extern f32 fn_8003C92C();
+extern f32 fn_80061EE4();
 void fn_800489A8(u32 arg0) {
     f32 spBC;
     f32 spB0;
@@ -129,7 +132,7 @@ void fn_800489A8(u32 arg0) {
         if (temp_f1 > lbl_8038775C) {
             var_r29 = arg0;
             *((s32 *) &var_r27) = arg0;
-            *((s32 *) &var_r24) = arg0;
+            var_r24 = arg0;
             var_r26 = (u8 *)&lbl_80227558 + 0x2E0;
             var_r25 = (u8 *)&lbl_80227558 + 0x2F8;
             var_r21 = 0;

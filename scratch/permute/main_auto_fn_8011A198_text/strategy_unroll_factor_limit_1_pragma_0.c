@@ -9,7 +9,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8025F748;
 __declspec(section ".data") extern M2C_UNK lbl_802FA1F0;
 __declspec(section ".data") extern M2C_UNK lbl_802FA2B0;
 extern void *__restrict lbl_80385190;
-extern s32 lbl_80386440;
+extern volatile s32 lbl_80386440;
 extern void *__restrict lbl_80386AF0;
 extern const f32 lbl_8038A5D4;
 extern const f32 lbl_8038A5D8;

@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8020A070;
 extern Elem51344 lbl_802A2B60[];
 
 void fn_80023218(u32 arg0) {
-    u8 sp_frame[68] __attribute__((aligned(16)));
+    u8 sp_frame[64] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f64 *)(sp_frame - 0x10))
 #define arg_sp18 (*(f64 *)(sp_frame - 0x8))
@@ -29,20 +29,13 @@ void fn_80023218(u32 arg0) {
 #define arg_sp84 (*(f32 *)(sp_frame + 0x64))
 #define arg_sp88 (*(f64 *)(sp_frame + 0x68))
 
-    f32 var_f1;
-    u32 temp_ret;
-    u32 temp_ret_2;
-    u32 temp_ret_3;
-    u32 temp_ret_4;
-    u32 temp_ret_5;
     u32 var_r3;
-    u32 var_r4;
     u8 *temp_r31;
     u8 *temp_r3;
 
     temp_r31 = (unsigned char *) (arg0 + 0x40);
     fn_8015D1C4();
-    fn_8015D840(((s32)0), ((s32)0), ((s32)0));
+    fn_8015D840();
     fn_8015D25C(arg0 + 0xF0);
     temp_r3 = (unsigned char *) (fn_8003E944(0));
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13F) != 1) {
@@ -51,14 +44,14 @@ void fn_80023218(u32 arg0) {
     if (temp_r3 == NULL) {
         goto block_3;
     }
-  arg_sp58 = M2C_FIELD(&lbl_8020A030, f64 *, 8);
-     arg_sp50 = M2C_FIELD(&lbl_8020A030, f64 *, 0);
+    arg_sp50 = M2C_FIELD(&lbl_8020A030, f64 *, 0);
+    arg_sp58 = M2C_FIELD(&lbl_8020A030, f64 *, 8);
   arg_sp68 = M2C_FIELD(&lbl_8020A030, f64 *, 0x18);
-   arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
+     arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
     arg_sp50 = M2C_FIELD(temp_r3, f32 *, 0x90);
     arg_sp54 = M2C_FIELD(temp_r3, f32 *, 0xA0);
-  arg_sp78 = M2C_FIELD(&lbl_8020A030, f64 *, 0x28);
-     arg_sp68 = M2C_FIELD(temp_r3, f32 *, 0xB4);
+    arg_sp68 = M2C_FIELD(temp_r3, f32 *, 0xB4);
+    arg_sp78 = M2C_FIELD(&lbl_8020A030, f64 *, 0x28);
     arg_sp60 = M2C_FIELD(&lbl_8020A030, f64 *, 0x10);
     arg_sp70 = M2C_FIELD(&lbl_8020A030, f64 *, 0x20);
     arg_sp80 = M2C_FIELD(&lbl_8020A030, f64 *, 0x30);
@@ -102,47 +95,33 @@ block_3:
     M2C_FIELD(arg0, f64 *, 0x208) = arg_sp48;
 block_4:
     fn_8015D214(arg0 + 0x1D0);
-    temp_ret = fn_8015D484(M2C_FIELD(temp_r31, u32 *, 0x54), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    var_f1 = (*( f32 *)(void *)&(temp_ret));
-    *((s32 *) &var_r3) = temp_ret;
-    var_r4 = (u32) (u64) temp_ret;
+    var_r3 = fn_8015D484(M2C_FIELD(temp_r31, u32 *, 0x54));
     if (!(M2C_FIELD(arg0, s16 *, 0x16E) & 1)) {
         goto block_6;
     }
-    temp_ret_2 = fn_8015D2A4(0x4000U, var_r4, ((s32)0), var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    var_f1 = (*( f32 *)(void *)&(temp_ret_2));
-    var_r3 = temp_ret_2;
-    var_r4 = (u32) (u64) temp_ret_2;
+    var_r3 = fn_8015D2A4(0x4000U);
 block_6:
     if (!(M2C_FIELD(arg0, s16 *, 0x16E) & 2)) {
         goto block_8;
     }
-    temp_ret_3 = fn_8015D484(0x4000U, var_r4, ((s32)0), var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    var_f1 = (*( f32 *)(void *)&(temp_ret_3));
-    var_r3 = temp_ret_3;
-    var_r4 = (u32) (u64) temp_ret_3;
+    var_r3 = fn_8015D484(0x4000U);
 block_8:
     if (!(M2C_FIELD(arg0, s16 *, 0x16E) & 4)) {
         goto block_10;
     }
-    temp_ret_4 = fn_8015D660(0x4000U, var_r4, ((s32)0), var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    var_f1 = (*( f32 *)(void *)&(temp_ret_4));
-    var_r3 = temp_ret_4;
-    var_r4 = (u32) (u64) temp_ret_4;
+    var_r3 = fn_8015D660(0x4000U);
 block_10:
     if (!(M2C_FIELD(arg0, s16 *, 0x16E) & 8)) {
         goto block_12;
     }
-    temp_ret_5 = fn_8015D2A4(0xC000U, var_r4, ((s32)0), var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    var_r3 = temp_ret_5;
-    var_r4 = (u32) (u64) temp_ret_5;
+    var_r3 = fn_8015D2A4(0xC000U);
 block_12:
-    fn_8015D8DC((s32) var_r3, (s32) var_r4, ((s32)0));
+    fn_8015D8DC((s32) var_r3);
     fn_8015D25C(temp_r31);
     if (!(M2C_FIELD(arg0, u16 *, 6) & 2)) {
         goto block_14;
     }
-    fn_80025C58(arg0, ((s32)0));
+    fn_80025C58(arg0);
 block_14:
     return;
 }

@@ -111,7 +111,8 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 * __restrict arg0, f32 farg0, f32 far
     S_auto_fn_800514B8_text_0 *self = arg0;
     f32 __m2c_bw1;
     f32 __m2c_bw2;
-    u8 sp_frame[80] __attribute__((aligned(16)));
+    u32 b0;
+    u8 sp_frame[84] __attribute__((aligned(16)));
 #define arg_sp0 (*(f32 *)(sp_frame - 0xBC))
 #define arg_sp4 (*(f32 *)(sp_frame - 0xB8))
 #define arg_sp8 (*(f32 *)(sp_frame - 0xB4))
@@ -231,7 +232,7 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 * __restrict arg0, f32 farg0, f32 far
             var_f1 = lbl_8038793C;
             self->f_118 = M2C_FIELD(self->f_2B0, f32 *, 0x64);
             temp_f0 = self->f_118;
-            if (temp_f0 > var_f1) {
+            if ((temp_f0 > var_f1) != 0) {
 
             } else {
                 var_f1 = temp_f0;
@@ -284,7 +285,7 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 * __restrict arg0, f32 farg0, f32 far
                 fn_80044E8C((u32) self);
             }
             temp_r6 = self->f_300;
-            fn_8008C92C((s32) &self->pad_07C[16], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) self, 6, 0);
+            fn_8008C92C((s32) &self->pad_07C[20], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) self, 6, 0);
             temp_r5_2 = self->f_300;
             fn_8008C92C((s32) &self->pad_07C[4], temp_r5_2 + 0x68, temp_r5_2 + 0x8C, (s32) &arg_sp30, (s32) self, 6, 1);
 block_65:

@@ -3,21 +3,21 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_800238AC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8015D214(M2C_UNK);
-extern "C" M2C_UNK fn_8015E904(void *, void *);
-extern "C" M2C_UNK fn_8015EA1C(void *, void *, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8015EAE8(void *, void *);
+ M2C_UNK fn_800238AC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ extern "C" M2C_UNK fn_8015D214(M2C_UNK);
+ M2C_UNK fn_8015E904(void *, void *);
+ M2C_UNK fn_8015EA1C(void *, void *, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015EAE8(void *, void *);
 
-extern "C" f32 lbl_80385AA8;
-extern "C" const f32 lbl_80387068;
-extern "C" f32 lbl_8038706C;
-extern "C" const f32 lbl_80387070;
-extern "C" f32 lbl_80387074;
-extern "C" const f64 lbl_80387078;
-extern "C" f64 lbl_80387080;
+ f32 lbl_80385AA8;
+ const f32 lbl_80387068;
+ f32 lbl_8038706C;
+ const f32 lbl_80387070;
+ f32 lbl_80387074;
+ const f64 lbl_80387078;
+ f64 lbl_80387080;
 
-extern "C" u32 fn_80023E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+ u32 fn_80023E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     u8 sp_frame[68] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -95,7 +95,7 @@ block_2:
     }
     temp_f2 = __frsqrte(temp_f6);
     temp_f2_2 = lbl_80387078 * temp_f2 * -(((f64) temp_f6 * (temp_f2 * temp_f2)) - lbl_80387080);
-    temp_f2_3 = temp_f2_2 * lbl_80387078 * -(((f64) temp_f6 * (temp_f2_2 * temp_f2_2)) - lbl_80387080);
+    temp_f2_3 = lbl_80387078 * temp_f2_2 * -(((f64) temp_f6 * (temp_f2_2 * temp_f2_2)) - lbl_80387080);
     var_f4 = (f32) ((f64) temp_f6 * (lbl_80387078 * temp_f2_3 * -(((f64) temp_f6 * (temp_f2_3 * temp_f2_3)) - lbl_80387080)));
     goto block_21;
 block_5:

@@ -1,14 +1,23 @@
 #include "types.h"
 
-extern f32 lbl_80385AA8;
-extern const f32 lbl_80387068;
-extern f32 lbl_8038706C;
-extern const f32 lbl_80387070;
-extern f32 lbl_80387074;
-extern const f64 lbl_80387078;
-extern f64 lbl_80387080;
 
-u32 fn_80023E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800238AC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015D214(M2C_UNK);
+ M2C_UNK fn_8015E904(void *, void *);
+ M2C_UNK fn_8015EA1C(void *, void *, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015EAE8(void *, void *);
+
+ f32 lbl_80385AA8;
+ const f32 lbl_80387068;
+ f32 lbl_8038706C;
+ const f32 lbl_80387070;
+ f32 lbl_80387074;
+ const f64 lbl_80387078;
+ f64 lbl_80387080;
+
+ u32 fn_80023E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     u8 sp_frame[72] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -26,7 +35,7 @@ u32 fn_80023E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f0_2;
     f32 temp_f10;
     f32 temp_f11;
-    f32 temp_f28;
+    f32 temp_f8_2;
     f32 temp_f29;
     f32 temp_f30;
     f32 temp_f31;
@@ -37,7 +46,7 @@ u32 fn_80023E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f7;
     f32 temp_f7_2;
     f32 temp_f8;
-    f32 temp_f8_2;
+    f32 temp_f28;
     f32 temp_f9;
     f32 var_f4;
     f64 temp_f2;

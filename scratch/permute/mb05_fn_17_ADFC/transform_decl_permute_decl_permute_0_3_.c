@@ -25,8 +25,8 @@ extern f32 lbl_80385B08;
 void fn_17_ADFC(u8 *arg0) {
     f32 __m2c_bw1;
     M2C_UNK sp50;
-    M2C_UNK sp74;
     f32 sp4C;
+    M2C_UNK sp74;
     f32 sp48;
     f32 sp44;
     f32 sp40;
@@ -82,7 +82,7 @@ void fn_17_ADFC(u8 *arg0) {
             temp_f1 = M2C_FIELD(arg0, f32 *, 0x74);
             sp48 = temp_f1;
             temp_f4 = M2C_FIELD(arg0, f32 *, 0x78);
-            sp4C = temp_f4;
+            *((s32 *) &sp4C) = temp_f4;
             temp_f0 = M2C_FIELD(temp_r4, f32 *, 0x140);
             sp38 = temp_f0;
             temp_f0_2 = M2C_FIELD(temp_r4, f32 *, 0x144);

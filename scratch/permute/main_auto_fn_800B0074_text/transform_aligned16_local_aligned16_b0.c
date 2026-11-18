@@ -46,8 +46,8 @@ void fn_800B0074(u32 arg0, s32 arg1, u32 arg2) {
     if ((s32) M2C_FIELD(lbl_80386070, s32 *, 0x1C8) == 0) {
         goto block_23;
     }
-    var_r30 = M2C_FIELD(lbl_80386070, void **, 0x1CC);
-    var_r31 = 0;
+  var_r31 = 0;
+     var_r30 = M2C_FIELD(lbl_80386070, void **, 0x1CC);
     goto loop_13;
 block_3:
     if ((u8) M2C_FIELD(var_r30, u8 *, 1) != 0) {

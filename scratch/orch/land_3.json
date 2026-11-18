@@ -1,0 +1,8 @@
+[
+  {"unit": "main:auto_fn_800D7534_text", "src": "scratch/cand/live_proof_4/main/5665dc5190c1.cp", "compiler": "GC/2.6", "flags": ["-O4,p","-opt","nocse","-use_lmw_stmw","off","-Cpp_exceptions","on"], "post": "all"},
+  {"unit": "main:auto_fn_80016388_text", "src": "scratch/cand/live_proof_4/main/959106818cb8.cp", "compiler": "GC/1.3", "flags": ["-O4,p","-Cpp_exceptions","on"], "post": "all"},
+  {"unit": "mb02:fn_16_1DC", "src": "scratch/cand/live_proof_4/mb02/37085fe60c57.c", "compiler": "GC/2.6", "flags": ["-O4,p","-opt","nopropagation,nocse","-sdata","0","-sdata2","0","-Cpp_exceptions","off"], "post": "all"},
+  {"unit": "main:fn_8017CBF0", "src": "scratch/cand/live_proof_4/main/764806cdf685.c", "compiler": "GC/1.3", "flags": ["-O4,p","-opt","nopropagation,nocse","-use_lmw_stmw","off","-Cpp_exceptions","off"], "post": "all"},
+  {"unit": "main:fn_801AD220", "src": "scratch/cand/live_proof_4/main/51fb2deb939f.c", "compiler": "GC/2.6", "flags": ["-O4,p","-opt","nopropagation","-fp_contract","off","-Cpp_exceptions","off"], "post": "all"},
+  {"unit": "main:fn_801A8408", "src": "scratch/cand/live_proof_4/main/3af2608c804a.c", "compiler": "GC/2.6", "flags": ["-O4,p","-Cpp_exceptions","off"], "post": "all"}
+]

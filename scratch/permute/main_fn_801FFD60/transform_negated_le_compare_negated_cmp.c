@@ -53,7 +53,7 @@ block_2:
     }
     return temp_r3_2;
 block_5:
-    if (var_r6 >= 0) {
+    if (!(var_r6 < 0)) {
         goto block_7;
     }
     lbl_80386BE0 = 0x21;
@@ -125,7 +125,7 @@ loop_21:
 block_23:
     temp_r7 = var_r11;
     temp_r8 = var_r9 + var_r6_3;
-    if (!(var_r11 >= var_r5_2)) {
+    if (var_r11 < var_r5_2) {
         goto block_26;
     }
     if (var_r11 != var_r5_2) {
@@ -161,7 +161,7 @@ loop_33:
     if (var_r6_3 != 0) {
         goto block_23;
     }
-    if ((var_r5_2 | var_r0_2) == 0) {
+    if ((var_r0_2) | var_r5_2 == 0) {
         goto block_38;
     }
     sp10 = lbl_8038B678;

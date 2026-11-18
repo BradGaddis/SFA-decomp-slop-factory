@@ -78,8 +78,8 @@ void fn_15_577C(void *arg0) {
     f32 *phi_r11;
     u8 *phi_r12;
     s32 phi_ctr;
-    u8 *phi_r28;
     s32 phi_r27;
+    u8 *phi_r28;
 
     temp_r3 = M2C_FIELD(arg0, u32 **, 0xC);
     phi_r4 = 0U;

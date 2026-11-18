@@ -35,6 +35,7 @@ u32 fn_8001ACA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u8 *var_r5_2;
 
     var_r27 = arg3;
+    var_r3_3 = &lbl_8029E220;
     if (arg1 != 0) {
         goto block_2;
     }
@@ -93,8 +94,8 @@ loop_10:
         goto loop_10;
     }
 block_11:
-  temp_r6 = var_r3 * 4;
-   var_r5 = (int *)(arg4 + temp_r6);
+    temp_r6 = var_r3 * 4;
+    var_r5 = (int *)(arg4 + temp_r6);
     var_r4_2 = (u8 *)&lbl_8029E440 + temp_r6;
     var_ctr_2 = var_r27 - var_r3;
     if (var_r3 >= (s32) var_r27) {
@@ -150,7 +151,6 @@ loop_18:
     }
 block_19:
     M2C_FIELD(&lbl_8029E440, u32 *, 8) = var_r27;
-    var_r3_3 = &lbl_8029E220;
     var_r4_3 = 0;
     var_ctr_5 = 0xA;
 loop_20:

@@ -21,7 +21,7 @@ u32 fn_8018A4E4(u32 arg0) {
     u32 temp_r3_2;
 
     lbl_80386B04 = arg0;
-    var_r29 = (int *) ((u8 *)&lbl_802FD048 + 0x4C00);
+    var_r29 = (int *)((u8 *)&lbl_802FD048 + 0x4C00);
     var_r28 = 0;
 loop_1:
     var_r30 = var_r29;
@@ -49,8 +49,8 @@ block_7:
     OSRestoreInterrupts(temp_r25);
     goto block_12;
 block_8:
-    fn_801FFD40((s32) &lbl_802FD048, temp_r0 * 0x48, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    temp_f31 = (lbl_8038AFB4 * *((u8 *)&lbl_802FD048 + ((M2C_FIELD(var_r30, s32 *, 8) * 0x48) + 4)) * (f32) ((s32)0)) / lbl_8038AFB8;
+    fn_801FFD40((s32) &lbl_802FD048, temp_r0 * 0x48);
+    temp_f31 = (lbl_8038AFB4 * *((u8 *)&lbl_802FD048 + ((M2C_FIELD(var_r30, s32 *, 8) * 0x48) + 4)) * (f32) M2C_ERROR(/* Read from unset register $f1 */)) / lbl_8038AFB8;
     temp_r5_2 = M2C_FIELD(var_r30, s32 *, 8);
     temp_r25_2 = OSDisableInterrupts();
     temp_r3_2 = *((u8 *)&lbl_802FD048 + 0x4800 + (temp_r5_2 * 4));
@@ -75,6 +75,6 @@ loop_13:
     if (var_r28 < 0x20) {
         goto loop_1;
     }
-    fn_8018CE8C(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    fn_8018CE8C();
     return 0U;
 }

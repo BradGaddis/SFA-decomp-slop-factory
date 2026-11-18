@@ -38,9 +38,9 @@ extern "C" void fn_80075ACC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg
 #define arg_sp6070 (*(s32 *)(sp_frame + 0x6050))
 
     f32 temp_f0;
+    f32 temp_f10;
     f32 temp_f10_2;
     u8 *phi_r22;
-    f32 temp_f10;
     f32 temp_f11;
     s32 phi_r28;
     f32 temp_f12;

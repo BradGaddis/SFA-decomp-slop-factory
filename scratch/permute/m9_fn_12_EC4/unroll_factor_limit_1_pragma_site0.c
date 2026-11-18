@@ -42,7 +42,7 @@ u32 fn_12_EC4(s32 arg0, u32 arg1) {
 
   temp_r3 = temp_ret;
      temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x3C0);
-    if (temp_r3 != 0) {
+    if (temp_r3) {
         fn_8002010C(temp_r3, 4U, 0x7BU);
         M2C_FIELD(temp_r3, s16 *, 0xC8) = 0xC100;
         M2C_FIELD(temp_r3, u32 (**)(void *, void *, void *), 0xC4) = (unsigned int (*)(void *, void *, void *)) (fn_801239BC);
@@ -65,10 +65,10 @@ u32 fn_12_EC4(s32 arg0, u32 arg1) {
             if ((temp_r3_2 != NULL) && ((u32) *temp_r3_2 == (u32) M2C_FIELD(temp_r3, u32 *, 0x208))) {
                 var_r4 = 1;
             }
-            if (!var_r4) {
+            if ((var_r4 == 0)) {
                 fn_800D335C((u32) &spC, temp_r3 + 0x204, temp_r3, 0x49U, 0U, 0U, 0U, 1U, lbl_12_rodata_240);
-                sp14 = M2C_FIELD(temp_r3, u32 **, 0x204);
-                sp18 = M2C_FIELD(temp_r3, u32 *, 0x208);
+  sp18 = M2C_FIELD(temp_r3, u32 *, 0x208);
+                 sp14 = M2C_FIELD(temp_r3, u32 **, 0x204);
                 fn_800D2D78(&sp14, temp_r3 + 0x210);
                 temp_r4 = M2C_FIELD(temp_r3, u32 **, 0x204);
                 sp1C = temp_r4;

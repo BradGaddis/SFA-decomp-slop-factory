@@ -19,7 +19,7 @@ extern const f32 lbl_8038ACF4;
 void fn_8016CB8C(u32 arg0, f32 farg0, f32 farg1) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
-    u8 sp_frame[384] __attribute__((aligned(16)));
+    u8 sp_frame[376] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(f32 *)(sp_frame - 0xC))

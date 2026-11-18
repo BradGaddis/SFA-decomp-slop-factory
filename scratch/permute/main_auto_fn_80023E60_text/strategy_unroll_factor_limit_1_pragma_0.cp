@@ -88,7 +88,7 @@ block_2:
     temp_f5_2 = lbl_80387068 * ((temp_f8_2 * temp_f10) + ((temp_f9 * temp_f11) + (temp_f7_2 * temp_f5)));
     temp_f6 = (temp_f5_2 * temp_f5_2) - (lbl_8038706C * temp_f0_2 * (((temp_f10 * temp_f10) + ((temp_f11 * temp_f11) + (temp_f5 * temp_f5))) - lbl_80387070));
     ((s32)0);
-    if (temp_f6 >= lbl_80387074) {
+    if (temp_f6 != lbl_80387074) {
         goto block_25;
     }
     if (!(temp_f6 > lbl_80387074)) {

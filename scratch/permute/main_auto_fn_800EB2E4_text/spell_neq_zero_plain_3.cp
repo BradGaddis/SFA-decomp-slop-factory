@@ -14,10 +14,10 @@ extern "C" f32 lbl_803897B8;
 extern "C" const f32 lbl_803897DC;
 
 extern "C" u32 fn_800EB2E4(u32 arg0) {
-    u8 __attribute__((aligned(16))) var_r7;
+    u8 var_r7;
     u32 *var_r4;
     u32 temp_r3;
-    u32 __attribute__((aligned(16))) var_r0;
+    u32 var_r0;
     u32 var_r9;
     u8 temp_r0;
     u8 temp_r0_2;

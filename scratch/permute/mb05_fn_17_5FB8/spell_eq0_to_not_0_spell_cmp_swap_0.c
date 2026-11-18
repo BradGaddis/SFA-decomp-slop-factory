@@ -7,8 +7,8 @@ extern f32 lbl_80385B08;
 
 void fn_17_5FB8(void const *arg0, s32 arg3) {
     f32 temp_f0;
-    f32 temp_f0_2;
     f32 var_f1;
+    f32 temp_f0_2;
     f32 var_f1_2;
     s32 temp_r0;
     s32 temp_r31;
@@ -24,7 +24,7 @@ void fn_17_5FB8(void const *arg0, s32 arg3) {
     if (temp_r0 == 2) {
         goto block_18;
     }
-    if (2 <= temp_r0) {
+    if (temp_r0 >= 2) {
         goto block_5;
     }
     if (!temp_r0) {
@@ -112,7 +112,7 @@ block_25:
         goto block_29;
     }
     temp_r6 = M2C_FIELD(arg0, s32 *, 0x110);
-    if (temp_r6 == 0) {
+    if (!temp_r6) {
         goto block_28;
     }
     M2C_FIELD((M2C_FIELD(arg0, s32 *, 0x100) + ((M2C_FIELD(arg0, s32 *, 0x10C) + temp_r6) % 6)), s8 *, 0x21D) = 0;

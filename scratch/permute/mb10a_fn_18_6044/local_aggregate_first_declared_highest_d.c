@@ -23,12 +23,14 @@ __declspec(section ".data") extern f32 lbl_18_rodata_DC;
 __declspec(section ".data") extern f32 lbl_18_rodata_E0;
 extern f32 lbl_80385B08;
 
+extern f32 fn_8003C92C();
+extern f32 fn_800469A8();
 void fn_18_6044(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     u8 *self = arg0;
     f32 sp30;
-    s32 sp2C;
-    s32 sp28;
     f32 sp24;
+    s32 sp28;
+    s32 sp2C;
     s32 sp20;
     s32 sp1C;
     f32 sp18;
@@ -47,10 +49,10 @@ void fn_18_6044(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     void *temp_r30;
     u8 *temp_r31;
     void *temp_r3_2;
-    void *temp_r4_2;
-    u32 b0;
     void *temp_r4;
     void *temp_r4_3;
+    u32 b0;
+    void *temp_r4_2;
 
     var_f1 = farg0;
     temp_r0 = M2C_FIELD(self, s32 *, 0x34);

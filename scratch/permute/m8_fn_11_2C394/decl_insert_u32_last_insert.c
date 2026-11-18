@@ -1,5 +1,8 @@
 #include "types.h"
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_135C;
 __declspec(section ".data") extern f64 lbl_11_rodata_1360;
@@ -19,7 +22,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_13DC;
 __declspec(section ".data") extern f32 lbl_11_rodata_13E0;
 __declspec(section ".data") extern f32 lbl_11_rodata_13E4;
 __declspec(section ".data") extern f32 lbl_11_rodata_13E8;
-__declspec(section ".data") extern f32 lbl_11_rodata_13EC;
+__declspec(section ".data") extern const f32 lbl_11_rodata_13EC;
 __declspec(section ".data") extern f32 lbl_11_rodata_13F0;
 __declspec(section ".data") extern f32 lbl_11_rodata_13F4;
 __declspec(section ".data") extern f32 lbl_11_rodata_13F8;
@@ -110,12 +113,12 @@ void fn_11_2C394(u8 *arg0) {
     s32 var_r23;
     u32 temp_r3;
     u32 temp_ret;
+    u32 b0;
     u8 *temp_r26;
     void *temp_r4;
     void *var_r21;
     void *var_r25;
     void *var_r27;
-    u32 b0;
 
     u8 *sp5C;
     u8 *sp58;

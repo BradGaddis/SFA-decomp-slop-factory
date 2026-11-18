@@ -193,6 +193,7 @@ block_36:
 block_38:
     M2C_FIELD(arg0, f32 *, 0x134) = (f32) (temp_f1_2 - ((f32) fn_80020344(0, 0x64) / lbl_11_rodata_42C));
 block_39:
+    /* add `extern f32 fn_11_38D38(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_f1_3 = fn_11_38D38(M2C_FIELD(arg0, f32 **, 0x184), 9);
     if (!(temp_f1_3 <= lbl_11_rodata_424)) {
         goto block_41;

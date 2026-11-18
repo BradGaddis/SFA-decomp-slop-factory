@@ -74,7 +74,7 @@ void fn_20_9160(M2C_UNK arg_sp0) {
     if (temp_r3 != 2) {
         if (temp_r3 < 2) {
             if (temp_r3 != 0) {
-        goto block_6;
+        goto __attribute__((aligned(16))) block_6;
             }
             goto block_6;
         }
@@ -88,7 +88,7 @@ block_7:
             M2C_FIELD(&lbl_20_data_B388, s32 *, 0x3BC) = 0x32;
             return;
         }
-                goto __attribute__((aligned(16))) block_7;
+                goto block_7;
     }
 block_6:
     M2C_FIELD(&lbl_20_data_B388, s32 *, 0x3B4) = 2;

@@ -12,7 +12,7 @@ extern u8 *lbl_80386450;
 u32 fn_11_32938(void *arg0, s32 arg1, void *arg2, void *arg3, s32 arg4, s8 arg5, s32 arg6, s32 arg7) {
     s32 temp_r0_2;
     s32 __attribute__((aligned(16))) temp_r0_3;
-    s32 temp_r0_4;
+    s32 __attribute__((aligned(16))) temp_r0_4;
     s32 temp_r0_5;
     s32 temp_r0_6;
     s32 temp_r0_7;
@@ -341,7 +341,7 @@ block_100:
         goto block_106;
     }
     if (temp_r0_4 == 0xE1) {
-        goto block_108;
+        goto block_294;
     }
     if (temp_r0_4 >= 0xE1) {
         goto block_109;
@@ -836,7 +836,7 @@ block_272:
     goto block_295;
 block_278:
     if (temp_r0_8 >= 0x55) {
-        goto block_294;
+        goto block_108;
     }
     goto block_295;
 block_280:

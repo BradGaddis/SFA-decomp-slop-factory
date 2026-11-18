@@ -36,7 +36,7 @@ loop_1:
         M2C_FIELD(var_r30, s32 *, 0x40) = (s32) (M2C_FIELD(var_r30, s32 *, 0x40) + 1);
         M2C_FIELD(var_r30, f32 *, 0x3C) = (f32) ((sp50 * M2C_FIELD(var_r30, f32 *, 0x24) * ((M2C_FIELD(var_r30, f32 *, 0x28) * (f32) M2C_FIELD(var_r30, s16 *, 0x36)) + (f32) M2C_FIELD(var_r30, s16 *, 0x38))) / lbl_8038AFC8);
         temp_r3 = (int)((void *)((void *)((void *)((void *)((void *)((void *)((void *)(fn_8018A130((u32) (s8) M2C_FIELD(var_r30, u8 *, 0x3A), (u32) &sp8)))))))));
-        if (temp_r3 < 0) {
+        if (!(temp_r3 >= 0)) {
             return (u32) temp_r3;
         }
         if (spE == 1) {
@@ -63,7 +63,7 @@ block_15:
     var_r29 += 1;
     var_r30 += 0x48;
     var_r31 += 4;
-    if (var_r29 >= 0x100) {
+    if (!(var_r29 < 0x100)) {
         return 0U;
     }
     goto loop_1;

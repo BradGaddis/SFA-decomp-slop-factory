@@ -13,7 +13,7 @@ typedef signed int int32_t;
 typedef unsigned int uint32_t;
 typedef signed long long int64_t;
 typedef unsigned long long uint64_t;
-typedef unsigned char bool;
+typedef int bool;
 typedef void (*code_t)();
 #define true 1
 #define false 0
@@ -27,8 +27,7 @@ void fn_80188D88(u32 param_1,u32 param_2,int param_3,int param_4,int param_5,u32
 {
   bool bVar1;
   u8 *puVar9;
-    uVar3 = lbl_80386AF8;
-  u32 __attribute__((aligned(16))) uVar3;
+  u32 uVar3;
   u32 *puVar4;
   u32 uVar5;
   int unaff_r13;
@@ -39,6 +38,7 @@ void fn_80188D88(u32 param_1,u32 param_2,int param_3,int param_4,int param_5,u32
   u32 uVar10;
   
   uVar3 = param_8 & 0xf;
+    uVar3 = lbl_80386AF8;
   if (param_8 == 0x13) {
     uVar3 = 0xb;
   }

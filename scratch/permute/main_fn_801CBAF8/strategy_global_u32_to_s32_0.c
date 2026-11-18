@@ -36,8 +36,8 @@ u32 fn_801CBAF8(u32 arg0) {
     void *temp_r25_2;
     void *temp_r25_3;
     void *var_r25;
-    void *temp_r4;
     void *temp_r28;
+    void *temp_r4;
 
     u8 *sp1C;
     if (fn_801D946C((void *) arg0, 6) != 0) {
@@ -53,7 +53,7 @@ block_4:
     temp_r28 = M2C_FIELD(arg0, void **, 0x1FFC);
     var_r30 = 0;
     temp_r3 = fn_801CD020(arg0, M2C_FIELD(arg0, u32 *, 0x2004), (u32) &sp18);
-    if (!temp_r3) {
+    if (temp_r3 == 0) {
         goto block_6;
     }
     var_r31 = temp_r3;
@@ -68,7 +68,7 @@ block_6:
     }
     var_r31 = temp_r3_2;
 block_8:
-    if (var_r31 == 0) {
+    if (!var_r31) {
         goto block_10;
     }
     goto block_11;

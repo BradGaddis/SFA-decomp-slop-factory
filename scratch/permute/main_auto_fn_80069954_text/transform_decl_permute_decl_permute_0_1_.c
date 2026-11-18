@@ -124,7 +124,7 @@ block_17:
     if (temp_r0 == 1) {
         goto block_22;
     }
-    if (temp_r0 >= 1) {
+    if ((temp_r0 >= 1) != 0) {
         goto block_23;
     }
     if (temp_r0 >= 0) {
@@ -223,8 +223,8 @@ block_39:
     goto block_43;
 block_42:
     fn_80015A30(&arg_sp30);
-  temp_r3_3 = (u8 *)&lbl_8022A2D0 + 0x2AC;
-   arg_sp60 = M2C_FIELD(temp_r3_3, f32 *, 0x18);
+  arg_sp60 = M2C_FIELD(temp_r3_3, f32 *, 0x18);
+     temp_r3_3 = (u8 *)&lbl_8022A2D0 + 0x2AC;
     arg_sp64 = M2C_FIELD(temp_r3_3, f32 *, 0x1C);
     arg_sp68 = M2C_FIELD(temp_r3_3, f32 *, 0x20);
 block_43:

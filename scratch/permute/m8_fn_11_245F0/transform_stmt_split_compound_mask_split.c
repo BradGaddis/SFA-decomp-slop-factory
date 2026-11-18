@@ -248,7 +248,7 @@ block_35:
     if (temp_r3_3 & 4) {
         goto block_40;
     }
-    M2C_FIELD(arg0, u16 *, 0x12E) = (u16) (temp_r3_3 | 4);
+    M2C_FIELD(arg0, u16 *, 0x12E) = (u16) (4) | temp_r3_3;
     if (!(M2C_FIELD(arg0, u16 *, 0x12E) & 0x40)) {
         goto block_38;
     }

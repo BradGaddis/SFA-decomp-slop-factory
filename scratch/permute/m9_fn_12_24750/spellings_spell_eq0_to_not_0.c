@@ -24,6 +24,8 @@ extern M2C_UNK lbl_802B2900;
 extern s32 lbl_80385AFC;
 extern f32 lbl_80385B00;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_12_24750(u8 *arg0) {
     M2C_UNK sp3C;
     M2C_UNK sp30;
@@ -117,7 +119,7 @@ loop_2:
     if (var_r22 >= 5) {
         goto block_6;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x322) == 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x322) == 0) {
         goto block_6;
     }
     sp28 = (s16) ((lbl_12_rodata_E20 * (lbl_12_rodata_EAC + fn_8015F068((M2C_FIELD(arg0, s32 *, 0x330) * 2) - var_r25))) + (f32) sp28);

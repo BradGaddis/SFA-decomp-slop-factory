@@ -20,6 +20,7 @@ void fn_12_1054C(void *arg0) {
     s32 sp38;
     s32 sp34;
     u32 sp30;
+    u32 b0;
     u32 *sp2C;
     M2C_UNK sp24;
     u32 sp20;
@@ -47,7 +48,6 @@ void fn_12_1054C(void *arg0) {
     u8 *var_r24;
     u8 *var_r30_2;
     u8 *var_r31;
-    u32 b0;
 
     sp2C = NULL;
     sp34 = M2C_FIELD(&lbl_12_rodata_730, s32 *, 0);

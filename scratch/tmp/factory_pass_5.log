@@ -1,182 +1,581 @@
-{"priors": {"units_with_wall": 5, "fixers_measured": 30}}
-{"wave": "auto_140635", "selected": 5, "workers": 12, "jobs": 1, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
-{"tu_profile": {"clusters": 208, "complete": 33}}
+order p: smart-loop snapshot is missing or stale; ranking by the live body tuple instead of size-ascending (the measured worst order)
+{"priors": {"units_with_wall": 1018, "fixers_measured": 30}}
+{"wave": "auto63_061828", "selected": 1027, "workers": 12, "jobs": 1, "concurrent_compiles": 12, "cores": 16, "order": "p"}
+resolve_recipe: m8:fn_11_11AF0 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_1BD54 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_39544 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_11AF0 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_6A50 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_6A50 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 10, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 176.8}
+{"done": 20, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 338.3}
+resolve_recipe: m8:fn_11_3607C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 30, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 436.7}
+{"done": 40, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 472.5}
+resolve_recipe: m8:fn_11_29D40 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m0:fn_4_A20 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 50, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 498.5}
+{"done": 60, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 517.3}
+resolve_recipe: m8:fn_11_2FD6C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_2FD6C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_2FD6C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 70, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 533.8}
+resolve_recipe: m9:fn_12_156AC is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 80, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 543.1}
+resolve_recipe: m8:fn_11_1D6D0 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 90, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 552.4}
+resolve_recipe: main:fn_80170198 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_F560 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: main:fn_80170198 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_12628 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: main:fn_80170198 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: main:fn_80170198 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 100, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 556.4}
+cand_store: fn_11_8868: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_spC0;) - re-author from the split assembly instead
+{"done": 110, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 558.9}
+resolve_recipe: main:fn_80179A94 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 120, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 569.9}
+{"done": 130, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 791.2}
+{"done": 140, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 940.7}
+{"done": 150, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1082.5}
+{"done": 160, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1225.4}
+{"done": 170, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1360.8}
+{"done": 180, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1474.5}
+{"done": 190, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1602.6}
+{"done": 200, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1707.4}
+{"done": 210, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1846.6}
+{"done": 220, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 1983.2}
+resolve_recipe: m9:fn_12_25C74 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_25C74 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_25C74 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 230, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2134.8}
+{"done": 240, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2202.9}
+resolve_recipe: main:fn_80166950 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 250, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2335.3}
+{"done": 260, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2489.5}
+{"done": 270, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2582.9}
+resolve_recipe: m5:fn_9_F18 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m5:fn_9_F18 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 280, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2681.3}
+resolve_recipe: m5:fn_9_F18 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 290, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2788.3}
+resolve_recipe: main:fn_8018C08C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_4F650 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_4F650 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_4F650 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_4F650 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 300, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 2899.7}
+{"done": 310, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 3018.5}
+{"done": 320, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 3123.8}
+{"done": 330, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 3257.4}
+{"done": 340, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 3380.1}
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+{"done": 350, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 0, "elapsed_s": 3451.9}
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: fn_12_45A8: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+{"done": 360, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 2, "elapsed_s": 3553.4}
+resolve_recipe: m4:fn_8_3DE78 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_3DE78 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_3DE78 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_3DE78 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_3DE78 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+{"done": 370, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 10, "elapsed_s": 3571.4}
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+resolve_recipe: mb10a:fn_18_3E58 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 380, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 19, "elapsed_s": 3583.8}
+resolve_recipe: m8:fn_11_30704 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+cand_store: auto_fn_800C7DC0_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp30;) - re-author from the split assembly instead
+resolve_recipe: m8:fn_11_17758 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_17758 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 390, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3604.9}
+{"done": 400, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3624.7}
+{"done": 410, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3644.6}
+resolve_recipe: m5:fn_9_19B0 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 420, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3656.3}
+{"done": 430, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3672.7}
+{"done": 440, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3689.2}
+{"done": 450, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3704.1}
+{"done": 460, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3725.3}
+{"done": 470, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3742.6}
+{"done": 480, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3767.0}
+{"done": 490, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3783.1}
+{"done": 500, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3799.7}
+{"done": 510, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3811.7}
+resolve_recipe: mb02:fn_16_433C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 520, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3829.4}
+{"done": 530, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3848.4}
+resolve_recipe: m8:fn_11_190BC is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 540, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3863.4}
+cand_store: fn_11_1B164: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp40;) - re-author from the split assembly instead
+{"done": 550, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3885.1}
+{"done": 560, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3903.5}
+{"done": 570, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3916.7}
+{"done": 580, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3933.7}
+resolve_recipe: m8:fn_11_19988 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_19988 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 590, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3946.5}
+{"done": 600, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3963.5}
+{"done": 610, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3977.7}
+{"done": 620, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 3995.3}
+{"done": 630, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4012.0}
+resolve_recipe: m9:fn_12_23C64 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 640, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4028.6}
+{"done": 650, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4038.9}
+{"done": 660, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4053.3}
+{"done": 670, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4069.7}
+{"done": 680, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4085.8}
+{"done": 690, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4102.5}
+{"done": 700, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4119.3}
+{"done": 710, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4135.5}
+{"done": 720, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4147.1}
+{"done": 730, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4163.2}
+resolve_recipe: m8:fn_11_3CB28 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_3CB28 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 740, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4176.2}
+resolve_recipe: main:fn_801F9674 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 750, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4192.7}
+resolve_recipe: main:fn_801658B0 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 760, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4211.4}
+{"done": 770, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4226.5}
+{"done": 780, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4238.0}
+{"done": 790, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4251.6}
+{"done": 800, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4262.5}
+{"done": 810, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4271.8}
+{"done": 820, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4278.7}
+{"done": 830, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4282.5}
+{"done": 840, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4286.6}
+resolve_recipe: m9:fn_12_24750 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 850, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4290.5}
+{"done": 860, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4294.0}
+{"done": 870, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4297.9}
+{"done": 880, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4300.1}
+resolve_recipe: main:fn_801D3580 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_26A14 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 890, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4303.7}
+resolve_recipe: main:fn_801E27F4 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_2028C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 900, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4305.6}
+resolve_recipe: m9:fn_12_6018 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 910, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4308.6}
+resolve_recipe: main:fn_801FD478 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 920, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4311.3}
+{"done": 930, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4314.0}
+cand_store: tu_11_2D48: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp98;) - re-author from the split assembly instead
+cand_store: tu_11_2D48: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp98;) - re-author from the split assembly instead
+cand_store: tu_11_2D48: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp98;) - re-author from the split assembly instead
+cand_store: tu_11_2D48: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp98;) - re-author from the split assembly instead
+{"done": 940, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4317.3}
+cand_store: tu_11_2D48: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp98;) - re-author from the split assembly instead
+{"done": 950, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4320.3}
+{"done": 960, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4323.7}
+{"done": 970, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4325.7}
+resolve_recipe: main:fn_8019C664 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"done": 980, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4328.8}
+resolve_recipe: main:fn_801DBDE8 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: main:fn_801DBDE8 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+cand_store: auto_fn_8006F414_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: auto_fn_8006F414_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: auto_fn_8006F414_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+cand_store: auto_fn_8006F414_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+{"done": 990, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4333.0}
+cand_store: auto_fn_8006F414_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+resolve_recipe: m4:fn_8_68C8 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+cand_store: auto_fn_8006F414_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp14;) - re-author from the split assembly instead
+resolve_recipe: m4:fn_8_68C8 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: main:fn_801FE13C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: main:fn_8016110C is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+cand_store: auto_03_801F0328_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp0;) - re-author from the split assembly instead
+cand_store: auto_03_801F0328_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp0;) - re-author from the split assembly instead
+{"done": 1000, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4338.2}
+cand_store: auto_03_801F0328_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp0;) - re-author from the split assembly instead
+cand_store: auto_03_801F0328_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp0;) - re-author from the split assembly instead
+resolve_recipe: m4:fn_8_68C8 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+cand_store: auto_03_801F0328_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp0;) - re-author from the split assembly instead
+cand_store: auto_03_801F0328_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp0;) - re-author from the split assembly instead
+cand_store: auto_03_801F0328_text: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp0;) - re-author from the split assembly instead
+/*
+Decompilation failure in function __init_data_80003340:
+
+Function __init_data_80003340 contains no instructions. Maybe it is rodata?
+*/
+
+main:__init_data: m2c produced no body
+{"done": 1010, "of": 1027, "installable": 0, "new_installable": 0, "failed": 0, "no_body": 20, "elapsed_s": 4341.7}
+/*
+Decompilation failure in function __init_data_80003340:
+
+Function __init_data_80003340 contains no instructions. Maybe it is rodata?
+*/
+
+main:__init_data: m2c produced no body
+resolve_recipe: m4:fn_8_1778 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m4:fn_8_1778 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+/*
+Decompilation failure in function __init_data_80003340:
+
+Function __init_data_80003340 contains no instructions. Maybe it is rodata?
+*/
+
+main:__init_data: m2c produced no body
+/*
+Decompilation failure in function __init_data_80003340:
+
+Function __init_data_80003340 contains no instructions. Maybe it is rodata?
+*/
+
+main:__init_data: m2c produced no body
+  SAFE main:auto_fn_8001ACA4_text
+link_screen: 1/1 link-safe
+  SAFE main:auto_fn_8004CF68_text
+cand_store: main:__init_data: not persisted (database is locked)
+/*
+Decompilation failure in function __init_data_80003340:
+
+Function __init_data_80003340 contains no instructions. Maybe it is rodata?
+*/
+
+main:__init_data: m2c produced no body
+cand_store: main:auto_tu_801F2A4C: not persisted (database is locked)
+cand_store: main:auto_fn_80075ACC_text: not persisted (database is locked)
+cand_store: main:__set_debug_bba: not persisted (database is locked)
+cand_store: main:__get_debug_bba: not persisted (database is locked)
+link_screen: 1/1 link-safe
+  SAFE m8:fn_11_34498
+cand_store: main:gTRKInterruptVectorTable: not persisted (database is locked)
+/*
+Decompilation failure in function __init_data_80003340:
+
+Function __init_data_80003340 contains no instructions. Maybe it is rodata?
+*/
+
+main:__init_data: m2c produced no body
+link_screen: 1/1 link-safe
+  SAFE main:auto_fn_8006BA14_text
+link_screen: 1/1 link-safe
+{"done": 1020, "of": 1027, "installable": 4, "new_installable": 4, "failed": 0, "no_body": 20, "elapsed_s": 4541.9}
+{"tu_profile": {"clusters": 208, "complete": 53}}
 {
- "wave": "auto_140635",
- "selected": 5,
- "done": 5,
- "built": 5,
- "installable": 1,
- "new_installable": 1,
+ "wave": "auto63_061828",
+ "selected": 1027,
+ "done": 1027,
+ "built": 1007,
+ "installable": 4,
+ "new_installable": 4,
  "failed": 0,
- "cost_s": 298.91,
- "compiles": 387,
+ "no_body": 20,
+ "cost_s": 54358.49000000004,
+ "compiles": 5758,
  "skipped_claimed": 0,
- "skipped_repeat": 0,
- "memo_hits": 61,
+ "skipped_repeat": 3964,
+ "memo_hits": 20290,
  "cache_hits": 0,
- "elapsed_s": 84.6,
+ "elapsed_s": 4644.9,
  "report": {
   "wave": {
-   "wave": "auto_140635",
-   "started": 1794683195.9359748,
-   "finished": 1794683279.8702772,
-   "units": 5,
-   "exact": 1,
-   "installable": 1,
-   "frontier": 4,
-   "compiles": 387,
-   "cpu_s": 298.91,
-   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 300.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 12, \"jobs\": 1, \"concurrent_compiles\": 12, \"order\": \"size-asc\", \"rounds\": 10, \"include_claimed\": true}",
-   "new_installable": 1,
-   "memo_hits": 61,
-   "skipped_repeat": 0,
+   "wave": "auto63_061828",
+   "started": 1795000715.1750004,
+   "finished": 1795005383.336661,
+   "units": 1027,
+   "exact": 4,
+   "installable": 4,
+   "frontier": 1023,
+   "compiles": 5758,
+   "cpu_s": 54358.49,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 420.0, \"shape_budget\": 64, \"spell_budget\": 24, \"workers\": 12, \"flag_budget\": 5, \"compiler_budget\": 4, \"jobs\": 1, \"concurrent_compiles\": 12, \"order\": \"p\", \"rounds\": 3, \"include_claimed\": false}",
+   "new_installable": 4,
+   "memo_hits": 20290,
+   "skipped_repeat": 3964,
    "cache_hits": 0
   },
   "improved": {
    "seq": 1,
-   "folded": 2,
+   "folded": 0,
    "size": 0,
-   "seq_gain": 5.83
+   "seq_gain": 7.87
   },
   "units": {
-   "n": 5,
-   "built": 5,
-   "size_equal": 5,
-   "installable": 1,
-   "avg_seq": 69.508,
-   "avg_cost": 59.782000000000004,
-   "cost": 298.91,
-   "trials": 250
+   "n": 1027,
+   "built": 1007,
+   "size_equal": 308,
+   "installable": 4,
+   "avg_seq": 63.94940603700097,
+   "avg_cost": 52.92939629990263,
+   "cost": 54358.49,
+   "trials": 25871
   },
-  "new_installable": 1,
+  "new_installable": 4,
   "cpp": {
    "suffixes": [
     {
      "suffix": ".c",
-     "n": 4,
-     "installable": 1
+     "n": 987,
+     "installable": 4
     },
     {
      "suffix": ".cp",
-     "n": 1,
+     "n": 40,
      "installable": 0
     }
    ],
-   "stage": [],
+   "stage": [
+    {
+     "stage": "cpp",
+     "trials": 163,
+     "built": 163,
+     "improved": 7,
+     "installable": 0,
+     "cost_s": 169.1,
+     "sec_per_trial": 1.037,
+     "sec_per_install": null,
+     "installs_per_1000s": 0.0
+    }
+   ],
    "classes_recovered": 35,
    "units_with_a_class": 184,
    "units_with_a_symbol": 6984
   },
   "tuple_buckets": [
    {
+    "bucket": "seq 50-75",
+    "n": 430,
+    "avg_seq": 64.21
+   },
+   {
     "bucket": "size-equal/bag",
-    "n": 4,
-    "avg_seq": 61.88
+    "n": 282,
+    "avg_seq": 75.43
+   },
+   {
+    "bucket": "seq 75-99",
+    "n": 143,
+    "avg_seq": 79.61
+   },
+   {
+    "bucket": "seq 1-50",
+    "n": 141,
+    "avg_seq": 34.12
+   },
+   {
+    "bucket": "no-build",
+    "n": 20,
+    "avg_seq": 0.0
+   },
+   {
+    "bucket": "seq 0",
+    "n": 5,
+    "avg_seq": 0.0
    },
    {
     "bucket": "installable",
-    "n": 1,
+    "n": 4,
+    "avg_seq": 100.0
+   },
+   {
+    "bucket": "text-exact/packaging",
+    "n": 2,
     "avg_seq": 100.0
    }
   ],
   "stage_yield": [
    {
-    "stage": "post",
-    "trials": 10,
-    "built": 10,
-    "improved": 4,
-    "installable": 1,
-    "cost_s": 112.6,
-    "sec_per_trial": 11.264,
-    "sec_per_install": 112.6,
-    "installs_per_1000s": 8.8778
+    "stage": "close",
+    "trials": 11,
+    "built": 11,
+    "improved": 0,
+    "installable": 4,
+    "cost_s": 197.6,
+    "sec_per_trial": 17.962,
+    "sec_per_install": 49.4,
+    "installs_per_1000s": 20.245
    },
    {
-    "stage": "spell1",
-    "trials": 51,
-    "built": 46,
-    "improved": 0,
-    "installable": 0,
-    "cost_s": 6.0,
-    "sec_per_trial": 0.118,
-    "sec_per_install": null,
-    "installs_per_1000s": 0.0
+    "stage": "prior",
+    "trials": 1007,
+    "built": 1004,
+    "improved": 1007,
+    "installable": 4,
+    "cost_s": 314.4,
+    "sec_per_trial": 0.312,
+    "sec_per_install": 78.6,
+    "installs_per_1000s": 12.7226
    },
    {
     "stage": "recipe",
-    "trials": 47,
-    "built": 37,
-    "improved": 1,
+    "trials": 8322,
+    "built": 6769,
+    "improved": 13,
     "installable": 0,
-    "cost_s": 13.6,
-    "sec_per_trial": 0.29,
-    "sec_per_install": null,
-    "installs_per_1000s": 0.0
-   },
-   {
-    "stage": "shape1",
-    "trials": 41,
-    "built": 36,
-    "improved": 0,
-    "installable": 0,
-    "cost_s": 8.5,
-    "sec_per_trial": 0.208,
+    "cost_s": 1566.0,
+    "sec_per_trial": 0.188,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "acquire",
-    "trials": 30,
-    "built": 30,
-    "improved": 7,
+    "trials": 6128,
+    "built": 5923,
+    "improved": 54,
     "installable": 0,
-    "cost_s": 1.0,
-    "sec_per_trial": 0.032,
-    "sec_per_install": null,
-    "installs_per_1000s": 0.0
-   },
-   {
-    "stage": "classlever",
-    "trials": 30,
-    "built": 25,
-    "improved": 0,
-    "installable": 0,
-    "cost_s": 2.5,
-    "sec_per_trial": 0.083,
+    "cost_s": 229.9,
+    "sec_per_trial": 0.038,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "flags",
-    "trials": 25,
-    "built": 25,
-    "improved": 3,
+    "trials": 5115,
+    "built": 5015,
+    "improved": 26,
     "installable": 0,
-    "cost_s": 22.5,
-    "sec_per_trial": 0.901,
+    "cost_s": 1993.0,
+    "sec_per_trial": 0.39,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "post",
+    "trials": 1021,
+    "built": 1021,
+    "improved": 12,
+    "installable": 0,
+    "cost_s": 47666.2,
+    "sec_per_trial": 46.686,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "classlever",
+    "trials": 1005,
+    "built": 6,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "walllever",
-    "trials": 13,
-    "built": 8,
+    "trials": 915,
+    "built": 2,
     "improved": 0,
     "installable": 0,
-    "cost_s": 1.1,
-    "sec_per_trial": 0.085,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "lift",
-    "trials": 3,
+    "trials": 827,
+    "built": 9,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 6.5,
+    "sec_per_trial": 0.008,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape1",
+    "trials": 772,
+    "built": 26,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.1,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "spell1",
+    "trials": 379,
+    "built": 35,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.1,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "scalarframe",
+    "trials": 190,
     "built": 2,
     "improved": 0,
     "installable": 0,
-    "cost_s": 2.8,
-    "sec_per_trial": 0.937,
+    "cost_s": 2.1,
+    "sec_per_trial": 0.011,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "cpp",
+    "trials": 163,
+    "built": 163,
+    "improved": 7,
+    "installable": 0,
+    "cost_s": 169.1,
+    "sec_per_trial": 1.037,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "word_climb",
+    "trials": 10,
+    "built": 8,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 1174.5,
+    "sec_per_trial": 117.449,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "corpus",
+    "trials": 1,
+    "built": 1,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.02,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    }
@@ -184,9 +583,9 @@
   "stage_yield_alltime": [
    {
     "stage": "experiment",
-    "trials": 474,
-    "built": 450,
-    "improved": 148,
+    "trials": 566,
+    "built": 516,
+    "improved": 168,
     "installable": 6,
     "cost_s": 0.0,
     "sec_per_trial": 0.0,
@@ -194,15 +593,37 @@
     "installs_per_1000s": 1000000000.0
    },
    {
+    "stage": "close",
+    "trials": 193,
+    "built": 193,
+    "improved": 71,
+    "installable": 78,
+    "cost_s": 2485.7,
+    "sec_per_trial": 12.879,
+    "sec_per_install": 31.9,
+    "installs_per_1000s": 31.3801
+   },
+   {
+    "stage": "prior",
+    "trials": 6362,
+    "built": 6345,
+    "improved": 6362,
+    "installable": 18,
+    "cost_s": 3699.8,
+    "sec_per_trial": 0.582,
+    "sec_per_install": 205.5,
+    "installs_per_1000s": 4.8652
+   },
+   {
     "stage": "acquire",
-    "trials": 377733,
-    "built": 350749,
-    "improved": 92821,
-    "installable": 220,
-    "cost_s": 239616.2,
-    "sec_per_trial": 0.634,
-    "sec_per_install": 1089.2,
-    "installs_per_1000s": 0.9181
+    "trials": 473426,
+    "built": 441593,
+    "improved": 106977,
+    "installable": 224,
+    "cost_s": 251649.1,
+    "sec_per_trial": 0.532,
+    "sec_per_install": 1123.4,
+    "installs_per_1000s": 0.8901
    },
    {
     "stage": "cxx",
@@ -216,123 +637,134 @@
     "installs_per_1000s": 0.8779
    },
    {
-    "stage": "post-repair",
-    "trials": 161,
-    "built": 161,
-    "improved": 161,
-    "installable": 2,
-    "cost_s": 3083.3,
-    "sec_per_trial": 19.151,
-    "sec_per_install": 1541.7,
-    "installs_per_1000s": 0.6487
+    "stage": "flags",
+    "trials": 261942,
+    "built": 247597,
+    "improved": 8300,
+    "installable": 24,
+    "cost_s": 180090.8,
+    "sec_per_trial": 0.688,
+    "sec_per_install": 7503.8,
+    "installs_per_1000s": 0.1333
    },
    {
     "stage": "post",
-    "trials": 74076,
-    "built": 74076,
-    "improved": 205,
-    "installable": 141,
-    "cost_s": 278332.0,
-    "sec_per_trial": 3.757,
-    "sec_per_install": 1974.0,
-    "installs_per_1000s": 0.5066
-   },
-   {
-    "stage": "flags",
-    "trials": 214496,
-    "built": 200751,
-    "improved": 6745,
-    "installable": 24,
-    "cost_s": 141630.4,
-    "sec_per_trial": 0.66,
-    "sec_per_install": 5901.3,
-    "installs_per_1000s": 0.1695
+    "trials": 101810,
+    "built": 101802,
+    "improved": 9159,
+    "installable": 193,
+    "cost_s": 1775212.9,
+    "sec_per_trial": 17.437,
+    "sec_per_install": 9198.0,
+    "installs_per_1000s": 0.1087
    },
    {
     "stage": "recipe",
-    "trials": 225189,
-    "built": 209574,
-    "improved": 4641,
-    "installable": 18,
-    "cost_s": 170299.8,
-    "sec_per_trial": 0.756,
-    "sec_per_install": 9461.1,
-    "installs_per_1000s": 0.1057
+    "trials": 303036,
+    "built": 273106,
+    "improved": 5522,
+    "installable": 23,
+    "cost_s": 212332.1,
+    "sec_per_trial": 0.701,
+    "sec_per_install": 9231.8,
+    "installs_per_1000s": 0.1083
+   },
+   {
+    "stage": "post-repair",
+    "trials": 1078,
+    "built": 1078,
+    "improved": 1078,
+    "installable": 2,
+    "cost_s": 30974.9,
+    "sec_per_trial": 28.734,
+    "sec_per_install": 15487.5,
+    "installs_per_1000s": 0.0646
    },
    {
     "stage": "spell1",
-    "trials": 294062,
-    "built": 287926,
-    "improved": 1909,
-    "installable": 3,
-    "cost_s": 147355.2,
-    "sec_per_trial": 0.501,
-    "sec_per_install": 49118.4,
-    "installs_per_1000s": 0.0204
+    "trials": 338219,
+    "built": 326785,
+    "improved": 1992,
+    "installable": 4,
+    "cost_s": 153243.0,
+    "sec_per_trial": 0.453,
+    "sec_per_install": 38310.8,
+    "installs_per_1000s": 0.0261
    },
    {
     "stage": "shape1",
-    "trials": 223381,
-    "built": 212135,
-    "improved": 4278,
-    "installable": 2,
-    "cost_s": 111921.9,
-    "sec_per_trial": 0.501,
-    "sec_per_install": 55961.0,
-    "installs_per_1000s": 0.0179
+    "trials": 287620,
+    "built": 267252,
+    "improved": 4590,
+    "installable": 3,
+    "cost_s": 119963.8,
+    "sec_per_trial": 0.417,
+    "sec_per_install": 39987.9,
+    "installs_per_1000s": 0.025
+   },
+   {
+    "stage": "word_climb",
+    "trials": 638,
+    "built": 590,
+    "improved": 23,
+    "installable": 5,
+    "cost_s": 243611.3,
+    "sec_per_trial": 381.836,
+    "sec_per_install": 48722.3,
+    "installs_per_1000s": 0.0205
    },
    {
     "stage": "lift",
-    "trials": 153537,
-    "built": 146915,
-    "improved": 4663,
+    "trials": 170438,
+    "built": 154675,
+    "improved": 5077,
     "installable": 0,
-    "cost_s": 144681.1,
-    "sec_per_trial": 0.942,
-    "sec_per_install": null,
-    "installs_per_1000s": 0.0
-   },
-   {
-    "stage": "walllever",
-    "trials": 37475,
-    "built": 18913,
-    "improved": 463,
-    "installable": 0,
-    "cost_s": 5111.3,
-    "sec_per_trial": 0.136,
+    "cost_s": 155465.1,
+    "sec_per_trial": 0.912,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "classlever",
-    "trials": 25157,
-    "built": 20377,
-    "improved": 267,
+    "trials": 92359,
+    "built": 72383,
+    "improved": 539,
     "installable": 0,
-    "cost_s": 2137.5,
-    "sec_per_trial": 0.085,
+    "cost_s": 6776.9,
+    "sec_per_trial": 0.073,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "walllever",
+    "trials": 72622,
+    "built": 36918,
+    "improved": 650,
+    "installable": 0,
+    "cost_s": 6625.2,
+    "sec_per_trial": 0.091,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "shape2",
-    "trials": 19187,
-    "built": 18615,
-    "improved": 343,
+    "trials": 26036,
+    "built": 25000,
+    "improved": 384,
     "installable": 0,
-    "cost_s": 7837.6,
-    "sec_per_trial": 0.408,
+    "cost_s": 8450.5,
+    "sec_per_trial": 0.325,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "cpp",
-    "trials": 6538,
-    "built": 6538,
-    "improved": 266,
+    "trials": 8864,
+    "built": 8863,
+    "improved": 600,
     "installable": 0,
-    "cost_s": 3714.6,
-    "sec_per_trial": 0.568,
+    "cost_s": 6419.4,
+    "sec_per_trial": 0.724,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
@@ -349,23 +781,34 @@
    },
    {
     "stage": "shape3",
-    "trials": 4621,
-    "built": 4532,
-    "improved": 103,
+    "trials": 5169,
+    "built": 5051,
+    "improved": 108,
     "installable": 0,
-    "cost_s": 1865.6,
-    "sec_per_trial": 0.404,
+    "cost_s": 1932.4,
+    "sec_per_trial": 0.374,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "scalarframe",
+    "trials": 3288,
+    "built": 871,
+    "improved": 12,
+    "installable": 0,
+    "cost_s": 798.6,
+    "sec_per_trial": 0.243,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
    {
     "stage": "shape4",
-    "trials": 1446,
-    "built": 1412,
-    "improved": 32,
+    "trials": 1508,
+    "built": 1471,
+    "improved": 33,
     "installable": 0,
-    "cost_s": 412.0,
-    "sec_per_trial": 0.285,
+    "cost_s": 433.5,
+    "sec_per_trial": 0.287,
     "sec_per_install": null,
     "installs_per_1000s": 0.0
    },
@@ -382,7 +825,7 @@
    },
    {
     "stage": "shape5",
-    "trials": 617,
+    "trials": 618,
     "built": 596,
     "improved": 21,
     "installable": 0,
@@ -502,6 +945,17 @@
     "installs_per_1000s": 0.0
    },
    {
+    "stage": "corpus",
+    "trials": 24,
+    "built": 24,
+    "improved": 22,
+    "installable": 0,
+    "cost_s": 2.0,
+    "sec_per_trial": 0.083,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
     "stage": "shape13",
     "trials": 19,
     "built": 18,
@@ -535,6 +989,17 @@
     "installs_per_1000s": 0.0
    },
    {
+    "stage": "anneal",
+    "trials": 8,
+    "built": 0,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 26.7,
+    "sec_per_trial": 3.341,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
     "stage": "shape16",
     "trials": 1,
     "built": 0,
@@ -549,129 +1014,379 @@
   "post_bodies": [
    {
     "body": "best-body",
-    "chains": 22089,
-    "installable": 104,
-    "cost_s": 123507.6,
-    "sec_per_install": 1187.6
+    "chains": 34029,
+    "installable": 137,
+    "cost_s": 947611.3,
+    "sec_per_install": 6916.9
    },
    {
     "body": "alternate-body",
-    "chains": 15964,
-    "installable": 19,
-    "cost_s": 154824.4,
-    "sec_per_install": 8148.7
+    "chains": 27728,
+    "installable": 38,
+    "cost_s": 827601.6,
+    "sec_per_install": 21779.0
    }
   ],
   "budget_advice": [
-   "fund `acquire`: 220 installs from 377733 trials at 0.634 s/trial (1089.2 s per install) - the best measured rate of any stage with >= 1000 trials",
-   "cut `lift`: 153537 trials, 144681.1 s of stage cost, 4663 improvements and ZERO installs ever",
-   "cut `walllever`: 37475 trials, 5111.3 s of stage cost, 463 improvements and ZERO installs ever",
-   "cut `shape2`: 19187 trials, 7837.6 s of stage cost, 343 improvements and ZERO installs ever",
+   "fund `prior`: 18 installs from 6362 trials at 0.582 s/trial (205.5 s per install) - the best measured rate of any stage with >= 1000 trials",
+   "cut `lift`: 170438 trials, 155465.1 s of stage cost, 5077 improvements and ZERO installs ever",
+   "cut `classlever`: 92359 trials, 6776.9 s of stage cost, 539 improvements and ZERO installs ever",
+   "cut `walllever`: 72622 trials, 6625.2 s of stage cost, 650 improvements and ZERO installs ever",
+   "cut `shape2`: 26036 trials, 8450.5 s of stage cost, 384 improvements and ZERO installs ever",
+   "cut `cpp`: 8864 trials, 6419.4 s of stage cost, 600 improvements and ZERO installs ever",
    "cut `recombine`: 5632 trials, 64699.8 s of stage cost, 30 improvements and ZERO installs ever",
-   "post-on-alternate-bodies: 19 installs from 15964 chains at 154824.4 s; best-body chains install 104/22089"
+   "post-on-alternate-bodies: 38 installs from 27728 chains at 827601.6 s; best-body chains install 137/34029"
   ],
   "blockers": [
    {
+    "blocker": "text",
+    "n": 719,
+    "needs_tu": 0
+   },
+   {
     "blocker": "bag",
-    "n": 4,
+    "n": 282,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "compile",
+    "n": 20,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "sections",
+    "n": 1,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "extab",
+    "n": 1,
     "needs_tu": 0
    }
   ],
   "residual_classes": [
    {
-    "residual_class": "semantic, register-home, reorder, missing-word, extra-word, displacement",
-    "n": 1
+    "residual_class": "semantic, displacement, extra-word, missing-word",
+    "n": 72
    },
    {
-    "residual_class": "semantic, extra-word, missing-word, register-home, displacement",
-    "n": 1
+    "residual_class": "semantic, displacement, missing-word, extra-word",
+    "n": 70
    },
    {
-    "residual_class": "semantic, extra-word, color-conflict, register-home",
-    "n": 1
+    "residual_class": "semantic, missing-word, extra-word, displacement",
+    "n": 69
    },
    {
-    "residual_class": "semantic, displacement, register-home, extra-word, missing-word",
-    "n": 1
+    "residual_class": "semantic, extra-word, missing-word, displacement",
+    "n": 66
+   },
+   {
+    "residual_class": "displacement, semantic, missing-word, extra-word",
+    "n": 66
+   },
+   {
+    "residual_class": "displacement, semantic, extra-word, missing-word",
+    "n": 66
+   },
+   {
+    "residual_class": "semantic, missing-word, displacement, extra-word",
+    "n": 56
+   },
+   {
+    "residual_class": "semantic, extra-word, displacement, missing-word",
+    "n": 50
+   },
+   {
+    "residual_class": "missing-word, semantic, extra-word, displacement",
+    "n": 39
+   },
+   {
+    "residual_class": "extra-word, semantic, missing-word, displacement",
+    "n": 28
+   },
+   {
+    "residual_class": "extra-word, missing-word, semantic, displacement",
+    "n": 26
+   },
+   {
+    "residual_class": "missing-word, extra-word, semantic, displacement",
+    "n": 23
+   },
+   {
+    "residual_class": "extra-word, semantic, displacement, missing-word",
+    "n": 23
+   },
+   {
+    "residual_class": "missing-word, semantic, displacement, extra-word",
+    "n": 17
+   },
+   {
+    "residual_class": "semantic, displacement, extra-word, missing-word, register-home",
+    "n": 14
    }
   ],
   "next_levers": [
    {
-    "next_lever": "inspect semantic | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
-    "n": 1
+    "next_lever": "insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 168
    },
    {
-    "next_lever": "inspect semantic | wall allocator-temp-reg: reg_split, reg_split, zero_copy",
-    "n": 1
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 140
    },
    {
-    "next_lever": "inspect semantic",
-    "n": 1
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 62
    },
    {
-    "next_lever": "ARTEFACT SCORE: this body compiles only under GC/2.6, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. inspect semantic | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
-    "n": 1
+    "next_lever": "indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 60
+   },
+   {
+    "next_lever": "del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 51
+   },
+   {
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. ins_word / base_mat / addr_form_pre | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 50
+   },
+   {
+    "next_lever": "ins_word / base_mat / addr_form_pre | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 44
+   },
+   {
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 35
+   },
+   {
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
+    "n": 34
+   },
+   {
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 34
+   },
+   {
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 32
+   },
+   {
+    "next_lever": "insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
+    "n": 18
+   },
+   {
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 16
+   },
+   {
+    "next_lever": "insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip",
+    "n": 15
+   },
+   {
+    "next_lever": "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 14
    }
   ],
   "new_fixer_gaps": [],
   "residual_cells": [
    {
-    "class": "semantic, extra-word, missing-word, register-home, displacement",
+    "class": "semantic, missing-word, extra-word, displacement",
     "module": "main",
-    "band": "<=512",
-    "count": 1,
+    "band": "<=1024",
+    "count": 28,
     "examples": [
-     "main:auto_fn_800EB2E4_text"
+     "main:fn_801BC320",
+     "main:fn_8016C918",
+     "main:fn_8016B914"
     ],
     "levers": [
      [
-      "inspect semantic | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
-      1
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      7
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      5
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
+      4
      ]
     ]
    },
    {
-    "class": "semantic, displacement, register-home, extra-word, missing-word",
+    "class": "semantic, displacement, extra-word, missing-word",
     "module": "main",
-    "band": "<=512",
-    "count": 1,
+    "band": "<=1024",
+    "count": 24,
     "examples": [
-     "main:fn_801D919C"
+     "main:auto_fn_80063D08_text",
+     "main:auto_fn_8009C678_text",
+     "main:auto_fn_80061F84_text"
     ],
     "levers": [
      [
-      "inspect semantic | wall allocator-temp-reg: reg_split, reg_split, zero_copy",
-      1
+      "insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      5
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      4
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      2
      ]
     ]
    },
    {
-    "class": "semantic, register-home, reorder, missing-word, extra-word, displacement",
+    "class": "displacement, semantic, missing-word, extra-word",
     "module": "main",
-    "band": "<=512",
-    "count": 1,
+    "band": "<=1024",
+    "count": 23,
     "examples": [
-     "main:fn_801E5BFC"
+     "main:auto_fn_80101A0C_text",
+     "main:auto_fn_801F14E8_text",
+     "main:auto_fn_800F842C_text"
     ],
     "levers": [
      [
-      "ARTEFACT SCORE: this body compiles only under GC/2.6, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. inspect semantic | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
-      1
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      8
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      4
+     ],
+     [
+      "indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      4
      ]
     ]
    },
    {
-    "class": "semantic, extra-word, color-conflict, register-home",
-    "module": "mb02",
-    "band": "<=512",
-    "count": 1,
+    "class": "semantic, extra-word, missing-word, displacement",
+    "module": "main",
+    "band": "<=1024",
+    "count": 22,
     "examples": [
-     "mb02:fn_16_1DC"
+     "main:auto_fn_800F373C_text",
+     "main:auto_fn_800748BC_text",
+     "main:auto_fn_80098934_text"
     ],
     "levers": [
      [
-      "inspect semantic",
-      1
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      10
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      3
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
+      2
+     ]
+    ]
+   },
+   {
+    "class": "displacement, semantic, extra-word, missing-word",
+    "module": "main",
+    "band": "<=1024",
+    "count": 21,
+    "examples": [
+     "main:fn_8018B9E8",
+     "main:auto_fn_8006A9DC_text",
+     "main:auto_fn_8006673C_text"
+    ],
+    "levers": [
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      11
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      2
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
+      2
+     ]
+    ]
+   },
+   {
+    "class": "semantic, displacement, missing-word, extra-word",
+    "module": "main",
+    "band": "<=1024",
+    "count": 20,
+    "examples": [
+     "main:auto_fn_8008B0F8_text",
+     "main:fn_8018F520",
+     "main:auto_fn_80047DF4_text"
+    ],
+    "levers": [
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      7
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      4
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      3
+     ]
+    ]
+   },
+   {
+    "class": "semantic, displacement, extra-word, missing-word",
+    "module": "main",
+    "band": "<=2048",
+    "count": 19,
+    "examples": [
+     "main:fn_801A6DF4",
+     "main:fn_801A7764",
+     "main:fn_8016C0A4"
+    ],
+    "levers": [
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      10
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      2
+     ],
+     [
+      "insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre",
+      2
+     ]
+    ]
+   },
+   {
+    "class": "semantic, extra-word, displacement, missing-word",
+    "module": "main",
+    "band": "<=1024",
+    "count": 19,
+    "examples": [
+     "main:auto_fn_8003FC40_text",
+     "main:fn_80191224",
+     "main:fn_8019AAB4"
+    ],
+    "levers": [
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      9
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      3
+     ],
+     [
+      "OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      3
      ]
     ]
    }

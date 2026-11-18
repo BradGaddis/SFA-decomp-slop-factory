@@ -36,8 +36,8 @@ s32 fn_7_30EC(s32 arg0) {
     u32 phi_r31_2;
     u32 phi_r27_3;
     s32 phi_r26;
-    u32 b0;
     s32 temp_r26_2;
+    u32 b0;
 
     if (arg0 != 1) {
         if ((arg0 < 1) != 0) {

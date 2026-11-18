@@ -11,7 +11,7 @@ extern void *lbl_80386138;
 extern s8 lbl_80386148;
 extern f32 lbl_80389140;
 extern const f32 lbl_80389144;
-extern const f32 lbl_80389148;
+extern f32 lbl_80389148;
 extern const f32 lbl_8038914C;
 extern const f32 lbl_80389150;
 extern const f32 lbl_80389154;
@@ -45,8 +45,8 @@ void fn_800C3258(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     f32 temp_f1;
     f32 temp_f2;
-    s16 temp_r3_4;
     s32 temp_r0;
+    s16 temp_r3_4;
     s32 temp_r0_2;
     s32 temp_r4;
     s32 temp_r4_2;

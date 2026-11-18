@@ -63,8 +63,8 @@ u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u8 *temp_r3_5;
     u8 *temp_r3_6;
     u8 *temp_r3_7;
-    u8 var_r5;
     u8 *temp_r3_8;
+    u8 var_r5;
 
     var_r29 = arg0;
     sp40 = fn_8017528C();

@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8022C7B0;
@@ -35,9 +34,9 @@ u32 fn_80089388(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f29;
     f32 temp_f3;
     f32 temp_f4;
-    void *temp_r28;
-    u8 *var_r30;
     s32 var_r29;
+    u8 *var_r30;
+    void *temp_r28;
 
     u8 *sp1C;
     u8 *sp18;
@@ -53,8 +52,8 @@ u32 fn_80089388(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     var_r29 = 0;
 loop_16:
     if (var_r29 < (s16) M2C_FIELD(temp_r28, s16 *, 0x2C)) {
-  temp_f2 = M2C_FIELD(var_r30, f32 *, 4);
-         sp8 = M2C_FIELD(var_r30, f32 *, 0) + M2C_FIELD(&lbl_8029B2F0, f32 *, 0);
+        sp8 = M2C_FIELD(var_r30, f32 *, 0) + M2C_FIELD(&lbl_8029B2F0, f32 *, 0);
+        temp_f2 = M2C_FIELD(var_r30, f32 *, 4);
         spC = temp_f2 + M2C_FIELD(&lbl_8029B2F0, f32 *, 4);
         temp_f1 = M2C_FIELD(var_r30, f32 *, 8);
         sp10 = temp_f1 + M2C_FIELD(&lbl_8029B2F0, f32 *, 8);
@@ -62,7 +61,7 @@ loop_16:
         M2C_FIELD(var_r30, f32 *, 0x10) = (f32) ((temp_f31 * M2C_FIELD(temp_r28, f32 *, 0x10) * temp_f30) + M2C_FIELD(var_r30, f32 *, 0x10));
         M2C_FIELD(var_r30, f32 *, 0xC) = (f32) ((temp_f30 * (sp20 * M2C_FIELD(temp_r28, f32 *, 0x14))) + M2C_FIELD(var_r30, f32 *, 0xC));
         M2C_FIELD((u32) var_r30, f32 *, 0x10) = (f32) ((temp_f30 * ((u32) sp24 * M2C_FIELD(temp_r28, f32 *, 0x14))) + M2C_FIELD(var_r30, f32 *, 0x10));
-        M2C_FIELD((u32) var_r30, f32 *, 0x14) = (f32) ((temp_f30 * ((u32) sp28 * M2C_FIELD(temp_r28, f32 *, 0x14))) + M2C_FIELD(var_r30, f32 *, 0x14));
+        if (M2C_FIELD((u32) var_r30, f32 *, 0x10)) M2C_FIELD((u32) var_r30, f32 *, 0x14) = (f32) ((temp_f30 * ((u32) sp28 * M2C_FIELD(temp_r28, f32 *, 0x14))) + M2C_FIELD(var_r30, f32 *, 0x14));
         temp_f1_2 = M2C_FIELD(var_r30, f32 *, 0xC);
         M2C_FIELD(var_r30, f32 *, 0xC) = (f32) -((temp_f30 * (temp_f1_2 * M2C_FIELD(temp_r28, f32 *, 0x18))) - temp_f1_2);
         temp_f1_3 = M2C_FIELD(var_r30, f32 *, 0x10);
@@ -72,7 +71,7 @@ loop_16:
         temp_f1_5 = fn_8015F068((s32) M2C_FIELD(var_r30, s16 *, 0x24));
         M2C_FIELD(var_r30, f32 *, 0) = (f32) (M2C_FIELD(var_r30, f32 *, 0) + ((M2C_FIELD(var_r30, f32 *, 0x18) * temp_f1_5) + M2C_FIELD(var_r30, f32 *, 0xC)));
         M2C_FIELD(var_r30, f32 *, 4) = (f32) (M2C_FIELD(var_r30, f32 *, 4) + ((M2C_FIELD(var_r30, f32 *, 0x1C) * temp_f1_5) + M2C_FIELD(var_r30, f32 *, 0x10)));
-        if (M2C_FIELD(var_r30, f32 *, 4)) M2C_FIELD(var_r30, f32 *, 8) = (f32) (M2C_FIELD(var_r30, f32 *, 8) + ((M2C_FIELD(var_r30, f32 *, 0x20) * temp_f1_5) + M2C_FIELD(var_r30, f32 *, 0x14)));
+        M2C_FIELD(var_r30, f32 *, 8) = (f32) (M2C_FIELD(var_r30, f32 *, 8) + ((M2C_FIELD(var_r30, f32 *, 0x20) * temp_f1_5) + M2C_FIELD(var_r30, f32 *, 0x14)));
         if ((s8) M2C_FIELD(temp_r28, u8 *, 0x25) != 0) {
             M2C_FIELD(var_r30, f32 *, 0) = (f32) (M2C_FIELD(var_r30, f32 *, 0) + sp14);
             M2C_FIELD((u32) var_r30, f32 *, 4) = (f32) (M2C_FIELD((u32) var_r30, f32 *, 4) + (u32) sp18);

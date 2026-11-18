@@ -21,7 +21,7 @@ u32 fn_8007A8F8(u32 arg0, f32 farg0, f32 farg1) {
     f32 temp_f3;
     f32 temp_f4;
     s32 temp_r0;
-    s16 temp_r0_2;
+    s32 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r0_4;
     s16 temp_r3;
@@ -55,7 +55,7 @@ u32 fn_8007A8F8(u32 arg0, f32 farg0, f32 farg1) {
     }
     M2C_FIELD(arg0, s16 *, 0x1F2) = (s16) (M2C_FIELD(arg0, s16 *, 0x1F2) + M2C_FIELD(arg0, s16 *, 0x1F4));
     temp_r0_4 = M2C_FIELD(arg0, s16 *, 0x1F2);
-    if (temp_r0_4 > 0x1800) {
+    if ((temp_r0_4 > 0x1800) != 0) {
         M2C_FIELD(arg0, s16 *, 0x1F2) = 0x1800;
     } else if (temp_r0_4 < -0x1800) {
         M2C_FIELD(arg0, s16 *, 0x1F2) = -0x1800;

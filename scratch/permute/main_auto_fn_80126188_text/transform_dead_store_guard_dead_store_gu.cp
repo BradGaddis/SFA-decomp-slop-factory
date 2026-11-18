@@ -37,7 +37,7 @@ extern "C" void fn_80126188(void) {
             temp_r28 = phi_r28 + 1;
             M2C_FIELD(phi_r27, s8 *, 1) = 0;
             M2C_FIELD(phi_r27, f32 *, 4) = temp_f31;
-            M2C_FIELD(phi_r27, s32 *, 8) = 0;
+            if (M2C_FIELD(phi_r27, f32 *, 4)) M2C_FIELD(phi_r27, s32 *, 8) = 0;
             phi_r28 = temp_r28;
             phi_r27 += 0xC;
         } while (temp_r28 < 4);
@@ -60,7 +60,7 @@ extern "C" void fn_80126188(void) {
                         *((s32 *) &sp8) = temp_f1_2;
                         M2C_FIELD(phi_r27_2, u8 *, 0) = 0U;
                         M2C_FIELD(phi_r27_2, s8 *, 1) = 0;
-                        if (M2C_FIELD(phi_r27_2, s8 *, 1)) M2C_FIELD(phi_r27_2, f32 *, 4) = (f32) lbl_8038A8EC;
+                        M2C_FIELD(phi_r27_2, f32 *, 4) = (f32) lbl_8038A8EC;
                         M2C_FIELD(phi_r27_2, void **, 8) = NULL;
                     } else {
                         sp8 = M2C_FIELD(temp_r3, f32 *, 0);

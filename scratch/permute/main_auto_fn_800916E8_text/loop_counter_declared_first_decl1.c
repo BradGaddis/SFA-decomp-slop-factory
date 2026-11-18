@@ -14,20 +14,20 @@ extern f32 lbl_80388604;
 
 u32 fn_800916E8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1) {
     f32 temp_f0;
+    s16 temp_r0_3;
     f32 var_f0;
     s16 temp_r0_2;
-    s16 temp_r0_3;
     s16 temp_r4_2;
     s16 temp_r8;
     s32 temp_r0;
     s32 temp_r4;
     s32 var_r29;
     s32 var_r3;
-    s32 var_r6;
-    u32 var_r24;
     u8 var_r7;
-    void *var_r31;
+    s32 var_r6;
     void *temp_r30;
+    void *var_r31;
+    u32 var_r24;
 
     u32 saved_reg_r31;
     var_r31 = (void *) (saved_reg_r31);

@@ -19,6 +19,7 @@ u32 fn_80175544(u32 arg0, u32 arg1) {
     u8 *temp_r5;
     u8 *temp_r5_3;
     void *__restrict temp_r8;
+    u32 b0;
 
     var_r3 = arg0;
     var_r4 = arg1;

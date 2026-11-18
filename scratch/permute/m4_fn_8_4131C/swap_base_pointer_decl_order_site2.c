@@ -73,8 +73,8 @@ block_10:
             var_r7 = lbl_8_bss_28;
 loop_25:
             if (var_r7 != NULL) {
-  temp_r6_2 = M2C_FIELD(var_r7, s32 *, 8);
-   temp_r5 = (((temp_r6_2 + 0xF) & 0xFFFFFFF0) + 0x10) - temp_r0_2;
+  temp_r5 = (((temp_r6_2 + 0xF) & 0xFFFFFFF0) + 0x10) - temp_r0_2;
+                 temp_r6_2 = M2C_FIELD(var_r7, s32 *, 8);
                 if (temp_r5 == 0U) {
                     temp_r4 = M2C_FIELD(var_r7, M2C_UNK ***, 4);
                     if (temp_r4 != NULL) {
@@ -103,8 +103,8 @@ loop_25:
                 goto block_30;
             }
         } else {
-  lbl_8_bss_1C = temp_r7;
-             temp_r7 = lbl_8_bss_1C - temp_r0_2;
+            temp_r7 = lbl_8_bss_1C - temp_r0_2;
+            lbl_8_bss_1C = temp_r7;
             lbl_8_bss_18 += temp_r0_2;
             if (temp_r7 < (u32) lbl_8_bss_20) {
                 lbl_8_bss_20 = temp_r7;

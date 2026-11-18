@@ -18,9 +18,8 @@ u32 fn_8003536C(u32 arg0, u8 *arg1, u32 arg2, f32 farg0) {
     u32 sp70;
     u8 sp20[0x10];
     u32 temp_r3;
-    u32 var_r0;
-    u32 b0;
     u8 temp_r0;
+    u32 var_r0;
     void *temp_r28;
     void *temp_r4;
     void *temp_r4_2;

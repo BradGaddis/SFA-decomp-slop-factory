@@ -44,8 +44,8 @@ extern "C" u32 fn_800ED048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     void *__restrict temp_r5_2;
     void *__restrict temp_r6;
 
-    var_r28 = &lbl_802D3010;
-    temp_f30 = lbl_80389868;
+  temp_f30 = lbl_80389868;
+     var_r28 = &lbl_802D3010;
     temp_f31 = lbl_80389864;
     var_r27 = -0x60;
     do {
@@ -71,7 +71,7 @@ loop_3:
         }
         var_r25 += 1;
         var_r30 += 2;
-        if (var_r25 < 5) {
+        if (5 > var_r25) {
             goto loop_3;
         }
         if (var_f28 < temp_f31) {
@@ -87,7 +87,7 @@ loop_3:
         var_r26 += 3;
         *var_r29 = (s8) (temp_f30 * var_f0);
         var_r29 += 1;
-        if (0x48 > var_r26) {
+        if (var_r26 < 0x48) {
             goto loop_2;
         }
         var_r27 += 3;

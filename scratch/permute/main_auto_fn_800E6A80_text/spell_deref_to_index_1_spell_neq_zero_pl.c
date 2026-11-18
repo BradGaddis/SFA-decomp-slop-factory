@@ -27,8 +27,8 @@ void fn_800E6A80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     M2C_UNK spF0;
     M2C_UNK spE4;
     s32 spE0;
-    s32 spDC;
-    s32 spD8;
+    s32 __attribute__((aligned(16))) spDC;
+    s32 __attribute__((aligned(16))) spD8;
     s32 spD4;
     s32 spD0;
     s32 spCC;
@@ -175,8 +175,8 @@ void fn_800E6A80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
             M2C_FIELD(arg0, s32 *, 0x48) = (s32) (((temp_r3 & 1) ^ temp_r4) - temp_r4);
             M2C_FIELD(arg0, u32 *, 0x4C) = 0U;
         }
-        temp_r29 = &spE4 + (M2C_FIELD(arg0, u32 *, 0x4C) * 0x10);
-        temp_r27_2 = M2C_FIELD(arg0, s32 *, 0x48) * 2;
+  temp_r27_2 = M2C_FIELD(arg0, s32 *, 0x48) * 2;
+         temp_r29 = &spE4 + (M2C_FIELD(arg0, u32 *, 0x4C) * 0x10);
         M2C_FIELD(arg0, f32 *, 0x50) = (f32) (M2C_FIELD(arg0, f32 *, 0x50) + M2C_FIELD(temp_r29, f32 *, 4));
         fn_800D335C((u32) &sp78, (u32) &spB8, 0U, 0x15DU, 0U, 0U, 0U, 1U, lbl_803896E4 * M2C_FIELD(temp_r29, f32 *, 8));
         spC = lbl_80385588;

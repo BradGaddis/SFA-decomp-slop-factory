@@ -1,37 +1,24 @@
 #include "types.h"
 
-
-
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_800317AC(M2C_UNK);
-
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
-extern "C" f32 lbl_80385B00;
-extern "C" f32 lbl_80385B08;
-extern "C" const f32 lbl_8038A4D8;
-extern "C" const f32 lbl_8038A4DC;
-extern "C" f32 lbl_8038A52C;
-extern "C" f32 lbl_8038A530;
-extern "C" const f32 lbl_8038A534;
-extern "C" const f32 lbl_8038A538;
-extern "C" const f32 lbl_8038A53C;
-extern "C" const f32 lbl_8038A540;
-extern "C" f32 lbl_8038A544;
-extern "C" f32 lbl_8038A548;
-extern "C" f32 lbl_8038A54C;
-extern "C" const f32 lbl_8038A550;
+extern f32 lbl_80385B00;
+extern f32 lbl_80385B08;
+extern const f32 lbl_8038A4D8;
+extern const f32 lbl_8038A4DC;
+extern f32 lbl_8038A52C;
+extern f32 lbl_8038A530;
+extern const f32 lbl_8038A534;
+extern const f32 lbl_8038A538;
+extern const f32 lbl_8038A53C;
+extern const f32 lbl_8038A540;
+extern f32 lbl_8038A544;
+extern f32 lbl_8038A548;
+extern f32 lbl_8038A54C;
+extern const f32 lbl_8038A550;
 
     extern M2C_UNK jumptable_8025F564;
     extern M2C_UNK jumptable_8025F548;
-extern "C" u32 fn_80113B30(u32 arg0) {
+u32 fn_80113B30(u32 arg0) {
     M2C_UNK *var_r3;
     f32 temp_f0;
     f32 temp_f1;
@@ -91,7 +78,7 @@ extern "C" u32 fn_80113B30(u32 arg0) {
                             M2C_FIELD(arg0, s32 *, 0x9C) = 1;
                         }
                         temp_ret = fn_800317AC(0x44C);
-                        var_r3 = M2C_BITWISE(M2C_UNK *, (u32) ( temp_ret));
+                        var_r3 = (*( M2C_UNK * *)(void *)&(temp_ret));
                         M2C_FIELD(arg0, f32 *, 0xA8) = temp_ret;
                         if (M2C_FIELD(arg0, f32 *, 0xA8) <= lbl_8038A544) {
                             M2C_FIELD(arg0, f32 *, 0xA8) = (f32) lbl_8038A544;

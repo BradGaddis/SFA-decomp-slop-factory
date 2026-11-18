@@ -59,8 +59,8 @@ void fn_8_47DA8(u8 *arg0, u8 *self, u32 arg2)
     }
     fn_8_47F5C(k, self);
     if (!(k- <= f24)) {
-  sp8 = 0;
-         lim = arg2 + 1;
+  lim = arg2 + 1;
+   sp8 = 0;
         if (lim > k->f24) {
             fn_8_3B7DC(k->f20, k->f28 + k->f24, lim - k->f24, &sp8);
         } else if (lim < k->f24) {

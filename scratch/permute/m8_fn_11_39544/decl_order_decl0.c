@@ -5,11 +5,11 @@ extern M2C_UNK fn_11_33D20();                        /* extern */
 extern s32 fn_11_33E64();          /* extern */
 void *fn_11_34440(u8, s16);                         /* extern */
 extern M2C_UNK fn_11_34C88();            /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_1538;
-__declspec(section ".data") extern f32 lbl_11_rodata_153C;
+__declspec(section ".data") extern const f32 lbl_11_rodata_1538;
+__declspec(section ".data") extern const f32 lbl_11_rodata_153C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1540;
 __declspec(section ".data") extern f32 lbl_11_rodata_1544;
-__declspec(section ".data") extern f32 lbl_11_rodata_1548;
+__declspec(section ".data") extern const f32 lbl_11_rodata_1548;
 __declspec(section ".data") extern f32 lbl_11_rodata_154C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1550;
 __declspec(section ".data") extern f32 lbl_11_rodata_1554;
@@ -156,7 +156,7 @@ block_17:
     if (var_ctr != 0) {
         goto loop_9;
     }
-    if (var_r19_2 >= 0) {
+    if ((var_r19_2 >= 0) != 0) {
         goto block_20;
     }
     var_r19_2 = 0;
@@ -338,7 +338,7 @@ block_64:
     M2C_FIELD(lbl_80386450, f32 *, 0x1D4) = (f32) M2C_FIELD(arg0, f32 *, 0x10C);
     fn_800FCC60((s32) lbl_80386450);
     fn_80126DCC(M2C_FIELD(arg0, s32 *, 0x100));
-    if ((s16) M2C_FIELD(&lbl_802A2B60, s16 *, 0x18) <= 0) {
+    if (M2C_FIELD(&lbl_802A2B60, s16 *, 0x18) <= 0) {
         goto block_74;
     }
     if (sp10 != 0) {

@@ -6,22 +6,22 @@
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
-extern "C" M2C_UNK strlen(M2C_UNK, M2C_UNK);
+ M2C_UNK strlen(M2C_UNK, M2C_UNK);
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8001CFEC();
-extern "C" M2C_UNK fn_8001D1C4();
-extern "C" M2C_UNK fn_80110754(M2C_UNK);
-extern "C" M2C_UNK fn_80110780(M2C_UNK);
-extern "C" M2C_UNK fn_801FBB0C(M2C_UNK);
+ M2C_UNK fn_8001CFEC();
+ extern "C" M2C_UNK fn_8001D1C4();
+ M2C_UNK fn_80110754(M2C_UNK);
+ M2C_UNK fn_80110780(M2C_UNK);
+ M2C_UNK fn_801FBB0C(M2C_UNK);
 
 __declspec(section ".data") extern M2C_UNK lbl_802D2510;
-extern "C" void *lbl_80386118;
-extern "C" s32 lbl_80386124;
-extern "C" f32 lbl_80388FE4;
+ void *lbl_80386118;
+ s32 lbl_80386124;
+ f32 lbl_80388FE4;
 
-extern "C" s32 fn_800C25B8(s32 arg0) {
+ s32 fn_800C25B8(s32 arg0) {
     s32 spC;
     s32 sp8;
     s32 temp_r0_3;
@@ -320,7 +320,7 @@ block_75:
     temp_r0_3 = lbl_80386124 * 4;
     lbl_80386124 += 1;
     var_r4_3 = 0;
-    *((u8 *)&temp_r0_3 + lbl_802D2510) = (unsigned char) (var_r31);
+    *((u8 *)&lbl_802D2510 + temp_r0_3) = (unsigned char) (var_r31);
 block_76:
     if (var_r4_3 != 0) {
         goto block_84;

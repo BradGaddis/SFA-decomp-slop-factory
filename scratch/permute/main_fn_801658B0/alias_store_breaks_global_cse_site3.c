@@ -139,10 +139,10 @@ loop_17:
         if ((s32) var_r5_2 != 0) {
             temp_r0_4 = M2C_FIELD(arg0, u16 *, 0x64) * M2C_FIELD(arg0, u8 *, 0x67);
             var_r7 = M2C_FIELD(arg4, M2C_UNK *, 0);
-            *((s32 *) &var_r3_2) = temp_r0_4;
+            var_r3_2 = temp_r0_4;
             if (temp_r0_4 != 0) {
                 temp_r0_5 = temp_r0_4 >> 2U;
-                *((s32 *) &var_ctr_3) = temp_r0_5;
+                var_ctr_3 = temp_r0_5;
                 if (temp_r0_5 != 0) {
                     do {
                         M2C_FIELD(var_r7, s16 *, 0) = spC;
@@ -170,8 +170,8 @@ block_14:
             goto loop_17;
         }
     } else {
-        *((s32 *) &var_r8) = arg3;
-        var_r9 = arg2;
+        var_r8 = arg3;
+        *((s32 *) &var_r9) = arg2;
         var_r5_2 = arg1;
 loop_27:
         if ((s32) var_r5_2 != 0) {
@@ -179,7 +179,7 @@ loop_27:
             var_r6 = M2C_FIELD(arg0, f32 **, 0x60);
             var_r4_2 = M2C_FIELD(M2C_FIELD(var_r9, M2C_UNK *, 0), f32 **, 0x60);
             var_r7_2 = M2C_FIELD(arg4, M2C_UNK *, 0);
-            *((s32 *) &var_r3_3) = temp_r0_6;
+            var_r3_3 = temp_r0_6;
             if (temp_r0_6 != 0) {
                 temp_r0_7 = temp_r0_6 >> 2U;
                 var_ctr_5 = temp_r0_7;

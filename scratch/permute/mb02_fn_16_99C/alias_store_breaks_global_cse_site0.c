@@ -5,7 +5,7 @@ __declspec(section ".data") extern f32 lbl_16_rodata_248;
 __declspec(section ".data") extern f32 lbl_16_rodata_264;
 __declspec(section ".data") extern f32 lbl_16_rodata_270;
 __declspec(section ".data") extern const f32 lbl_16_rodata_27C;
-__declspec(section ".data") extern const f32 lbl_16_rodata_280;
+__declspec(section ".data") extern f32 lbl_16_rodata_280;
 __declspec(section ".data") extern f32 lbl_16_rodata_284;
 extern M2C_UNK lbl_802A2B50;
 extern f32 lbl_80385B08;
@@ -57,7 +57,7 @@ block_4:
 block_6:
     var_f2 = M2C_FIELD(&lbl_802A2B50, f32 *, 0);
     var_f1 = M2C_FIELD(&lbl_802A2B50, f32 *, 4);
-    arg_sp30 = var_f2;
+    *((s32 *) &arg_sp30) = var_f2;
     arg_sp34 = var_f1;
     arg_sp38 = M2C_FIELD(&lbl_802A2B50, f32 *, 8);
 block_7:

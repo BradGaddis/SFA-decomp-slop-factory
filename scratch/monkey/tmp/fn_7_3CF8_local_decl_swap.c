@@ -10,16 +10,16 @@ extern M2C_UNK lbl_802A2E54;
     extern M2C_UNK jumptable_7_data_41C;
 void fn_7_3CF8(void *arg0) {
     M2C_UNK *spB4;
-    u16 *sp54;
+    f32 *spB0;
     u8 *spAC;
     u16 *spA8;
     u16 *spA4;
     u16 *spA0;
-    u16 *sp9C;
+    u16 *sp8C;
     u16 *sp98;
     u16 *sp94;
     u16 *sp90;
-    u16 *sp8C;
+    u16 *sp9C;
     u16 *sp88;
     u16 *sp84;
     u16 *sp80;
@@ -33,7 +33,7 @@ void fn_7_3CF8(void *arg0) {
     u16 *sp60;
     u16 *sp5C;
     u16 *sp58;
-    f32 *spB0;
+    u16 *sp54;
     u16 *sp50;
     u16 *sp4C;
     u16 *sp48;
@@ -46,7 +46,7 @@ void fn_7_3CF8(void *arg0) {
     u16 *sp2C;
     u16 *sp28;
     u16 *sp24;
-    u8 *sp20;
+    u8 *temp_r7;
     M2C_UNK *sp1C;
     M2C_UNK *sp18;
     M2C_UNK *var_r29;
@@ -73,7 +73,7 @@ void fn_7_3CF8(void *arg0) {
     u8 *temp_r21_5;
     u8 *temp_r21_6;
     u8 *temp_r3_2;
-    u8 *temp_r7;
+    u8 *sp20;
     u8 *temp_r7_2;
     u8 *var_r30;
 

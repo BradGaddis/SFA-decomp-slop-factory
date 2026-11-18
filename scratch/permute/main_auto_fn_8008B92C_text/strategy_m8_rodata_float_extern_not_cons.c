@@ -2,11 +2,11 @@
 
 extern f32 fn_80011C68();                         /* extern */
 extern void *lbl_80385EEC;
-extern const f32 lbl_80388508;
+extern f32 lbl_80388508;
 extern f32 lbl_8038850C;
 extern const f32 lbl_80388524;
 extern f32 lbl_80388528;
-extern f32 lbl_8038852C;
+extern const f32 lbl_8038852C;
 
 u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, s32 arg_sp8) {
     M2C_UNK sp8;
@@ -81,8 +81,8 @@ u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 
     var_f31 = lbl_8038850C;
     var_f19 = var_f31;
-    var_f17 = var_f31;
-    var_r31 = M2C_FIELD(lbl_80385EEC, void **, 0x18);
+  var_r31 = M2C_FIELD(lbl_80385EEC, void **, 0x18);
+     var_f17 = var_f31;
     var_f16 = var_f31;
     var_f23 = var_f31;
     var_f25 = var_f31;
@@ -307,8 +307,8 @@ block_46:
     if (!(temp_f2_4 > lbl_8038850C)) {
         goto block_48;
     }
-    temp_f0_6 = (f32) __frsqrte(temp_f2_4);
-    var_f23_2 = var_f23 * temp_f0_6;
+  var_f23_2 = var_f23 * temp_f0_6;
+     temp_f0_6 = (f32) __frsqrte(temp_f2_4);
     var_f25_2 = var_f25 * temp_f0_6;
     var_f27_2 = temp_f0_6 * var_f27;
     goto block_49;

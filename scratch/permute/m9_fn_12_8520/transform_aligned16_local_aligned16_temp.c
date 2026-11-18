@@ -1,6 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
 #pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern f32 lbl_12_rodata_39C;
@@ -19,10 +18,10 @@ __declspec(section ".data") extern f32 lbl_12_rodata_458;
 void fn_12_8520(u8 *arg0, s32 arg2) {
     f32 *var_r3;
     f32 *var_r3_2;
-    f32 temp_f0;
+    f32 __attribute__((aligned(16))) temp_f0;
     f32 var_f31;
     s32 temp_r3;
-    s32 __attribute__((aligned(16))) temp_r3_2;
+    s32 temp_r3_2;
     s32 temp_r3_3;
     s32 var_r25;
     s32 var_r25_2;

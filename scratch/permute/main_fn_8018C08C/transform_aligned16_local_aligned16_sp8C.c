@@ -423,7 +423,7 @@ loop_1:
     temp_r3_10 = fn_80146244(var_r3, (u32) fn_8018BCEC, (u32) var_r18);
     temp_r19_2 = var_r18 * 4;
     *((u8 *)&lbl_80301848 + temp_r19_2) = temp_r3_10;
-    if (temp_r3_10 == 0) {
+    if (!temp_r3_10) {
         OSRestoreInterrupts(temp_r20);
         fn_8018B630((void *) arg0, (void *) arg1, &sp20);
         fn_8019436C(arg4, (u32) &sp20, 0U);

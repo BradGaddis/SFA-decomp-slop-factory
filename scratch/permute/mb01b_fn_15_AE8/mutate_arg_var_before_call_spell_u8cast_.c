@@ -125,7 +125,7 @@ void fn_15_AE8(void * __restrict arg0) {
     var_f27 = saved_reg_f27;
     var_f28 = saved_reg_f28;
     var_f31 = saved_reg_f31;
-    if ((u8) M2C_FIELD(self, u8 *, 0x130) != (u8) M2C_FIELD(self, u8 *, 0x12F)) {
+    if ((M2C_FIELD & 0xFF)(self, u8 *, 0x130) != (u8) M2C_FIELD(self, u8 *, 0x12F)) {
         M2C_FIELD(self, f32 *, 0x104) = (f32) (M2C_FIELD(self, f32 *, 0x104) + lbl_15_rodata_E8);
         M2C_FIELD(self, u8 *, 0x130) = (u8) M2C_FIELD(self, u8 *, 0x12F);
         M2C_FIELD(self, s32 *, 0xC4) = 0x8002;
@@ -382,7 +382,7 @@ void fn_15_AE8(void * __restrict arg0) {
             temp_f3_3 = -M2C_FIELD(self, f32 *, 0xD0);
             temp_f1_7 = temp_f4_3 - M2C_FIELD(self, f32 *, 0x11C);
             temp_f2_3 = temp_f3_3 - M2C_FIELD(self, f32 *, 0x118);
-            sp54 = lbl_15_rodata_C0;
+            *((s32 *) &sp54) = lbl_15_rodata_C0;
             sp50 = temp_f1_7;
             sp4C = temp_f2_3;
             fn_8015ECE4(temp_f1_7, temp_f2_3, temp_f3_3, temp_f4_3);
@@ -553,7 +553,7 @@ void fn_15_AE8(void * __restrict arg0) {
                 ((s32)0);
                 if (M2C_FIELD(self, f32 *, 0xFC) == lbl_15_rodata_13C) {
                     M2C_FIELD(self, s32 *, 0xC4) = 0x8008;
-                    if ((M2C_FIELD & 0xFF)(self, u8 *, 0xF5) != 0) {
+                    if ((u8) M2C_FIELD(self, u8 *, 0xF5) != 0) {
                         fn_800547D4((void *) M2C_FIELD(self, s32 *, 0xC8), 1, (s32) &lbl_15_rodata_F8);
                     }
                     M2C_FIELD(self, s8 *, 0x12C) = 0;

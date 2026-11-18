@@ -20,7 +20,7 @@ extern const f32 lbl_80389D68;
 extern const f32 lbl_80389D70;
 extern const f32 lbl_80389D74;
 extern const f32 lbl_80389D78;
-extern f32 lbl_80389D80;
+extern const f32 lbl_80389D80;
 
 u32 fn_800FCEB0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     f32 sp18;

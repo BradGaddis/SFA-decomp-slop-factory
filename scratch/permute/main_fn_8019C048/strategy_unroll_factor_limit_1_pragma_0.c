@@ -47,7 +47,7 @@ void fn_8019C048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
         phi_r12 = temp_r12 + temp_r4;
     }
     temp_r0 = phi_r12 / temp_r29;
-    if (temp_r5 > temp_r0) {
+    if (temp_r0 < temp_r5) {
         phi_r5 = temp_r0;
         phi_r5_2 = temp_r0;
         phi_r5_3 = temp_r0;

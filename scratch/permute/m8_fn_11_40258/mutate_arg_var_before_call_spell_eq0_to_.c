@@ -100,7 +100,7 @@ void fn_11_40258(void *arg0) {
                 fn_8003CFD0((u32) &lbl_802B2900, (u32) arg0);
                 return;
             }
-            if (temp_cr0_eq_2 == 0) {
+            if (!temp_cr0_eq_2) {
                 M2C_FIELD(arg0, s16 *, 0x10C) = 0;
                 M2C_FIELD(arg0, u8 **, 0x108) = (u8 *) (M2C_FIELD(arg0, u8 **, 0x104) + (M2C_FIELD(arg0, s16 *, 0x10E) << 5));
                 return;
@@ -276,7 +276,7 @@ loop_57:
                                             fn_8003CFD0((u32) &lbl_802B2900, (u32) arg0);
                                             return;
                                         }
-                                        if (!temp_cr0_eq_7) {
+                                        if (temp_cr0_eq_7 == 0) {
                                             M2C_FIELD(arg0, s16 *, 0x10C) = 0;
                                             M2C_FIELD(arg0, u8 **, 0x108) = (u8 *) (M2C_FIELD(arg0, u8 **, 0x104) + (M2C_FIELD(arg0, s16 *, 0x10E) << 5));
                                             return;

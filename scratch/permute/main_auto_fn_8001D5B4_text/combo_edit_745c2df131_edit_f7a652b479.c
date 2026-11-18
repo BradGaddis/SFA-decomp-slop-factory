@@ -1,11 +1,16 @@
 #include "types.h"
 
-extern M2C_UNK fn_8001E508();                              /* extern */
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8015EFD0(M2C_UNK);
+
+ M2C_UNK fn_8001E508();                              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_80223560;
 extern Elem51344 lbl_802A2B60[];
 __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 
-u32 fn_8001D5B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
+ u32 fn_8001D5B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     s32 temp_r30;
     u8 temp_r3;
     u8 temp_r7;

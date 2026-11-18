@@ -10,7 +10,7 @@ extern "C" const f32 lbl_8038946C;
 extern "C" const f32 lbl_80389470;
 
 extern "C" void fn_800D7534(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
-    u8 sp_frame[60] __attribute__((aligned(16)));
+    u8 sp_frame[56] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(f32 *)(sp_frame - 0xC))
@@ -31,8 +31,8 @@ extern "C" void fn_800D7534(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg
 
     arg_sp10 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 8) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x20)) + ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0)) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 4) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x10)));
     arg_sp14 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 8) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x24)) + ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0) * M2C_FIELD(&lbl_802FA2B0, f32 *, 4)) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 4) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x14)));
-    arg_sp18 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 8) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x28)) + ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0) * M2C_FIELD(&lbl_802FA2B0, f32 *, 8)) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 4) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x18)));
-    arg_sp1C = lbl_8038946C;
+  arg_sp1C = lbl_8038946C;
+     arg_sp18 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 8) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x28)) + ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0) * M2C_FIELD(&lbl_802FA2B0, f32 *, 8)) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 4) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x18)));
     arg_sp20 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x18) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x20)) + ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0x10) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0)) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x14) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x10)));
     arg_sp24 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x18) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x24)) + ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0x10) * M2C_FIELD(&lbl_802FA2B0, f32 *, 4)) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x14) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x14)));
     arg_sp28 = (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x18) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x28)) + ((M2C_FIELD(&lbl_802FA0B0, f32 *, 0x10) * M2C_FIELD(&lbl_802FA2B0, f32 *, 8)) + (M2C_FIELD(&lbl_802FA0B0, f32 *, 0x14) * M2C_FIELD(&lbl_802FA2B0, f32 *, 0x18)));

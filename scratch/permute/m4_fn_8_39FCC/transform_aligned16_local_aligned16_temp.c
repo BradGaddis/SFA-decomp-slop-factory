@@ -16,9 +16,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
 void fn_8_39FCC(u8 *arg0, void *arg1) {
     f32 temp_f1;
-    f32 temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_2;
     u32 temp_r31;
-    u32 __attribute__((aligned(16))) temp_r7;
+    u32 temp_r7;
     u8 temp_r3;
     u8 temp_r3_3;
     u8 temp_ret;
@@ -43,8 +43,8 @@ void fn_8_39FCC(u8 *arg0, void *arg1) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
     f32 __m2c_bw3;
-    temp_r31 = (unsigned int) (arg0 + 4);
-    temp_r30 = M2C_FIELD(arg0, void **, 8);
+  temp_r30 = M2C_FIELD(arg0, void **, 8);
+     temp_r31 = (unsigned int) (arg0 + 4);
     phi_r30 = temp_r30;
     phi_r30_2 = temp_r30;
     phi_r30_3 = temp_r30;

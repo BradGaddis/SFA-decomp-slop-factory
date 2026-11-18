@@ -248,7 +248,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
             var_r6 = (s16) (temp_f23 * (temp_f9_5 + farg0));
             var_r11 = (s16) (temp_f22 * (temp_f10_5 + farg0));
             var_r12 = (s16) (temp_f13 * (temp_f24 + farg0));
-            if (0 > var_r0) {
+            if (var_r0 < 0) {
                 var_r0 = 0;
             }
             if (var_r4 < 0) {

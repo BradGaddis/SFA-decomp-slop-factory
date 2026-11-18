@@ -57,7 +57,7 @@ block_21:
                 if (var_r4 < -0x388) {
                     var_r4 = -0x388;
                 }
-                fn_80192BF0(var_r31[0], (s32) var_r4);
+                fn_80192BF0(*var_r31, (s32) var_r4);
                 goto block_26;
             case 2:
                 M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);

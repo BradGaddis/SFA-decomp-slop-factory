@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -14,7 +15,7 @@ extern "C" const f32 lbl_80388DBC;
     extern M2C_UNK fn_800A51E0;
     extern M2C_UNK fn_800A4CB4;
     extern M2C_UNK fn_800A4C28;
-    extern M2C_UNK fn_800A63A0;
+    extern M2C_UNK __attribute__((aligned(16))) fn_800A63A0;
     extern M2C_UNK fn_8003D75C;
     extern M2C_UNK fn_800A4B9C;
 extern "C" void fn_800A4944(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0, f32 farg1) {
@@ -25,9 +26,9 @@ extern "C" void fn_800A4944(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     if (temp_r3 != 0) {
         M2C_FIELD(temp_r3, s8 *, 4) = 0;
         M2C_FIELD(temp_r3, s32 *, 0xA8) = 0x543;
-        M2C_FIELD(temp_r3, s8 *, 0xAC) = 2;
+        if (M2C_FIELD(temp_r3, s32 *, 0xA8)) M2C_FIELD(temp_r3, s8 *, 0xAC) = 2;
         M2C_FIELD(temp_r3, u8 *, 0xB0) = (u8) (M2C_FIELD(temp_r3, u8 *, 0xB0) | 0x80);
-        if (M2C_FIELD(temp_r3, u8 *, 0xB0)) M2C_FIELD(temp_r3, f32 *, 0x80) = (f32) lbl_80388C38;
+        M2C_FIELD(temp_r3, f32 *, 0x80) = (f32) lbl_80388C38;
         M2C_FIELD(temp_r3, f32 *, 0x84) = (f32) lbl_80388C38;
         M2C_FIELD(temp_r3, f32 *, 0x88) = (f32) lbl_80388C38;
         M2C_FIELD(temp_r3, s32 *, 0x90) = 0;

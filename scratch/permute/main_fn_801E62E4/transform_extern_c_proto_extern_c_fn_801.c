@@ -15,17 +15,17 @@ extern "C" void fn_801E62E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     f32 var_f0_2;
     f32 var_f0_3;
     f32 var_f0_4;
-    s32 temp_r6;
-    s32 temp_r8;
-    s32 temp_r8_2;
-    s32 temp_r8_3;
-    s32 var_ctr;
-    s32 var_ctr_2;
-    s32 var_ctr_3;
-    s32 var_ctr_4;
-    s32 var_r12;
-    s32 var_r6;
-    s32 var_r8_2;
+    u32 temp_r6;
+    u32 temp_r8;
+    u32 temp_r8_2;
+    u32 temp_r8_3;
+    u32 var_ctr;
+    u32 var_ctr_2;
+    u32 var_ctr_3;
+    u32 var_ctr_4;
+    u32 var_r12;
+    u32 var_r6;
+    u32 var_r8_2;
     u32 var_r8;
     u8 *var_r10;
     u8 *var_r11;
@@ -60,7 +60,7 @@ extern "C" void fn_801E62E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     }
     if (0 < 0x30) {
         var_r8 = arg0;
-        for (var_ctr_2 = 0; var_ctr_2 < 6; var_ctr_2++) {
+    for (var_ctr_2 = 0; var_ctr_2 < 6; var_ctr_2++) {
             M2C_FIELD(var_r8, f32 *, 0xC) = (f32) M2C_FIELD(&lbl_8021BF78, f32 *, 0x4C);
             M2C_FIELD(var_r8, f32 *, 8) = (f32) M2C_FIELD(&lbl_8021BF78, f32 *, 0x4C);
             M2C_FIELD(var_r8, f32 *, 4) = (f32) M2C_FIELD(&lbl_8021BF78, f32 *, 0x4C);
@@ -94,7 +94,7 @@ extern "C" void fn_801E62E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
             M2C_FIELD(var_r8, f32 *, 0x74) = (f32) M2C_FIELD(&lbl_8021BF78, f32 *, 0x4C);
             M2C_FIELD(var_r8, f32 *, 0x70) = (f32) (u8) arg1;
             var_r8 += 0x80;
-        }
+    }
     }
     var_r7 = (unsigned char *) (arg0 + 0x300);
     var_r8_2 = 0x30;
@@ -104,7 +104,7 @@ extern "C" void fn_801E62E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
             var_f0 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x40);
         } else {
             var_f0 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x50);
-            if (var_f0 < temp_f7) {
+            if (temp_f7 > var_f0) {
 
             } else {
                 var_f0 = temp_f7;
@@ -143,7 +143,7 @@ extern "C" void fn_801E62E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
             var_f0_3 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x40);
         } else {
             var_f0_3 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x50);
-            if (!(temp_f7_3 <= var_f0_3)) {
+            if (temp_f7_3 > var_f0_3) {
 
             } else {
                 var_f0_3 = temp_f7_3;

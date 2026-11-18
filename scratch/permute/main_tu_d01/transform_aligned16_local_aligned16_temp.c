@@ -45,9 +45,9 @@ u32 fn_800372E0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
 #define arg_spCC (*(s32 *)(sp_frame + 0xAC))
 
     f32 temp_f31;
-    f32 temp_f31_2;
+    f32 __attribute__((aligned(16))) temp_f31_2;
     f32 temp_f31_4;
-    f32 __attribute__((aligned(16))) temp_f31_3;
+    f32 temp_f31_3;
     f32 var_f0;
     f32 var_f0_2;
     f32 var_f30;

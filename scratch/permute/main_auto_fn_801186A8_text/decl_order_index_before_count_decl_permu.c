@@ -1,12 +1,13 @@
 #include "types.h"
 
 typedef struct S_auto_fn_801186A8_text_0 {
-    u8 pad_000[0x34];
+    u8 __attribute__((aligned(16))) pad_000[0x34];
     s32 f_034;
     u8 pad_038[0xB6];
     f32 temp_f1;
     u8 pad_0EF[0xD];
     u8 f_0FC;
+    u8 _pad8[0x8];
 } S_auto_fn_801186A8_text_0;
 extern f32 fn_8015EFD0();
 extern f32 fn_8015F068();

@@ -19,9 +19,9 @@ extern "C" f32 lbl_803876D4;
 
 extern "C" void fn_800456D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 temp_f1;
-    f32 temp_f31;
     f32 temp_f30;
     f32 temp_ret;
+    f32 temp_f31;
     f32 var_f0;
     f32 var_f3;
     s16 temp_r0;
@@ -65,8 +65,8 @@ extern "C" void fn_800456D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f
     } else {
         var_r0 = 3;
     }
-    temp_r5_2 = var_r0 * 8;
-    temp_r4 = var_r4 * 8;
+  temp_r5_2 = var_r0 * 8;
+   temp_r4 = var_r4 * 8;
     temp_r3 = (u8 *)&lbl_80227410 + ((temp_r5 << 6) & 0x3FC0);
     temp_r6 = temp_r3 + 4;
     temp_f30 = lbl_803876D0 * (*(temp_r3 + temp_r5_2) - *(temp_r3 + temp_r4));

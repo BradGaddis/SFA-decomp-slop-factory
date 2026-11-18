@@ -12,15 +12,15 @@ extern f32 lbl_80385B08;
 
 void fn_11_8608(u8 *arg0, void *arg1, void *arg2) {
     f32 __m2c_bw1;
-    u8 sp_frame[20] __attribute__((aligned(16)));
+    u8 sp_frame[24] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
 
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f1_2;
-    f32 __attribute__((aligned(16))) temp_f1_3;
+    f32 temp_f1_3;
     f32 temp_f3;
     f32 temp_f5;
     f32 temp_f5_2;
@@ -32,7 +32,7 @@ void fn_11_8608(u8 *arg0, void *arg1, void *arg2) {
 
     fn_8015E8A8(&arg_sp20, arg2, arg0 + 0x80);
     temp_f1 = fn_11_3A150(&arg_sp10, &arg_sp20);
-    if ((arg_sp10 <= 0x1000) != 0) {
+    if (arg_sp10 <= 0x1000) {
         goto block_2;
     }
     arg_sp10 = 0x1000;

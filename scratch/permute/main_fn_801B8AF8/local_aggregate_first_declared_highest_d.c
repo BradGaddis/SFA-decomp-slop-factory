@@ -3,10 +3,10 @@
 __declspec(section ".data") extern M2C_UNK lbl_8036AB10;
 
 void fn_801B8AF8(void) {
-    void *phi_r3_2;
     void *temp_r3_2;
-    u8 *temp_r3;
     u8 *phi_r3;
+    u8 *temp_r3;
+    void *phi_r3_2;
 
     temp_r3 = (u8 *)&lbl_8036AB10 + 0x100;
     M2C_FIELD(&lbl_8036AB10, s32 *, 0) = 0;

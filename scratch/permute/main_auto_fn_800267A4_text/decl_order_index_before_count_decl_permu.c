@@ -18,7 +18,7 @@ typedef struct S_auto_fn_800267A4_text_0 {
     u8 pad_0DC[0x5C];
     u16 f_138;
     u8 pad_13A[0x6];
-    u8 * f_140;
+    u32 * f_140;
     s32 f_144;
     f32 f_148;
     f32 f_14C;
@@ -60,9 +60,9 @@ void fn_800267A4(S_auto_fn_800267A4_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
     f32 temp_f1;
     s32 temp_r3;
     s32 temp_ret;
-    u8 *var_r3;
-    u8 *var_r4;
-    u8 *var_r4_2;
+    u32 *var_r3;
+    u32 *var_r4;
+    u32 *var_r4_2;
 
     if ((s32) arg0->f_034 >= 2) {
         var_r4 = arg0->f_140;

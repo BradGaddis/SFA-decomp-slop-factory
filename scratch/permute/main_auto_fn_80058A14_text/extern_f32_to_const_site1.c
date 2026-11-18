@@ -7,7 +7,7 @@ extern const f32 lbl_80387A98;
 extern const f32 lbl_80387AAC;
 extern const f32 lbl_80387AB0;
 extern const f32 lbl_80387AB4;
-extern f32 lbl_80387AC4;
+extern const f32 lbl_80387AC4;
 extern const f32 lbl_80387AE4;
 
 u32 fn_80058A14(u32 arg0) {
@@ -49,10 +49,10 @@ block_7:
     if (M2C_FIELD((u32) &lbl_802A2B60, u16 *, 0x148) & 0x100) {
         goto block_25;
     }
-    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 8U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */)) != 0) {
+    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 8U) != 0) {
         goto block_10;
     }
-    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 4U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */)) == 0) {
+    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 4U) == 0) {
         goto block_11;
     }
 block_10:
@@ -87,10 +87,10 @@ block_16:
     if (M2C_FIELD((u32) &lbl_802A2B60, u16 *, 0x148) & 0x100) {
         goto block_25;
     }
-    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 2U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */)) != 0) {
+    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 2U) != 0) {
         goto block_19;
     }
-    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 1U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */)) == 0) {
+    if (fn_800A0984(M2C_FIELD(temp_r30, u32 *, 0xE0), 1U) == 0) {
         goto block_20;
     }
 block_19:

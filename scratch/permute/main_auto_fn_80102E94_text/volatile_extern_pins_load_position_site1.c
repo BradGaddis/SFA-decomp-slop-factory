@@ -10,7 +10,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2E54;
 __declspec(section ".data") extern M2C_UNK lbl_802D7E28;
 __declspec(section ".data") extern M2C_UNK lbl_802D7E38;
 extern s32 lbl_80385AFC;
-extern s32 lbl_80385B14;
+extern volatile s32 lbl_80385B14;
 extern f32 lbl_803862D8;
 extern f32 lbl_803862DC;
 extern f32 lbl_803862E0;
@@ -32,9 +32,10 @@ extern const f32 lbl_80389EBC;
 extern f32 lbl_80389EC0;
 extern f32 lbl_80389EC4;
 extern f32 lbl_80389EC8;
-extern volatile f32 lbl_80389ECC;
+extern f32 lbl_80389ECC;
 
     extern M2C_UNK fn_8001E398;
+extern f32 fn_8015EFD0();
 void fn_80102E94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     M2C_UNK *sp58;
     M2C_UNK *sp54;
@@ -250,8 +251,8 @@ void fn_80102E94(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
         temp_r24_2 = temp_r22 * 4;
         sp50 = &lbl_802A2D20;
         sp4C = temp_r24_2 + 0xB8;
-        temp_r5_2 = (u8 *)&lbl_802A2E54 + temp_r22;
-        sp48 = (u8 *)&lbl_802A2B60 + temp_r22 + 0x143;
+  sp48 = (u8 *)&lbl_802A2B60 + temp_r22 + 0x143;
+         temp_r5_2 = (u8 *)&lbl_802A2E54 + temp_r22;
         sp54 = &lbl_802D7E38;
         sp58 = &lbl_802D7E28;
 loop_179:

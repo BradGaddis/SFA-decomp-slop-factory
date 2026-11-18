@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_80201870;
 __declspec(section ".data") extern M2C_UNK lbl_802995E0;
 __declspec(section ".data") extern M2C_UNK lbl_8029BC68;
 extern u32 lbl_80385198;
-extern u32 lbl_80385B74;
+extern volatile u32 lbl_80385B74;
 extern s32 lbl_80385B78;
 extern s32 lbl_80385B7C;
 extern u32 lbl_80385C08;
@@ -14,7 +14,7 @@ extern s32 lbl_80385C10;
 extern s32 lbl_80385C14;
 extern s32 lbl_80385C18;
 extern s32 lbl_80385C1C;
-extern volatile s32 lbl_80385C28;
+extern s32 lbl_80385C28;
 extern void *lbl_80385C2C;
 extern u8 lbl_80385C30;
 
@@ -90,13 +90,13 @@ s32 fn_8001957C(void) {
             *var_r4_2 = 0;
             var_r4_2 += 4;
             var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        } while (var_ctr_2);
     }
     lbl_80385C14 = 0;
     lbl_80385C0C = 0x28000;
     if ((u32) lbl_80385B74 != 0U) {
         if ((s32) (lbl_80385B7C - lbl_80385B78) >= 0x28000) {
-            lbl_80385C08 = lbl_80385B74 + lbl_80385B78;
+            lbl_80385C08 = lbl_80385B78 + lbl_80385B74;
             lbl_80385B78 += 0x28000;
         } else {
             goto block_15;

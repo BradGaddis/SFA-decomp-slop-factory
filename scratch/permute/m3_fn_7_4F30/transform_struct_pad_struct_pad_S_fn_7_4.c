@@ -46,7 +46,6 @@ typedef struct S_fn_7_4F30_0 {
     u8 pad_26C[0x60];
     u8 * f_2CC;
     u8 _pad8[0x8];
-    u8 _pad8[0x8];
 } S_fn_7_4F30_0;
 extern f32 fn_801FFD40();
 extern s32 fn_800A6FE8();

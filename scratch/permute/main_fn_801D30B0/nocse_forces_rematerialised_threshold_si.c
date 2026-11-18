@@ -5,7 +5,7 @@ u32 fn_801D30B0(u32 arg0, u32 arg1, u32 arg2) {
     s32 spC;
     s32 sp8;
     s16 temp_r7_10;
-    s16 temp_r7_11;
+    s16 __attribute__((aligned(16))) temp_r7_11;
     s32 temp_r0;
     s32 temp_r0_4;
     s32 temp_r10;
@@ -134,14 +134,14 @@ block_5:
 block_7:
     var_r7_2 = M2C_FIELD(arg1, s32 *, 0x14);
     temp_r6 = M2C_FIELD(M2C_FIELD(temp_r30, void **, 0x164), s32 *, 0x6C);
-    if (var_r7_2 >= temp_r6) {
+    keep the source, add -opt nocse so temp_r6 is reloaded per chain {
         goto block_9;
     }
     var_r7_2 += 0x400;
 block_9:
     var_r12 = temp_r6 + 1;
     var_r6 = var_r7_2 - var_r12;
-    keep the source, add -opt nocse so var_r7_2 is reloaded per chain {
+    if (var_r12 >= var_r7_2) {
         goto block_15;
     }
     temp_r0_2 = var_r6 >> 3U;

@@ -180,7 +180,7 @@ loop_16:
                 memcpy((void *) var_r23_2, temp_r31, 0x38);
                 M2C_FIELD(var_r23_2, s32 *, 0x34) = -1;
                 M2C_FIELD(var_r23_2, f32 *, 0x80) = temp_f28;
-                M2C_FIELD(var_r23_2, f32 *, 0x84) = temp_f28;
+                if (M2C_FIELD(var_r23_2, f32 *, 0x80)) M2C_FIELD(var_r23_2, f32 *, 0x84) = temp_f28;
                 M2C_FIELD(var_r23_2, f32 *, 0x88) = temp_f28;
                 M2C_FIELD(var_r23_2, s32 *, 0x90) = 0;
                 M2C_FIELD(var_r23_2, s32 *, 0x94) = 0;

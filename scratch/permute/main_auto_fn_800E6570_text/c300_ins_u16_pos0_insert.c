@@ -8,7 +8,7 @@ extern f32 lbl_80385DF4;
 extern const f32 lbl_803895A8;
 extern const f32 lbl_803895B0;
 extern f32 lbl_803895B4;
-extern f32 lbl_80389610;
+extern const f32 lbl_80389610;
 extern const f32 lbl_8038961C;
 extern const f32 lbl_80389650;
 extern const f32 lbl_80389660;
@@ -74,7 +74,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     *((s32 *) &var_r29) = arg0;
     var_r27 = 0;
     do {
-        if (var_r30 != 0) {
+        if (var_r30) {
             sp38 = M2C_FIELD(var_r29, s32 *, 0x3C);
             sp3C = M2C_FIELD(var_r29, s32 *, 0x40);
             fn_800D1780((u32) &sp38, 0xFFU, 0xFFU, 0xFFU, 0xFFU, -1U);

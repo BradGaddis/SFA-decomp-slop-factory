@@ -2,31 +2,32 @@
 
 typedef struct {
     u8 pad[0x38];
-    f32 __attribute__((aligned(16))) unk38;
+    f32 unk38;
     f32 unk3C;
     u8 pad2[0x44 - 0x40];
-    f32 unk44;
-    f64 unk68;
-    u8 pad3[0x68 - 0x4C];
     f32 unk48;
+    f32 unk44;
+    u8 pad3[0x68 - 0x4C];
+    f64 unk68;
     u8 pad4[0x84 - 0x70];
     f32 unk84;
 } S;
 
 extern S lbl_8021BF78;
-extern s32 lbl_80298308;
+extern s32 lbl_80298308[];
 extern u8 lbl_80380860[];
 
 void fn_801E7858(void) {
-    s32 i;
+    u16 s0;
     u32 n;
-    f32 *p4;
-    f32 *p404;
+    s32 i;
     f32 *p804;
     f32 *pC04;
     f32 *p1020;
+    f32 *p4;
+    f32 *p404;
 
-    *(s32 *)(lbl_80380860 + 0x1420) = lbl_80298308;
+    *(s32 *)(lbl_80380860 + 0x1420) = *lbl_80298308;
     p1020 = (f32 *)(lbl_80380860 + 0x1020);
     pC04 = (f32 *)(lbl_80380860 + 0xC04);
     p804 = (f32 *)(lbl_80380860 + 0x804);

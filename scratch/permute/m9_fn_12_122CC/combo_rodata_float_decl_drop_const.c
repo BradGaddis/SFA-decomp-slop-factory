@@ -13,6 +13,7 @@ __declspec(section ".data") extern f32 lbl_12_rodata_824;
 void fn_12_122CC(u8 *arg0) {
     u32 sp54;
     M2C_UNK sp58;
+    u32 b0;
     u32 *sp50;
     u32 sp4C;
     u32 *sp48;

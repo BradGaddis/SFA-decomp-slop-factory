@@ -6,7 +6,7 @@ __declspec(section ".data") extern M2C_UNK lbl_80328460;
 __declspec(section ".data") extern M2C_UNK lbl_8032A640;
 __declspec(section ".data") extern M2C_UNK lbl_80332640;
 extern volatile s32 lbl_80386B28;
-extern s32 lbl_80386B30;
+extern volatile s32 lbl_80386B30;
 extern const f32 lbl_8038B030;
 extern const f32 lbl_8038B034;
 extern const f32 lbl_8038B04C;
@@ -89,7 +89,7 @@ block_13:
   var_r6 = &lbl_80328460;
      var_r27 = &lbl_80328460;
   var_ctr = 4;
-     var_r4 = 0;
+   var_r4 = 0;
 loop_14:
     if ((s32) M2C_FIELD(var_r5, s32 *, 8) <= 0) {
         goto block_21;

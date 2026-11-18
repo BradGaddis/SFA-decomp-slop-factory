@@ -1,14 +1,31 @@
 #include "types.h"
 
-extern M2C_UNK __files;
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+ M2C_UNK abort();
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
+ M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ M2C_UNK __files;
 __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
 __declspec(section ".data") extern u32 lbl_8_bss_18;
 __declspec(section ".data") extern u32 lbl_8_bss_1C;
 __declspec(section ".data") extern u32 lbl_8_bss_20;
-extern M2C_UNK **lbl_8_bss_24;
-extern M2C_UNK *lbl_8_bss_28;
-extern M2C_UNK *lbl_8_bss_2C;
+ M2C_UNK **lbl_8_bss_24;
+ M2C_UNK *lbl_8_bss_28;
+ M2C_UNK *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
 __declspec(section ".data") extern u32 lbl_8_bss_34;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_994;
@@ -21,7 +38,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_B50;
 
-void fn_8_3CBB0(void *arg0, u8 *arg1, u32 arg2, void *arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+ void fn_8_3CBB0(void *arg0, u8 *arg1, u32 arg2, void *arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     M2C_UNK *sp10;
     u32 spC;
     u32 sp8;
@@ -126,7 +143,7 @@ loop_4:
         temp_r3_2 = M2C_FIELD(arg0, u32 *, 4);
         temp_r4 = temp_r3_2 + var_r30;
         if (temp_r4 <= (u32) M2C_FIELD(arg0, u32 *, 0)) {
-            var_r4 = arg3;
+            var_r4 = (unsigned char *) (arg3);
             var_r3_2 = (unsigned char *) (M2C_FIELD(arg0, M2C_UNK **, 8) + (temp_r3_2 * 0x30));
             temp_r9 = (var_r3_2 - arg1) / 48;
             temp_cr0_gt = var_r30 > temp_r9;
@@ -335,7 +352,7 @@ block_37:
             var_r0 = 1;
             sp8 = 0;
             spC = 0;
-            sp10 = NULL;
+            sp10 = (M2C_UNK *) 0;
             temp_r3_3 = M2C_FIELD(arg0, u32 *, 0);
             if (temp_r3_3 != 0) {
                 var_r0 = temp_r3_3;
@@ -353,7 +370,7 @@ loop_46:
             temp_r5_2 = var_r27 * 0x30;
             if (temp_r5_2 == 0) {
                 fn_801F75F0((u32) &lbl_8_rodata_284, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-                var_r7_3 = NULL;
+                var_r7_3 = (M2C_UNK *) 0;
             } else {
                 temp_r0_6 = (u32) (temp_r5_2 - 1) >> lbl_8_bss_30;
                 if (temp_r0_6 == 0) {
@@ -367,7 +384,7 @@ loop_46:
                 if ((var_r3_4 != -1) && (var_r4_2 = lbl_8_bss_24[var_r3_4], ((var_r4_2 == NULL) == 0))) {
                     if (((unsigned int) (u32) var_r4_2 < (u32) lbl_8_bss_10) || ((unsigned int) (u32) var_r4_2 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
                         fn_801F75F0((u32) &lbl_8_rodata_2A0, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-                        var_r7_3 = NULL;
+                        var_r7_3 = (M2C_UNK *) 0;
                     } else {
                         lbl_8_bss_24[var_r3_4] = (int *) (*var_r4_2);
                         goto block_79;
@@ -408,7 +425,7 @@ loop_74:
                         }
                         if (var_r8_2 == NULL) {
                             fn_801F75F0((u32) &lbl_8_rodata_2D0, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-                            var_r7_3 = NULL;
+                            var_r7_3 = (M2C_UNK *) 0;
                         } else {
                             goto block_79;
                         }
@@ -571,7 +588,7 @@ loop_101:
                     if ((M2C_UNK *) lbl_8_bss_28 != NULL) {
                         M2C_FIELD(lbl_8_bss_28, M2C_UNK **, 4) = temp_r3_8;
                     }
-                    M2C_FIELD(temp_r3_8, M2C_UNK ***, 4) = NULL;
+                    M2C_FIELD(temp_r3_8, M2C_UNK ***, 4) = (int **) (NULL);
                     M2C_FIELD(temp_r3_8, M2C_UNK **, 0) = (M2C_UNK *) lbl_8_bss_28;
                     lbl_8_bss_28 = (M2C_UNK *) temp_r3_8;
                     return;

@@ -27,9 +27,9 @@ void fn_11_3BB18(void *arg0, void *arg1) {
 #define arg_sp44 (*(f32 *)(sp_frame + 0x34))
 #define arg_sp48 (*(f32 *)(sp_frame + 0x38))
 
-    f32 temp_f2;
     u8 *temp_r3;
     s16 temp_r3_2;
+    f32 temp_f2;
     f32 phi_f1;
 
     if (arg1 != NULL) {
@@ -62,7 +62,7 @@ void fn_11_3BB18(void *arg0, void *arg1) {
                 fn_800D245C(&arg_sp18);
                 fn_80015AB8(0);
                 arg_sp10 = arg_sp28;
-                arg_sp14 = arg_sp2C;
+                *((s32 *) &arg_sp14) = arg_sp2C;
                 fn_800D23DC(&arg_sp10);
             }
         }

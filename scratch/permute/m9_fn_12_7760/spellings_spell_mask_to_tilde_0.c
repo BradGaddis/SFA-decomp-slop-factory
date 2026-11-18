@@ -3,7 +3,7 @@
 extern M2C_UNK fn_12_8868(); /* extern */
 __declspec(section ".data") extern f32 lbl_12_rodata_3B8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3C4;
-__declspec(section ".data") extern f32 lbl_12_rodata_3D8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3D8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3E0;
 __declspec(section ".data") extern f32 lbl_12_rodata_3E8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3EC;
@@ -84,7 +84,7 @@ void fn_12_7760(u8 *arg0) {
     fn_80124060((s32) arg0, (s32) (arg0 + 0x70), 0x40);
     temp_r3_2 = M2C_FIELD(arg0, u16 *, 0x100);
     if (temp_r3_2 & ~0xFFFFBFFF) {
-        if (temp_r3_2 & 0x2000) {
+        if (temp_r3_2 & ~0xFFFFDFFF) {
             fn_8009145C(0x46U, (u32) (arg0 + 0x70), 0U, 0U, lbl_12_rodata_3C4, lbl_12_rodata_3B8);
             fn_80160E14(M2C_FIELD(arg0, u32 *, 0xA8), -1U, (u32) &arg_sp20);
             if (lbl_12_rodata_3B8 != arg_sp2C) {

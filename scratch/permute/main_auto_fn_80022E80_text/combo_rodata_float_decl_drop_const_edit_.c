@@ -15,7 +15,7 @@ extern f32 lbl_80387040;
 extern f32 lbl_80387044;
 
     extern M2C_UNK fn_800231D4;
-    extern M2C_UNK fn_80023218;
+    extern M2C_UNK __attribute__((aligned(16))) fn_80023218;
     extern M2C_UNK fn_80023498;
 u32 fn_80022E80(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 spC;

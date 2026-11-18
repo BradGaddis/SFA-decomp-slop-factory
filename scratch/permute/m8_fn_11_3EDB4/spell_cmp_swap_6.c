@@ -41,7 +41,7 @@ void fn_11_3EDB4(u8 *arg0) {
     if (temp_r0 != 4) {
         if (temp_r0 < 4) {
             if (temp_r0 != 2) {
-                if (temp_r0 < 2) {
+                if (!(temp_r0 >= 2)) {
                     return;
                 }
                 if ((s32) M2C_FIELD(arg0, s32 *, 0x7C) == 1) {
@@ -117,7 +117,7 @@ void fn_11_3EDB4(u8 *arg0) {
                                     goto block_74;
                                 }
                             } else {
-                                if (0x1D > temp_r0_5) {
+                                if (temp_r0_5 < 0x1D) {
                                     return;
                                 }
                                 goto block_74;
@@ -173,7 +173,7 @@ block_21:
                         var_r0 = 0;
                     }
                 }
-                if (var_r0 >= 0) {
+                if (0 <= var_r0) {
                     temp_r0_6 = M2C_FIELD(arg0, s32 *, 0x54);
                     if ((temp_r0_6 != 0) && ((s32) M2C_FIELD(lbl_80386450, u8 *, 0xC4) > (s32) (temp_r0_6 * 0x10))) {
                         if (temp_r30 != NULL) {

@@ -27,8 +27,8 @@ void fn_800E6A80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     M2C_UNK spF0;
     M2C_UNK spE4;
     s32 spE0;
-    s32 spDC;
-    s32 spD8;
+    s32 __attribute__((aligned(16))) spDC;
+    s32 __attribute__((aligned(16))) spD8;
     s32 spD4;
     s32 spD0;
     s32 spCC;

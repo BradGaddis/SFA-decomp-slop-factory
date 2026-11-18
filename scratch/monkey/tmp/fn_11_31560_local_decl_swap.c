@@ -3,7 +3,7 @@
 extern u8 *lbl_80386450;
 
 void fn_11_31560(void) {
-    s32 phi_r4_5;
+    s32 *temp_r3_2;
     s32 *temp_r3_3;
     s32 *temp_r4;
     s32 *temp_r4_2;
@@ -13,7 +13,7 @@ void fn_11_31560(void) {
     s32 *temp_r5_8;
     s32 temp_ctr;
     s32 temp_ctr_2;
-    s32 temp_ctr_3;
+    s32 *phi_r4;
     s32 temp_ctr_4;
     s32 temp_ctr_5;
     s32 temp_r0;
@@ -56,7 +56,7 @@ void fn_11_31560(void) {
     u8 *temp_r6_7;
     u8 *temp_r6_8;
     void *phi_r7;
-    s32 *phi_r4;
+    s32 temp_ctr_3;
     s32 *phi_r3;
     s32 phi_ctr;
     s32 *phi_r4_2;
@@ -73,19 +73,19 @@ void fn_11_31560(void) {
     s32 phi_ctr_4;
     s32 phi_r8_2;
     s32 *phi_r6_2;
-    s32 *temp_r3_2;
+    s32 phi_r4_5;
     s32 phi_ctr_5;
     void *phi_r5_3;
     s32 phi_r6_3;
-    void *phi_r6_4;
     s32 phi_r3_3;
+    void *phi_r6_4;
 
     if ((void *) lbl_80386450 != NULL) {
         if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0) == 0U) {
             phi_r5_3 = lbl_80386450;
         } else {
-            temp_r5 = lbl_80386450 + 0x18;
-            phi_r5_3 = temp_r5;
+  phi_r5_3 = temp_r5;
+             temp_r5 = lbl_80386450 + 0x18;
             if ((u32) M2C_FIELD(lbl_80386450, u32 *, 0x18) == 0U) {
 
             } else {

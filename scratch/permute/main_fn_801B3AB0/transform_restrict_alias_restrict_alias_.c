@@ -102,8 +102,8 @@ undefined4 fn_801B3AB0(uint * __restrict param_1, int * __restrict param_2, int 
           }
           uVar5 = *puVar6;
           puVar6 = puVar6 + 1;
-          uVar2 = uVar4;
-          uVar4 = uVar5;
+  uVar4 = uVar5;
+           uVar2 = uVar4;
         }
   iVar9 = (param_2[3] + -1) - uVar10;
          iVar11 = iVar11 << (uVar8 & 0x3f);

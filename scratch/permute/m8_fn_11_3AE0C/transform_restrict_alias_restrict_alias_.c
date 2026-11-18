@@ -3,7 +3,7 @@
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_15A4;
 __declspec(section ".data") extern f32 lbl_11_rodata_15C8;
 __declspec(section ".data") extern f32 lbl_11_rodata_15D4;
-__declspec(section ".data") extern f32 lbl_11_rodata_15D8;
+__declspec(section ".data") extern const f32 lbl_11_rodata_15D8;
 __declspec(section ".data") extern f32 lbl_11_rodata_15F0;
 __declspec(section ".data") extern f32 lbl_11_rodata_15F4;
 __declspec(section ".data") extern f32 lbl_11_rodata_15F8;
@@ -13,6 +13,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_1604;
 
 void fn_11_3AE0C(u8 * __restrict arg0, void * __restrict arg1, s32 arg2, f32 farg0) {
     u8 *self = arg0;
+    f32 __m2c_bw1;
     u8 sp_frame[96] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
@@ -57,18 +58,16 @@ void fn_11_3AE0C(u8 * __restrict arg0, void * __restrict arg1, s32 arg2, f32 far
     u8 *temp_r3;
     u8 *temp_r3_2;
 
-    f32 __m2c_bw1;
     arg_sp60 = NULL;
     arg_sp64 = -1U;
     var_r29 = 0x22D;
-    temp_r3 = (unsigned char *) (fn_8003E944(0));
+    temp_r3 = (unsigned char *)(fn_8003E944(0));
     if (temp_r3 == NULL) {
         goto block_6;
     }
     fn_8015E8A8(&arg_sp90, arg1, temp_r3 + 0x40);
-    ((s32)0);
-    __m2c_bw1 = (fn_8015ECE4(((s32)0), ((s32)0), ((s32)0), ((s32)0)));
-    if ((*( f32 *)(void *)&__m2c_bw1) != lbl_11_rodata_15F0) {
+    __m2c_bw1 = (fn_8015ECE4());
+    if (!((*( f32 *)(void *)&__m2c_bw1) <= lbl_11_rodata_15F0)) {
         goto block_6;
     }
     var_r29 = 0x22E;
@@ -197,7 +196,7 @@ block_31:
 block_33:
     var_r6 = NULL;
 block_34:
-    fn_8009145C(0x28U, (u32) &arg_sp80, 0U, (u32) var_r6, ((s32)0), (u32) var_r8, ((s32)0), lbl_11_rodata_15C8, lbl_11_rodata_15D8);
+    fn_8009145C(0x28U, (u32) &arg_sp80, 0U, (u32) var_r6, lbl_11_rodata_15C8, lbl_11_rodata_15D8);
 block_35:
     return;
 }

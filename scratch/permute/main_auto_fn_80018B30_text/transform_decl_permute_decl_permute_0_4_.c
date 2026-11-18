@@ -18,7 +18,7 @@ u32 fn_80018B30(u32 arg0) {
     M2C_UNK *var_r10_2;
     s32 temp_r28;
     s32 __attribute__((aligned(16))) temp_r4;
-    s32 temp_r4_2;
+    s32 __attribute__((aligned(16))) temp_r4_2;
     s32 temp_r5;
     s32 temp_r5_2;
     s32 temp_r6;
@@ -70,7 +70,7 @@ block_7:
     temp_r0 = lbl_80385C24 - sp2C;
     lbl_80385C20 += sp2C;
     lbl_80385C24 = temp_r0;
-    if (temp_r0 > 0) {
+    if ((temp_r0 > 0) != 0) {
         goto block_17;
     }
     fn_8018D11C((s32) (u16) M2C_FIELD(&lbl_8029BD9C, s32 *, 0), 3);

@@ -18,12 +18,13 @@ extern "C" void fn_80126188(void) {
     f32 temp_f1_2;
     f32 temp_f31;
     s32 temp_r28;
+    u32 b0;
     s32 phi_r31;
     void *temp_r3;
     s32 phi_r28;
     M2C_UNK *phi_r27;
-    f32 sp8;
     M2C_UNK *phi_r27_2;
+    f32 sp8;
 
     if (M2C_FIELD(&lbl_802A2B60, u16 *, 0x148) & 1) {
         fn_80142BD8(&lbl_80260448);

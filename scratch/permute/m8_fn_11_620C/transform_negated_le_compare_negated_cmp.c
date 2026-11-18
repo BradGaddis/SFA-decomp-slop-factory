@@ -53,7 +53,7 @@ void fn_11_620C(u8 *arg0) {
     if (temp_r0 == 0) {
         goto block_6;
     }
-    if (temp_r0 >= 0) {
+    if (!(temp_r0 < 0)) {
         goto block_7;
     }
     goto block_33;
@@ -186,7 +186,7 @@ block_42:
     if ((s32) M2C_FIELD(arg0, s32 *, 0x34) != 2) {
         goto block_46;
     }
-    if (!(sp10 <= lbl_11_rodata_78C)) {
+    if (sp10 > lbl_11_rodata_78C) {
         goto block_45;
     }
     if (!((u32) sp14 < (float) lbl_11_rodata_790)) {

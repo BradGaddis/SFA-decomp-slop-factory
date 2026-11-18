@@ -18,8 +18,8 @@ u32 fn_8019D9B4(u32 arg0) {
     void *__restrict temp_r4_2;
     void *__restrict temp_r5;
     void *__restrict temp_r5_2;
-    void *__restrict temp_r6_2;
     u32 var_r30;
+    void *__restrict temp_r6_2;
     void *__restrict temp_r6;
 
     var_r5 = 0;

@@ -62,8 +62,8 @@ extern "C" void fn_8007BBC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     s16 temp_r3_4;
     s16 temp_r5;
     s16 temp_r5_2;
-    void *temp_r3;
     void *temp_r3_2;
+    void *temp_r3;
 
   temp_f31 = lbl_80385B00 * lbl_80385B00;
      temp_r3 = M2C_FIELD(arg0, void **, 0x32C);

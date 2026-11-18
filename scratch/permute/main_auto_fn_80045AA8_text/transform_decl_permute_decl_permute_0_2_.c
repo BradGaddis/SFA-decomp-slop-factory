@@ -9,8 +9,8 @@ extern f32 lbl_803876D0;
 u32 fn_80045AA8(u32 arg0, u32 arg1) {
     s32 sp7C;
     s32 sp70;
-    s32 sp74;
     s32 sp78;
+    s32 sp74;
     s32 sp6C;
     s32 sp68;
     s32 sp64;

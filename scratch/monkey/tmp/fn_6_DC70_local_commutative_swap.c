@@ -36,7 +36,7 @@ __declspec(section ".data") extern M2C_UNK lbl_6_rodata_85C;
 __declspec(section ".data") extern M2C_UNK lbl_6_rodata_864;
 extern M2C_UNK lbl_802A2D0C;
 
-void fn_6_DC70(arg0 * void) {
+void fn_6_DC70(void *arg0) {
     M2C_UNK sp14;
     M2C_UNK sp8;
     f32 *var_r3;
@@ -124,7 +124,7 @@ loop_18:
                     if ((s8) M2C_FIELD(temp_r21_2 + temp_r26, M2C_UNK *, 0) != 0) {
                         temp_f2_2 = (f32) var_r19;
                         fn_800A1160(var_r19 + 0x1002007C, (u32) (s32) ((lbl_6_rodata_858 * temp_f2_2) + lbl_6_rodata_854), (u32) temp_r22, lbl_6_rodata_79C, temp_f2_2, lbl_6_rodata_858);
-                        if ((s8) M2C_FIELD(temp_r26 + temp_r21_2, M2C_UNK *, 0) >= 1) {
+                        if ((s8) M2C_FIELD(temp_r21_2 + temp_r26, M2C_UNK *, 0) >= 1) {
                             fn_800A719C((s32) ((lbl_6_rodata_858 * (f32) (var_r19 + 1)) + lbl_6_rodata_854), temp_r23);
                             fn_800A6738();
                         }

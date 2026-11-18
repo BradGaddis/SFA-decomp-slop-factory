@@ -5,9 +5,9 @@ u32 fn_801992CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 *var_r4;
     s16 *var_r7_2;
     s32 temp_r0;
-    s32 temp_r10;
+    s32 __attribute__((aligned(16))) temp_r10;
     s32 temp_r4;
-    s32 __attribute__((aligned(16))) temp_r5;
+    s32 temp_r5;
     s32 var_r6_3;
     s32 temp_r7_3;
     s32 temp_r8;
@@ -72,10 +72,10 @@ u32 fn_801992CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
                         if (temp_r10 > 0) {
                             do {
                                 var_r8 += 8;
-                                M2C_FIELD(var_r5, s16 *, 0) = (s16) ((M2C_FIELD(var_r4, u8 *, 0) & ~0xFF00) | ((M2C_FIELD(var_r4, u8 *, 2) << 8) & 0xFF00));
-                                M2C_FIELD(var_r6, s16 *, 0) = (s16) ((M2C_FIELD(var_r4, u8 *, 1) & ~0xFF00) | ((M2C_FIELD(var_r4, u8 *, 3) << 8) & 0xFF00));
-                                M2C_FIELD(var_r5, s16 *, 2) = (s16) ((M2C_FIELD(var_r4, u8 *, 4) & ~0xFF00) | ((M2C_FIELD(var_r4, u8 *, 6) << 8) & 0xFF00));
-                                M2C_FIELD(var_r6, s16 *, 2) = (s16) ((M2C_FIELD(var_r4, u8 *, 5) & ~0xFF00) | ((M2C_FIELD(var_r4, u8 *, 7) << 8) & 0xFF00));
+                                M2C_FIELD(var_r5, s16 *, 0) = (s16) (((M2C_FIELD(var_r4, u8 *, 2) << 8) & 0xFF00) | (M2C_FIELD(var_r4, u8 *, 0) & ~0xFF00));
+                                M2C_FIELD(var_r6, s16 *, 0) = (s16) (((M2C_FIELD(var_r4, u8 *, 3) << 8) & 0xFF00) | (M2C_FIELD(var_r4, u8 *, 1) & ~0xFF00));
+                                M2C_FIELD(var_r5, s16 *, 2) = (s16) (((M2C_FIELD(var_r4, u8 *, 6) << 8) & 0xFF00) | (M2C_FIELD(var_r4, u8 *, 4) & ~0xFF00));
+                                M2C_FIELD(var_r6, s16 *, 2) = (s16) (((M2C_FIELD(var_r4, u8 *, 7) << 8) & 0xFF00) | (M2C_FIELD(var_r4, u8 *, 5) & ~0xFF00));
                                 M2C_FIELD(var_r5, s16 *, 4) = (s16) ((M2C_FIELD(var_r4, u8 *, 8) & ~0xFF00) | ((M2C_FIELD(var_r4, u8 *, 0xA) << 8) & 0xFF00));
                                 M2C_FIELD(var_r6, s16 *, 4) = (s16) ((M2C_FIELD(var_r4, u8 *, 9) & ~0xFF00) | ((M2C_FIELD(var_r4, u8 *, 0xB) << 8) & 0xFF00));
                                 M2C_FIELD(var_r5, s16 *, 6) = (s16) ((M2C_FIELD(var_r4, u8 *, 0xC) & ~0xFF00) | ((M2C_FIELD(var_r4, u8 *, 0xE) << 8) & 0xFF00));

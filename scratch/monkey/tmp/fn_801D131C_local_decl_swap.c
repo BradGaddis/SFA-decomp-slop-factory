@@ -9,12 +9,12 @@ u32 fn_801D131C(u32 arg0, u32 arg1) {
     s32 temp_r0_2;
     s32 temp_r30;
     void *temp_r4;
-    u32 *phi_r3;
-    s32 phi_ctr;
-    s32 phi_r30;
-    u8 *phi_r29;
     u8 *phi_r28;
+    s32 phi_ctr;
     s32 phi_r0;
+    u8 *phi_r29;
+    u32 *phi_r3;
+    s32 phi_r30;
 
     temp_r4 = (u8 *)&lbl_8036CE28 + 0x58;
     temp_r0 = M2C_FIELD(temp_r4, s32 *, 0x1C);

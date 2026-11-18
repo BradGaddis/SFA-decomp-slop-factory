@@ -7,7 +7,7 @@ extern f32 lbl_80387248;
 
 u32 fn_8002CC40(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 __m2c_bw1;
-    M2C_UNK *var_r27;
+    M2C_UNK *var_r26;
     u8 sp_frame[192] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -24,7 +24,7 @@ u32 fn_8002CC40(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
 #define arg_spA0 (*(M2C_UNK *)(sp_frame + 0x80))
 #define arg_spD0 (*(M2C_UNK *)(sp_frame + 0xB0))
 
-    M2C_UNK *var_r26;
+    M2C_UNK *var_r27;
     f32 __m2c_bw2;
     M2C_UNK *var_r28;
     f32 *var_r24;

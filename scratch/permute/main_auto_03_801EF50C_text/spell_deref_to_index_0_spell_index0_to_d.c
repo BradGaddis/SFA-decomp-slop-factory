@@ -3,8 +3,8 @@
 
 u32 fn_801EF50C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r4;
-    u32 var_r3;
     u32 var_r6;
+    u32 var_r3;
     u8 *var_r3_2;
     u8 *var_r6_2;
     u8 *var_r6_3;
@@ -17,17 +17,17 @@ u32 fn_801EF50C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u8 temp_r0_7;
     u8 temp_r0_8;
     u8 temp_r4;
-    u8 temp_r7;
     u8 temp_r5;
+    u8 temp_r7;
     u32 b0;
 
     var_r3 = arg0;
     var_r6 = arg1;
     M2C_FIELD(arg2, M2C_UNK *, 0) = 0;
-    if (!(var_r6)) {
-        return 1U;
-    }
+    if (var_r6 != 0) {
         goto block_2;
+    }
+    return 1U;
 block_2:
     if ((s32) M2C_FIELD(arg1, u8 *, 0) != 0x50) {
         goto block_12;
@@ -81,7 +81,7 @@ loop_18:
     var_r6_3 += 1;
     temp_r7 = *var_r3_2;
     if ((s8) temp_r7 != (s8) temp_r0_3) {
-        goto loop_24;
+        goto block_29;
     }
     var_r3_2 += 1;
     if ((s8) temp_r7 != 0x21) {
@@ -162,7 +162,7 @@ loop_41:
     }
 block_43:
     if ((s8) temp_r4 == (s8) M2C_FIELD(var_r6, u8 *, 0)) {
-        goto block_29;
+        goto loop_24;
     }
     goto loop_48;
 block_45:

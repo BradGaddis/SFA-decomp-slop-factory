@@ -17,10 +17,10 @@ extern const f32 lbl_803893A0;
 
 void fn_800CA5C4(u32 arg0, u32 arg1) {
     u32 var_r29;
-    u16 sp24;
-    s32 sp28;
-    f32 sp2C;
     s32 sp20;
+    s32 __attribute__((aligned(16))) sp28;
+    u16 sp24;
+    f32 sp2C;
     u32 sp1C;
     u32 *sp18;
     u8 var_r4_2;

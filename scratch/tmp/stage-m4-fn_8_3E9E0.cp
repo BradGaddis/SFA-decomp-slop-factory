@@ -2,23 +2,27 @@
 
 
 
-extern "C" M2C_UNK abort();
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
-extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" M2C_UNK fn_8_87C0(void *, M2C_UNK);                  /* extern */
-extern "C" M2C_UNK __files;
+ M2C_UNK abort();
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
+ extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ M2C_UNK fn_8_87C0(void *, M2C_UNK);                  /* extern */
+ M2C_UNK __files;
 __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
-extern "C" s32 *lbl_8_bss_18;
+ s32 *lbl_8_bss_18;
 __declspec(section ".data") extern u32 lbl_8_bss_1C;
 __declspec(section ".data") extern u32 lbl_8_bss_20;
-extern "C" M2C_UNK **lbl_8_bss_24;
-extern "C" s32 *lbl_8_bss_28;
-extern "C" s32 *lbl_8_bss_2C;
+ M2C_UNK **lbl_8_bss_24;
+ s32 *lbl_8_bss_28;
+ s32 *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
 __declspec(section ".data") extern u32 lbl_8_bss_34;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_284;
@@ -26,7 +30,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_2A0;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_2D0;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_B70;
 
-extern "C" void fn_8_3E9E0(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+ void fn_8_3E9E0(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     void *sp10;
     s32 spC;
     u32 sp8;
@@ -56,15 +60,15 @@ extern "C" void fn_8_3E9E0(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2
     s32 phi_r3_2;
     s32 phi_r7;
     M2C_UNK *phi_r8;
-    phi_r4 * M2C_UNK;
+    M2C_UNK *phi_r4;
     void *phi_r6_2;
     u8 *phi_r6_3;
     u8 *phi_r5;
     u32 phi_ctr_2;
-    M2C_UNK **phi_r7_2;
-    s32 phi_r6_4;
-    s32 phi_r8_2;
     s32 phi_r5_2;
+    M2C_UNK **phi_r7_2;
+    s32 phi_r8_2;
+    s32 phi_r6_4;
 
     if (arg1 > (u32) M2C_FIELD(arg0, u32 *, 0)) {
         phi_ctr = lbl_8_bss_34;
@@ -87,7 +91,7 @@ loop_4:
                 phi_ctr = temp_ctr;
                 phi_r6 = temp_r6;
                 phi_r7_2 += 4;
-                *((s32 *) &phi_r6_4) = temp_r6;
+                phi_r6_4 = temp_r6;
                 phi_r8_2 += 1;
             } while (temp_ctr != 0U);
         }
@@ -233,6 +237,6 @@ block_40:
    spC = M2C_FIELD(arg0, s32 *, 4);
             M2C_FIELD(arg0, s32 *, 4) = temp_r3_4;
         }
-        fn_8_87C0(&sp8, -1);
+        fn_8_87C0((void *)(&sp8),-1);
     }
 }

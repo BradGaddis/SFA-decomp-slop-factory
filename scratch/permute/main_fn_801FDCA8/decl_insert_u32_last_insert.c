@@ -6,7 +6,7 @@ extern const f64 lbl_8038B498;
 extern const f64 lbl_8038B4A0;
 extern const f64 lbl_8038B4A8;
 extern f64 lbl_8038B4B0;
-extern f64 lbl_8038B4B8;
+extern const f64 lbl_8038B4B8;
 extern const f64 lbl_8038B4C0;
 extern const f64 lbl_8038B4C8;
 extern const f64 lbl_8038B4D0;
@@ -21,9 +21,9 @@ u32 fn_801FDCA8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f64 sp18;
     f64 __m2c_bw1;
     f64 __m2c_bw2;
+    u32 b0;
     u8 *unksp14;
     u8 *unkspC;
-    u32 b0;
     f64 sp10;                                       /* compiler-managed */
     f64 sp8;
     M2C_UNK *var_r4;
@@ -68,8 +68,8 @@ block_2:
     if (temp_r31 <= 0) {
         goto block_8;
     }
-    temp_f2 = (f64) farg0 - lbl_8038B4A0;
-    sp10 = temp_f2;
+  sp10 = temp_f2;
+     temp_f2 = (f64) farg0 - lbl_8038B4A0;
     if ((u32) (temp_r6 + 0xC0070000) == 0x21FBU) {
         goto block_6;
     }

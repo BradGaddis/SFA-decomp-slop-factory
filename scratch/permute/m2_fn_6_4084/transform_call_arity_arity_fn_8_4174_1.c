@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 typedef struct S_fn_6_4084_0 {
@@ -62,7 +63,7 @@ extern s32 fn_6_9954();
 extern s32 fn_8001CBE8();
 extern s32 fn_800C5590();
 extern void * fn_800A0984();
-extern void fn_6_63EC();
+extern void fn_6_63EC(...);
 extern void fn_6_65FC();
 extern void fn_8001B3F4();
 extern void fn_8001CA04();
@@ -165,11 +166,11 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
     void *temp_ret_9;
 
     temp_f1 = arg0->f_060;
+        g = lbl_6_bss_0;
     if (temp_f1 == lbl_6_rodata_514) {
         arg0->f_149 = 0;
     }
     if ((s8) arg0->f_149 != 0) {
-        g = lbl_6_bss_0;
         temp_r3 = fn_800A0984((s32) (s8) arg0->f_13D, 0x100);
         if (temp_r3 != NULL) {
             M2C_FIELD(M2C_FIELD(g, void **, 0x260), s32 *, 0xB0) = 0;
@@ -209,7 +210,7 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
             arg0->f_13F = 0;
             arg0->f_141 = 0;
             arg0->f_13C = 0x30;
-            fn_8001CC8C((s32) (g + 0x264), 0);
+            fn_8001CC8C((s32) (g + 0x264));
         }
         break;
     case 0x2F:                                      /* switch 1 */

@@ -67,12 +67,12 @@ void fn_6_C90C(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7)
   goto L_CAD0;
   L_CA48: ;
   if ((s32)((s8)(*(u8 *)(((u8 *)(lbl_802995E0) + 0x11)))) >= 4) goto L_CAD0;
-  goto L_CAB4;
+  goto L_CAD0;
   L_CA54: ;
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x11)) = (u8)(1);
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x12)) = (u8)(2);
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x13)) = (u8)(3);
-  goto L_CAD0;
+  goto L_CAB4;
   L_CA78: ;
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x11)) = (u8)(1);
   *(u8 *)(((u8 *)(lbl_802A2E40) + 0x12)) = (u8)(1);

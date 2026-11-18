@@ -46,10 +46,10 @@ s32 fn_17_7FD4(S_fn_17_7FD4_0 *arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     f32 temp_f27;
     f32 temp_f29;
     f32 temp_f30;
-    u32 temp_r3;
-    s32 var_r3;
     f32 temp_f31;
     s32 var_r26;
+    u32 temp_r3;
+    s32 var_r3;
 
     var_r3 = arg0->f_100;
     if ((u8) M2C_FIELD(var_r3, u8 *, 0x1FE) != 0) {
@@ -75,7 +75,7 @@ loop_9:
             temp_f26 = temp_f27 * (f32) var_r26;
             fn_800D2718(&sp20, temp_f26 * temp_f29);
             temp_f1 = temp_f26 + temp_f30;
-            *((s32 *) &sp28) = sp8;
+            sp28 = sp8;
             *((s32 *) &sp2C) = spC;
             fn_800D32DC(&sp28, 0U, temp_f29 * temp_f1, temp_f29 * (temp_f31 + temp_f1));
             sp30 = sp8;

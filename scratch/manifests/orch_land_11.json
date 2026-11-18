@@ -1,0 +1,13 @@
+[
+ {
+  "unit": "main:fn_801E5BFC",
+  "src": "scratch/work/w_orch/landed/main__fn_801E5BFC.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O1,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+ }
+]

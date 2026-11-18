@@ -52,7 +52,7 @@ block_2:
         goto block_7;
     }
     var_ctr = (u32) (temp_r3 + 7) >> 3U;
-    if (temp_r3 <= 0) {
+    if (!(temp_r3 > 0)) {
         goto block_7;
     }
 loop_6:

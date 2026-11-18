@@ -303,7 +303,7 @@ LAB_801e8b44:
   }
   uVar16 = uVar2 >> 3;
   cVar14 = (char)iVar10;
-  iVar10 = iVar12;
+  *((s32 *) &iVar10) = iVar12;
   if (uVar16 != 0) {
     do {
       cVar15 = cVar14 + (char)((iVar11 * (iVar10 - iVar12)) / iVar8);

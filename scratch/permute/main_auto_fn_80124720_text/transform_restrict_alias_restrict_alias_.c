@@ -125,6 +125,7 @@ void fn_80124720(S_auto_fn_80124720_text_0 * __restrict arg0, f32 farg0, f32 far
             fn_8015D484((s32) temp_r3_3);
         }
         fn_8015D25C(&arg_sp10);
+        /* add `extern f32 fn_80070990(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_f1 = fn_80070990(*var_r30, (u32) &arg_sp10, lbl_8038A890);
         if (temp_f1 > temp_f31_2) {
             fn_801621B0((u32) *var_r30, temp_f1);

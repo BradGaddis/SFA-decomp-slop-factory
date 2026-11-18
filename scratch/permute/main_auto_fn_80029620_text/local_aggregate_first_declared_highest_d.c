@@ -12,8 +12,8 @@ void fn_80029620(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 temp_f1;
     f32 temp_f1_2;
     f32 temp_f2;
-    f32 var_f31;
     f32 temp_f2_2;
+    f32 var_f31;
     void *__restrict temp_r3;
     u32 *var_r30;
 

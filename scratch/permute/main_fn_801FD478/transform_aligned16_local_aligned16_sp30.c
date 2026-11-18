@@ -220,7 +220,7 @@ block_43:
                     }
 block_51:
                     temp_r0_2 = (temp_r0 >> 0x1F) + 1;
-                    if ((temp_r0_2 | var_r4) == 0) {
+                    if ((var_r4) | temp_r0_2 == 0) {
                         lbl_80386BE0 = 0x21;
                         return;
                     }
@@ -309,7 +309,7 @@ block_63:
                     temp_f8 = lbl_8038B410 * sp40;
                     temp_f1_4 = *((u8 *)&lbl_8021CBE0 + 0x20 + temp_r9_3) + ((lbl_8038B418 * sp40) + (lbl_8038B420 * (temp_f4 - (sp40 - temp_f10))));
                     temp_f0_4 = temp_f3 + (temp_f8 + temp_f1_4 + temp_f2_2);
-                    sp30 = temp_f0_4;
+                    *((s32 *) &sp30) = temp_f0_4;
                     unksp34 = 0;
                     var_f0 = temp_f1_4 - (((temp_f0_4 - temp_f3) - temp_f2_2) - temp_f8);
 block_80:

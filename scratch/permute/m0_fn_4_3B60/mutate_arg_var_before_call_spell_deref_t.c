@@ -3,7 +3,7 @@
 extern s32 fn_4_3CE0();               /* extern */
 __declspec(section ".data") extern u32 lbl_4_bss_270;
 __declspec(section ".data") extern M2C_UNK lbl_4_bss_274;
-__declspec(section ".data") extern const f32 lbl_4_rodata_130;
+__declspec(section ".data") extern f32 lbl_4_rodata_130;
 extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802A2B60;
 
@@ -65,7 +65,7 @@ block_13:
     *arg4 = 2;
 block_14:
     temp_r4 = (void *) (lbl_4_bss_270 + (var_r9 * 4));
-    temp_r8 = M2C_FIELD + lbl_4_bss_270(temp_r4, s32 *, 4);
+    temp_r8 = lbl_4_bss_270 + M2C_FIELD(temp_r4, s32 *, 4);
     if ((s32) M2C_FIELD(temp_r4, s32 *, 0x34) >= arg0) {
         goto block_16;
     }

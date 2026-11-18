@@ -3,11 +3,11 @@
 void *fn_8011497C();                                /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_12_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_12_rodata_33C;
-__declspec(section ".data") extern f32 lbl_12_rodata_3B8;
-__declspec(section ".data") extern f32 lbl_12_rodata_3C4;
-__declspec(section ".data") extern const f32 lbl_12_rodata_3D0;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3B8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3C4;
+__declspec(section ".data") extern f32 lbl_12_rodata_3D0;
 __declspec(section ".data") extern f32 lbl_12_rodata_46C;
-__declspec(section ".data") extern f32 lbl_12_rodata_484;
+__declspec(section ".data") extern const f32 lbl_12_rodata_484;
 __declspec(section ".data") extern f32 lbl_12_rodata_4CC;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
@@ -29,8 +29,8 @@ void fn_12_A350(u32 arg0) {
 #define arg_sp54 (*(s32 *)(sp_frame + 0x34))
 
     f32 temp_f1;
-    s16 temp_r0;
-    s16 temp_r29;
+    s32 temp_r0;
+    s32 temp_r29;
     s32 var_r0;
     u16 temp_r3_2;
     u16 temp_r3_4;

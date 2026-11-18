@@ -45,8 +45,8 @@ u32 fn_800D6E74(u32 arg0, u32 arg1, u32 arg2) {
     void *temp_r5_3;
     u8 *temp_r6;
 
-  temp_r4 = M2C_FIELD(temp_r6, u8 *, 4);
-     temp_r6 = (unsigned char *) (M2C_FIELD(arg0, M2C_UNK *, 0));
+  temp_r6 = (unsigned char *) (M2C_FIELD(arg0, M2C_UNK *, 0));
+   temp_r4 = M2C_FIELD(temp_r6, u8 *, 4);
     if (temp_r4 != 0) {
         var_r0 = M2C_FIELD(arg0 + temp_r4, M2C_UNK *, 0);
     } else {
@@ -98,8 +98,8 @@ loop_15:
         }
         var_r0_5 = 0U;
         *var_r5_2 = 0;
-        temp_r5_2 = (void *) (M2C_FIELD(arg0, M2C_UNK *, 0));
-        temp_r4_2 = M2C_FIELD(temp_r5_2, u8 *, 9);
+  temp_r4_2 = M2C_FIELD(temp_r5_2, u8 *, 9);
+         temp_r5_2 = (void *) (M2C_FIELD(arg0, M2C_UNK *, 0));
         if (temp_r4_2 != 0) {
             var_r0_5 = arg0 + temp_r4_2;
         }
@@ -117,8 +117,8 @@ loop_15:
             }
             M2C_STRUCT_COPY(var_r6, var_r5_3, 0x30);
         } else {
-            temp_r4_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 8));
-            temp_r5_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 0xA));
+  temp_r5_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 0xA));
+             temp_r4_3 = (void *) (arg0 + M2C_FIELD(temp_r5_2, u8 *, 8));
             M2C_FIELD(temp_r5_3, f32 *, 0) = (f32) M2C_FIELD(temp_r4_3, f32 *, 0);
             M2C_FIELD(temp_r5_3, f32 *, 4) = (f32) M2C_FIELD(temp_r4_3, f32 *, 4);
             M2C_FIELD(temp_r5_3, f32 *, 8) = (f32) M2C_FIELD(temp_r4_3, f32 *, 8);

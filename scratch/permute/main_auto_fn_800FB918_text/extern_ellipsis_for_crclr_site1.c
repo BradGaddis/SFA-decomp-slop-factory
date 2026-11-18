@@ -3,13 +3,13 @@
 extern u32 fn_800FBAE4();
 extern u32 fn_800FC6D4();
 extern u32 fn_800FC6E0();
-extern u32 fn_8003D1D4();
+extern u32 fn_8003D1D4(u32, u32, s32, s32);
 extern void fn_800FADE0();
 extern void fn_80020288(...);
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern u32 lbl_803862E8;
+extern s32 lbl_803862E8;
 extern f32 lbl_80389C54;
 extern f32 lbl_80389C58;
 extern f32 lbl_80389C5C;
@@ -23,15 +23,14 @@ void fn_800FB918(u32 arg0) {
     u32 s;
     u32 e;
     s32 i;
-    f32 v58;
-    f32 v60;
-    f32 v54;
-    f32 v64;
     f32 v68;
+    f32 v64;
+    f32 v54;
+    f32 v60;
+    f32 v58;
 
     s = arg0;
-    s = fn_8003D1D4((u32) &lbl_802B2900, s, -1U, 0x400U);
-    if (s != 0) {
+    if ((s = fn_8003D1D4((u32) &lbl_802B2900, s, -1U, 0x400U)) != 0) {
         lbl_803862E8 = s;
         M2C_FIELD(s, f32 *, 0x38) = (f32) lbl_80389C54;
         if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) == 1) {
@@ -40,11 +39,11 @@ void fn_800FB918(u32 arg0) {
             M2C_FIELD(s, f32 *, 0x3C) = (f32) lbl_80389C5C;
         }
         e = s;
-        v68 = lbl_80389C68;
-        v64 = lbl_80389C64;
-        v54 = lbl_80389C54;
-        v60 = lbl_80389C60;
         v58 = lbl_80389C58;
+        v60 = lbl_80389C60;
+        v54 = lbl_80389C54;
+        v64 = lbl_80389C64;
+        v68 = lbl_80389C68;
         for (i = 4; i != 0; i--) {
             M2C_FIELD(e, u8 *, 0x68) = 0xFF;
             M2C_FIELD(e, u8 *, 0x69) = 0xFF;

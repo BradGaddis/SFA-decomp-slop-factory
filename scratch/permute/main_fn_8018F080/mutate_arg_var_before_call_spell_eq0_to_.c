@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_80328460;
 
-    extern M2C_UNK fn_8018E7F0;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8018E7F0;
 u32 fn_8018F080(u32 arg0) {
     s16 spC;
     s16 spA;
@@ -46,7 +46,7 @@ u32 fn_8018F080(u32 arg0) {
     temp_r31 = (u8 *)&lbl_80328460 + (temp_r20 * 0x114);
     temp_r0 = M2C_FIELD(temp_r31, u8 *, 0x47);
     if ((s32) temp_r0 == 1) {
-        if (temp_r7) {
+        if (temp_r7 != 0) {
             var_r27 = M2C_FIELD(temp_r31, u32 *, 0xA8);
         } else {
             var_r27 = M2C_FIELD(temp_r31, u32 *, 0xA4);

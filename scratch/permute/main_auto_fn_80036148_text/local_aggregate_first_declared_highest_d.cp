@@ -39,10 +39,10 @@ typedef struct {
     u32 f40;
     u16 f44;
     u16 f46;
-    u8 f4F;
-    u8 f4E;
     u16 f48;
     u8 pad_4A[0x4];
+    u8 f4F;
+    u8 f4E;
 } CObj;
 
 M2C_UNK fn_80036568(s16, s32, f64, f64);            /* extern */
@@ -138,7 +138,8 @@ extern "C" void fn_80036148(f32 farg0, f64 farg1) {
         var_r8 += 1;
     }
     var_r3 = &lbl_802B27B0;
-    for (var_ctr_2 = 0; var_ctr_2 < 0x10; var_ctr_2++) {
+    var_ctr_2 = 0x10;
+    do {
         var_r4 = M2C_FIELD(var_r3, f32 **, 0);
         if (var_r4 != NULL) {
             if ((u32) *var_r4 != (u32) M2C_FIELD(var_r3, u32 *, 4)) {
@@ -203,7 +204,7 @@ extern "C" void fn_80036148(f32 farg0, f64 farg1) {
                 if (var_f4 > lbl_80387400) {
                     var_r4 = (f32 *)0x43300000U;
                     var_r5 = (M2C_UNK *) (var_r7_2 ^ 0x80000000);
-                    var_f2 = lbl_80387378;
+                    *((s32 *) &var_f2) = lbl_80387378;
                     temp_f1_4 = (lbl_80387400 * (f32) var_r7_2) / var_f4;
                     var_f1 = M2C_BITWISE(f32, (s32) temp_f1_4);
                     var_r7_2 = (s16) temp_f1_4;
@@ -216,7 +217,8 @@ extern "C" void fn_80036148(f32 farg0, f64 farg1) {
             }
         }
         var_r3 += 0x14;
-    }
+        var_ctr_2 -= 1;
+    } while (var_ctr_2 != 0);
     fn_80036568((s16) var_r4, (s32) var_r5, (f64) var_f1, var_f2);
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) != 0) {
         ((s32)0);

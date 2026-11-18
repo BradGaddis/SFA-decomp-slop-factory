@@ -98,7 +98,7 @@ loop_1:
         var_r4_2 = temp_r3;
     }
     var_r6 = 0;
-    if (var_r4_2 > 0) {
+    if (0 < var_r4_2) {
         temp_r7 = var_r4_2 - 8;
         if (var_r4_2 > 8) {
             temp_r0 = var_r4_2 - 1;
@@ -112,8 +112,8 @@ loop_1:
                     temp_r10 = temp_r0 - (var_r6 + 4);
                     temp_r9 = temp_r0 - (var_r6 + 5);
                     temp_r12 = *((u8 *)&lbl_8034D508 + (temp_r0 - (var_r6 + 2)));
-  temp_r8_4 = temp_r0 - (var_r6 + 6);
-   temp_r7_2 = temp_r0 - (var_r6 + 7);
+  temp_r7_2 = temp_r0 - (var_r6 + 7);
+                     temp_r8_4 = temp_r0 - (var_r6 + 6);
                     var_r6 += 8;
                     M2C_FIELD(temp_r5, u8 *, 2) = temp_r12;
                     M2C_FIELD(temp_r5, u8 *, 3) = (u8) *((u8 *)&lbl_8034D508 + temp_r11);
@@ -139,7 +139,7 @@ loop_1:
     }
     *((u8 *) (arg2) + var_r6) = 0;
     temp_ret = strlen((s32) arg2, (s32) (u32) (u64) fn_801FA828((void *) arg2, &lbl_802172C0, (arg3 - strlen((s32) arg2, var_r4_2)) - 1));
-    temp_r31 = (unsigned char *) (arg2 + strlen((s32) arg2, (s32) (u32) (u64) temp_ret));
+    temp_r31 = (unsigned char *) (strlen + arg2((s32) arg2, (s32) (u32) (u64) temp_ret));
     var_r8_2 = arg1;
     var_r3_4 = temp_r31;
     var_r7 = 0;
@@ -168,7 +168,7 @@ loop_19:
                 var_r8_2 = (((var_r8_2 / 10) / 10) / 10) / 10;
                 M2C_FIELD(var_r3_4, s8 *, 3) = temp_r5_2;
                 if (!var_r8_2) {
-                    *(temp_r31 + temp_r7_5) = 0;
+                    *(temp_r7_5 + temp_r31) = 0;
                 } else {
                     var_r7 = temp_r7_5 + 1;
                     var_r3_4 += 4;
@@ -200,7 +200,7 @@ loop_19:
                     temp_r8_5 = temp_r0_3 - (var_r3 + 4);
                     temp_r7_7 = temp_r0_3 - (var_r3 + 5);
                     temp_r10_2 = *((u8 *)&lbl_8034D508 + (temp_r0_3 - (var_r3 + 2)));
-                    temp_r6_2 = temp_r0_3 - (6 + var_r3);
+                    temp_r6_2 = temp_r0_3 - (var_r3 + 6);
                     temp_r5_3 = temp_r0_3 - (var_r3 + 7);
                     var_r3 += 8;
                     M2C_FIELD(temp_r28, u8 *, 2) = temp_r10_2;

@@ -124,7 +124,6 @@ block_16:
     M2C_FIELD(arg0, s32 *, 0x58) = (s32) ((s32) -M2C_FIELD(arg0, s32 *, 0x2D4) >> 2);
     M2C_FIELD(arg0, f32 *, 0x5C) = (f32) M2C_FIELD(arg0, f32 *, 0x128);
     M2C_FIELD(arg0, f32 *, 0x60) = (f32) M2C_FIELD(arg0, f32 *, 0x12C);
-    /* add `extern f32 fn_80040028(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_80040028(arg0, 0U);
 block_17:
     return (u32) var_r3;

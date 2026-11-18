@@ -1,0 +1,64 @@
+[1/34] m2:fn_6_4084: no chain closes it
+[2/34] m4:fn_8_F240: no chain closes it
+[3/34] m4:fn_8_23324: no chain closes it
+[4/34] m9:fn_12_1E094: no chain closes it
+main:auto_fn_8007017C_text: GATE-PASS via chain 'all' (6s)
+[5/34] main:auto_fn_8007017C_text: all
+[6/34] main:auto_fn_80057E9C_text: no chain closes it
+[7/34] main:auto_fn_800D7FA8_text: no chain closes it
+[8/34] mb05:fn_17_85E8: no chain closes it
+m8:fn_11_2B964: GATE-PASS via chain 'all' (5s)
+[9/34] m8:fn_11_2B964: all
+m8:fn_11_3E944: GATE-PASS via chain 'all' (6s)
+[10/34] m8:fn_11_3E944: all
+[11/34] main:fn_801CBAF8: no chain closes it
+main:auto_fn_800554C8_text: GATE-PASS via chain 'all' (5s)
+[12/34] main:auto_fn_800554C8_text: all
+m8:fn_11_E0EC: GATE-PASS via chain 'all' (5s)
+[13/34] m8:fn_11_E0EC: all
+[14/34] main:auto_fn_8006ABE0_text: no chain closes it
+[15/34] main:auto_fn_800EBD3C_text: no chain closes it
+[16/34] main:auto_fn_800723E0_text: no chain closes it
+m8:fn_11_F298: GATE-PASS via chain 'all' (5s)
+[17/34] m8:fn_11_F298: all
+m2:fn_6_11184: GATE-PASS via chain 'all' (5s)
+[18/34] m2:fn_6_11184: all
+[19/34] m8:fn_11_3BD3C: no chain closes it
+[20/34] main:auto_fn_80018774_text: no chain closes it
+main:fn_8019EDD0: GATE-PASS via chain 'all' (5s)
+[21/34] main:fn_8019EDD0: all
+main:fn_80176A14: GATE-PASS via chain 'all' (6s)
+[22/34] main:fn_80176A14: all
+main:fn_801DF658: GATE-PASS via chain 'all' (5s)
+[23/34] main:fn_801DF658: all
+main:fn_8015E670: GATE-PASS via chain 'all' (5s)
+[24/34] main:fn_8015E670: all
+main:fn_8016A5EC: GATE-PASS via chain 'all' (5s)
+[25/34] main:fn_8016A5EC: all
+main:fn_801800C4: GATE-PASS via chain 'all' (5s)
+[26/34] main:fn_801800C4: all
+main:fn_8017CF04: GATE-PASS via chain 'all' (5s)
+[27/34] main:fn_8017CF04: all
+main:fn_801891D4: GATE-PASS via chain 'all' (5s)
+[28/34] main:fn_801891D4: all
+main:fn_80132214: GATE-PASS via chain 'all' (5s)
+[29/34] main:fn_80132214: all
+main:fn_801DF340: GATE-PASS via chain 'all' (5s)
+[30/34] main:fn_801DF340: all
+main:fn_801CE870: GATE-PASS via chain 'all' (5s)
+[31/34] main:fn_801CE870: all
+main:fn_80175544: GATE-PASS via chain 'all' (5s)
+[32/34] main:fn_80175544: all
+[33/34] main:fn_801E7858: no chain closes it
+main:auto_03_80029520_text: GATE-PASS via chain 'all' (5s)
+[34/34] main:auto_03_80029520_text: all
+{
+ "units": 34,
+ "rows": 20,
+ "by_chain": {
+  "none": 14,
+  "all": 20
+ },
+ "manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/manifests/chain_variant_02.json",
+ "skipped": []
+}

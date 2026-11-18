@@ -1,7 +1,7 @@
 #include "types.h"
 
 extern void fn_8001747C();
-extern void fn_8001A598();
+extern void fn_8001A598(...);
 extern s32 lbl_80385F44;
 extern s32 lbl_80385F48;
 extern s32 lbl_80385F50;

@@ -150,6 +150,7 @@ void fn_11_40258(void *arg0) {
                         var_r31 = 0;
                         var_r29 = 0;
                         do {
+                            /* add `extern f32 fn_80126798(s32);` at file scope if retail shows a bare `bl` with no conversion */
                             temp_ret = fn_80126798(var_r29, var_r4);
                             *((s32 *) &temp_r3_2) = temp_ret;
                             var_r4 = (u32) (u64) temp_ret;
@@ -250,7 +251,6 @@ loop_57:
                         break;
                     case 4:                         /* switch 2 */
                         var_r26_2 = 0;
-                        /* add `extern f32 fn_11_342D8(s32);` at file scope if retail shows a bare `bl` with no conversion */
                         temp_r3_7 = fn_11_342D8(temp_r4);
                         if (temp_r3_7 != NULL) {
                             if ((s32) M2C_FIELD(temp_r3_7, s32 *, 4) != 0) {

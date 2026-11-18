@@ -25,7 +25,7 @@ u32 fn_8019F1A4(u32 arg0, u32 arg1) {
     s32 temp_r4_13;
     s32 temp_r4_14;
     s32 temp_r4_15;
-    s32 temp_r4_16;
+    void *phi_r5_2;
     s32 temp_r4_2;
     s32 temp_r4_3;
     s32 temp_r4_4;
@@ -98,7 +98,7 @@ u32 fn_8019F1A4(u32 arg0, u32 arg1) {
     s32 phi_ctr_4;
     void *phi_r5;
     s32 phi_r4_2;
-    void *phi_r5_2;
+    s32 temp_r4_16;
     u8 *phi_r3_2;
     s32 phi_ctr_5;
     s32 phi_r4_3;
@@ -158,12 +158,12 @@ u32 fn_8019F1A4(u32 arg0, u32 arg1) {
             phi_r6_2 = (void *) arg1;
             phi_r7 = temp_r30;
             phi_ctr = (u32) (temp_r3_7 + 7) >> 3U;
-            if (0 < temp_r3_7) {
+            if (temp_r3_7 > 0) {
                 do {
                     temp_r8 = phi_r8_4 + 8;
                     M2C_FIELD(phi_r7, s32 *, 4) = (s32) M2C_FIELD(phi_r6_2, s32 *, 0);
                     M2C_FIELD(phi_r7, s32 *, 8) = (s32) M2C_FIELD(phi_r6_2, s32 *, 4);
-                    M2C_FIELD(phi_r7, s32 *, 0xC) = (s32) M2C_FIELD(phi_r6_2, s32 *, 8);
+                    if (M2C_FIELD(phi_r7, s32 *, 8)) M2C_FIELD(phi_r7, s32 *, 0xC) = (s32) M2C_FIELD(phi_r6_2, s32 *, 8);
                     M2C_FIELD(phi_r7, s32 *, 0x10) = (s32) M2C_FIELD(phi_r6_2, s32 *, 0xC);
                     M2C_FIELD(phi_r7, s32 *, 0x14) = (s32) M2C_FIELD(phi_r6_2, s32 *, 0x10);
                     M2C_FIELD(phi_r7, s32 *, 0x18) = (s32) M2C_FIELD(phi_r6_2, s32 *, 0x14);
@@ -172,10 +172,10 @@ u32 fn_8019F1A4(u32 arg0, u32 arg1) {
                     temp_ctr = phi_ctr - 1;
                     phi_r6_2 += 0x20;
                     phi_r7 += 0x20;
-                    phi_ctr = temp_ctr;
+                    *((s32 *) &phi_ctr) = temp_ctr;
                     phi_r8 = temp_r8;
                     phi_r8_4 = temp_r8;
-                } while (temp_ctr != 0);
+                } while (temp_ctr);
             }
         }
         temp_r6 = phi_r8 * 4;
@@ -279,7 +279,7 @@ loop_18:
             }
         }
     }
-    if (phi_r8_2 < 0x10) {
+    if (!(phi_r8_2 >= 0x10)) {
 
     } else {
         phi_r7_2 = NULL;

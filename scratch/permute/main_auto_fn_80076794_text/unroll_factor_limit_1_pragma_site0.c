@@ -15,6 +15,7 @@ extern const f32 lbl_80388154;
 extern const f32 lbl_80388158;
 extern const f32 lbl_8038815C;
 
+extern f32 fn_8015F068();
 void fn_80076794(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     M2C_UNK sp8;
     M2C_UNK *var_r4;

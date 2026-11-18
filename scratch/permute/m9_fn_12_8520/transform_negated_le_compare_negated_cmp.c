@@ -1,6 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
 #pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern f32 lbl_12_rodata_39C;
@@ -110,7 +109,7 @@ block_22:
     fn_8015CD98();
     var_r25 += 1;
     var_r29 += 4;
-    if (var_r25 < 2) {
+    if (!(var_r25 >= 2)) {
         goto loop_17;
     }
     goto block_36;
@@ -146,7 +145,7 @@ block_31:
     fn_8015CD98();
     var_r25_2 += 1;
     var_r26 += 4;
-    if (!(var_r25_2 >= 2)) {
+    if (var_r25_2 < 2) {
         goto loop_26;
     }
     goto block_36;

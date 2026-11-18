@@ -22,9 +22,9 @@ void fn_8_2AA34(u8 * __restrict arg0) {
     u8 *self = arg0;
     s32 *sp10;
     void **spC;
-    f32 temp_f1;
-    f32 temp_f1_2;
     s32 *temp_r4;
+    f32 temp_f1_2;
+    f32 temp_f1;
     s32 *temp_r4_4;
     s32 *temp_r4_5;
     s32 *temp_r4_8;
@@ -52,15 +52,15 @@ void fn_8_2AA34(u8 * __restrict arg0) {
     void *temp_r4_7;
     s32 phi_r6;
     s32 phi_r6_2;
-    s32 phi_r6_3;
     f32 phi_f1;
+    s32 phi_r6_3;
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;
     f32 __m2c_bw3;
     u8 *sp8;
-    temp_f1 = M2C_FIELD(M2C_FIELD(self, void **, 0), f32 (**)(), 0x2C)();
-    temp_r3 = M2C_FIELD(self, void **, 0x148);
+  temp_f1 = M2C_FIELD(M2C_FIELD(self, void **, 0), f32 (**)(), 0x2C)();
+   temp_r3 = M2C_FIELD(self, void **, 0x148);
     temp_r30 = temp_r3 + 8;
     if ((void *) (self + 0x10C) != temp_r30) {
         temp_r4 = M2C_FIELD(self, s32 **, 0x110);
@@ -89,8 +89,8 @@ void fn_8_2AA34(u8 * __restrict arg0) {
                         if ((void *) lbl_8_bss_2C == temp_r3_2) {
                             lbl_8_bss_2C = M2C_FIELD(temp_r3_2, void **, 0);
                         }
-                        temp_r7 = M2C_FIELD(temp_r3_2, u32 *, 8);
-                        phi_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
+  phi_r6 = (1 << (temp_r7 + (lbl_8_bss_30 + 1))) + 0x10;
+                         temp_r7 = M2C_FIELD(temp_r3_2, u32 *, 8);
                         if (temp_r7 >= (u32) lbl_8_bss_34) {
                             phi_r6 = ((temp_r7 + 0xF) & 0xFFFFFFF0) + 0x10;
                         }
@@ -139,7 +139,7 @@ void fn_8_2AA34(u8 * __restrict arg0) {
         M2C_FIELD(temp_r3_4, void **, 0x14) = (void *) (temp_r3_4 + 0xC);
     }
     temp_f1_2 = fn_8_7634(&spC, temp_r3_4);
-    phi_f1 = temp_f1_2;
+    *((s32 *) &phi_f1) = temp_f1_2;
     if ((void *) (self + 0xFC) != &spC) {
         temp_r4_5 = M2C_FIELD(self, s32 **, 0x100);
         if (temp_r4_5 != NULL) {

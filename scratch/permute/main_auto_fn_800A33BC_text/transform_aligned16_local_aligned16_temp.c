@@ -47,9 +47,9 @@ u32 fn_800A33BC(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
 #define arg_sp98 (*(M2C_UNK *)(sp_frame + 0x78))
 
     M2C_UNK *var_r6;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 var_f1;
-    s16 __attribute__((aligned(16))) temp_r29_2;
+    s16 temp_r29_2;
     s32 temp_r29;
     u8 *temp_r5;
 

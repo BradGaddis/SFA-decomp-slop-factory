@@ -1,10 +1,11 @@
 #include "types.h"
 
-void *fn_11_3438C(u8);                              /* extern */
+void fn_11_3438C[0](u8);                              /* extern */
 extern s32 fn_11_34BCC();                               /* extern */
 extern M2C_UNK fn_11_3E684();        /* extern */
 
 s32 fn_11_34CD4(void *arg0, s32 arg1) {
+    u16 s0;
     s32 spC;
     s32 sp8;
     s16 *var_r3;
@@ -133,7 +134,7 @@ block_27:
     return -1;
 block_29:
     var_r26 = var_r30;
-    if (var_r30 >= 0) {
+    if ((var_r30 >= 0) != 0) {
         goto block_44;
     }
     temp_r25 = M2C_FIELD(arg0, s16 *, 0xA);
@@ -213,7 +214,7 @@ block_48:
         goto block_53;
     }
 loop_49:
-    temp_r9 = (void *) (M2C_FIELD(temp_r3_6, s32 *, 8) + (var_r6[0] * 0xC));
+    temp_r9 = (void *) (M2C_FIELD(temp_r3_6, s32 *, 8) + (*var_r6 * 0xC));
     if (!(M2C_FIELD(temp_r9, u8 *, 4) & 4)) {
         goto block_51;
     }

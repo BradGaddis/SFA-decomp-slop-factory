@@ -6,8 +6,8 @@ u32 fn_801F1D4C(u32 arg0, u32 arg1) {
     u32 sp8;
     s32 temp_r4_2;
     s32 var_ctr_2;
-    s32 var_r5_2;
     s32 var_r6;
+    s32 var_r5_2;
     u32 *var_r5;
     u32 temp_r0;
     u32 temp_r26;
@@ -38,8 +38,8 @@ u32 fn_801F1D4C(u32 arg0, u32 arg1) {
     void *temp_r4_6;
     u8 *temp_r5;
     u32 var_ctr;
-    u32 b0;
     u8 *var_r10;
+    u32 b0;
 
     var_r3 = arg0;
     var_r6 = 0;

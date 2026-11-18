@@ -2,7 +2,7 @@
 
 extern f32 lbl_80385B00;
 extern const f32 lbl_803888F8;
-extern volatile $f32 $lbl_803888FC;
+extern volatile f32 lbl_803888FC;
 
 void fn_8009ADB8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 temp_f0;
@@ -21,13 +21,12 @@ void fn_8009ADB8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s16 temp_r5;
 
     temp_f0 = M2C_FIELD(arg0, f32 *, 0x17C);
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (temp_f0 == lbl_80385B00) {
+    if (temp_f0 <= lbl_80385B00) {
         M2C_FIELD(arg0, f32 *, 0x18C) = (f32) M2C_FIELD(arg0, f32 *, 0x180);
         M2C_FIELD(arg0, f32 *, 0x190) = (f32) M2C_FIELD(arg0, f32 *, 0x184);
         M2C_FIELD(arg0, f32 *, 0x194) = (f32) M2C_FIELD(arg0, f32 *, 0x188);
         M2C_FIELD(arg0, s16 *, 0x1B6) = (s16) M2C_FIELD(arg0, s16 *, 0x1B0);
-        M2C_FIELD(arg0, s16 *, 0x1B8) = (s16) M2C_FIELD(arg0, s16 *, 0x1B2);
+        if (M2C_FIELD(arg0, s16 *, 0x1B6)) M2C_FIELD(arg0, s16 *, 0x1B8) = (s16) M2C_FIELD(arg0, s16 *, 0x1B2);
         M2C_FIELD(arg0, s16 *, 0x1BA) = (s16) M2C_FIELD(arg0, s16 *, 0x1B4);
     } else {
         temp_f6 = M2C_FIELD(arg0, f32 *, 0x18C);
@@ -40,7 +39,7 @@ void fn_8009ADB8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
         M2C_FIELD(arg0, s16 *, 0x1B8) = (s16) (((f32) (s16) (M2C_FIELD(arg0, s16 *, 0x1B2) - M2C_FIELD(arg0, s16 *, 0x1B8)) * temp_f7) + (f32) M2C_FIELD(arg0, s16 *, 0x1B8));
         M2C_FIELD(arg0, s16 *, 0x1BA) = (s16) (((f32) (s16) (M2C_FIELD(arg0, s16 *, 0x1B4) - M2C_FIELD(arg0, s16 *, 0x1BA)) * temp_f7) + (f32) M2C_FIELD(arg0, s16 *, 0x1BA));
     }
-    temp_f7_2 = lbl_803888F8 * lbl_80385B00 * lbl_80385B00;
+    temp_f7_2 = lbl_803888F8 * (lbl_80385B00 * lbl_80385B00);
     M2C_FIELD(arg0, f32 *, 0x1A4) = (f32) (((M2C_FIELD(arg0, f32 *, 0x18C) - M2C_FIELD(arg0, f32 *, 0x198)) * temp_f7_2) + M2C_FIELD(arg0, f32 *, 0x1A4));
     M2C_FIELD(arg0, f32 *, 0x1A8) = (f32) (((M2C_FIELD(arg0, f32 *, 0x190) - M2C_FIELD(arg0, f32 *, 0x19C)) * temp_f7_2) + M2C_FIELD(arg0, f32 *, 0x1A8));
     M2C_FIELD(arg0, f32 *, 0x1AC) = (f32) (((M2C_FIELD(arg0, f32 *, 0x194) - M2C_FIELD(arg0, f32 *, 0x1A0)) * temp_f7_2) + M2C_FIELD(arg0, f32 *, 0x1AC));

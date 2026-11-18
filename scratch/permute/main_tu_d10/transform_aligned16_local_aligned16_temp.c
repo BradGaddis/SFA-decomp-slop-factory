@@ -26,10 +26,10 @@ extern const f32 lbl_803890C8;
 
 s32 fn_800B4BE8(void) {
     M2C_UNK *var_r23;
-    f32 temp_f2;
+    f32 __attribute__((aligned(16))) temp_f2;
     f32 var_f1;
     s32 temp_r0_5;
-    s32 __attribute__((aligned(16))) temp_r20;
+    s32 temp_r20;
     s32 temp_r27;
     s32 temp_r28;
     s32 temp_r3_2;

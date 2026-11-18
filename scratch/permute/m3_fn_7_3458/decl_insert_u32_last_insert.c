@@ -28,6 +28,7 @@ void fn_7_3458(u8 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f
     s32 temp_r31;
     s32 temp_r4;
     s8 temp_r29;
+    u32 b0;
     u16 *temp_r4_4;
     u32 temp_r5;
     u32 temp_r5_2;
@@ -45,7 +46,6 @@ void fn_7_3458(u8 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f
     void *temp_r4_2;
     void *temp_r4_3;
     u32 temp_r5_3;
-    u32 b0;
 
     temp_r31 = arg1 * 0x3C;
     temp_r25 = temp_r31 + 0x110;

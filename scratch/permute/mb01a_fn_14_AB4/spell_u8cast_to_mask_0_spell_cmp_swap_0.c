@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_14_rodata_94;
 __declspec(section ".data") extern M2C_UNK lbl_14_rodata_A0;
 __declspec(section ".data") extern f32 lbl_14_rodata_A8;
 __declspec(section ".data") extern f32 lbl_14_rodata_B4;
-__declspec(section ".data") extern f32 lbl_14_rodata_C8;
+__declspec(section ".data") extern const f32 lbl_14_rodata_C8;
 __declspec(section ".data") extern f32 lbl_14_rodata_CC;
 __declspec(section ".data") extern f32 lbl_14_rodata_D4;
 __declspec(section ".data") extern f32 lbl_14_rodata_D8;
@@ -15,20 +15,20 @@ __declspec(section ".data") extern f32 lbl_14_rodata_E4;
 __declspec(section ".data") extern f32 lbl_14_rodata_E8;
 __declspec(section ".data") extern f64 lbl_14_rodata_F0;
 __declspec(section ".data") extern f64 lbl_14_rodata_F8;
-extern f32 lbl_80385AA8;
-extern s32 lbl_80385AF4;
+extern volatile f32 lbl_80385AA8;
+extern volatile s32 lbl_80385AF4;
 extern M2C_UNK lbl_80386170;
 
 s32 fn_14_AB4(u8 * __restrict arg0) {
     u8 *self = arg0;
     f32 sp48;
-    f32 sp44;
-    f32 sp40;
+    f32 __attribute__((aligned(16))) sp44;
+    f32 __attribute__((aligned(16))) sp40;
     f32 sp3C;
-    f32 sp38;
-    f32 sp34;
-    u8 *unksp2E;
+    f32 __attribute__((aligned(16))) sp38;
+    f32 __attribute__((aligned(16))) sp34;
     u16 sp30;
+    u8 *unksp2E;
     s32 sp2C;                                       /* compiler-managed */
     M2C_UNK sp24;
     s32 sp20;
@@ -152,7 +152,7 @@ block_26:
     if (!(sp44 < lbl_14_rodata_A8)) {
         goto block_29;
     }
-    sp44 = lbl_14_rodata_E4;
+    *((s32 *) &sp44) = lbl_14_rodata_E4;
     goto block_30;
 block_29:
     sp44 = lbl_14_rodata_B4;

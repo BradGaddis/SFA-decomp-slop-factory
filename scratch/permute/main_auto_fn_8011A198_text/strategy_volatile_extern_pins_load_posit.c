@@ -29,8 +29,8 @@ u32 fn_8011A198(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp18;
     s32 sp14;
     s32 sp10;
-    s32 spC;
     s32 sp8;
+    s32 spC;
     f32 *var_r3_2;
     f32 temp_f1;
     s32 var_r4;

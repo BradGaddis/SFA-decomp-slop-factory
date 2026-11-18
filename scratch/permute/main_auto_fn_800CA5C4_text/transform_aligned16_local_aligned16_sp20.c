@@ -183,7 +183,7 @@ void fn_800CA5C4(u32 arg0, u32 arg1) {
         if ((u32) lbl_8038617C == 0U) {
             var_r3_7 = 0;
             sp8 = (u32 *) M2C_FIELD(&lbl_80386170, u32 *, 0);
-            spC = lbl_80386174;
+            *((s32 *) &spC) = lbl_80386174;
             if (((u32) M2C_FIELD(&lbl_80386170, u8 ***, 0) != 0) && ((u32) M2C_FIELD(M2C_FIELD(&lbl_80386170, u32 *, 0), M2C_UNK *, 0) == (u32) lbl_80386174)) {
                 var_r3_7 = 1;
             }

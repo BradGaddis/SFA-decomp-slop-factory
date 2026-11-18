@@ -35,6 +35,7 @@ u32 fn_801208E8(u32 arg0) {
     u8 temp_r26;
     M2C_UNK *phi_r31_2;
     u32 phi_r3;
+    u32 b0;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0xD0);
     temp_r3 = temp_ret;

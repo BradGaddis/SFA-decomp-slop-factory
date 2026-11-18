@@ -31,11 +31,11 @@ void fn_8016C918(u32 arg0, f32 farg0, f32 farg1) {
     f32 temp_f31_2;
     s32 var_r28;
     u16 var_r31;
-    temp_r30 * u8;
+    u8 *temp_r30;
     f32 __m2c_bw1;
     u8 *temp_r3;
     u8 *var_r25;
-    u8 *var_r25_2;
+    var_r25_2 * u8;
     u8 *var_r26;
     u8 *var_r28_2;
 

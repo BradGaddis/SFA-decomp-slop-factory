@@ -24,7 +24,7 @@ u32 fn_80023914(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f0;
     f32 temp_f29;
     f32 temp_f2;
-    f32 __attribute__((aligned(16))) temp_f2_2;
+    f32 temp_f2_2;
     f32 temp_f2_3;
     f32 temp_f2_4;
     f32 temp_f30;
@@ -48,7 +48,7 @@ u32 fn_80023914(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u32 var_r31;
 
     var_r31 = arg7;
-    if (var_r31 != 0) {
+    if (var_r31) {
         goto block_2;
     }
     var_r31 = arg6;
@@ -59,7 +59,7 @@ block_2:
     temp_f29 = M2C_FIELD(arg5, f32 *, 0x14) + temp_f3;
     fn_8015D214((s32) arg6);
     fn_8015EA1C(&arg_sp40, (void *) arg3, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    if (var_r31 == 0) {
+    if (!var_r31) {
         goto block_4;
     }
     fn_8015D214((s32) var_r31);
@@ -118,7 +118,7 @@ block_10:
     if (lbl_80387064 != (f32) fabs((temp_f2_2 * arg_sp38) + arg_sp48)) {
         goto block_15;
     }
-    if (var_f28 > lbl_80387064) {
+    if (lbl_80387064 < var_f28) {
         goto block_14;
     }
     if (!(var_f28 > temp_f2_2)) {

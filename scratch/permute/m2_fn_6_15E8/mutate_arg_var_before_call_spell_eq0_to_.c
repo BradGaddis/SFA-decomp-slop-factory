@@ -109,7 +109,7 @@ loop_11:
 block_13:
     var_r21 += 1;
     var_r24 += 0xC9;
-    if (var_r21 < 3) {
+    if (3 > var_r21) {
         goto loop_11;
     }
     fn_800A1160(0x1002004DU, ((s8) M2C_FIELD(&lbl_6_bss_264, u8 *, 0x10) * 0xC9) + 0x25, 0x11FU, ((s32)0), ((s32)0), M2C_FIELD(arg0, f32 *, 0xB4), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));

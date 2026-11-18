@@ -97,9 +97,9 @@ loop_11:
     temp_r9 = (u8 *)&lbl_8029BD9C + temp_r5;
     M2C_FIELD(var_r10, s32 *, 0) = (s32) M2C_FIELD(temp_r9, s32 *, 0);
     M2C_FIELD(var_r10, s32 *, 4) = (s32) M2C_FIELD(temp_r9, s32 *, 4);
-    M2C_FIELD(var_r10, s32 *, 8) = (s32) M2C_FIELD(temp_r9, s32 *, 8);
+    if (M2C_FIELD(var_r10, s32 *, 4)) M2C_FIELD(var_r10, s32 *, 8) = (s32) M2C_FIELD(temp_r9, s32 *, 8);
     M2C_FIELD(var_r10, s32 *, 0xC) = (s32) M2C_FIELD(temp_r9, s32 *, 0xC);
-    if (M2C_FIELD(var_r10, s32 *, 0xC)) M2C_FIELD(var_r10, s32 *, 0x10) = (s32) M2C_FIELD(temp_r9, s32 *, 0x10);
+    M2C_FIELD(var_r10, s32 *, 0x10) = (s32) M2C_FIELD(temp_r9, s32 *, 0x10);
     M2C_FIELD(var_r10, s32 *, 0x14) = (s32) M2C_FIELD(temp_r9, s32 *, 0x14);
     temp_r9_2 = (u8 *)&lbl_8029BD9C + (temp_r6 * 0x1C);
     M2C_FIELD(var_r10, s32 *, 0x18) = (s32) M2C_FIELD(temp_r9, s32 *, 0x18);

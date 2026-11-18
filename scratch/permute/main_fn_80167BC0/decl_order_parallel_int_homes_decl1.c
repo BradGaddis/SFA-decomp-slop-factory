@@ -57,8 +57,8 @@ u32 fn_80167BC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 temp_f25_2;
     f32 temp_f25_3;
     f32 temp_f26;
-    f32 temp_f26_2;
     f32 temp_f26_3;
+    f32 temp_f26_2;
     void *var_r24;
     f32 temp_f26_5;
     f32 temp_f26_6;
@@ -135,8 +135,8 @@ u32 fn_80167BC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     void *var_r27;
     u8 *var_r28;
     u8 *var_r29;
-    u8 *var_r31;
     u8 *var_r30;
+    u8 *var_r31;
 
     u32 saved_reg_r24;
     u32 saved_reg_r25;

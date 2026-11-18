@@ -34,8 +34,8 @@ void fn_800E6A80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s32 spCC;
     f32 spC8;
     f32 spC4;
-    f32 spC0;
     u32 spBC;
+    f32 spC0;
     u32 *spB8;
     M2C_UNK spB0;
     M2C_UNK spA8;
@@ -95,8 +95,8 @@ void fn_800E6A80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     void *temp_r5_3;
     void *temp_r5_4;
     u8 phi_r4;
-    u32 *phi_r5;
     u8 phi_r4_2;
+    u32 *phi_r5;
 
     spB8 = NULL;
     spBC = -1U;

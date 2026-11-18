@@ -9,7 +9,7 @@ extern "C" M2C_UNK fn_800C25B8(M2C_UNK);
 extern "C" M2C_UNK fn_8015F430();
 
 extern "C" s32 fn_800C25B8(M2C_UNK);                           /* extern */
-extern "C" s32 fn_80126778(M2C_UNK);                           /* extern */
+s32 fn_80126778(M2C_UNK);                           /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802A2D20;
 extern "C" u8 *lbl_80386118;

@@ -1,17 +1,22 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_80299A38;
-extern M2C_UNK lbl_80385BBC;
-extern f32 lbl_80385BC8;
-extern const f32 lbl_80386CEC;
-extern const f32 lbl_80386CF0;
-extern f32 lbl_80386CF4;
-extern f64 lbl_80386CF8;
-extern const f32 lbl_80386D08;
-extern const f32 lbl_80386D0C;
-extern const f32 lbl_80386D10;
 
-u32 fn_80015B38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_80171A34(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+__declspec(section ".data") extern M2C_UNK lbl_80299A38;
+ M2C_UNK lbl_80385BBC;
+ f32 lbl_80385BC8;
+ const f32 lbl_80386CEC;
+ const f32 lbl_80386CF0;
+ f32 lbl_80386CF4;
+ f64 lbl_80386CF8;
+ const f32 lbl_80386D08;
+ const f32 lbl_80386D0C;
+ const f32 lbl_80386D10;
+
+ u32 fn_80015B38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1) {
     f64 __m2c_bw1;
     f64 __m2c_bw2;
     f64 __m2c_bw3;

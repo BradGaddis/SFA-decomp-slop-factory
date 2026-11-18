@@ -151,7 +151,7 @@ loop_23:
     }
     var_r30 = (u8 *) 0;
 block_25:
-    if (!var_r30) {
+    if (var_r30 == NULL) {
         goto block_48;
     }
     temp_r9 = M2C_FIELD(var_r30, u16 *, 6);

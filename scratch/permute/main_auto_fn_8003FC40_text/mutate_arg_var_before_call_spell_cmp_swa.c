@@ -1,9 +1,10 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
-extern f32 lbl_80387540;
-extern f32 lbl_80387544;
+extern const f32 lbl_80387540;
+extern const f32 lbl_80387544;
 extern f32 lbl_80387560;
 extern f32 lbl_80387594;
 extern f32 lbl_80387598;
@@ -128,7 +129,7 @@ u32 fn_8003FC40(u32 arg0, u32 arg1, u32 arg2) {
     }
     var_f1_2 = lbl_80387544;
     temp_f2_4 = M2C_FIELD(arg2, f32 *, 0x34);
-    if (temp_f2_4 < var_f1_2) {
+    if (var_f1_2 > temp_f2_4) {
 
     } else {
         var_f1_2 = temp_f2_4;
@@ -138,7 +139,7 @@ u32 fn_8003FC40(u32 arg0, u32 arg1, u32 arg2) {
 
     } else {
         var_f0 = lbl_80387544;
-        if (temp_f2_4 < var_f0) {
+        if (var_f0 > temp_f2_4) {
 
         } else {
             var_f0 = temp_f2_4;

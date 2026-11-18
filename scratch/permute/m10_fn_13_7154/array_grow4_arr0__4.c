@@ -83,7 +83,7 @@ void fn_13_7154(u8 *arg0) {
     if (var_r31 == NULL) {
         goto block_3;
     }
-    if ((u32) *var_r31 != (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
+    if ((u32) *var_r31 == (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
         goto block_3;
     }
     goto block_4;
@@ -150,7 +150,7 @@ block_20:
     M2C_FIELD(arg0, f32 *, 0x188) = (f32) (lbl_13_rodata_728 * (f32) fn_80020344(-0x64, 0x64));
     M2C_FIELD(arg0, f32 *, 0x164) = (f32) ((lbl_13_rodata_730 * (f32) fn_800203E4(0x14)) + lbl_13_rodata_72C);
 block_22:
-    if ((s32) M2C_FIELD((var_r31 + temp_r29), u8 *, 0x168) == 1) {
+    if ((s32) M2C_FIELD((u8 *) var_r31, u8 *, temp_r29 + 0x168) == 1) {
         goto block_29;
     }
     M2C_FIELD(arg0, s32 *, 0x34) = 0;
@@ -331,7 +331,7 @@ block_58:
     }
     var_r4_3 = 1;
 block_61:
-    if (var_r4_3 == 0) {
+    if (!var_r4_3) {
         goto block_66;
     }
     arg_sp18 = M2C_FIELD(arg0, u32 **, 0x194);

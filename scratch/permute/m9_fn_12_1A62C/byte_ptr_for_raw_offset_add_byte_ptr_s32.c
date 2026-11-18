@@ -35,8 +35,8 @@ void fn_12_1A62C(u8 *arg0) {
     f32 temp_f1;
     f32 __attribute__((aligned(16))) temp_f31;
     f32 var_f1;
-    s32 temp_r3;
     s32 temp_r4;
+    s32 temp_r3;
     s32 var_r0;
     s32 var_r0_2;
     s32 var_r0_3;
@@ -91,7 +91,7 @@ block_8:
     var_r0_3 = -0x7FFF;
     M2C_FIELD(arg0, s32 *, 0x90) = (s32) (M2C_FIELD(arg0, s32 *, 0x90) + var_r0_2);
     temp_r3 = M2C_FIELD(arg0, s32 *, 0x90);
-    if (temp_r3 < -0x7FFF) {
+    if (!(temp_r3 >= -0x7FFF)) {
         goto block_10;
     }
     var_r0_3 = temp_r3;
@@ -139,7 +139,7 @@ block_16:
         goto block_20;
     }
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (temp_f31 >= lbl_12_rodata_AB4) {
+    if (!(temp_f31 < lbl_12_rodata_AB4)) {
         goto block_20;
     }
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);

@@ -92,6 +92,7 @@ loop_17:
         goto block_19;
     }
     temp_r3_6 = M2C_FIELD(self, void **, 0x38);
+    /* add `extern f32 fn_8015F1BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r6 = fn_8015F1BC(M2C_FIELD(temp_r3_6, f32 *, 0xC8), M2C_FIELD(temp_r3_6, f32 *, 0xD0), ((s32)0)) + 0x10000;
     sp2C = 0;
     sp28 = (temp_r6 + *var_r30) - 0x8000;

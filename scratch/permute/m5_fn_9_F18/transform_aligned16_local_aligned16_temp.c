@@ -59,10 +59,10 @@ void fn_9_F18(u8 *arg0) {
 #define arg_sp54 (*(s32 *)(sp_frame + 0x34))
 
     f32 temp_f1;
-    f32 temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_2;
     s32 var_r3;
     s32 __attribute__((aligned(16))) var_r3_2;
-    u32 __attribute__((aligned(16))) temp_r29_2;
+    u32 temp_r29_2;
     u32 temp_r3;
     u32 temp_r3_2;
     u32 temp_r4;

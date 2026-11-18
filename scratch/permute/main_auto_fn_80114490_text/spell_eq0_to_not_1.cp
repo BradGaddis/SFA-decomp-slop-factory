@@ -76,7 +76,7 @@ block_13:
     fn_801F7320((u32) &lbl_802DD350, (M2C_UNK)((u32) ((u8 *)&lbl_80215A58 + 0x30)) );
 block_15:
     *((s32 *) &var_r30) = lbl_80386424;
-    if (var_r30 == 0) {
+    if (!var_r30) {
         goto block_28;
     }
     var_r31 = 0;
@@ -134,7 +134,7 @@ loop_26:
     lbl_80386424 = 0;
     lbl_80386428 = 0;
 block_28:
-    if ((s8) !lbl_80386148) {
+    if ((s8) lbl_80386148 == 0) {
         goto block_30;
     }
     var_r31_2 = fn_800C54D8();
@@ -148,9 +148,9 @@ block_30:
     fn_80194930((u32) var_r3);
 block_32:
     temp_r0 = var_r31_2 + 0x40;
-    var_r3_2 = fn_8015FFD4(temp_r0 & 0xFFFFFFC0);
+    var_r3_2 = fn_8015FFD4(temp_r0 & ~63);
     *((s32 *) &lbl_80386424) = var_r3_2;
-    if (var_r3_2 == 0) {
+    if (!var_r3_2) {
         goto block_37;
     }
     var_r6_2 = 0;

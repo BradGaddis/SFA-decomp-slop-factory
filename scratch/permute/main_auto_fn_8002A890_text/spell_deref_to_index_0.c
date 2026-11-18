@@ -21,22 +21,22 @@ u32 fn_8002A890(u32 arg0, u32 arg1) {
     f32 sp30;
     M2C_UNK sp28;
     s32 sp24;
-    s32 sp20;
+    u32 temp_r30;
     s32 sp1C;
     s32 sp18;
     s32 sp14;
     s32 sp10;
     s32 spC;
-    s32 sp8;
+    u8 temp_r0;
     f32 temp_f1;
     s32 temp_r5;
     s32 temp_r6;
-    u32 temp_r30;
+    s32 sp20;
     u32 temp_r3;
     u32 temp_ret;
     u32 var_r29;
     void __restrict[0] temp_r6_2;
-    u8 temp_r0;
+    s32 sp8;
 
     var_r29 = arg1;
     if ((s8) lbl_80385CE2 == 0) {
@@ -57,11 +57,11 @@ u32 fn_8002A890(u32 arg0, u32 arg1) {
     sp30 = M2C_FIELD(arg0, f32 *, 0);
     *((s32 *) &sp34) = temp_f1;
     sp38 = M2C_FIELD(arg0, f32 *, 8);
-    sp34 = M2C_BITWISE(f32, fn_80066520((u32) &sp30, (u32) &sp3C, 0U, 1U, temp_f1));
+    sp34 = (fn_80066520((u32) &sp30, (u32) &sp3C, 0U, 1U, temp_f1));
     temp_ret = fn_8003D1D4((u32) &lbl_802B2900, temp_r30, -1U, 0x140U);
     temp_r3 = temp_ret;
     if (temp_r3 != 0) {
-        fn_8002010C(temp_r3, 2U, M2C_BITWISE(f32, temp_ret), M2C_ERROR(/* Read from unset register $f2 */));
+        fn_8002010C(temp_r3, 2U, (temp_ret), M2C_ERROR(/* Read from unset register $f2 */));
         M2C_FIELD(temp_r3, u32 (**)(u32, f32, f32, f32), 0x20) = (unsigned int (*)(unsigned int, float, float, float))(fn_8002A2FC);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *)(&fn_8002A14C);
         M2C_FIELD(temp_r3, s32 *, 0xA8) = 0x5CF;

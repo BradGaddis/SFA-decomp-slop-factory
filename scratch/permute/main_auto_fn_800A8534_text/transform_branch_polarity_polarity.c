@@ -1,9 +1,18 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800A7084(void *);
+ M2C_UNK fn_800A70F4(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801EFB1C(f32, f32);
 
 __declspec(section ".data") extern M2C_UNK lbl_802D1C40;
 __declspec(section ".data") extern M2C_UNK lbl_802D1CA0;
 
-u32 fn_800A8534(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
+ u32 fn_800A8534(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
     s16 sp8;
     s32 temp_r3_2;
     s32 temp_r4;

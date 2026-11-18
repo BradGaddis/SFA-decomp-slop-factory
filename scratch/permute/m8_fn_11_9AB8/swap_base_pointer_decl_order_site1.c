@@ -20,7 +20,7 @@ extern M2C_UNK lbl_80386170;
 
 void fn_11_9AB8(u8 *arg0) {
     f32 __m2c_bw1;
-    f32 __m2c_bw3;
+    f32 __attribute__((aligned(16))) __m2c_bw3;
     f32 __m2c_bw2;
     u8 sp_frame[52] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
@@ -104,8 +104,8 @@ void fn_11_9AB8(u8 *arg0) {
                 fn_8015E8A8(&arg_sp50, &arg_sp40, temp_r30 + 0x80);
                 fn_8015E904(arg0 + 0x70, &arg_sp50);
                 fn_8015E8DC(arg0 + 0x90, arg0 + 0x70, (s32) &lbl_11_rodata_8F0);
-  temp_f31 = (*( f32 *)(void *)&__m2c_bw2);
-                 __m2c_bw2 = (fn_8015ECE4());
+  __m2c_bw2 = (fn_8015ECE4());
+   temp_f31 = (*( f32 *)(void *)&__m2c_bw2);
                 fn_8015E904(arg0 + 0x70, arg0 + 0x90);
                 M2C_FIELD(arg0, f32 *, 0xC0) = (f32) lbl_11_rodata_8F8;
                 fn_8015E8DC(arg0 + 0xA0, arg0 + 0x70, (s32) &lbl_80385B08);

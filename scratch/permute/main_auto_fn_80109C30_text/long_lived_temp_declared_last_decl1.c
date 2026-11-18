@@ -20,16 +20,16 @@ u32 fn_80109C30(u32 arg0) {
     s32 temp_r25;
     s32 temp_r3_2;
     s32 temp_r3_3;
-    u32 temp_r3;
     u32 temp_r0_3;
+    u32 temp_r3;
     void *temp_r0;
     s32 phi_r24;
     u8 *phi_r30;
     u8 *phi_r29;
     s32 *phi_r28;
     s32 *phi_r26;
-    u32 phi_r3;
     s32 *phi_r27;
+    u32 phi_r3;
 
     temp_r25 = lbl_80385B14;
     temp_r3 = temp_r25 << 7;
@@ -54,8 +54,7 @@ u32 fn_80109C30(u32 arg0) {
                 } else {
                     temp_r0_2 = M2C_FIELD(phi_r30, s32 *, 0x60);
                     switch (temp_r0_2) {            /* switch 1; irregular */
-                    case 0:
-    default:                        /* switch 1 */
+                    default:                        /* switch 1 */
                         M2C_FIELD(arg0, s32 *, 0x84) = (s32) *phi_r28;
                         break;
                     case 2:                         /* switch 1 */

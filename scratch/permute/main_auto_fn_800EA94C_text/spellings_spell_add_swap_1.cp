@@ -139,7 +139,7 @@ extern "C" u32 fn_800EA94C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     u32 var_r3;
 
     var_r3 = arg0;
-    if ((void *) (lbl_80385B10 == 0)) {
+    if ((void *) lbl_80385B10 == NULL) {
         goto block_18;
     }
   temp_f29 = M2C_FIELD(lbl_80385B10, f32 *, 0x70);

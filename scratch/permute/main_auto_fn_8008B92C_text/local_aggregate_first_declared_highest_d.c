@@ -76,13 +76,13 @@ u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 var_f9;
     s32 temp_r0;
     s32 temp_ret;
-    s32 var_r30;
     u8 *var_r31;
+    s32 var_r30;
 
     var_f31 = lbl_8038850C;
     var_f19 = var_f31;
-    var_f17 = var_f31;
-    var_r31 = M2C_FIELD(lbl_80385EEC, void **, 0x18);
+  var_r31 = M2C_FIELD(lbl_80385EEC, void **, 0x18);
+     var_f17 = var_f31;
     var_f16 = var_f31;
     var_f23 = var_f31;
     var_f25 = var_f31;

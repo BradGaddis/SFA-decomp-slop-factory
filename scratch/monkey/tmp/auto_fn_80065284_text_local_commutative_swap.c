@@ -26,7 +26,7 @@ u32 fn_80065284(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     s32 var_r24;
     s32 var_r29;
     u32 var_r28;
-    temp_r3 * u8;
+    u8 *temp_r3;
     u8 *temp_r3_2;
     void *temp_r5;
     void *temp_r4_2;
@@ -72,7 +72,7 @@ loop_4:
             if ((temp_r0 < 0) || (temp_r0 >= 0x2D0)) {
                 var_r0_2 = lbl_80385D98;
             } else {
-                temp_r4_2 = (void *) (*((u8 *)&lbl_802B2CD0 + 0x260 + (temp_r0 * 4)));
+                temp_r4_2 = (void *) (*((u8 *)&lbl_802B2CD0 + 0x260 + (4 * temp_r0)));
                 if (temp_r4_2 == NULL) {
                     var_r0_2 = lbl_80385D98;
                 } else if ((var_r29 < 0) || (var_r29 >= (s16) M2C_FIELD(temp_r4_2, s16 *, 0x20))) {

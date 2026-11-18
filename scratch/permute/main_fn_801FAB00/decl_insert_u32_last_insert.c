@@ -29,6 +29,7 @@ u32 fn_801FAB00(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     s32 sp3C;
     s32 sp38;
     s32 sp34;
+    u32 b0;
     u8 *unksp1D;
     u8 *unksp1C;
     u8 *unksp1B;
@@ -39,7 +40,6 @@ u32 fn_801FAB00(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     u8 *unksp31;
     u8 *unksp1F;
     u8 *unksp1E;
-    u32 b0;
     __typeof__(-lbl_80385AC0) __m2c_bw1;
     s32 sp30;                                       /* compiler-managed */
     s32 sp2C;
@@ -906,7 +906,7 @@ block_232:
     return (*( u32 *)(void *)&(lbl_8038B118));
 block_235:
     if (var_r14 == 0) {
-        goto block_237;
+    goto loop_251;
     }
     __m2c_bw1 = (-lbl_80385AC0);
     return (*( u32 *)(void *)&__m2c_bw1);
@@ -948,7 +948,7 @@ block_247:
         goto loop_251;
     }
     var_r22 = -var_r22;
-    goto loop_251;
+        goto block_237;
 block_250:
     temp_r4_3 = (*( u32 *)(void *)&(sp18));
     var_r22 += 1;

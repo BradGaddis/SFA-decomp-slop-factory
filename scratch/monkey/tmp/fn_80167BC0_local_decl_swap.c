@@ -14,7 +14,7 @@ u32 fn_80167BC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 temp_f10_6;
     f32 temp_f12;
     f32 temp_f12_2;
-    f32 temp_f12_3;
+    void *temp_r5;
     f32 temp_f12_4;
     f32 temp_f13;
     f32 temp_f13_2;
@@ -34,9 +34,9 @@ u32 fn_80167BC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 temp_f21_5;
     f32 temp_f21_6;
     f32 temp_f21_7;
-    f32 temp_f22_2;
-    f32 temp_f22;
     f32 temp_f21_8;
+    f32 temp_f22;
+    f32 temp_f22_2;
     f32 temp_f22_3;
     f32 temp_f22_4;
     f32 temp_f22_5;
@@ -119,7 +119,7 @@ u32 fn_80167BC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     u16 var_ctr;
     u16 var_r7_2;
     void *temp_r4;
-    void *temp_r5;
+    f32 temp_f12_3;
     void *temp_r5_2;
     void *temp_r5_3;
     u8 *var_r11_2;
@@ -321,7 +321,7 @@ loop_52:
                 }
             }
             var_ctr_3 = var_r10;
-            if (var_r10 > 0) {
+            if (!(var_r10 <= 0)) {
                 do {
                     M2C_ERROR(/* unknown instruction: mtspr GQR0, $r0 */);
                     var_r7_2 -= 1;

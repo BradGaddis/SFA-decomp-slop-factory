@@ -24,7 +24,7 @@ u32 fn_8011F7A0(u32 arg0) {
     M2C_UNK *var_r29_2;
     M2C_UNK *var_r3;
     s32 var_r29;
-    f32 temp_f29;
+    u32 var_r28_3;
     f32 temp_f30;
     f32 temp_f31;
     s32 temp_r0_2;
@@ -35,7 +35,7 @@ u32 fn_8011F7A0(u32 arg0) {
     u32 var_r27_2;
     u32 var_r28;
     u32 var_r28_2;
-    u32 var_r28_3;
+    f32 temp_f29;
     void *temp_r3;
 
     var_r27 = &lbl_8025F7C0;

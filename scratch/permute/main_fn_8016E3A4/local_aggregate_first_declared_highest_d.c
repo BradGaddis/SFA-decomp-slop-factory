@@ -19,16 +19,16 @@ u32 fn_8016E3A4(u32 arg0) {
     f32 sp14;
     f32 sp10;
     s32 spC;
-    s32 sp8;
     f32 temp_f31;
+    s32 sp8;
     u32 *var_r30;
     u32 *var_r5;
     u32 temp_r0;
     u32 temp_r0_2;
     u32 temp_r3;
     u32 var_r0;
-    void *temp_r3_2;
     u32 var_r4;
+    void *temp_r3_2;
 
     f32 __m2c_bw1;
     *((s32 *) &sp14) = lbl_8038ACC8;

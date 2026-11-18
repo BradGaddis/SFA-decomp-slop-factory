@@ -27,7 +27,7 @@ extern "C" const f32 lbl_803894F4;
 extern "C" const f32 lbl_8038952C;
 
 extern "C" u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
-    f32 __attribute__((aligned(16))) sp94;
+    f32 sp94;
     f32 sp90;
     f32 sp8C;
     f32 sp88;
@@ -39,7 +39,7 @@ extern "C" u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 sp70;
     f32 sp6C;
     f32 sp68;
-    f32 sp5C;
+    f32 sp8;
     f32 sp50;
     f32 sp44;
     f32 sp38;
@@ -71,7 +71,7 @@ extern "C" u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     f32 sp14;
     f32 sp10;
     f32 spC;
-    f32 sp8;
+    f32 sp5C;
     M2C_UNK ********var_r5;
     M2C_UNK ********var_r5_2;
     M2C_UNK ********var_r5_3;
@@ -157,7 +157,7 @@ extern "C" u32 fn_800DEEF0(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 var_r3_5;
 
     var_r3 = arg0;
-    temp_r24 = var_r3;
+    *((s32 *) &temp_r24) = var_r3;
     if ((u8) M2C_FIELD(lbl_803861E0, u8 *, 0x71) == 4) {
         temp_f0 = M2C_FIELD(lbl_803861E0, f32 *, 0x68);
         var_f30 = lbl_803894F0;
@@ -268,10 +268,10 @@ block_29:
             temp_r0_2 = (s8) ((f32)(u32) unksp37 * (lbl_803861C0 * var_f28));
             unksp37 = (unsigned char *) (temp_r0_2);
             if ((u32) (M2C_FIELD(&lbl_803861C4, s32 *, 0) + 0x10000) != -1U) {
-                sp34 = (s8) ((s32) ((u8) sp34 * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
+                sp34 = (s8) ((s32) ((sp34 & 0xFF) * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
                 unksp35 = (unsigned char *) ((s8) ((s32) ((u32) unksp35 * M2C_FIELD(&lbl_803861C4, u8 *, 1)) >> 8));
                 unksp36 = (unsigned char *) ((s8) ((s32) ((u32) unksp36 * M2C_FIELD(&lbl_803861C4, u8 *, 2)) >> 8));
-                unksp37 = (unsigned char *) ((s8) ((s32) ((u8) temp_r0_2 * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8));
+                unksp37 = (unsigned char *) ((s8) ((s32) ((temp_r0_2 & ~0xFFFFFF00) * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8));
             }
             temp_r6 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
             var_r3_3 = &lbl_8025ADAC;

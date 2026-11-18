@@ -16,9 +16,9 @@ public:
 };
 typedef struct {
     void * f00;
-    void * f04;
-    u32 f08;
     u32 f0C;
+    u32 f08;
+    void * f04;
 } CObj;
 
 __declspec(section ".data") extern u32 lbl_8_bss_10;
@@ -45,10 +45,10 @@ extern "C" void fn_8_25E7C(u8 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     void **temp_r3_3;
     void **temp_r4_2;
     void *temp_r29;
-    void *temp_r4_3;
-    u8 *temp_r3_2;
     void *temp_r31;
     u8 *temp_r3;
+    u8 *temp_r3_2;
+    void *temp_r4_3;
 
     temp_r30 = arg1 * 8;
     temp_r3 = (unsigned char *) (M2C_FIELD(arg0, void **, 0x138));

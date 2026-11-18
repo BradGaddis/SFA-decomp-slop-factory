@@ -189,7 +189,7 @@ L: ;
 #define CREATE(self, off)                                         \
     {                                                             \
         Link* s_ = (self)->unk10;                                 \
-        if ((*s_).unk88 == 0) {                                     \
+        if (s_->unk88 == 0) {                                     \
             s_->unk88 = (Link*)fn_8001A938(s_, base + (off), 0, 0); \
         }                                                         \
     }
@@ -311,7 +311,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         {
             Game* g = &lbl_802A2B60;
             p = find_def(g->unk13c);
-            if (p->unkA == 0) {
+            if (!p->unkA) {
                 KILL(self);
                 self->unk34 = 0xA;
                 return;
@@ -388,7 +388,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         }
     }
     case 13:
-        if (!self->unk8) {
+        if (self->unk8 == 0) {
             self->unk80 = 0;
             self->unk5b = 1;
             fn_8001D398(0);
@@ -398,7 +398,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         if (self->unk80 == 0) {
             break;
         }
-        if (self->unk80->unk44 > lbl_80386C4C) {
+        if ((self->unk80->unk44 > lbl_80386C4C) != 0) {
             fn_800A0E08(0x5A);
         }
         break;
@@ -583,7 +583,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         return;
     }
     case 19:
-        if (lbl_802A2B60.unk142 < 8) {
+        if ((lbl_802A2B60.unk142 < 8) != 0) {
             break;
         }
         fn_800AA0B8((int*)(&out));
@@ -755,7 +755,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         }
         switch (lbl_802995E0.unk1b) {
         case 1: {
-            s8 v;
+            u8 v;
             args[0] = 1;
             v = lbl_802995E0.unk1d;
             if (v == 0) {
@@ -811,7 +811,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
             self->unk34 = 0x1B;
             return;
         case 2: {
-            s8 v;
+            u8 v;
             v = lbl_802995E0.unk1c;
             if (v == 0) {
                 fn_8001D83C();

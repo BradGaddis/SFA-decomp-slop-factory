@@ -41,7 +41,7 @@ void fn_14_1060(s32 arg0) {
     if (temp_r3 != 0) {
         temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x188);
         temp_r3_2 = temp_ret;
-        if (temp_r3_2 != 0) {
+        if (temp_r3_2) {
             fn_8002010C(temp_r3, 1U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
             M2C_FIELD(temp_r3, s32 *, 0xA8) = 0;
             M2C_FIELD(temp_r3, s8 *, 0xAC) = 0;

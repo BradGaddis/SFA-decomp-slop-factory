@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_14_rodata_94;
 __declspec(section ".data") extern M2C_UNK lbl_14_rodata_A0;
 __declspec(section ".data") extern f32 lbl_14_rodata_A8;
 __declspec(section ".data") extern f32 lbl_14_rodata_B4;
-__declspec(section ".data") extern f32 lbl_14_rodata_C8;
+__declspec(section ".data") extern const f32 lbl_14_rodata_C8;
 __declspec(section ".data") extern f32 lbl_14_rodata_CC;
 __declspec(section ".data") extern f32 lbl_14_rodata_D4;
 __declspec(section ".data") extern f32 lbl_14_rodata_D8;
@@ -26,7 +26,7 @@ s32 fn_14_AB4(u8 * __restrict arg0) {
     f32 __attribute__((aligned(16))) sp40;
     f32 sp3C;
     f32 __attribute__((aligned(16))) sp38;
-    f32 sp34;
+    f32 __attribute__((aligned(16))) sp34;
     u16 sp30;
     u8 *unksp2E;
     s32 sp2C;                                       /* compiler-managed */

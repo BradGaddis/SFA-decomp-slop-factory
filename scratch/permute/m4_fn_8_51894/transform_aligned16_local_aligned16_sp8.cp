@@ -1,14 +1,6 @@
 #include "types.h"
 
 
-
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -24,8 +16,8 @@ extern "C" void fn_8_51894(void *arg0) {
     s32 __attribute__((aligned(16))) sp8;
     s32 temp_r4;
     s32 temp_r5;
-    u8 *temp_r31;
     void *temp_r23;
+    u8 *temp_r31;
     void *temp_r6;
 
     temp_r31 = (unsigned char *) (M2C_FIELD(arg0, void **, 0xB8));
@@ -53,16 +45,16 @@ extern "C" void fn_8_51894(void *arg0) {
     M2C_FIELD(temp_r23, s32 *, 0x44) = (s32) M2C_FIELD(&lbl_8_data_2978, s32 *, 0xF8);
     lbl_8_bss_4C1 = 1;
 block_2:
-  temp_r6 = (u8 *)&lbl_8_data_2978 + 0xFC + (*((u8 *) M2C_FIELD(M2C_FIELD((u32) arg0, u8 **, 0x20), s32 *, 0x20) + (M2C_FIELD((u32) temp_r31, u32 *, 8) * 8)) * 0xC);
-   temp_r5 = M2C_FIELD(temp_r6, s32 *, 0);
+  temp_r5 = M2C_FIELD(temp_r6, s32 *, 0);
+     temp_r6 = (u8 *)&lbl_8_data_2978 + 0xFC + (*((u8 *) M2C_FIELD(M2C_FIELD((u32) arg0, u8 **, 0x20), s32 *, 0x20) + (M2C_FIELD((u32) temp_r31, u32 *, 8) * 8)) * 0xC);
     temp_r4 = M2C_FIELD(temp_r6, s32 *, 4);
     sp8 = temp_r5;
     *((s32 *) &spC) = temp_r4;
     sp10 = M2C_FIELD(temp_r6, s32 *, 8);
-    if (fn_801EF7D0((void *)((void *)(&sp8)),temp_r4,temp_r5,(void *)((void *)((void *)(M2C_UNK)(temp_r6)))) == 0) {
+    if (fn_801EF7D0(&sp8, temp_r4, temp_r5, (void *)(M2C_UNK)(temp_r6) ) == 0) {
         goto block_4;
     }
-    __ptmf_scall((void *)((void *)((void *)(M2C_UNK)(arg0))),(void *)((void *)((void *)(M2C_UNK)(temp_r31))),0);
+    __ptmf_scall( (void *)(M2C_UNK)(arg0) , (void *)(M2C_UNK)(temp_r31) , 0);
 block_4:
     M2C_FIELD(arg0, void **, 0xB8) = (void *) (temp_r31 + 0x28);
     return;

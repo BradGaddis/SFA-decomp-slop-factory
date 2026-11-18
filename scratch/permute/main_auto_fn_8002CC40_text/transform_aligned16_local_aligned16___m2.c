@@ -24,8 +24,8 @@ u32 fn_8002CC40(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
 #define arg_spA0 (*(M2C_UNK *)(sp_frame + 0x80))
 #define arg_spD0 (*(M2C_UNK *)(sp_frame + 0xB0))
 
-    M2C_UNK *var_r26;
     M2C_UNK *var_r27;
+    M2C_UNK *var_r26;
     M2C_UNK *var_r28;
     f32 *var_r24;
     f32 *var_r25;

@@ -20,7 +20,7 @@ u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     s32 var_r3_2;
     u32 var_r6;
     u8 *var_r11;
-    var_r12 * u8;
+    u8 *var_r12;
     u32 var_r10;
 
     var_r6 = arg3;
@@ -83,7 +83,7 @@ u32 fn_801E6AD0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
         } else {
             M2C_FIELD(var_r6, f32 *, 0) = (f32) (temp_f4 * (f32) (var_r3 - arg1));
         }
-        temp_r3_2 = var_r3 + 1;
+        temp_r3_2 = 1 + var_r3;
         if (temp_r3_2 < (s32) arg1) {
             M2C_FIELD(var_r6, f32 *, 0x10) = (f32) M2C_FIELD(&lbl_8021BF78, f32 *, 0x40);
         } else if (temp_r3_2 > (s32) arg2) {

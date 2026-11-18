@@ -16,7 +16,7 @@ extern M2C_UNK lbl_80386170;
 
 void fn_18_22AC(u8 *arg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 __m2c_bw1;
-    u8 sp_frame[116] __attribute__((aligned(16)));
+    u8 sp_frame[112] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
@@ -36,9 +36,9 @@ void fn_18_22AC(u8 *arg0, f32 farg1, f32 farg2, f32 farg3) {
 #define arg_sp84 (*(f32 *)(sp_frame + 0x64))
 #define arg_sp88 (*(f32 *)(sp_frame + 0x68))
 
+    f32 temp_f1_6;
     f32 temp_f1;
     f32 temp_f1_5;
-    f32 temp_f1_6;
     f32 temp_f30;
     f32 temp_f30_2;
     f32 temp_f4;
@@ -212,7 +212,7 @@ block_26:
     temp_cr0_eq = fn_80025494((u32) &lbl_18_bss_26C, temp_f1_6) == 0;
     M2C_FIELD(arg0, f32 *, 0x48) = (f32) lbl_18_rodata_AC;
     M2C_FIELD(arg0, s32 *, 0x34) = (s32) (M2C_FIELD(arg0, s32 *, 0x34) + 1);
-    if (temp_cr0_eq != 0) {
+    if (temp_cr0_eq == 0) {
         goto block_32;
     }
     temp_r3_3 = fn_8001DB04(0U);

@@ -24,8 +24,8 @@ s32 fn_7_30EC(s32 arg0) {
     s32 temp_r30;
     s32 temp_r30_2;
     s32 temp_r31_2;
-    u32 temp_r31;
     s32 temp_r3;
+    u32 temp_r31;
     void *temp_r26;
     void *temp_r26_3;
     void *temp_r28_2;

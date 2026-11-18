@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8022BAD0;
@@ -13,6 +14,7 @@ extern const f32 lbl_80388154;
 extern const f32 lbl_80388158;
 extern const f32 lbl_8038815C;
 
+extern f32 fn_8015F068();
 void fn_80076794(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     M2C_UNK sp8;
     M2C_UNK *var_r4;
@@ -32,7 +34,7 @@ void fn_80076794(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     f32 temp_f3;
     f32 temp_f4;
     f32 temp_f4_2;
-    s32 temp_r9_2;
+    s32 var_r11;
     f32 temp_f5;
     f32 temp_f6;
     f32 temp_f6_2;
@@ -43,7 +45,7 @@ void fn_80076794(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     s32 temp_r12;
     s32 temp_r26;
     s32 temp_r3;
-    f32 temp_f4_3;
+    s32 temp_r9_2;
     s32 temp_r9_3;
     s32 var_ctr;
     s32 var_ctr_2;
@@ -51,7 +53,7 @@ void fn_80076794(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     s32 var_r10;
     s32 var_r10_2;
     s32 var_r10_3;
-    s32 var_r11;
+    f32 temp_f4_3;
     s32 var_r11_2;
     s32 var_r26;
     u8 *var_r29;
@@ -163,8 +165,8 @@ loop_8:
     var_r7_2 = (u8 *)&lbl_802BD1D0 + 0x6F0;
     var_r10_2 = 0;
     var_r8_2 = 1;
-    temp_f6_2 = M2C_FIELD(temp_r9, f32 *, 4);
-    temp_f7 = (M2C_FIELD(temp_r9, f32 *, 0x41C) * M2C_FIELD(temp_r9, f32 *, 0x424)) + ((f32) M2C_FIELD(temp_r9, s16 *, 0x444) / lbl_80388154);
+  temp_f7 = (M2C_FIELD(temp_r9, f32 *, 0x41C) * M2C_FIELD(temp_r9, f32 *, 0x424)) + ((f32) M2C_FIELD(temp_r9, s16 *, 0x444) / lbl_80388154);
+     temp_f6_2 = M2C_FIELD(temp_r9, f32 *, 4);
     do {
         var_r5_2 = var_r7_2;
         var_r11_2 = 0;
@@ -180,7 +182,7 @@ loop_17:
         var_f29_2 = (lbl_8038815C * *(temp_r9 + (((temp_r26 & 7) * 0x60) + ((temp_r12 & 7) * 0xC) + 0x118))) + lbl_80388158;
         M2C_FIELD(var_r27_2, f32 *, 4) = (f32) (*(temp_r9 + (((temp_r26 << 5) & 0xE0) + ((temp_r12 * 4) & 0x1C) + 0x18)) + M2C_FIELD(temp_r9, f32 *, 0x14));
         M2C_FIELD(var_r27_2, f32 *, 8) = (f32) ((lbl_80388140 * (f32) temp_r26 * temp_f6_2) - (lbl_8038810C * temp_f6_2));
-        if (var_f29_2 < lbl_8038810C) {
+        if ((var_f29_2 < lbl_8038810C) != 0) {
             var_f29_2 = lbl_8038810C;
         }
         if (var_f29_2 > lbl_80388110) {

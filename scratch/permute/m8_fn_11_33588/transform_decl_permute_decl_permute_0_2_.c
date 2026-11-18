@@ -4,10 +4,10 @@ extern M2C_UNK fn_11_35DFC();                    /* extern */
 
 s16 fn_11_33588(void *arg1, void *arg2, u32 arg4) {
     f32 __m2c_bw1;
-    f32 __m2c_bw4;
-    f32 __m2c_bw3;
-    f32 __m2c_bw2;
     f32 __m2c_bw5;
+    f32 __m2c_bw3;
+    f32 __attribute__((aligned(16))) __m2c_bw4;
+    f32 __m2c_bw2;
     f32 __m2c_bw6;
     f32 __m2c_bw7;
     u8 sp_frame[16] __attribute__((aligned(16)));

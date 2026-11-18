@@ -18,9 +18,8 @@ extern f32 lbl_8038878C;
 void fn_80098028(u8 * __restrict arg0) {
     u8 *self = arg0;
     u16 s0;
-    f32 sp[3];
     M2C_UNK sp14;
-    u32 b0;
+    f32 sp[3];
     u8 *p;
     u8 *tbl;
     u8 *t;
@@ -30,10 +29,11 @@ void fn_80098028(u8 * __restrict arg0) {
     s16 va;
 
     tbl = (u8 *)&lbl_80234558 + F(0xE0, s16) * 0x54;
+    /* add `extern f32 fn_8001DBB8(s32);` at file scope if retail shows a bare `bl` with no conversion */
     p = fn_8001DBB8(0);
     if (p != 0) {
         sp[0] = *(f32 *)(p + 0x13C) - F(0x15C, f32);
-        sp[1] = *(f32 *)((u8 *)p + 0x140) - F(0x160, f32);
+        sp[1] = *(f32 *)(p + 0x140) - F(0x160, f32);
         sp[2] = *(f32 *)(p + 0x144) - F(0x164, f32);
         fn_80013160(sp, sp, self + 0x138);
         if (F(0xE4, s16) == 0 && (*(s16 *)(tbl + 0x4C) & 2) == 0) {

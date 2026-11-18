@@ -19,9 +19,9 @@ extern s32 lbl_80385AF4;
 
 u32 fn_13_4E14(s32 arg0, void *arg1, s32 arg2) {
     s32 sp1C;
-    s32 sp18;
+    u16 __attribute__((aligned(16))) spC;
     M2C_UNK sp10;
-    u16 spC;
+    s32 sp18;
     s32 sp8;
     M2C_UNK *var_r29;
     M2C_UNK *var_r3;
@@ -46,7 +46,7 @@ u32 fn_13_4E14(s32 arg0, void *arg1, s32 arg2) {
     temp_r30 = (u8 *)&lbl_13_data_B8 + (arg2 * 0x28);
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;
-    if (temp_r3) {
+    if (temp_r3 != 0) {
         fn_8002010C(temp_r3, 4U, M2C_BITWISE(f32, temp_ret), ((s32)0));
         M2C_FIELD(temp_r3, s32 *, 0xA8) = (s32) M2C_FIELD(temp_r30, s16 *, 0x10);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_13_3E00);

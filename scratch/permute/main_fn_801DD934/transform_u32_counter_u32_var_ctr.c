@@ -71,7 +71,7 @@ block_4:
         return 0U;
     }
     M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) M2C_FIELD(var_r7_2, u8 *, 0x1C);
-    M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) ((((u8) M2C_FIELD(var_r7_2, u8 *, 0x1D) >> 4U) & 0xF & ~0xFFFFFFF0) | (M2C_FIELD(arg2, M2C_UNK *, 0) << 4));
+    M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) ((M2C_FIELD(arg2, M2C_UNK *, 0) << 4) | (((u8) M2C_FIELD(var_r7_2, u8 *, 0x1D) >> 4U) & 0xF & ~0xFFFFFFF0));
     M2C_FIELD(arg2, M2C_UNK *, 0) = (s32) (M2C_FIELD(arg2, M2C_UNK *, 0) & 0xFFF);
     M2C_FIELD(arg3, M2C_UNK *, 0) = (s32) M2C_FIELD(var_r7_2, u8 *, 0x1D);
     M2C_FIELD(arg3, M2C_UNK *, 0) = (s32) ((M2C_FIELD(var_r7_2, u8 *, 0x1E) & ~0xFFFFFF00) | (M2C_FIELD(arg3, M2C_UNK *, 0) << 8));

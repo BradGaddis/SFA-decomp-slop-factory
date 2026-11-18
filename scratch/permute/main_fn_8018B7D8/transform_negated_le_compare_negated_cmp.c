@@ -30,7 +30,7 @@ loop_1:
     temp_r28 = OSDisableInterrupts((u32) var_r3);
     if (((void *) *var_r31 != NULL) && ((u32) M2C_FIELD(var_r30, u32 *, 0x2C) != 0U)) {
         temp_r3_2 = fn_8018A130((u32) (s8) M2C_FIELD(var_r30, u8 *, 0x34), (u32) &sp50);
-        if (temp_r3_2 < 0) {
+        if (!(temp_r3_2 >= 0)) {
             return (u32) temp_r3_2;
         }
         M2C_FIELD(var_r30, s32 *, 0x40) = (s32) (M2C_FIELD(var_r30, s32 *, 0x40) + 1);

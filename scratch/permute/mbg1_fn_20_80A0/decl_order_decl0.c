@@ -1,7 +1,7 @@
 #include "types.h"
 
 typedef struct S_fn_20_80A0_0 {
-    u8 pad_000[0x14];
+    u8 __attribute__((aligned(16))) pad_000[0x14];
     s32 f_014;
     u8 pad_018[0xC];
     s32 f_024;
@@ -88,8 +88,8 @@ void fn_20_80A0(S_fn_20_80A0_0 *arg0, S_fn_20_80A0_1 *arg1, S_fn_20_80A0_2 *arg2
             if ((s32) (u16) arg0 != 8) {
                 return;
             }
-            temp_r3 = lbl_20_bss_18 + 0xBC;
-            temp_r4 = M2C_FIELD(temp_r3, u32 *, 0x14);
+  temp_r4 = M2C_FIELD(temp_r3, u32 *, 0x14);
+             temp_r3 = lbl_20_bss_18 + 0xBC;
             temp_r8 = M2C_FIELD(lbl_20_data_B3E8, u8 *, 8) & 0x7F;
             if (temp_r8 != 0) {
                 M2C_FIELD(temp_r3, s32 *, 0x24) = (s32) (temp_r8 + 1);
@@ -124,7 +124,7 @@ void fn_20_80A0(S_fn_20_80A0_0 *arg0, S_fn_20_80A0_1 *arg1, S_fn_20_80A0_2 *arg2
             }
         } else if ((s32) (u16) arg0 < 0xC) {
             temp_r4_3 = lbl_20_data_B4E8[((u8) M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xB) >> 3U) & 0x1F];
-            temp_r5_3 = (M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xA) & ~0x700) | ((M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xB) << 8) & 0x700);
+            temp_r5_3 = ((M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xB) << 8) & 0x700) | (M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xA) & ~0x700);
             temp_r8_2 = lbl_20_bss_18 + 0xBC;
             M2C_FIELD(lbl_20_bss_18, s32 *, 0x390) = 0;
             M2C_FIELD(temp_r8_2, u16 *, 0xC) = temp_r5_3;
@@ -154,7 +154,7 @@ void fn_20_80A0(S_fn_20_80A0_0 *arg0, S_fn_20_80A0_1 *arg1, S_fn_20_80A0_2 *arg2
         }
     } else {
         temp_r5_5 = lbl_20_bss_18 + 0xBC;
-        temp_r0 = (M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xA) & ~0x700) | ((M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xB) << 8) & 0x700);
+        temp_r0 = ((M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xB) << 8) & 0x700) | (M2C_FIELD(lbl_20_data_B3E8, u8 *, 0xA) & ~0x700);
         M2C_FIELD(temp_r5_5, u16 *, 0xC) = temp_r0;
         M2C_FIELD((lbl_20_bss_18 + 0xBC), s32 *, 8) = fn_20_8020((s32) temp_r0, (s32) lbl_20_data_B3E8, (s32) temp_r5_5);
     }

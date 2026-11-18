@@ -18,8 +18,9 @@ extern f32 lbl_80388234;
 
 u32 fn_8007B510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     f32 sp10;
-    f32 temp_f4;
-    f32 temp_f2;
+    u32 b0;
+    f32 __attribute__((aligned(16))) temp_f4;
+    f32 __attribute__((aligned(16))) temp_f2;
     s32 spC8;
     s16 temp_r5;
     f32 temp_f1_2;
@@ -52,7 +53,6 @@ u32 fn_8007B510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_r0;
     f32 temp_f4_5;
     f32 temp_f1;
-    u32 b0;
     void *__restrict temp_r3;
     u32 b0;
 

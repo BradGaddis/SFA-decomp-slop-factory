@@ -107,7 +107,7 @@ block_12:
     if (temp_r0 == 0x100) {
         goto block_35;
     }
-    if (temp_r0 >= 0x100) {
+    if (!(temp_r0 < 0x100)) {
         goto block_18;
     }
     if (temp_r0 == 0) {
@@ -132,7 +132,7 @@ block_20:
     goto block_35;
 block_24:
     temp_r5 = temp_r4_2 & 0x8000000F;
-    if (!(temp_r5 < 0x80000004)) {
+    if (temp_r5 >= 0x80000004) {
         goto block_28;
     }
     if (temp_r5 == 0x80000001) {

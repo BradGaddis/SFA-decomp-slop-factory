@@ -26,6 +26,7 @@ void fn_800EC130(void) {
     s32 spC;
     f32 temp_ret;
     s32 sp8;
+    u32 b0;
     f32 *var_r3;
     f32 temp_f1;
     f32 temp_f28;
@@ -36,10 +37,9 @@ void fn_800EC130(void) {
     s32 var_r27;
     f32 temp_f29;
     u32 var_r4;
-    u32 b0;
 
-  sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
-   var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
     spC = M2C_FIELD(&lbl_8021524C, s32 *, 4);
     sp10 = M2C_FIELD(&lbl_8021524C, s32 *, 8);
     sp14 = M2C_FIELD(&lbl_8021524C, s32 *, 0xC);

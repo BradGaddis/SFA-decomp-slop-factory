@@ -1,5 +1,9 @@
 #include "types.h"
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 extern "C" void *memset(void *, s32, s32);
 extern "C" u8 *fn_8003D1D4(u8 *, s32, s32, s32);
 extern "C" void fn_800D335C(void *, s32 *, u32, s32, s32, s32, s32, s32, f32);
@@ -29,13 +33,13 @@ extern "C" u32 fn_80029F08(u8 const *arg0, s32 arg1) {
     s32 p10[2];
     u32 obj;
 
-    memset(&blk, 0, 0x40);
+    memset((void *)(&blk),0,0x40);
     blk.v[0] = *(f32 *)(arg0 + 0);
-    blk.v[1] = *(f32 *)(arg0 + 4);
+    blk.v[1] = *(f32 *)((u8 *)arg0 + 4);
     blk.v[2] = *(f32 *)(arg0 + 8);
     blk.v[3] = lbl_8038712C;
-    obj = (u32)fn_8003D1D4(lbl_802B2900, *(s32 *)(lbl_802A2B60 + 0x18C), -1, 0x130);
-    if (obj != 0) {
+    obj = (u32)fn_8003D1D4((u8 *)(lbl_802B2900),*(s32 *)(lbl_802A2B60 + 0x18C),-1,0x130);
+    if (obj) {
         *(u32 *)(obj + 0x20) = (u32)fn_80029AD0;
         *(u32 *)(obj + 0x24) = (u32)fn_80029A8C;
         *(u32 *)(obj + 0x2C) = (u32)fn_8003D6F0;
@@ -60,10 +64,10 @@ extern "C" u32 fn_80029F08(u8 const *arg0, s32 arg1) {
         p10[8] = 0;
         p10[1] = -1;
         fn_800D335C(out18, p10, obj, 0x56, 0, 0, 0, 1, lbl_8038712C);
-        p20[0] = p10[0];
+        p20[0] = *p10;
         p20[1] = p10[1];
         fn_800D2EF8(p20, obj + 0x40);
-        *p28 = p10[0];
+        p28[0] = *p10;
         p28[1] = p10[1];
         fn_800D32DC(p28, 1, lbl_8038711C, lbl_8038711C);
         *(u16 *)(obj + 6) = *(u16 *)(obj + 6) | 1;

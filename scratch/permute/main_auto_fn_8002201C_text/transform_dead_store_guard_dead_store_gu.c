@@ -35,6 +35,7 @@ u32 fn_8002201C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     s32 sp14;
     s32 temp_r0;
     s32 spC;
+    u32 b0;
     s32 *sp8;
     s32 *temp_r3_2;
     s32 *sp10;
@@ -64,9 +65,9 @@ u32 fn_8002201C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
             fn_8002010C(temp_r3, 1U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
             M2C_FIELD(temp_r3, u32 (**)(u32, u32, u32, u32, f32, f32, f32, f32, f32, f32), 0x20) = (unsigned int (*)(unsigned int, unsigned int, unsigned int, unsigned int, float, float, float, float, float, float)) (fn_800226DC);
             M2C_FIELD(temp_r3, u32 (**)(u32, f32, f32, f32), 0x24) = (unsigned int (*)(unsigned int, float, float, float)) (fn_8002248C);
-            M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
+            if (M2C_FIELD(temp_r3, u32 (**)(u32, f32, f32, f32), 0x24)) M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
             M2C_FIELD(temp_r3, f32 *, 0xC0) = (f32) lbl_80386FD0;
-            if (M2C_FIELD(temp_r3, f32 *, 0xC0)) M2C_FIELD(temp_r3, s32 **, 0x150) = NULL;
+            M2C_FIELD(temp_r3, s32 **, 0x150) = NULL;
             temp_r3_2 = M2C_FIELD(temp_r3, s32 **, 0x150);
             if (temp_r3_2 != NULL) {
                 phi_r0 = *temp_r3_2;

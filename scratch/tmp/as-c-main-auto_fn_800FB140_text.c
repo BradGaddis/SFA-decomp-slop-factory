@@ -4,8 +4,8 @@ typedef struct S_auto_fn_800FB140_text_0 {
     f32 f_000;
     f32 f_004;
     u8 pad_008[0x8];
-    f32 f_010;
     f32 f_014;
+    f32 f_010;
     f32 f_018;
     u8 pad_01C[0x4];
     f32 f_020;
@@ -40,7 +40,7 @@ s32 fn_800FB140(S_auto_fn_800FB140_text_0 *arg0, s32 arg1, s32 arg2, s32 arg3, f
     s32 var_r3;
 
     var_r3_2 = arg0;
-    (*var_r3_2).f_040 |= 0x20000;
+    var_r3_2->f_040 |= 0x20000;
     temp_r25 = var_r3_2;
     var_f31 = lbl_80389BE4;
     temp_f0 = var_r3_2->f_020;

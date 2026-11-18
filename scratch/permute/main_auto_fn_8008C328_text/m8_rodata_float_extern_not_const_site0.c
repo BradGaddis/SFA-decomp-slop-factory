@@ -3,7 +3,7 @@ extern u32 saved_reg_lr;
 
 f32 fn_80011C68(M2C_UNK *);                         /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802C0370;
-extern void *lbl_80385EEC;
+extern void lbl_80385EEC[];
 extern f32 lbl_80388508;
 extern f32 lbl_8038850C;
 extern const f32 lbl_80388510;

@@ -656,7 +656,7 @@ block_106:
         }
         goto block_210;
     case 13:                                        /* switch 1 */
-        temp_r3_11 = fn_801EFB1C((f32) M2C_FIELD(arg0, s32 *, 0x318) + lbl_80385B00, (f32) lbl_7_rodata_2C8);
+        temp_r3_11 = fn_801EFB1C((f32) M2C_FIELD(arg0, u32 *, 0x318) + lbl_80385B00, (f32) lbl_7_rodata_2C8);
         M2C_FIELD(arg0, u32 *, 0x318) = temp_r3_11;
         temp_r6_5 = M2C_FIELD(M2C_FIELD(arg0, void **, 0x300), u16 *, 4);
         if (temp_r3_11 >= temp_r6_5) {

@@ -24,6 +24,7 @@ extern M2C_UNK lbl_802B2900;
 
 void fn_17_3BF4(s32 arg0, s32 arg1, f32 farg0) {
     u16 s0;
+    u32 b0;
     M2C_UNK *var_r30;
     M2C_UNK *var_r4;
     f32 temp_f1;
@@ -38,7 +39,6 @@ void fn_17_3BF4(s32 arg0, s32 arg1, f32 farg0) {
     u32 temp_r3;
     u8 temp_r0;
     u8 var_r5;
-    u32 b0;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x1F0);
     if (temp_r3 == 0) {

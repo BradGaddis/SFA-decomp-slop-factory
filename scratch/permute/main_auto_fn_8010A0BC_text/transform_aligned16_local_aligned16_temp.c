@@ -27,9 +27,9 @@ void fn_8010A0BC(u32 arg0, f32 farg0) {
     M2C_UNK *var_r28;
     M2C_UNK *var_r28_2;
     f32 temp_f0;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f30;
-    f32 __attribute__((aligned(16))) temp_f4;
+    f32 temp_f4;
     f32 temp_f31;
     f32 temp_f3;
     f32 temp_f2;

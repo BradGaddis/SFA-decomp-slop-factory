@@ -24,8 +24,8 @@ extern M2C_UNK lbl_802B2900;
 extern s32 lbl_80385AFC;
 extern f32 lbl_80385B00;
 
-extern f32 fn_8015EFD0();
-extern "C" f32 fn_8015F068();
+extern "C" f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_12_24750(u8 *arg0) {
     M2C_UNK sp3C;
     M2C_UNK sp30;

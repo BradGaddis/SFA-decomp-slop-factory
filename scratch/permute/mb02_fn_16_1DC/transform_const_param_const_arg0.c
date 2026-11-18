@@ -23,7 +23,7 @@ void fn_16_1DC(u8 const *arg0) {
         goto block_11;
     }
     var_r5 = M2C_FIELD(arg0, u32 **, 0x100);
-    if (var_r5 == NULL) {
+    if (!var_r5) {
         goto block_4;
     }
     if ((u32) *var_r5 != (u32) M2C_FIELD(arg0, u32 *, 0x104)) {

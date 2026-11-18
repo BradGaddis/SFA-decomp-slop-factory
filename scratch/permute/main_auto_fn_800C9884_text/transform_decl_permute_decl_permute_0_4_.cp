@@ -26,10 +26,10 @@ extern "C" const f32 lbl_8038938C;
 
 extern "C" void fn_800C9884(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f6;
-    f32 __attribute__((aligned(16))) temp_f8;
-    s32 *temp_r4_2;
-    f32 temp_f7;
     s32 *temp_r4;
+    f32 temp_f7;
+    f32 temp_f8;
+    s32 *temp_r4_2;
     s32 temp_ctr_2;
     s32 temp_r10;
     s32 temp_r6_3;
@@ -50,8 +50,8 @@ extern "C" void fn_800C9884(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     u8 *phi_r6_2;
     s32 phi_ctr_2;
     u32 phi_r0;
-    s32 phi_r7;
     void *phi_r3;
+    s32 phi_r7;
 
     if ((u32) lbl_8038619C != (u32) lbl_80385AE8) {
         temp_r9 = lbl_803861A0 * 4;

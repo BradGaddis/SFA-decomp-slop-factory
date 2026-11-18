@@ -157,11 +157,11 @@ block_24:
             var_r3 = arg0 + M2C_FIELD(lbl_803861DC, u8 *, 0x57);
         }
         arg_sp10 = *(u8 *) var_r3;
-        temp_r3_3 = (s8) ((f32) (arg_sp10 & ~0xFFFFFF00) * var_f31);
+        temp_r3_3 = (s8) ((f32) (arg_sp10 & 0xFF) * var_f31);
         arg_sp10 = (s32) temp_r3_3;
         if ((u32) (M2C_FIELD(&lbl_803861C4, s32 *, 0) + 0x10000) != 0xFFFF) {
             temp_r5_2 = (u8) (s16) arg_sp10;
-            temp_r6 = (u8) arg_sp10 * M2C_FIELD(&lbl_803861C4, u8 *, 1);
+            temp_r6 = (arg_sp10 & ~0xFFFFFF00) * M2C_FIELD(&lbl_803861C4, u8 *, 1);
             arg_sp10 = (s8) ((s32) ((u8) arg_sp10 * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
             arg_sp10 = (s8) (temp_r6 >> 8);
             arg_sp10 = (s8) ((s32) (temp_r5_2 * M2C_FIELD(&lbl_803861C4, u8 *, 2)) >> 8);

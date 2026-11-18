@@ -127,7 +127,7 @@ block_28:
         goto block_30;
     }
     M2C_FIELD(var_r3, u8 *, 0x336) = 0U;
-    fn_800421E4((s32) M2C_FIELD(var_r3, u8 *, 0xE6), 0, 1);
+    fn_800421E4((s32) M2C_FIELD(var_r3, u8 *, 0xE6), 0, 1, M2C_ERROR(/* Read from unset register $r6 */));
     goto block_33;
 block_30:
     if (temp_r0_2 == 1) {
@@ -251,6 +251,7 @@ block_66:
     M2C_FIELD(var_r3, u8 *, 0x334) = 2U;
     M2C_FIELD(var_r3, f32 *, 0x330) = (f32) lbl_8038780C;
 block_68:
+    /* add `extern f32 fn_8004A6E8(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_8004A6E8(var_r3, 1U, temp_f1, lbl_80385B00);
 block_69:
     return var_r3;

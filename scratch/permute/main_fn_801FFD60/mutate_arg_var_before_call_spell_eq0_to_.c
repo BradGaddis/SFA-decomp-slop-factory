@@ -70,7 +70,7 @@ block_9:
     var_r6 |= temp_r4;
     var_r3 -= 0x15;
 loop_10:
-    if (!var_r6) {
+    if (var_r6 == 0) {
         goto block_9;
     }
     var_r7 = 0;
@@ -161,7 +161,7 @@ loop_33:
     if (var_r6_3 != 0) {
         goto block_23;
     }
-    if ((var_r5_2 | var_r0_2) == 0) {
+    if ((var_r0_2) | !var_r5_2) {
         goto block_38;
     }
     sp10 = lbl_8038B678;

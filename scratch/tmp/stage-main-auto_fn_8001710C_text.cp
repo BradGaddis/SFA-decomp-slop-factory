@@ -2,25 +2,25 @@
 
 
 
-extern "C" M2C_UNK DCFlushRange(void *, void *);
+ M2C_UNK DCFlushRange(void *, void *);
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8001A598(M2C_UNK, void *);
-extern "C" M2C_UNK fn_80160A74(M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_80160D38(M2C_UNK, M2C_UNK, void *);
-extern "C" M2C_UNK fn_80160E14(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8001A598(M2C_UNK, void *);
+ extern "C" M2C_UNK fn_80160A74(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80160D38(M2C_UNK, M2C_UNK, void *);
+ M2C_UNK fn_80160E14(M2C_UNK, M2C_UNK, M2C_UNK);
 
 __declspec(section ".data") extern M2C_UNK lbl_80221C7C;
 __declspec(section ".data") extern M2C_UNK lbl_8029AB30;
-extern "C" s32 lbl_80385BD8;
-extern "C" s32 lbl_80385BDC;
-extern "C" s32 lbl_80385BE4;
-extern "C" s32 lbl_80385BE8;
-extern "C" s32 lbl_80385BEC;
-extern "C" const f32 lbl_80386D38;
+ s32 lbl_80385BD8;
+ s32 lbl_80385BDC;
+ s32 lbl_80385BE4;
+ s32 lbl_80385BE8;
+ s32 lbl_80385BEC;
+ const f32 lbl_80386D38;
 
-extern "C" s32 fn_8001710C(s32 arg0) {
+ s32 fn_8001710C(s32 arg0) {
     M2C_UNK sp18;
     f32 sp14;
     M2C_UNK sp8;
@@ -231,7 +231,7 @@ loop_43:
 block_45:
     var_ctr_2 = var_r3;
 loop_46:
-    temp_r5_2 = (1 + var_r7) * 0x14;
+    temp_r5_2 = (var_r7 + 1) * 0x14;
     var_r7 += 1;
     temp_r8_5 = (u8 *)&lbl_8029AB30 + 0x4D8 + temp_r5_2;
     M2C_FIELD(var_r9, s32 *, 0) = (s32) M2C_FIELD(temp_r8_5, s32 *, 0);

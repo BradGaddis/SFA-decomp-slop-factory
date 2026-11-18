@@ -6,7 +6,7 @@ extern s32 lbl_80385AFC;
 extern const f32 lbl_803882D0;
 extern const f32 lbl_803882D4;
 extern const f32 lbl_80388310;
-extern f32 lbl_80388314;
+extern volatile f32 lbl_80388314;
 
 void fn_80080A34(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 sp_frame[96] __attribute__((aligned(16)));
@@ -70,9 +70,9 @@ void fn_80080A34(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
             if ((s8) temp_r0_2 == 2) {
                 var_r5 += lbl_80385AFC;
             } else if ((s8) temp_r0_2 == 4) {
-                var_r5 = lbl_80385AFC + var_r5 + lbl_80385AFC;
+                var_r5 = var_r5 + lbl_80385AFC + lbl_80385AFC;
             }
-            if (var_r5 > 0xFFFF) {
+            if (0xFFFF < var_r5) {
                 var_r5 = 0xFFFF;
             }
             M2C_FIELD(arg0, u16 *, 0x24E) = (u16) var_r5;
@@ -146,7 +146,7 @@ void fn_80080A34(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
             temp_f2 = lbl_80388314 * (f32) (M2C_FIELD(arg0, u16 *, 0x24E) - 0x3200);
             if (temp_f2 < lbl_803882D4) {
 
-            } else if (lbl_803882D0 < temp_f2) {
+            } else if (temp_f2 > lbl_803882D0) {
 
             }
             temp_r5_2 = M2C_FIELD(arg0, void **, 0x104);

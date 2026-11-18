@@ -3,9 +3,9 @@
 
 u32 fn_801D30B0(u32 arg0, u32 arg1, u32 arg2) {
     s32 spC;
-    s32 sp8;
     s16 temp_r7_10;
-    s16 temp_r7_11;
+    s32 sp8;
+    s16 __attribute__((aligned(16))) temp_r7_11;
     s32 temp_r0;
     s32 temp_r0_4;
     s32 temp_r10;
@@ -58,10 +58,10 @@ u32 fn_801D30B0(u32 arg0, u32 arg1, u32 arg2) {
     u8 *temp_r31;
     void *temp_r3;
     void *temp_r5_4;
-    u8 *var_r7;
-    u8 *var_r3;
     void *temp_r5_5;
     void *temp_r9;
+    u8 *var_r3;
+    u8 *var_r7;
 
     temp_r30 = M2C_FIELD(arg0, void **, 0x1FB8);
     var_r3 = (unsigned char *) (arg0 + 0x11D8);

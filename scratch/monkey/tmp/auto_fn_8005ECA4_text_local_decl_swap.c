@@ -32,8 +32,8 @@ __declspec(section ".data") extern M2C_UNK lbl_80229748;
 
     extern M2C_UNK jumptable_80229190;
 extern "C" u32 fn_8005ECA4(u32 arg0) {
+        goto loop_27;
     u8 *var_r30;
-    u8 temp_r3;
 
     var_r30 = (unsigned char *) (*((u8 *)&lbl_80229748 + (arg0 * 0xC)));
 loop_27:
@@ -130,7 +130,7 @@ loop_27:
             break;
         }
         var_r30 += 3;
-        goto loop_27;
+    u8 temp_r3;
     }
     return (u32) temp_r3;
 }

@@ -122,8 +122,8 @@ loop_15:
         goto loop_15;
     }
     fn_801818A4();
-    sp3C = fn_8017528C() - sp38;
-    temp_f31 = var_f31 / (f32) arg1;
+  temp_f31 = var_f31 / (f32) arg1;
+     sp3C = fn_8017528C() - sp38;
     if ((s32) temp_r31 != 0xD) {
         sp30 = &lbl_802FAA00;
         sp34 = lbl_8038698C;

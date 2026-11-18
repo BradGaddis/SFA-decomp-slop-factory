@@ -1,20 +1,21 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
-extern f32 lbl_80387540;
+extern const f32 lbl_80387540;
 extern f32 lbl_80387544;
-extern const f32 lbl_80387560;
+extern f32 lbl_80387560;
 extern f32 lbl_80387594;
 extern f32 lbl_80387598;
 extern f32 lbl_8038759C;
-extern const f32 lbl_803875A0;
-extern const f32 lbl_803875A4;
-extern const f32 lbl_803875A8;
+extern f32 lbl_803875A0;
+extern f32 lbl_803875A4;
+extern f32 lbl_803875A8;
 extern f32 lbl_803875AC;
 extern f32 lbl_803875B0;
-extern const f32 lbl_803875B4;
-extern const f32 lbl_803875B8;
+extern f32 lbl_803875B4;
+extern f32 lbl_803875B8;
 extern f32 lbl_803875BC;
 
 u32 fn_8003FC40(u32 arg0, u32 arg1, u32 arg2) {
@@ -22,7 +23,7 @@ u32 fn_8003FC40(u32 arg0, u32 arg1, u32 arg2) {
     f32 temp_f1;
     f32 temp_f1_2;
     f32 temp_f2;
-    f32 temp_f2_2;
+    u32 temp_r29;
     f32 temp_f2_3;
     u32 temp_ret_9;
     f32 var_f0;
@@ -32,7 +33,7 @@ u32 fn_8003FC40(u32 arg0, u32 arg1, u32 arg2) {
     f32 var_f3;
     s32 temp_r3_2;
     s32 temp_ret;
-    u32 temp_r29;
+    f32 temp_f2_2;
     u32 temp_r3;
     u32 temp_r3_3;
     u32 temp_ret_10;

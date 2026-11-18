@@ -21,7 +21,7 @@ void fn_801B2768(u32 arg0) {
     s32 var_ctr;
     s32 var_ctr_2;
     s8 temp_r0;
-    s8 temp_r0_2;
+    u8 temp_r0_2;
     u8 temp_r3_3;
     s8 temp_r10_2;
     s8 temp_r18;
@@ -46,7 +46,7 @@ void fn_801B2768(u32 arg0) {
     u8 temp_r0_3;
     u8 temp_r17;
     u8 temp_r21;
-    u8 temp_r10;
+    s8 temp_r10;
     u8 *var_r23;
     u8 *var_r25;
 

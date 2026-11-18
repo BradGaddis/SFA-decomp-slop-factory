@@ -1,5 +1,9 @@
 #include "types.h"
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_801EF254(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
@@ -31,11 +35,11 @@ extern "C" u32 fn_800F511C(u32 arg0, u32 arg1) {
     M2C_UNK *sp844;
     M2C_UNK *sp690;
     s32 sp65C;
-    s32 sp650;
-    s32 sp654;
     s32 sp658;
-    M2C_UNK *sp49C;
+    s32 sp654;
     M2C_UNK sp398;
+    M2C_UNK *sp49C;
+    s32 sp650;
     M2C_UNK *sp2D8;
     M2C_UNK sp230;
     s32 sp220;

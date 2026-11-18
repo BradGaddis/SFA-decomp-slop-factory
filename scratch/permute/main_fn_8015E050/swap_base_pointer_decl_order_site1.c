@@ -110,11 +110,11 @@ loop_3:
             var_f8 = (f32) (temp_r31 == var_r4);
             if (var_r12 > 0) {
                 temp_r6 = (int) ((unsigned char *) (var_r12 - 8));
-                if (var_r12 > 8) {
+                if (!(var_r12 <= 8)) {
                     var_r7 = var_r3_2;
                     var_r9 = (unsigned char *) (&sp20 + (temp_r31 * 0x10));
                     var_ctr = (u32) (temp_r6 + 7) >> 3U;
-                    if (temp_r6 > 0) {
+                    if (!(temp_r6 <= 0)) {
                         do {
                             var_r30 += 8;
                             temp_f6 = M2C_FIELD(var_r9, f32 *, 0x10);

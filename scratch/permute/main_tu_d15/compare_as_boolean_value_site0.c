@@ -185,7 +185,7 @@ loop_455:
                     temp_f1 = M2C_FIELD(var_r31, f32 *, 0x1C);
                     if ((temp_f1 < lbl_80388FE8) != 0) {
                         M2C_FIELD(var_r31, f32 *, 0x1C) = (f32) lbl_80388FE8;
-                    } else if (temp_f1 > lbl_80388FF0) {
+                    } else if ((temp_f1 > lbl_80388FF0) != 0) {
                         fn_800C25B8(0x4A2);
                     }
                 }

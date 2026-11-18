@@ -10,7 +10,7 @@ extern void *lbl_8_bss_18;
 __declspec(section ".data") extern s32 lbl_8_bss_1C;
 __declspec(section ".data") extern u8 lbl_8_bss_24[];
 extern void *lbl_8_bss_28;
-extern void lbl_8_bss_2C[];
+extern void *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
 __declspec(section ".data") extern u32 lbl_8_bss_34;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_128C;
@@ -81,7 +81,7 @@ void fn_8_183C0(u8 * __restrict arg0) {
     }
     sp14 = M2C_FIELD(self, void **, 0x138);
     fn_8_39790(&sp10, self + 0x134, &sp14);
-    M2C_FIELD(*sp28, M2C_UNK (**)(s32 *, void **, void *), 0x54)(&sp30, sp28, self);
+    M2C_FIELD(sp28[0], M2C_UNK (**)(s32 *, void **, void *), 0x54)(&sp30, sp28, self);
     sp40 = sp30;
     sp44 = (int) (sp34);
     sp48 = (int) (sp38);

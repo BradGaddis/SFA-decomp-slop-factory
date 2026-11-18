@@ -3,7 +3,8 @@
 __declspec(section ".data") extern u8 lbl_8036CE28;
 
 typedef struct {
-    u32 w[17];
+    u32 w[13];
+    u8 _padc[0xc];
 } Blk;
 
 void fn_801D5DC8(u8 *arg0, u32 *arg1, u32 *arg2) {

@@ -20,7 +20,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_ctr;
     s32 temp_r0;
     s16 temp_r0_2;
-    s16 temp_r0_3;
+    s32 temp_r0_3;
     s16 temp_r21;
     s16 temp_r25;
     s16 temp_r26;

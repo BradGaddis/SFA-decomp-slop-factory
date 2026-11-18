@@ -5,9 +5,9 @@ extern u8 *lbl_80386450;
 void fn_11_34498(void) {
     s32 *var_r9;
     s32 temp_r29;
-    s32 temp_r29_2;
+    s32 __attribute__((aligned(16))) temp_r29_2;
     s32 temp_r29_3;
-    s32 __attribute__((aligned(16))) temp_r29_4;
+    s32 temp_r29_4;
     s32 var_ctr;
     s32 var_r10;
     s32 var_r29;

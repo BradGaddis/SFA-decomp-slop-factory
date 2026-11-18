@@ -16,7 +16,7 @@ extern const f32 lbl_80385E04;
 extern M2C_UNK lbl_80385E0C;
 extern s16 lbl_80385E2C;
 extern f32 lbl_80387DE8;
-extern f32 lbl_80387DEC;
+extern volatile f32 lbl_80387DEC;
 extern volatile f32 lbl_80387EE4;
 extern volatile f32 lbl_80387F10;
 
@@ -51,8 +51,8 @@ void fn_8006C8C4(u32 arg0, u32 arg1) {
             if (lbl_80385DF4 < lbl_80387F10) {
                 temp_f31 = lbl_80387DE8 - lbl_80385DF4;
                 if ((s32 *) lbl_80385DD0 != NULL) {
-  temp_r31 = (void *)(temp_r4 + (arg1 * 8));
-                     temp_r4 = *lbl_80385DD0;
+                    temp_r4 = *lbl_80385DD0;
+                    temp_r31 = (void *)(temp_r4 + (arg1 * 8));
                     fn_80014854(&sp30, temp_r4);
                     if (!(M2C_FIELD(temp_r31, s16 *, 6) & lbl_80385E2C)) {
                         if ((s16) M2C_FIELD(temp_r31, s16 *, 4) != 1) {

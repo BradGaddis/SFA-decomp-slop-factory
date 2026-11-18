@@ -26,9 +26,9 @@ void fn_17_3BF4(s32 arg0, s32 arg1, f32 farg0) {
     u16 s0;
     M2C_UNK *var_r30;
     M2C_UNK *var_r4;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f30;
-    f32 __attribute__((aligned(16))) temp_f30_2;
+    f32 temp_f30_2;
     s32 temp_r27;
     s32 temp_r31;
     s32 temp_r3_2;

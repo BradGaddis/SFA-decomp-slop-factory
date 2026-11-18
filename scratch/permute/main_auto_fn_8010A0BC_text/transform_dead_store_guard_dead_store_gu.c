@@ -66,9 +66,9 @@ loop_12:
                 temp_f0 = lbl_8038A0BC + temp_f3;
                 M2C_FIELD(&lbl_8025EDB0, f32 *, 4) = temp_f3;
                 M2C_FIELD(&lbl_8025EDB0, f32 *, 8) = temp_f2;
-                M2C_FIELD(&lbl_8025EDB0, f32 *, 0x30) = temp_f1;
+                if (M2C_FIELD(&lbl_8025EDB0, f32 *, 8)) M2C_FIELD(&lbl_8025EDB0, f32 *, 0x30) = temp_f1;
                 M2C_FIELD(&lbl_8025EDB0, f32 *, 0x34) = temp_f3;
-                if (M2C_FIELD(&lbl_8025EDB0, f32 *, 0x34)) M2C_FIELD(&lbl_8025EDB0, f32 *, 0x38) = temp_f2;
+                M2C_FIELD(&lbl_8025EDB0, f32 *, 0x38) = temp_f2;
                 M2C_FIELD(&lbl_8025EDB0, f32 *, 0x60) = temp_f1;
                 M2C_FIELD(&lbl_8025EDB0, f32 *, 0x64) = temp_f0;
                 M2C_FIELD(&lbl_8025EDB0, f32 *, 0x68) = temp_f2;

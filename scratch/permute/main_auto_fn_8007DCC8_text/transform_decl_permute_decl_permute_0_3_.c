@@ -21,6 +21,10 @@ extern const f32 lbl_803882A4;
 extern const f32 lbl_803882A8;
 extern const f32 lbl_803882AC;
 
+extern f32 fn_80061EE4();
+extern f32 fn_80065284();
+extern f32 fn_8007F640();
+extern f32 fn_8008436C();
 u32 fn_8007DCC8(u32 arg0) {
     M2C_UNK sp2C;
     f32 sp24;

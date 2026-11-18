@@ -3,13 +3,13 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8015F1BC(f32, f32, f32);
+ M2C_UNK fn_8015F1BC(f32, f32, f32);
 
-extern "C" const f32 lbl_80386CB8;
-extern "C" f64 lbl_80386CC0;
-extern "C" const f32 lbl_80386CC8;
+ const f32 lbl_80386CB8;
+ f64 lbl_80386CC0;
+ const f32 lbl_80386CC8;
 
-extern "C" u32 fn_80012534(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
+ extern "C" u32 fn_80012534(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
     f32 __attribute__((aligned(16))) temp_f1;
     f32 __attribute__((aligned(16))) temp_f3;
     f64 var_f0;
@@ -27,8 +27,8 @@ extern "C" u32 fn_80012534(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) 
     s16 __attribute__((aligned(16))) temp_r5_2;
     s16 __attribute__((aligned(16))) temp_r6;
     s16 __attribute__((aligned(16))) temp_r6_2;
+    s16 __attribute__((aligned(16))) temp_r7;
     s16 temp_r7_2;
-    s16 temp_r7;
     s16 temp_r8;
     s16 temp_r9;
 
@@ -36,7 +36,7 @@ extern "C" u32 fn_80012534(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) 
         temp_r31 = fn_8015F1BC(-M2C_FIELD(arg0, f32 *, 0x1C), M2C_FIELD(arg0, f32 *, 0x10), farg2);
         temp_f1 = M2C_FIELD(arg0, f32 *, 4);
         temp_r30 = fn_8015F1BC(-M2C_FIELD(arg0, f32 *, 8), M2C_FIELD(arg0, f32 *, 0), (f32)(M2C_ERROR(/* Read from unset register $f3 */)) );
-        temp_f3 = -((temp_f1 * temp_f1) - lbl_80386CC8);
+        temp_f3 = (lbl_80386CC8 - (temp_f1 * temp_f1));
         if (lbl_80386CB8 == temp_f3) {
             var_f0 = lbl_80386CC0;
         } else {

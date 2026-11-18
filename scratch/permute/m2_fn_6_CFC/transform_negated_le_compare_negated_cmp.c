@@ -141,7 +141,7 @@ loop_25:
     if (var_r25 >= 1) {
         goto block_29;
     }
-    if (var_r25 >= 0) {
+    if (!(var_r25 < 0)) {
         goto block_31;
     }
     goto block_52;
@@ -230,7 +230,7 @@ block_55:
     var_r25 += 1;
     var_r26 += 1;
     var_r27 += 0x1F;
-    if (!(var_r25 >= 5)) {
+    if (var_r25 < 5) {
         goto loop_25;
     }
     if ((s8) M2C_FIELD(&lbl_802995E0, u8 *, 0x20) != 0) {

@@ -31,7 +31,6 @@ extern void fn_800139B8(void* a, void* b, s32 c, s32 d);
 extern void fn_8006F414(u32 a, u32 b, u32 c, f32 d);
 
 void fn_8006AF3C(s32 arg0, s32 arg1) {
-    u16 s0;
     Mtx m;
     Vec3 __attribute__((aligned(16))) v;
     Sample w;

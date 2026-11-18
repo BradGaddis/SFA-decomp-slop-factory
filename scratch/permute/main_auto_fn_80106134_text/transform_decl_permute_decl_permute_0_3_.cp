@@ -50,7 +50,7 @@ extern "C" u32 fn_80106134(u32 arg0) {
             M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
             if (M2C_FIELD(arg0, f32 *, 0x1D0) == M2C_FIELD(temp_r6, f32 *, 4)) {
                 M2C_FIELD(arg0, u8 *, 0x22C) = 2U;
-                M2C_FIELD(arg0, s32 *, 0x230) = 0;
+                if (M2C_FIELD(arg0, u8 *, 0x22C)) M2C_FIELD(arg0, s32 *, 0x230) = 0;
                 temp_r0 = M2C_FIELD(arg0, u8 *, 0x22C);
                 var_r3 = (unsigned char) ((void *) ((s8) M2C_FIELD(arg0, u8 *, 0x22E) << 5));
                 temp_r4_2 = (void *) (M2C_FIELD(arg0, s32 *, 0xE8) + var_r3);

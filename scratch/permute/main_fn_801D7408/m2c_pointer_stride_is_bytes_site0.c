@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern M2C_UNK fn_801DAD94();                      /* extern */
+M2C_UNK fn_801DAD94(u32, s32);                      /* extern */
 __declspec(section ".data") extern s32 lbl_8037EECC;
 
 extern void *memcpy(...);
@@ -13,28 +13,15 @@ u32 fn_801D7408(u32 arg0, u32 arg1) {
 
     temp_r27 = M2C_FIELD(arg0, void **, 0x3C);
     temp_r6 = M2C_FIELD(arg0, u32 *, 0x40);
-    if (temp_r27 != NULL) {
-        goto block_2;
+    if (temp_r27 == NULL) {
+        return 0U;
     }
-    return 0U;
-block_2:
-    if ((s32) temp_r6 <= 0) {
-        goto block_4;
+    if (((s32) temp_r6 <= 0) || (temp_r6 > 0x6B70U)) {
+        return 0U;
     }
-    if (temp_r6 <= 0x6B70U) {
-        goto block_5;
+    if (((s32) lbl_8037EECC != 0) && ((s32) lbl_8037EECC != (s32) temp_r6)) {
+        return 0U;
     }
-block_4:
-    return 0U;
-block_5:
-    if ((s32) lbl_8037EECC == 0) {
-        goto block_8;
-    }
-    if ((s32) lbl_8037EECC == (s32) temp_r6) {
-        goto block_8;
-    }
-    return 0U;
-block_8:
     lbl_8037EECC = (s32) temp_r6;
     fn_801DF584(temp_r27, 0, (s32) (temp_r6 >> 2U));
     temp_r31 = (s32) (temp_r27 + 0x1F) & 0xFFFFFFE0;
@@ -98,30 +85,24 @@ block_8:
     fn_801DF584(temp_r31 + 0x34D8, 0, 0x30);
     var_r28 = 0;
     var_r27 = (unsigned char *) (temp_r31 + 0x34D8);
-loop_9:
-    fn_801DBDB8(var_r27);
-    var_r28 += 1;
-    var_r27 = (u8 *) var_r27 + 0x20;
-    if ((var_r28 < 5) != 0) {
-        goto loop_9;
-    }
+    do {
+        fn_801DBDB8(var_r27);
+        var_r28 += 1;
+        var_r27 = (u8 *) var_r27 + 0x20;
+    } while (var_r28 < 5);
     fn_801DBDB8(temp_r31 + 0x3578);
     fn_801CEC18(temp_r31 + 0x9F0);
     fn_801B0C68();
     fn_801B0C68();
     fn_801DAD94(temp_r31, temp_r31 + 0xD28);
-    if (fn_801CD5C4(temp_r31, temp_r31 + 0x1308, arg0) == 0) {
-        goto block_12;
+    if (fn_801CD5C4(temp_r31, temp_r31 + 0x1308, arg0) != 0) {
+        return 0U;
     }
-    return 0U;
-block_12:
     fn_801DB5C4((s32) temp_r31, temp_r31 + 0x1F28, (void *) arg0);
     fn_801D93C0(temp_r31 + 0x34C8);
-    if (fn_801DB1EC((void *) temp_r31, 3) == 0) {
-        goto block_14;
+    if (fn_801DB1EC((void *) temp_r31, 3) != 0) {
+        return 0U;
     }
-    return 0U;
-block_14:
     M2C_FIELD(temp_r31, s32 *, 0x4C) = 1;
     M2C_FIELD(temp_r31, s32 *, 0x48) = 1;
     return temp_r31;

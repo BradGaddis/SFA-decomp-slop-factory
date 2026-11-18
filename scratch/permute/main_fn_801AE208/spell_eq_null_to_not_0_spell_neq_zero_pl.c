@@ -1,6 +1,6 @@
 #include "types.h"
 
-M2C_UNK memset(u32, M2C_UNK, M2C_UNK, M2C_UNK *);   /* extern */
+extern M2C_UNK memset();   /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_80219DB0;
 __declspec(section ".data") extern M2C_UNK lbl_80365C58;
 
@@ -41,9 +41,9 @@ u32 fn_801AE208(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     memset(arg3, 0, 0x400, &lbl_80219DB0);
     temp_ret = fn_801ADC34();
     if (temp_ret == 1) {
-        fn_801AE7D0(arg0, arg1, arg2, temp_r27, M2C_BITWISE(f32, temp_ret), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+        fn_801AE7D0(arg0, arg1, arg2, temp_r27, (*( f32 *)(void *)&(temp_ret)));
     } else {
-        fn_801AEEC0(arg0, arg1, arg2, temp_r27, ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+        fn_801AEEC0(arg0, arg1, arg2, temp_r27);
     }
     temp_r12 = M2C_FIELD(arg0, M2C_UNK *(**)(u32, u32, f32, f32), 0x44);
     if (!temp_r12) {
@@ -112,8 +112,7 @@ u32 fn_801AE208(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
             if (0 < 0x100) {
                 var_r3_2 = temp_r27;
                 var_r4_2 = arg3;
-                var_ctr_3 = 0x20;
-                do {
+                for (var_ctr_3 = 0; var_ctr_3 < 0x20; var_ctr_3++) {
                     M2C_FIELD(var_r4_2, s32 *, 0) = (s32) (M2C_FIELD(var_r3_2, s32 *, 0) & 0x7FFFFF80);
                     M2C_FIELD(var_r4_2, s32 *, 0) = (s32) (M2C_FIELD(var_r4_2, s32 *, 0) * 2);
                     M2C_FIELD(var_r4_2, s32 *, 4) = (s32) (M2C_FIELD(var_r3_2, s32 *, 4) & 0x7FFFFF80);
@@ -133,8 +132,7 @@ u32 fn_801AE208(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
                     M2C_FIELD(var_r4_2, s32 *, 0x1C) = (s32) (temp_r0_3 & 0x7FFFFF80);
                     M2C_FIELD(var_r4_2, s32 *, 0x1C) = (s32) (M2C_FIELD(var_r4_2, s32 *, 0x1C) * 2);
                     var_r4_2 += 0x20;
-                    var_ctr_3 -= 1;
-                } while (var_ctr_3 != 0);
+                }
                 return var_r3_2;
             }
             /* Duplicate return node #28. Try simplifying control flow for better match */
@@ -151,7 +149,7 @@ u32 fn_801AE208(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
             if ((u32) M2C_FIELD(var_r29, M2C_UNK *, 0) == 0) {
                 M2C_FIELD(var_r29, M2C_UNK *, 0) = 1U;
             }
-            temp_r3 = fn_801EFB1C((f32) (temp_f28 - (temp_f29 / (((f64) temp_f27 * (f64) M2C_FIELD(var_r29, M2C_UNK *, 0)) / temp_f31))), ((s32)0));
+            temp_r3 = fn_801EFB1C((f32) (temp_f28 - (temp_f29 / (((f64) temp_f27 * (f64) M2C_FIELD(var_r29, M2C_UNK *, 0)) / temp_f31))));
             var_r27 += 1;
             M2C_FIELD(var_r28, M2C_UNK *, 0) = temp_r3;
             var_r29 += 4;

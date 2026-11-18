@@ -181,7 +181,7 @@ u32 fn_800A2404(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
         break;
         case 1:
         var_r31_2 = M2C_FIELD(temp_r26, u32 **, 0xC0);
-        if ((var_r31_2 != NULL) && (var_r3 = var_r31_2[0], ((var_r3 == (u32) M2C_FIELD(temp_r26, u32 *, 0xC4)) != 0))) {
+        if ((var_r31_2 != NULL) && (var_r3 = *var_r31_2, ((var_r3 == (u32) M2C_FIELD(temp_r26, u32 *, 0xC4)) != 0))) {
         } else {
         var_r31_2 = NULL;
         }

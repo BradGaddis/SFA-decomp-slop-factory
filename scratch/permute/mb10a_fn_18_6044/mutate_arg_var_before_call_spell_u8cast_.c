@@ -23,6 +23,8 @@ __declspec(section ".data") extern f32 lbl_18_rodata_DC;
 __declspec(section ".data") extern f32 lbl_18_rodata_E0;
 extern f32 lbl_80385B08;
 
+extern f32 fn_8003C92C();
+extern f32 fn_800469A8();
 void fn_18_6044(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     u8 *self = arg0;
     f32 sp30;
@@ -110,7 +112,7 @@ block_18:
         temp_r4 = self + 0x40;
         fn_800208FC((u32) M2C_FIELD(self, void **, 0x38), (u32) temp_r4, (u32) temp_r4, (u32) &sp8, var_f1, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
         var_f1 = sp8;
-        if (lbl_18_rodata_E0 > var_f1) {
+        if (var_f1 < lbl_18_rodata_E0) {
             M2C_FIELD(self, u8 *, 0xA8) = 0U;
             M2C_FIELD(self, f32 *, 0x54) = (f32) lbl_18_rodata_184;
             M2C_FIELD(self, f32 *, 0x58) = (f32) lbl_18_rodata_84;

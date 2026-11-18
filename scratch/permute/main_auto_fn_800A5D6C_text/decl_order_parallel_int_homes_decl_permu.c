@@ -43,9 +43,9 @@ void fn_800A5D6C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f3
 #define arg_sp180 (*(M2C_UNK *)(sp_frame + 0x160))
 
     u8 *var_r19_3;
+    u8 *var_r19_4;
     u8 *var_r29;
     u8 *var_r20;
-    u8 *var_r19_4;
     u8 *var_r29_2;
     u8 *var_r5;
     f32 *var_r19;
@@ -126,7 +126,7 @@ loop_3:
     temp_f2 = M2C_FIELD(&lbl_802D1650, f32 *, 8) - temp_f4;
     *var_r19 = (temp_f2 * temp_f2) + ((temp_f3 * temp_f3) + (temp_f0 * temp_f0));
     var_r19 += 4;
-    if (!(var_r18 >= 4)) {
+    if (var_r18 < 4) {
         goto loop_3;
     }
     var_r19_2 = arg0;

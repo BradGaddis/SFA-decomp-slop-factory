@@ -2,6 +2,7 @@
 #pragma ppc_unroll_factor_limit 1
 #pragma ppc_unroll_factor_limit 1
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 u32 fn_80047C18(u32, M2C_UNK);                      /* extern */

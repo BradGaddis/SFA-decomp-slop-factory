@@ -41,8 +41,8 @@ void fn_800147C0(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     M2C_FIELD(((u8 *)0), f32 *, 8) = temp_f6;
     temp_f3 = M2C_FIELD(((u8 *)0), f32 *, 0x10);
     M2C_FIELD(((u8 *)0), f32 *, 0xC) = temp_f0;
-  temp_f4 = M2C_FIELD(((u8 *)0), f32 *, 0x1C);
-   temp_f9 = -M2C_FIELD(((u8 *)0), f32 *, 0x24);
+    temp_f4 = M2C_FIELD(((u8 *)0), f32 *, 0x1C);
+    temp_f9 = -M2C_FIELD(((u8 *)0), f32 *, 0x24);
     M2C_FIELD(((u8 *)0), f32 *, 0x10) = temp_f3;
     M2C_FIELD(((u8 *)0), f32 *, 0x14) = temp_f4;
     temp_f5_2 = M2C_FIELD(((u8 *)0), f32 *, 8);

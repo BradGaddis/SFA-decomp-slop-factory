@@ -8,7 +8,7 @@ extern f32 lbl_80389144;
 extern f32 lbl_80389148;
 extern f32 lbl_8038914C;
 extern f32 lbl_80389150;
-extern f32 lbl_80389154;
+extern const f32 lbl_80389154;
 
 void fn_800C2EC8(u32 arg0, u32 arg1) {
     u8 sp_frame[36] __attribute__((aligned(16)));

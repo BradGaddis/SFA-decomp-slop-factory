@@ -26,8 +26,8 @@ extern f32 lbl_80385B08;
 
 void fn_11_217F4(u8 *arg0) {
     f32 __m2c_bw1;
-    f32 __m2c_bw2;
-    f32 __attribute__((aligned(16))) __m2c_bw3;
+    f32 __attribute__((aligned(16))) __m2c_bw2;
+    f32 __m2c_bw3;
     u8 sp_frame[208] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s16 *)(sp_frame - 0x10))

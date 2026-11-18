@@ -23,6 +23,7 @@ u32 fn_80195D68(u32 arg0) {
     u16 s0;
     s32 var_r4;
     M2C_UNK *temp_r5_4;
+    var_r5 = &lbl_803360E8;
 
     if (arg0 == 0) {
         if (((M2C_UNK (*)(s32, void *, M2C_UNK)) lbl_80386B68) != NULL) {
@@ -36,7 +37,6 @@ u32 fn_80195D68(u32 arg0) {
         }
         return 0U;
     }
-    var_r5 = &lbl_803360E8;
     var_r4 = 0;
     var_ctr = 4;
 loop_9:

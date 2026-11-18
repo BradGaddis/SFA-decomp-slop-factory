@@ -8,7 +8,7 @@ __declspec(section ".data") extern f32 lbl_12_rodata_A14;
 __declspec(section ".data") extern f32 lbl_12_rodata_A18;
 __declspec(section ".data") extern f32 lbl_12_rodata_A1C;
 __declspec(section ".data") extern const f32 lbl_12_rodata_A20;
-__declspec(section ".data") extern f32 lbl_12_rodata_A24;
+__declspec(section ".data") extern const f32 lbl_12_rodata_A24;
 __declspec(section ".data") extern f32 lbl_12_rodata_A28;
 __declspec(section ".data") extern f32 lbl_12_rodata_A2C;
 extern M2C_UNK lbl_802A2B60;
@@ -104,7 +104,7 @@ block_6:
     M2C_FIELD(self, s32 *, 0x348) = 0;
     M2C_FIELD(self, f32 *, 0x1AC) = (f32) lbl_12_rodata_A14;
     temp_r0 = M2C_FIELD(arg1, u8 *, 0x32);
-    if (temp_r0 == 0) {
+    if (!temp_r0) {
         goto block_8;
     }
     M2C_FIELD(self, s16 *, 0xE4) = (s16) (temp_r0 * 0x64);

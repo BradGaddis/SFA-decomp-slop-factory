@@ -8,15 +8,15 @@ void fn_21_6620(s32 arg0, u8 arg1, M2C_UNK arg_sp0) {
     s32 temp_r0_2;
     u16 temp_r0;
     u8 temp_r28;
-    u32 saved_reg_r28;
+    u8 *temp_r3;
     s32 phi_r27;
     void *phi_r30;
-    void *phi_r29;
+    u32 saved_reg_r30;
     u8 phi_r28;
 
-    u8 *temp_r3;
+    u32 saved_reg_r28;
     u32 saved_reg_r27;
-    u32 saved_reg_r30;
+    void *phi_r29;
     temp_r0 = arg0 - 0xC0;
     phi_r29 = NULL;
     phi_r30 = (void *) (saved_reg_r30);

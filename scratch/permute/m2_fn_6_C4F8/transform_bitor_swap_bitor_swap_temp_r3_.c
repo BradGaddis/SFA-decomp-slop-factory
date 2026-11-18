@@ -13,8 +13,8 @@ void fn_6_C4F8(void) {
     M2C_UNK *var_r7;
     M2C_UNK *var_r8;
     s32 var_ctr;
-    s32 __attribute__((aligned(16))) var_ctr_2;
-    s32 __attribute__((aligned(16))) var_ctr_3;
+    s32 var_ctr_2;
+    s32 var_ctr_3;
     s32 var_r28;
     u32 temp_r0;
     u32 temp_r0_2;
@@ -87,7 +87,7 @@ void fn_6_C4F8(void) {
         if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0xC4) != 0) {
             temp_r3_4 = M2C_FIELD(temp_r8_3, u8 *, 1);
             if (temp_r3_4 & 4) {
-                M2C_FIELD(temp_r8_3, u8 *, 1) = (u8) (temp_r3_4 | 8);
+                M2C_FIELD(temp_r8_3, u8 *, 1) = (u8) (8) | temp_r3_4;
             }
         }
         var_r5 = (int *) (temp_r5_3 + 1);

@@ -80,7 +80,7 @@ block_7:
 block_8:
     temp_ret_3 = fn_800A8E98((u32) &lbl_802350C0, (u32) &lbl_80388AE0, (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU);
     fn_800A8774(temp_ret_3, 1U, (*( f32 *)(void *)&(temp_ret_3)));
-    if ((s32) !arg0) {
+    if ((s32) arg0 == 0) {
         goto block_10;
     }
     var_r4 = 0xD8;

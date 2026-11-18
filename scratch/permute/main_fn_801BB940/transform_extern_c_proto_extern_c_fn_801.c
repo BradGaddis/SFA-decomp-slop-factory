@@ -4,10 +4,10 @@ __declspec(section ".data") extern u8 lbl_8021A248;
 __declspec(section ".data") extern u8 lbl_8036AB10;
 
 void fn_801BB384(u32 a);
-extern "C" void fn_801BAFC0(void);
-void fn_801BAC04(void);
-void fn_801BAB50(void);
-u32 fn_801BA9E4(void);
+ extern "C" void fn_801BAFC0(void);
+ void fn_801BAC04(void);
+ void fn_801BAB50(void);
+ u32 fn_801BA9E4(void);
 void fn_801BA608(u32 a);
 u8 *fn_801BA460(u8 *p);
 void fn_801B9C2C(u8 *p);
@@ -81,7 +81,7 @@ void fn_801BB940(u32 arg0) {
     P(0x1608) = t19;
     P(0x1604) = t20;
     P(0x1600) = t21;
-    if (arg0 != 0) {
+    if (arg0) {
         p = (u8 *)arg0 + 0x3B0;
         P(0x1600) = p;
         fn_801DF4C0(p, gb, 0x80);

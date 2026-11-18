@@ -12,7 +12,7 @@ u32 fn_801BBC70(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f64 *temp_r6_12;
     f64 *temp_r6_13;
     f64 *temp_r6_14;
-    f64 *temp_r6_15;
+    u8 *temp_r5_8;
     f64 *temp_r6_16;
     f64 *temp_r6_2;
     f64 *temp_r6_3;
@@ -43,7 +43,7 @@ u32 fn_801BBC70(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r7_7;
     s32 temp_r8;
     s32 temp_r8_2;
-    u8 *temp_r4_15;
+    s32 temp_r9;
     s32 temp_r9_2;
     s32 temp_r9_7;
     void *temp_r3;
@@ -84,7 +84,7 @@ u32 fn_801BBC70(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 *temp_r4_12;
     u8 *temp_r4_13;
     u8 *temp_r4_14;
-    s32 temp_r9;
+    u8 *temp_r4_15;
     void *temp_r4_16;
     u8 *temp_r4_2;
     u8 *temp_r4_3;
@@ -108,7 +108,7 @@ u32 fn_801BBC70(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 *temp_r5_5;
     u8 *temp_r5_6;
     u8 *temp_r5_7;
-    u8 *temp_r5_8;
+    f64 *temp_r6_15;
     u8 *temp_r5_9;
 
     temp_r7 = M2C_FIELD(arg0, s32 *, 0);

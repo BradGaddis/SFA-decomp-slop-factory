@@ -129,7 +129,7 @@ block_25:
     if (temp_r3_4 > 0x66U) {
         goto block_28;
     }
-    M2C_FIELD(arg0, u8 *, 0x141) = (u8) (1 + temp_r3_4);
+    M2C_FIELD(arg0, u8 *, 0x141) = (u8) (temp_r3_4 + 1);
     goto block_65;
 block_28:
     M2C_FIELD(arg0, u8 *, 0x141) = 0xC8U;
@@ -211,7 +211,7 @@ block_52:
     }
   temp_r0_3 = temp_r4_2 + 0xC;
      temp_r4_2 = M2C_FIELD(arg0, u8 *, 0x141);
-    if (temp_r0_3 >= (u32) (strlen(*((u8 *)&lbl_6_data_4C + temp_r30), (s32) var_r4_3) / (u32) (s8) M2C_FIELD(arg0, u8 *, 0x14B))) {
+    if (temp_r0_3 >= (u32) (strlen(*((u8 *)&temp_r30 + lbl_6_data_4C), (s32) var_r4_3) / (u32) (s8) M2C_FIELD(arg0, u8 *, 0x14B))) {
         goto block_55;
     }
     M2C_FIELD(arg0, u8 *, 0x141) = temp_r0_3;

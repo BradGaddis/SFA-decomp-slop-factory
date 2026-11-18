@@ -59,6 +59,7 @@ void fn_80166950(u32 arg0, u32 arg1, u32 arg2, f32 farg0) {
     void *temp_r8;
     u8 *var_r21;
     u8 *var_r31;
+    u32 b0;
 
   var_r20 = arg0;
      temp_r0 = M2C_FIELD(arg0, u32 *, 0xC);

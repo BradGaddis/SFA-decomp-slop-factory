@@ -17,7 +17,7 @@ void fn_800C2EC8(u32 arg0, u32 arg1) {
 #define arg_sp14 (*(f32 *)(sp_frame - 0xC))
 #define arg_sp18 (*(f32 *)(sp_frame - 0x8))
 #define arg_sp20 (*(f32 *)(sp_frame + 0x0))
-#define arg_sp24 (*(f32 *)(sp_frame + 0x4))
+#define arg_sp24 (*(f32 *)((u8 *)sp_frame + 0x4))
 #define arg_sp28 (*(f32 *)(sp_frame + 0x8))
 #define arg_sp2C (*(f32 *)(sp_frame + 0xC))
 #define arg_sp30 (*(f32 *)(sp_frame + 0x10))

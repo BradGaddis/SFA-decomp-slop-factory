@@ -35,7 +35,7 @@ void fn_8_18B00(u8 *arg0) {
     void **sp30;
     s32 *sp2C;
     void **sp28;
-    s32 *temp_r4;
+    s32 *sp24;
     void **sp20;
     void *sp1C;
     M2C_UNK sp18;
@@ -43,14 +43,14 @@ void fn_8_18B00(u8 *arg0) {
     M2C_UNK sp10;
     s32 spC;
     M2C_UNK sp8;
-    f32 temp_f1;
+    u8 *temp_r3_6;
     f32 temp_f1_2;
     f32 temp_f1_3;
     f32 temp_f1_4;
     f32 temp_f1_5;
     f32 temp_f1_6;
     f32 temp_ret;
-    s32 *sp24;
+    s32 *temp_r4;
     s32 *temp_r4_2;
     s32 temp_r0;
     s32 temp_r0_2;
@@ -69,7 +69,7 @@ void fn_8_18B00(u8 *arg0) {
     void *temp_r3_2;
     u8 *temp_r3_4;
     void *temp_r3_5;
-    u8 *temp_r3_6;
+    f32 temp_f1;
     u8 *temp_r3_7;
     u8 *temp_r3_8;
     void *temp_r4_10;

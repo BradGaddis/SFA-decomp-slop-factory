@@ -20,6 +20,8 @@ extern const f32 lbl_803889B4;
 extern const f32 lbl_803889B8;
 extern const f32 lbl_803889BC;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_8009D228(u32 arg0, u32 arg1, f32 farg0) {
     f32 temp_f1;
     f32 temp_f2;
@@ -115,7 +117,7 @@ block_19:
    temp_f1 = M2C_FIELD(arg0, f32 *, 0x12C) - M2C_FIELD(arg0, f32 *, 0xC0);
     temp_f3 = fabs(temp_f1);
     temp_f30_2 = M2C_FIELD(arg0, f32 *, 0x130) - M2C_FIELD(arg0, f32 *, 0xC4);
-    temp_f31_3 = (f32) (fabs + temp_f3(temp_f2_2));
+    temp_f31_3 = (f32) (temp_f3 + fabs(temp_f2_2));
     temp_r30 = fn_8015F1BC(temp_f1, temp_f2_2, (f32) temp_f3);
     M2C_FIELD(arg0, s16 *, 0xDE) = (s16) ((lbl_803889A4 * (f32) (s16) (fn_8015F1BC(-temp_f30_2, temp_f31_3, M2C_ERROR(/* Read from unset register $f3 */)) - M2C_FIELD(arg0, s16 *, 0xD8))) + (f32) M2C_FIELD(arg0, s16 *, 0xDE));
     temp_f2_3 = (f32) (s16) ((s32) (lbl_80385AF8 * ((f32) -(M2C_FIELD(arg0, s16 *, 0xE0) * 0x10) / lbl_803889A0)) - M2C_FIELD(arg0, s16 *, 0xDC));

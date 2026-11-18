@@ -142,7 +142,7 @@ s32 fn_8_142F0(u8 *arg0, s32 arg1) {
         sp1C = NULL;
         sp18 = NULL;
     }
-    temp_r5 = fn_801EF850((u32) sp20, 0U, (u32) &lbl_8_data_1464, (u32) &lbl_8_data_FF0);
+    temp_r5 = fn_801EF850((u32) sp20, 0U, (u32) &lbl_8_data_1464, (u32) &lbl_8_data_FF0, 0U);
     sp10 = M2C_FIELD(arg0, void ***, 0x10C);
     temp_r4_4 = M2C_FIELD(arg0, s32 **, 0x110);
     sp14 = temp_r4_4;

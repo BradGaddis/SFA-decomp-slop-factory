@@ -230,7 +230,7 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 arg0[0], f32 farg0, f32 farg1, f32 fa
             var_f1 = lbl_8038793C;
             arg0->f_118 = M2C_FIELD(arg0->f_2B0, f32 *, 0x64);
             temp_f0 = arg0->f_118;
-            if (temp_f0 > var_f1) {
+            if ((temp_f0 > var_f1) != 0) {
 
             } else {
                 var_f1 = temp_f0;
@@ -283,7 +283,7 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 arg0[0], f32 farg0, f32 farg1, f32 fa
                 fn_80044E8C((u32) arg0);
             }
             temp_r6 = arg0->f_300;
-            fn_8008C92C((s32) &arg0->pad_07C[16], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) arg0, 6, 0);
+            fn_8008C92C((s32) &arg0->pad_07C[20], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) arg0, 6, 0);
             temp_r5_2 = arg0->f_300;
             fn_8008C92C((s32) &arg0->pad_07C[4], temp_r5_2 + 0x68, temp_r5_2 + 0x8C, (s32) &arg_sp30, (s32) arg0, 6, 1);
 block_65:

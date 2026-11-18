@@ -2,11 +2,11 @@
 
 
 u32 fn_8016F1AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
-    f32 temp_f16;
+    f64 var_f8;
     f32 temp_f17;
     f32 temp_f18;
     f32 temp_f19;
-    return arg0;
+    f64 temp_f0;
     f64 temp_f1;
     f64 temp_f23;
     f64 temp_f2;
@@ -14,7 +14,7 @@ u32 fn_8016F1AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     f64 temp_f4;
     f64 temp_f5;
     f64 var_f10;
-    f64 var_f8;
+    f32 temp_f16;
     f64 var_f9;
     u32 var_ctr;
     u32 var_r6;
@@ -27,10 +27,10 @@ u32 fn_8016F1AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     u8 *var_r7;
 
     var_r6 = arg3;
-    var_r7 = (unsigned char *) (arg4 - 1);
+    var_r7 = (unsigned char *)(arg4 - 1);
     var_ctr = arg1;
     temp_f0 = M2C_FIELD(arg0, f64 *, 0);
-    temp_r5 = (unsigned char *) (arg2 - 4);
+    temp_r5 = (unsigned char *)(arg2 - 4);
     temp_f1 = M2C_FIELD(arg0, f64 *, 8);
     var_f8 = M2C_FIELD(temp_r5, f64 *, 4);
     temp_r5_2 = temp_r5 + 4;
@@ -65,5 +65,5 @@ loop_1:
     if (var_ctr != 0) {
         goto loop_1;
     }
-    f64 temp_f0;
+    return arg0;
 }

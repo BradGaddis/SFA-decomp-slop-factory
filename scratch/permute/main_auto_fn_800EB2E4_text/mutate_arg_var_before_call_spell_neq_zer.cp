@@ -16,11 +16,11 @@ extern "C" const f32 lbl_803897DC;
 extern "C" u32 fn_800EB2E4(u32 arg0) {
     u8 __attribute__((aligned(16))) var_r7;
     u32 *var_r4;
-    u32 temp_r3;
+    u32 __attribute__((aligned(16))) temp_r3;
     u32 __attribute__((aligned(16))) var_r0;
     u32 var_r9;
     u8 temp_r0;
-    u8 temp_r0_2;
+    u8 __attribute__((aligned(16))) temp_r0_2;
     u8 var_r6;
     u32 var_ctr;
     u32 b0;
@@ -30,12 +30,12 @@ extern "C" u32 fn_800EB2E4(u32 arg0) {
     if ((var_r4 != NULL) && ((u32) *var_r4 == (u32) M2C_FIELD(&lbl_80386220, u32 *, 4))) {
         var_r6 = 1;
     }
-    if (var_r6 != 0) {
+    if (var_r6) {
         var_r7 = 0;
         if ((var_r4 != NULL) && ((u32) *var_r4 == (u32) M2C_FIELD(&lbl_80386220, u32 *, 4))) {
             var_r7 = 1;
         }
-        if (var_r7) {
+        if (var_r7 != 0) {
 
         } else {
             var_r4 = (u32 *) 0;
@@ -43,7 +43,7 @@ extern "C" u32 fn_800EB2E4(u32 arg0) {
         fn_8003CFD0((u32) &lbl_802B2900, (u32) var_r4);
     }
     temp_r3 = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x370U);
-    if (temp_r3 != 0) {
+    if (temp_r3) {
         var_r9 = temp_r3;
         M2C_FIELD(temp_r3, u32 (**)(u32, f32, f32, f32, f32, f32, f32), 0x20) = (unsigned int (*)(unsigned int, float, float, float, float, float, float))(fn_800EA548);
         M2C_FIELD(temp_r3, u32 (**)(u32, u32, u32, f32), 0x2C) = (unsigned int (*)(unsigned int, unsigned int, unsigned int, float))(fn_800EA3F4);

@@ -10,9 +10,9 @@ extern M2C_UNK lbl_802B2900;
 
 s32 fn_13_1810(s32 arg0, void *arg1) {
     f32 temp_f31;
-    f32 temp_f28;
+    f32 __attribute__((aligned(16))) temp_f28;
     f32 temp_f28_2;
-    f32 __attribute__((aligned(16))) temp_f29;
+    f32 temp_f29;
     f32 temp_f27;
     s16 temp_r28_2;
     s16 var_r27;

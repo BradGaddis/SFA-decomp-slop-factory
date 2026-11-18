@@ -1,9 +1,10 @@
 #include "types.h"
 
-__declspec(section ".data") extern u8 lbl_8036C160[];
-__declspec(section ".data") extern u8 lbl_8036C164[];
+__declspec(section ".data") extern u8 *lbl_8036C160;
+__declspec(section ".data") extern u8 *lbl_8036C164;
 
 u32 fn_801B30A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
+    u16 s0;
     M2C_UNK sp10;
     M2C_UNK sp8;
     s16 var_r9_2;
@@ -12,7 +13,7 @@ u32 fn_801B30A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r0_4;
     s32 temp_r10;
     s32 temp_r31;
-    s32 temp_r3;
+    void *temp_r3_2;
     s32 temp_r4;
     s32 temp_r4_2;
     s32 temp_r4_3;
@@ -24,16 +25,16 @@ u32 fn_801B30A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r7_2;
     s32 temp_r8;
     s32 var_r5;
-    s32 var_r8;
-    u32 var_r4;
-    u32 temp_r0_3;
-    u32 var_r0;
+    void *temp_r6;
     u32 *var_r7;
+    s32 var_r8;
+    u32 var_r0;
+    u32 var_r4;
     u32 var_r6;
     u32 var_r9;
-    void *temp_r3_2;
+    s32 temp_r3;
     void *temp_r3_3;
-    void *temp_r6;
+    u32 temp_r0_3;
     void *temp_r6_2;
     void *temp_r6_3;
     void *temp_r6_4;
@@ -46,7 +47,7 @@ u32 fn_801B30A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     var_r6 = M2C_FIELD(temp_r7, u32 *, 4);
     var_r7 = (unsigned int *) (temp_r7 + 8);
     var_r5 = temp_r5 + temp_r4;
-    if (0x20 <= var_r5) {
+    if (var_r5 >= 0x20) {
         var_r5 -= 0x20;
         var_r0 = var_r6 << var_r5;
         var_r6 = M2C_FIELD(temp_r7, u32 *, 8);
@@ -71,7 +72,7 @@ loop_7:
         } else {
             var_r9_2 = M2C_FIELD(lbl_8036C160 + ((var_r9 >> 5U) & 0x07FFFFFE), M2C_UNK *, 0);
         }
-        temp_r4_2 = var_r9_2 & ~0xFFFFFFF0;
+        temp_r4_2 = var_r9_2 & 0xF;
         var_r5 += temp_r4_2;
         if (var_r5 >= 0x20) {
             var_r5 -= 0x20;

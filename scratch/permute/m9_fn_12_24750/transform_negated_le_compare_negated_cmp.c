@@ -116,7 +116,7 @@ loop_2:
     if (var_r22 <= 0) {
         goto block_6;
     }
-    if (var_r22 >= 5) {
+    if (!(var_r22 < 5)) {
         goto block_6;
     }
     if (M2C_FIELD(arg0, s16 *, 0x322) == 0) {
@@ -177,7 +177,7 @@ block_14:
     var_r23 += 6;
     var_r24_2 += 0x30;
     var_r22_2 += 0x10;
-    if (!(var_r25_2 >= 7)) {
+    if (var_r25_2 < 7) {
         goto loop_11;
     }
     sp28 = 0;

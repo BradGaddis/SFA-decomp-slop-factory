@@ -8,8 +8,8 @@ __declspec(section ".data") extern M2C_UNK lbl_802FA640;
 __declspec(section ".data") extern M2C_UNK lbl_802FA700;
 extern s32 lbl_80386978;
 extern s32 lbl_8038697C;
-extern void lbl_80386AF0[];
-extern const f32 lbl_8038AD20;
+extern void *lbl_80386AF0;
+extern f32 lbl_8038AD20;
 extern const f32 lbl_8038AD24;
 extern const f32 lbl_8038AD34;
 
@@ -68,7 +68,7 @@ u32 fn_80170198(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
 
     f32 temp_f0;
     f32 temp_f1;
-    f32 temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_2;
     f32 temp_f2;
     f32 temp_f31;
     f32 temp_f5;
@@ -333,7 +333,7 @@ block_19:
     var_r27 += 1;
     var_r25 += 0x20;
 loop_20:
-    if (var_r27 < arg2) {
+    if (!(var_r27 >= arg2)) {
         goto block_15;
     }
     fn_8015D1C4();
@@ -359,13 +359,13 @@ block_25:
     fn_80176734(&arg_sp90, 2, 2);
     goto block_32;
 block_27:
-    if (!(temp_r3_31 & 0x400)) {
+    if (!(temp_r3_31 & ~0xFFFFFBFF)) {
         goto block_29;
     }
     fn_80176990(&arg_sp90, 2, 2);
     goto block_32;
 block_29:
-    if (!(temp_r3_31 & 0x0F000000)) {
+    if (!(temp_r3_31 & ~0xF0FFFFFF)) {
         goto block_31;
     }
     fn_80176A14((u32) &arg_sp90, 2U, 2U, (f32) var_f30);

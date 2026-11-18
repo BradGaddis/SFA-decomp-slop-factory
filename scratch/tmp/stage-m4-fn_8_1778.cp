@@ -467,8 +467,8 @@ extern "C" void fn_8_1778(S_fn_8_1778_0 *arg0, S_fn_8_1778_1 *arg1) {
     s32 sp14;
     s32 sp10;
     s32 spC;
-    sp8 * u8;
-    u8 *temp_r16;
+    u8 *sp8;
+    temp_r16 * u8;
     u8 *temp_r3;
     u8 *temp_r3_2;
     u8 *temp_r3_3;

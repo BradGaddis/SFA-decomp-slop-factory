@@ -11,8 +11,8 @@ u32 fn_80089388(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp20;
     f32 sp14;
     f32 sp10;
-    f32 spC;
     f32 sp8;
+    f32 spC;
     M2C_UNK *var_r3;
     f32 temp_f0;
     f32 temp_f1;
@@ -34,9 +34,9 @@ u32 fn_80089388(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f29;
     f32 temp_f3;
     f32 temp_f4;
-    void *temp_r28;
     s32 var_r29;
     u8 *var_r30;
+    void *temp_r28;
 
     u8 *sp1C;
     u8 *sp18;

@@ -92,7 +92,7 @@ void fn_11_19988(u8 const *arg0) {
     f32 temp_f1_7;
     f32 temp_f1_8;
     f32 temp_f1_9;
-    f32 temp_f28;
+    s32 temp_r3_3;
     f32 temp_f29;
     f32 temp_f2;
     f32 temp_f2_2;
@@ -110,7 +110,7 @@ void fn_11_19988(u8 const *arg0) {
     f32 var_f1_2;
     s32 temp_r28;
     s32 temp_r3_2;
-    s32 temp_r3_3;
+    f32 temp_f28;
     s32 var_r0;
     s32 var_r28;
     u32 temp_r3;
@@ -322,8 +322,8 @@ loop_17:
                 M2C_FIELD(arg0, f32 *, 0x84) = (f32) ((lbl_11_rodata_F24 * lbl_80385B08) + M2C_FIELD(arg0, f32 *, 0x84));
             }
             if (lbl_11_rodata_E98 == M2C_FIELD(arg0, f32 *, 0x1A8)) {
-  arg_sp4C = M2C_FIELD(&lbl_11_rodata_D7C, s32 *, 0);
-   arg_sp50 = M2C_FIELD(&lbl_11_rodata_D7C, s32 *, 4);
+  arg_sp50 = M2C_FIELD(&lbl_11_rodata_D7C, s32 *, 4);
+   arg_sp4C = M2C_FIELD(&lbl_11_rodata_D7C, s32 *, 0);
                 arg_sp54 = M2C_FIELD(&lbl_11_rodata_D7C, s32 *, 8);
                 fn_8015D214((s32) (arg0 + 0x40));
                 fn_8015EA1C(&arg_sp4C, &arg_sp4C, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */), M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));

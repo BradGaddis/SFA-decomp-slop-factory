@@ -95,7 +95,7 @@ void fn_800E9D24(u8 *arg0, f32 arg1[0], s32 arg2, s32 arg3)
   F(u32, 0x3f8) = 0;
   F(f32, 0x3fc) = lbl_803897B8 + ((lbl_803897A4 * (f32)fn_801F9500()) / lbl_803897B0);
   temp_r3 = fn_8001DB04(temp_r29);
-  if (temp_r3) {
+  if (temp_r3 != 0) {
     var_r6 = 0;
     temp_r0 = *(u8 *)(lbl_802A2B60 + 0x13f);
     if (temp_r0 == 1) {

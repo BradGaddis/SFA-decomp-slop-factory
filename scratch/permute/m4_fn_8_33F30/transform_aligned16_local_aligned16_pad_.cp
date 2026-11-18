@@ -39,10 +39,10 @@
 
 typedef struct {
     void * f00;
-    u32 f04;
+    void * f0C;
     u8 f08;
     u8 __attribute__((aligned(16))) pad_09[0x3];
-    void * f0C;
+    u32 f04;
     u32 f10;
     void * f14;
     u32 f18;

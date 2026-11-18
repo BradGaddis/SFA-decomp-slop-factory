@@ -50,6 +50,7 @@ s32 fn_8001957C(void) {
         M2C_FIELD(&lbl_802995E0, s8 *, 0x1F) = 0;
         break;
     }
+    /* add `extern f32 fn_8018D25C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_f1 = fn_8018D25C();
     var_r4 = &lbl_8029BC68;
   var_ctr = 3;
@@ -90,20 +91,19 @@ s32 fn_8001957C(void) {
             *var_r4_2 = 0;
             var_r4_2 += 4;
             var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        } while (var_ctr_2);
     }
     lbl_80385C14 = 0;
     lbl_80385C0C = 0x28000;
     if ((u32) lbl_80385B74 != 0U) {
         if ((s32) (lbl_80385B7C - lbl_80385B78) >= 0x28000) {
-            lbl_80385C08 = lbl_80385B74 + lbl_80385B78;
+            lbl_80385C08 = lbl_80385B78 + lbl_80385B74;
             lbl_80385B78 += 0x28000;
         } else {
             goto block_15;
         }
     } else {
 block_15:
-        /* add `extern f32 fn_8015FFD4(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_ret = fn_8015FFD4(0x28000);
         var_f1 = (*( f32 *)(void *)&(temp_ret));
         lbl_80385C08 = temp_ret;

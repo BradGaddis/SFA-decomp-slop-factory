@@ -108,7 +108,7 @@ LAB_801e88f8:
   uVar2 = 0xc0 - iVar10;
   if (0xc0 > iVar10) {
     uVar16 = uVar2 >> 3;
-    uVar6 = uVar2;
+    *((s32 *) &uVar6) = uVar2;
     if (uVar16 == 0) goto LAB_801e896c;
     do {
       cVar14 = (char)iVar12;
@@ -150,7 +150,7 @@ LAB_801e896c:
   iVar11 = 2;
   iVar12 = 0x80;
   do {
-    iVar8 = iVar12;
+    *((s32 *) &iVar8) = iVar12;
     pcVar5 = (char *)(param_2 + iVar8);
     pcVar3 = (char *)(param_3 + iVar8);
     cVar15 = (char)iVar10;

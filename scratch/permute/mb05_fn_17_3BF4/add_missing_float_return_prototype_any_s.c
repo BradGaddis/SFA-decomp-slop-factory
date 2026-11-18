@@ -44,6 +44,7 @@ void fn_17_3BF4(s32 arg0, s32 arg1, f32 farg0) {
         goto block_11;
     }
     var_r30 = NULL;
+    /* add `extern f32 fn_8003C9A4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret = fn_8003C9A4(0, (M2C_FIELD(&lbl_17_data_70, u8 *, 0x14) + M2C_FIELD(&lbl_17_data_70, u8 *, 0x2C) + M2C_FIELD(&lbl_17_data_70, u8 *, 0x44) + M2C_FIELD(&lbl_17_data_70, u8 *, 0x5C) + M2C_FIELD(&lbl_17_data_70, u8 *, 0x74)) - 1);
     temp_f1 = (*( f32 *)(void *)&(temp_ret));
     temp_r3_2 = temp_ret;
@@ -114,7 +115,6 @@ block_10:
     M2C_FIELD(temp_r3, f32 *, 0x130) = (f32) (lbl_17_rodata_184 + M2C_FIELD(var_r30, f32 *, 4));
     M2C_FIELD(temp_r3, f32 *, 0x134) = farg0;
     M2C_FIELD(temp_r3, f32 *, 0x138) = (f32) lbl_17_rodata_C0;
-    /* add `extern f32 fn_8003C8FC(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r27 = fn_8003C8FC((s32) &lbl_17_rodata_C0);
     M2C_FIELD(temp_r3, s32 *, 0x14C) = (s32) (fn_8003C9A4(0x100, 0x280) * temp_r27);
 block_11:

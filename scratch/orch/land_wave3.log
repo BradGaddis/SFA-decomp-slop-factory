@@ -1,0 +1,52 @@
+[land] verify 1/30 main:auto_03_80057218_text
+[land] verify 2/30 m10:fn_13_5BA0
+[land] verify 3/30 mb01b:fn_15_2D18
+[land] verify 4/30 mb01b:fn_15_1ECC
+[land] verify 5/30 main:auto_03_80029520_text
+[land] verify 6/30 main:fn_801CF6F0
+[land] verify 7/30 main:auto_03_8001C51C_text
+[land] verify 8/30 main:auto_03_8003E580_text
+[land] verify 9/30 mb05:fn_17_328C
+[land] verify 10/30 m4:fn_8_48020
+[land] verify 11/30 m4:fn_8_50930
+[land] verify 12/30 m4:fn_8_51740
+[land] verify 13/30 main:fn_8016625C
+[land] verify 14/30 main:fn_8019F850
+[land] verify 15/30 main:fn_801A0134
+[land] verify 16/30 main:auto_fn_800C9884_text
+[land] verify 17/30 m8:fn_11_37964
+[land] verify 18/30 m8:fn_11_37DD0
+[land] verify 19/30 mb05:fn_17_8280
+[land] verify 20/30 main:fn_80188D88
+[land] verify 21/30 main:fn_801B64DC
+[land] verify 22/30 main:fn_8018BE88
+[land] verify 23/30 main:auto_fn_800FB3A0_text
+[land] verify 24/30 main:auto_fn_80115770_text
+[land] verify 25/30 main:auto_fn_800264B8_text
+[land] verify 26/30 main:auto_fn_800A12A8_text
+[land] verify 27/30 main:auto_fn_8006D570_text
+[land] verify 28/30 main:auto_fn_800EEDCC_text
+[land] verify 29/30 m8:fn_11_40DE4
+[land] verify 30/30 main:fn_80198B1C
+[land] verify: 30 ok, 0 refused in 147.67s
+[land] image proof: 30 row(s), batch build
+Traceback (most recent call last):
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 408, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 402, in main
+    out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane, a.force)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/land_manifest.py", line 243, in land
+    out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)),
+                   ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                  apply_clean=True, owner="orchestrator")
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/handlers/protofast.py", line 3284, in image_proof
+    safe = LS.screen_entries(rows, clean, take_lock=True)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/link_screen.py", line 263, in screen_entries
+    return _screen_entries(rows, clean_path, together)
+  File "/var/home/brad/Projects/starfox-decomp-v5/tools/link_screen.py", line 503, in _screen_entries
+    raise ScreenError(
+        f"baseline image is red ({got[:12]} != {want[:12]}); "
+        f"rebuild the tree before screening")
+link_screen.ScreenError: baseline image is red (bb97be7a2006 != ae7201e7acd5); rebuild the tree before screening

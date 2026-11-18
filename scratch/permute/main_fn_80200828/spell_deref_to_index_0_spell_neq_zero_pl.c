@@ -18,12 +18,12 @@ u32 fn_80200828(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
 
     var_r3 = arg0;
     if (arg2 == 0) {
-        goto block_9;
+        goto loop_7;
     }
     var_r29 = 0;
     var_r30 = 0;
     if ((s32) arg1 <= 0) {
-        goto block_8;
+        goto block_16;
     }
     temp_r6 = arg1 - 8;
     if ((s32) arg1 <= 8) {
@@ -40,7 +40,7 @@ loop_4:
     var_r29 += 8;
     var_ctr -= 1;
     if (var_ctr) {
-        goto loop_4;
+        goto block_8;
     }
     goto block_19;
 block_6:
@@ -54,7 +54,7 @@ loop_7:
     var_r29 += 1;
     var_ctr_2 -= 1;
     if (var_ctr_2 != 0) {
-        goto loop_7;
+        goto block_9;
     }
 block_8:
     *(u32 *)0xCC006838 = var_r30;
@@ -74,7 +74,7 @@ loop_10:
     }
     temp_r7 = arg1 - 8;
     if ((s32) arg1 <= 8) {
-        goto block_16;
+        goto loop_4;
     }
     var_ctr_3 = (u32) (temp_r7 + 7) >> 3U;
     if (temp_r7 <= 0) {

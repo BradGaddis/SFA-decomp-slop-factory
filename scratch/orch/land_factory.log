@@ -1,0 +1,684 @@
+[land] verify 1/23 main:auto_fn_800A9104_text
+[land] verify 2/23 main:auto_fn_8003B000_text
+[land] verify 3/23 main:__OSUnhandledException
+[land] verify 4/23 main:auto_fn_800C6DA0_text
+[land] verify 5/23 main:auto_fn_800EA6A0_text
+[land] verify 6/23 main:auto_fn_8002478C_text
+[land] verify 7/23 main:auto_fn_800A1E78_text
+[land] verify 8/23 main:auto_fn_8006EB8C_text
+[land] verify 9/23 main:auto_fn_8009B9E8_text
+[land] verify 10/23 main:auto_fn_80011798_text
+[land] verify 11/23 main:auto_fn_8003D47C_text
+[land] verify 12/23 main:auto_fn_801EF850_text
+[land] verify 13/23 mb01b:fn_15_2D18
+[land] verify 14/23 m9:fn_12_1E094
+[land] verify 15/23 m10:fn_13_5BA0
+[land] verify 16/23 mb01b:fn_15_1ECC
+[land] verify 17/23 main:auto_fn_80043784_text
+[land] verify 18/23 main:auto_03_8003E580_text
+[land] verify 19/23 main:auto_fn_80029620_text
+[land] verify 20/23 main:auto_03_8001C51C_text
+[land] verify 21/23 main:fn_80198B1C
+[land] verify 22/23 main:fn_80189BA8
+[land] verify 23/23 main:auto_03_80029520_text
+[land] verify: 23 ok, 0 refused in 200.72s
+[land] image proof: 23 row(s), batch build
+  SAFE main:auto_fn_800A9104_text
+  SAFE main:auto_fn_8003B000_text
+  SAFE main:__OSUnhandledException
+  SAFE main:auto_fn_800C6DA0_text
+  SAFE main:auto_fn_800EA6A0_text
+  SAFE main:auto_fn_8002478C_text
+  SAFE main:auto_fn_800A1E78_text
+  SAFE main:auto_fn_8006EB8C_text
+  SAFE main:auto_fn_8009B9E8_text
+  SAFE main:auto_fn_80011798_text
+  SAFE main:auto_fn_8003D47C_text
+  SAFE main:auto_fn_801EF850_text
+image diff mb01b: candidate 36760 B vs retail 36756 B (delta +4); 9318 differing bytes in 8 run(s)
+  SIZE: the built image is 4 B larger than retail
+  +0x000026 2B header+0x26
+      cand 6400
+      retl 63fc
+  +0x00002B 1B header+0x2B
+      cand f0
+      retl ec
+  +0x00004A 2B header+0x4A
+      cand 6400
+      retl 63fc
+  +0x00007B 1B unmapped+0x7B
+      cand 10
+      retl 0c
+  +0x0063EF 1B unmapped+0x63EF
+      cand 00
+      retl 0f
+  +0x0063F2 2B unmapped+0x63F2
+      cand 000f
+      retl 63fc
+  +0x0063F6 1B unmapped+0x63F6
+      cand 64
+      retl 00
+  +0x0063FA 2B unmapped+0x63FA
+      cand 0000
+      retl 8024
+  ATTRIBUTION: NONE of the differing bytes are inside mb01b:fn_15_2D18 - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/mb01b__fn_15_2D18.rel; report build/scratch/link_screen/mb01b__fn_15_2D18.rel.diff.json
+  LINK-BAD mb01b:fn_15_2D18
+  SAFE m9:fn_12_1E094
+image diff m10: candidate 64616 B vs retail 64612 B (delta +4); 16659 differing bytes in 8 run(s)
+  SIZE: the built image is 4 B larger than retail
+  +0x000027 1B header+0x27
+      cand d0
+      retl cc
+  +0x00002B 1B header+0x2B
+      cand c0
+      retl bc
+  +0x00004B 1B header+0x4B
+      cand d0
+      retl cc
+  +0x00007B 1B unmapped+0x7B
+      cand c0
+      retl bc
+  +0x00AFBF 1B unmapped+0xAFBF
+      cand 00
+      retl 0d
+  +0x00AFC2 2B unmapped+0xAFC2
+      cand 000d
+      retl afcc
+  +0x00AFC6 2B unmapped+0xAFC6
+      cand afd0
+      retl 0000
+  +0x00AFCA 2B unmapped+0xAFCA
+      cand 0000
+      retl d77c
+  ATTRIBUTION: NONE of the differing bytes are inside m10:fn_13_5BA0 - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/m10__fn_13_5BA0.rel; report build/scratch/link_screen/m10__fn_13_5BA0.rel.diff.json
+  LINK-BAD m10:fn_13_5BA0
+image diff mb01b: candidate 36760 B vs retail 36756 B (delta +4); 9318 differing bytes in 8 run(s)
+  SIZE: the built image is 4 B larger than retail
+  +0x000026 2B header+0x26
+      cand 6400
+      retl 63fc
+  +0x00002B 1B header+0x2B
+      cand f0
+      retl ec
+  +0x00004A 2B header+0x4A
+      cand 6400
+      retl 63fc
+  +0x00007B 1B unmapped+0x7B
+      cand 10
+      retl 0c
+  +0x0063EF 1B unmapped+0x63EF
+      cand 00
+      retl 0f
+  +0x0063F2 2B unmapped+0x63F2
+      cand 000f
+      retl 63fc
+  +0x0063F6 1B unmapped+0x63F6
+      cand 64
+      retl 00
+  +0x0063FA 2B unmapped+0x63FA
+      cand 0000
+      retl 8024
+  ATTRIBUTION: NONE of the differing bytes are inside mb01b:fn_15_1ECC - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/mb01b__fn_15_1ECC.rel; report build/scratch/link_screen/mb01b__fn_15_1ECC.rel.diff.json
+  LINK-BAD mb01b:fn_15_1ECC
+  SAFE main:auto_fn_80043784_text
+image diff main: candidate 2732864 B vs retail 2732864 B (delta +0); 469760 differing bytes in 8 run(s)
+  +0x00266B 1B text1+0x6B @0x8000DE0B owner=main:auto_fn_8000DDC8_text
+      cand 19
+      retl 1d
+  +0x002963 1B text1+0x363 @0x8000E103 owner=main:auto_main_text
+      cand d9
+      retl dd
+  +0x0029E7 1B text1+0x3E7 @0x8000E187 owner=main:auto_main_text
+      cand 81
+      retl 85
+  +0x0029F7 1B text1+0x3F7 @0x8000E197 owner=main:auto_main_text
+      cand e5
+      retl e9
+  +0x002B2F 1B text1+0x52F @0x8000E2CF owner=main:auto_main_text
+      cand 39
+      retl 3d
+  +0x002BE3 1B text1+0x5E3 @0x8000E383 owner=main:auto_main_text
+      cand 01
+      retl 05
+  +0x002BF7 1B text1+0x5F7 @0x8000E397 owner=main:auto_main_text
+      cand ed
+      retl f1
+  +0x002C17 1B text1+0x617 @0x8000E3B7 owner=main:auto_main_text
+      cand 15
+      retl 19
+  ATTRIBUTION: NONE of the differing bytes are inside main:auto_03_8003E580_text - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/main__auto_03_8003E580_text.dol; report build/scratch/link_screen/main__auto_03_8003E580_text.dol.diff.json
+  LINK-BAD main:auto_03_8003E580_text
+image diff main: candidate 2732896 B vs retail 2732864 B (delta +32); 383463 differing bytes in 8 run(s)
+  SIZE: the built image is 32 B larger than retail
+  +0x000026 2B header+0x26
+      cand db00
+      retl dae0
+  +0x00002B 1B header+0x2B
+      cand 40
+      retl 20
+  +0x00002F 1B header+0x2F
+      cand 60
+      retl 40
+  +0x000033 1B header+0x33
+      cand 20
+      retl 00
+  +0x000037 1B header+0x37
+      cand 40
+      retl 20
+  +0x00003A 2B header+0x3A
+      cand 6900
+      retl 68e0
+  +0x00004F 1B header+0x4F
+      cand c0
+      retl a0
+  +0x00006E 2B header+0x6E
+      cand 0b00
+      retl 0ae0
+  ATTRIBUTION: NONE of the differing bytes are inside main:auto_fn_80029620_text - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/main__auto_fn_80029620_text.dol; report build/scratch/link_screen/main__auto_fn_80029620_text.dol.diff.json
+  LINK-BAD main:auto_fn_80029620_text
+image diff main: candidate 2732864 B vs retail 2732864 B (delta +0); 547 differing bytes in 8 run(s)
+  +0x010D7C 2B text1+0xE77C @0x8001C51C owner=main:auto_03_8001C51C_text
+      cand 9421
+      retl 2c03
+  +0x010D7F 7B text1+0xE77F @0x8001C51F owner=main:auto_03_8001C51C_text
+      cand e02c03fffe93e1
+      retl fe4180000c2c03
+  +0x010D87 1B text1+0xE787 @0x8001C527 owner=main:auto_03_8001C51C_text
+      cand 1c
+      retl 14
+  +0x010D8C 2B text1+0xE78C @0x8001C52C owner=main:auto_03_8001C51C_text
+      cand 2c03
+      retl 38e0
+  +0x010D8F 3B text1+0xE78F @0x8001C52F owner=main:auto_03_8001C51C_text
+      cand 144180
+      retl 004800
+  +0x010D93 3B text1+0xE793 @0x8001C533 owner=main:auto_03_8001C51C_text
+      cand 0c38a0
+      retl 2c2c03
+  +0x010D98 2B text1+0xE798 @0x8001C538 owner=main:auto_03_8001C51C_text
+      cand 4800
+      retl 4080
+  +0x010D9B 47B text1+0xE79B @0x8001C53B owner=main:auto_03_8001C51C_text
+      cand 2c2c0300004080001880ad8b641c6301
+      retl 1880ad8b641c6301b43805fe4c7ce300
+  ATTRIBUTION: the differing bytes include main:auto_03_8001C51C_text's own range
+  kept build/scratch/link_screen/main__auto_03_8001C51C_text.dol; report build/scratch/link_screen/main__auto_03_8001C51C_text.dol.diff.json
+  LINK-BAD main:auto_03_8001C51C_text
+image diff main: candidate 2732864 B vs retail 2732864 B (delta +0); 352487 differing bytes in 8 run(s)
+  +0x0001EF 1B text0+0xEF @0x800031EF owner=main:__start
+      cand 88
+      retl 80
+  +0x00029B 1B text0+0x19B @0x8000329B owner=main:__start
+      cand 89
+      retl 81
+  +0x0002AF 1B text0+0x1AF @0x800032AF owner=main:__start
+      cand 2c
+      retl 24
+  +0x00046F 1B text0+0x36F @0x8000346F owner=main:fn_80003458
+      cand 45
+      retl 3d
+  +0x002573 1B text0+0x2473 @0x80005573
+      cand 30
+      retl 28
+  +0x006043 1B text1+0x3A43 @0x800117E3 owner=main:auto_fn_80011798_text
+      cand e9
+      retl e1
+  +0x006057 1B text1+0x3A57 @0x800117F7 owner=main:auto_fn_80011798_text
+      cand f9
+      retl f1
+  +0x00606B 1B text1+0x3A6B @0x8001180B owner=main:auto_fn_80011798_text
+      cand c1
+      retl b9
+  ATTRIBUTION: NONE of the differing bytes are inside main:fn_80198B1C - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/main__fn_80198B1C.dol; report build/scratch/link_screen/main__fn_80198B1C.dol.diff.json
+  LINK-BAD main:fn_80198B1C
+  SAFE main:fn_80189BA8
+image diff main: candidate 2732864 B vs retail 2732864 B (delta +0); 1597645 differing bytes in 8 run(s)
+  +0x00012F 1B text0+0x2F @0x8000312F
+      cand 3d
+      retl 35
+  +0x0001EF 1B text0+0xEF @0x800031EF owner=main:__start
+      cand 90
+      retl 80
+  +0x000263 1B text0+0x163 @0x80003263 owner=main:__start
+      cand 95
+      retl 8d
+  +0x000267 1B text0+0x167 @0x80003267 owner=main:__start
+      cand 7d
+      retl 75
+  +0x00029B 1B text0+0x19B @0x8000329B owner=main:__start
+      cand 91
+      retl 81
+  +0x00029F 1B text0+0x19F @0x8000329F owner=main:__start
+      cand 39
+      retl 31
+  +0x0002AF 1B text0+0x1AF @0x800032AF owner=main:__start
+      cand 34
+      retl 24
+  +0x000413 1B text0+0x313 @0x80003413 owner=main:__init_hardware
+      cand 7d
+      retl 75
+  ATTRIBUTION: NONE of the differing bytes are inside main:auto_03_80029520_text - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/main__auto_03_80029520_text.dol; report build/scratch/link_screen/main__auto_03_80029520_text.dol.diff.json
+  LINK-BAD main:auto_03_80029520_text
+link_screen: 15/23 link-safe
+  BAD mb01b:fn_15_2D18: image hash differs
+  BAD m10:fn_13_5BA0: image hash differs
+  BAD mb01b:fn_15_1ECC: image hash differs
+  BAD main:auto_03_8003E580_text: image hash differs
+  BAD main:auto_fn_80029620_text: image hash differs
+  BAD main:auto_03_8001C51C_text: image hash differs
+  BAD main:fn_80198B1C: image hash differs
+  BAD main:auto_03_80029520_text: image hash differs
+link_screen: wrote scratch/orch/manifest.land.clean.json
+[land] image proof: per-row in 1616.44s; registering + submitting
+[land] drain finished in 695.33s; reconciling the wall atlas
+{
+ "manifest": "scratch/orch/install_factory.json",
+ "wave": "factory_land_1",
+ "rows": 23,
+ "verified": [
+  {
+   "unit": "main:auto_fn_800A9104_text",
+   "ok": true,
+   "size": {
+    "cand": 124,
+    "retail": 124,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8003B000_text",
+   "ok": true,
+   "size": {
+    "cand": 130,
+    "retail": 130,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:__OSUnhandledException",
+   "ok": true,
+   "size": {
+    "cand": 186,
+    "retail": 186,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_800C6DA0_text",
+   "ok": true,
+   "size": {
+    "cand": 275,
+    "retail": 275,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_800EA6A0_text",
+   "ok": true,
+   "size": {
+    "cand": 171,
+    "retail": 171,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8002478C_text",
+   "ok": true,
+   "size": {
+    "cand": 265,
+    "retail": 265,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_800A1E78_text",
+   "ok": true,
+   "size": {
+    "cand": 171,
+    "retail": 171,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8006EB8C_text",
+   "ok": true,
+   "size": {
+    "cand": 186,
+    "retail": 186,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8009B9E8_text",
+   "ok": true,
+   "size": {
+    "cand": 149,
+    "retail": 149,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_80011798_text",
+   "ok": true,
+   "size": {
+    "cand": 121,
+    "retail": 121,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8003D47C_text",
+   "ok": true,
+   "size": {
+    "cand": 157,
+    "retail": 157,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_801EF850_text",
+   "ok": true,
+   "size": {
+    "cand": 153,
+    "retail": 153,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "mb01b:fn_15_2D18",
+   "ok": true,
+   "size": {
+    "cand": 754,
+    "retail": 754,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "m9:fn_12_1E094",
+   "ok": true,
+   "size": {
+    "cand": 622,
+    "retail": 622,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "m10:fn_13_5BA0",
+   "ok": true,
+   "size": {
+    "cand": 561,
+    "retail": 561,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "mb01b:fn_15_1ECC",
+   "ok": true,
+   "size": {
+    "cand": 250,
+    "retail": 250,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_80043784_text",
+   "ok": true,
+   "size": {
+    "cand": 233,
+    "retail": 233,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_8003E580_text",
+   "ok": true,
+   "size": {
+    "cand": 190,
+    "retail": 190,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_80029620_text",
+   "ok": true,
+   "size": {
+    "cand": 131,
+    "retail": 131,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_8001C51C_text",
+   "ok": true,
+   "size": {
+    "cand": 172,
+    "retail": 172,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_80198B1C",
+   "ok": true,
+   "size": {
+    "cand": 169,
+    "retail": 169,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:fn_80189BA8",
+   "ok": true,
+   "size": {
+    "cand": 84,
+    "retail": 84,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_03_80029520_text",
+   "ok": true,
+   "size": {
+    "cand": 53,
+    "retail": 53,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "build_scope": {
+  "ok": true,
+  "total_edges": 3,
+  "compiles": [],
+  "deps_bytes": 773360
+ },
+ "timings": {
+  "preflight": 0.56,
+  "verify": 200.72,
+  "image_proof": 1616.44,
+  "register": 23.37,
+  "submit": 0.67,
+  "drain": 695.33,
+  "wall_atlas": 18.11
+ },
+ "clean_manifest": "scratch/orch/manifest.land.json",
+ "proof": {
+  "total": 23,
+  "safe": [
+   "m9:fn_12_1E094",
+   "main:__OSUnhandledException",
+   "main:auto_fn_80011798_text",
+   "main:auto_fn_8002478C_text",
+   "main:auto_fn_8003B000_text",
+   "main:auto_fn_8003D47C_text",
+   "main:auto_fn_80043784_text",
+   "main:auto_fn_8006EB8C_text",
+   "main:auto_fn_8009B9E8_text",
+   "main:auto_fn_800A1E78_text",
+   "main:auto_fn_800A9104_text",
+   "main:auto_fn_800C6DA0_text",
+   "main:auto_fn_800EA6A0_text",
+   "main:auto_fn_801EF850_text",
+   "main:fn_80189BA8"
+  ],
+  "bad": [
+   "m10:fn_13_5BA0",
+   "main:auto_03_8001C51C_text",
+   "main:auto_03_80029520_text",
+   "main:auto_03_8003E580_text",
+   "main:auto_fn_80029620_text",
+   "main:fn_80198B1C",
+   "mb01b:fn_15_1ECC",
+   "mb01b:fn_15_2D18"
+  ],
+  "clean_manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/orch/manifest.land.clean.json",
+  "batch": false
+ },
+ "safe": [
+  "m9:fn_12_1E094",
+  "main:__OSUnhandledException",
+  "main:auto_fn_80011798_text",
+  "main:auto_fn_8002478C_text",
+  "main:auto_fn_8003B000_text",
+  "main:auto_fn_8003D47C_text",
+  "main:auto_fn_80043784_text",
+  "main:auto_fn_8006EB8C_text",
+  "main:auto_fn_8009B9E8_text",
+  "main:auto_fn_800A1E78_text",
+  "main:auto_fn_800A9104_text",
+  "main:auto_fn_800C6DA0_text",
+  "main:auto_fn_800EA6A0_text",
+  "main:auto_fn_801EF850_text",
+  "main:fn_80189BA8"
+ ],
+ "registered": [
+  "main:auto_fn_800A9104_text",
+  "main:auto_fn_8003B000_text",
+  "main:__OSUnhandledException",
+  "main:auto_fn_800C6DA0_text",
+  "main:auto_fn_800EA6A0_text",
+  "main:auto_fn_8002478C_text",
+  "main:auto_fn_800A1E78_text",
+  "main:auto_fn_8006EB8C_text",
+  "main:auto_fn_8009B9E8_text",
+  "main:auto_fn_80011798_text",
+  "main:auto_fn_8003D47C_text",
+  "main:auto_fn_801EF850_text",
+  "m9:fn_12_1E094",
+  "main:auto_fn_80043784_text",
+  "main:fn_80189BA8"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261116-105038-factory_land_1.json\",\n \"units\": 15,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "(s), 0 rejected by the gate\n--- chunk 2/2: queued=5 installed=5 dropped=0 rc=0 (gate)\n  shapes: +0 registered, 7298 unit shapes / 9952 distinct\n{\n \"drained\": true,\n \"units\": 15,\n \"dropped_in_preflight\": 0,\n \"installed\": 15,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 330.5,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"factory_land_1\",\n    \"units\": 15,\n    \"installed\": 15,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_1\",\n    \"units\": 15,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_near\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_near\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_wc\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_wc\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_lost\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_maxed\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_lost\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_maxed\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"install_wave3d\",\n    \"units\": 22,\n    \"installed\": 22,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_wave3d\",\n    \"units\": 22,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 77,\n    \"installed\": 76,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 77,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"laneQ_land2\",\n    \"units\": 44,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_land_4\",\n    \"units\": 6,\n    \"installed\": 6,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_land_4\",\n    \"units\": 6,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_land_2\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_land_2\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   }\n  ]\n }\n}\n",
+  "waited_for_other_drain": false
+ },
+ "landed": [
+  "m9:fn_12_1E094",
+  "main:__OSUnhandledException",
+  "main:auto_fn_80011798_text",
+  "main:auto_fn_8002478C_text",
+  "main:auto_fn_8003B000_text",
+  "main:auto_fn_8003D47C_text",
+  "main:auto_fn_80043784_text",
+  "main:auto_fn_8006EB8C_text",
+  "main:auto_fn_8009B9E8_text",
+  "main:auto_fn_800A1E78_text",
+  "main:auto_fn_800A9104_text",
+  "main:auto_fn_800C6DA0_text",
+  "main:auto_fn_800EA6A0_text",
+  "main:auto_fn_801EF850_text",
+  "main:fn_80189BA8"
+ ],
+ "frontier_pruned": 105,
+ "wall_atlas": {
+  "rc": 0,
+  "out": "status=matched (main:auto_fn_800EA6A0_text)\n  installed   main:auto_fn_801EF850_text  [body-mismatch]  unit.status=matched (main:auto_fn_801EF850_text)\n  installed   main:fn_80189BA8  [no-compiling-body]  unit.status=matched (main:fn_80189BA8)\n  installed   m9:fn_12_1E094  [body-shape]  unit.status=matched (m9:fn_12_1E094)\nwall_atlas_reconcile: indexed 27430 defined symbol(s) across matched units\n"
+ },
+ "build_scope_after": {
+  "ok": true,
+  "total_edges": 2,
+  "deps_bytes": 775476
+ },
+ "ok": true
+}

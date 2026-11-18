@@ -162,7 +162,7 @@ extern "C" u32 fn_8005F998(f32 farg0) {
     do {
         temp_f13_4 = *phi_r6;
         ((s32)0);
-        if ((temp_f13_4 == lbl_80387DA4) && (temp_f13_4 < phi_f28) && ((temp_r9 = phi_r8[4], temp_f31 = (M2C_FIELD(&lbl_802B869C, f32 *, 0) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 0), temp_f30 = (M2C_FIELD(&lbl_802B869C, f32 *, 4) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 4), temp_f29 = (M2C_FIELD(&lbl_802B869C, f32 *, 8) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 8), ((!temp_r9) != 0)) || ((((s32)0), ((temp_f31 == temp_f2) != 0)) && (temp_f31 < temp_f5))) && ((temp_r9 == 1) || ((((s32)0), ((temp_f30 == temp_f3) != 0)) && (temp_f30 < temp_f6))) && ((temp_r9 == 2) || ((((s32)0), ((temp_f29 == temp_f4) != 0)) && (temp_f29 < temp_f7)))) {
+        if ((temp_f13_4 == lbl_80387DA4) && (temp_f13_4 < phi_f28) && ((temp_r9 = phi_r8[4], temp_f31 = (M2C_FIELD(&lbl_802B869C, f32 *, 0) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 0), temp_f30 = (M2C_FIELD(&lbl_802B869C, f32 *, 4) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 4), temp_f29 = (M2C_FIELD(&lbl_802B869C, f32 *, 8) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 8), (((temp_r9 == 0)) != 0)) || ((((s32)0), ((temp_f31 == temp_f2) != 0)) && (temp_f31 < temp_f5))) && ((temp_r9 == 1) || ((((s32)0), ((temp_f30 == temp_f3) != 0)) && (temp_f30 < temp_f6))) && ((temp_r9 == 2) || ((((s32)0), ((temp_f29 == temp_f4) != 0)) && (temp_f29 < temp_f7)))) {
             phi_f28 = temp_f13_4;
             phi_r11 = phi_r10;
             phi_r11 = phi_r10;

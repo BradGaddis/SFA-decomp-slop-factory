@@ -4,7 +4,6 @@
 __declspec(section ".data") extern M2C_UNK lbl_802B2980;
 
 u32 fn_8003B000(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, M2C_UNK arg_sp8) {
-    u16 s0;
     u8 sp174;
     u8 sp74;
     u32 *sp70;

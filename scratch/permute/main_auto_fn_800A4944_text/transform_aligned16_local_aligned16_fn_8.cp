@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -12,7 +13,7 @@ extern "C" const f32 lbl_80388C38;
 extern "C" const f32 lbl_80388DBC;
 
     extern M2C_UNK fn_800A51E0;
-    extern M2C_UNK fn_800A4CB4;
+    extern M2C_UNK __attribute__((aligned(16))) fn_800A4CB4;
     extern M2C_UNK fn_800A4C28;
     extern M2C_UNK __attribute__((aligned(16))) fn_800A63A0;
     extern M2C_UNK fn_8003D75C;

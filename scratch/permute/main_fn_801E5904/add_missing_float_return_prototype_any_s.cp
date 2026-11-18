@@ -38,7 +38,6 @@ extern "C" u32 fn_801E5904(u32 arg0) {
     u32 temp_ret;
     u32 temp_ret_2;
     u32 temp_ret_3;
-    u32 b0;
     void **temp_r3;
     void **temp_r3_3;
     void *temp_r27;
@@ -158,10 +157,10 @@ block_30:
 block_33:
     temp_r3_4 = fn_801D979C(temp_r30);
     if (temp_r3_4 == 4) {
-        goto block_44;
+        goto block_35;
     }
     if (temp_r3_4 != 6) {
-        goto block_35;
+        goto block_44;
     }
 block_35:
     M2C_FIELD(arg0, s32 *, 8) = 2;

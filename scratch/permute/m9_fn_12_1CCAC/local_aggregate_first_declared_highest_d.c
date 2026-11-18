@@ -28,9 +28,9 @@ void fn_12_1CCAC(u8 *arg0) {
 #define arg_spC8 (*(f32 *)(sp_frame + 0xC8))
 
     M2C_UNK *var_r31;
-    f32 temp_f0;
     f32 temp_f1_2;
     f32 temp_f1;
+    f32 temp_f0;
     f32 temp_f26;
     f32 temp_f3_2;
     f32 temp_f2;

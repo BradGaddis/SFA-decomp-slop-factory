@@ -17,9 +17,10 @@ void fn_11_42A34(void *arg0, void *arg1, void *arg2, u16 arg3, f32 farg0) {
     u32 temp_r3_2;
     u32 temp_r4;
     u32 temp_ret;
+    u32 b0;
 
-    temp_ret = fn_8003D1D4((s32) &lbl_802B2900, M2C_FIELD(arg0, s32 *, 0x10), -1, 0x140);
-    temp_r3 = temp_ret;
+  temp_r3 = temp_ret;
+     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, M2C_FIELD(arg0, s32 *, 0x10), -1, 0x140);
     if (temp_r3 == 0) {
         goto block_3;
     }

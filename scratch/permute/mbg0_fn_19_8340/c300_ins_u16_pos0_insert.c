@@ -6,8 +6,8 @@ __declspec(section ".data") extern M2C_UNK lbl_19_bss_18;
 s16 fn_19_8340(M2C_UNK arg_sp0) {
     u16 s0;
     s16 temp_r3;
-    s32 temp_r0;
-    u16 temp_r29;
+    s32 __attribute__((aligned(16))) temp_r0;
+    u16 __attribute__((aligned(16))) temp_r29;
     u16 temp_r3_2;
     u16 temp_r3_3;
     u32 temp_r3_4;

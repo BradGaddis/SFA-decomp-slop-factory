@@ -42,9 +42,9 @@ void fn_13_5400(u8 *arg0) {
     s32 var_r29;
     u32 *temp_r3;
     u32 *var_r4;
-    u32 temp_r30;
+    u32 __attribute__((aligned(16))) temp_r30;
     u32 temp_r3_2;
-    u32 __attribute__((aligned(16))) temp_ret;
+    u32 temp_ret;
     u8 var_r4_2;
     u8 *var_r30;
 

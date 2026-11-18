@@ -21,6 +21,10 @@ extern const f32 lbl_803882A4;
 extern const f32 lbl_803882A8;
 extern const f32 lbl_803882AC;
 
+extern f32 fn_80061EE4();
+extern f32 fn_80065284();
+extern f32 fn_8007F640();
+extern f32 fn_8008436C();
 u32 fn_8007DCC8(u32 arg0) {
     u16 s0;
     M2C_UNK sp2C;
@@ -250,7 +254,7 @@ loop_24:
         sp24 = temp_f3_4;
         temp_f3_5 = (u32) sp48 - M2C_FIELD(arg0, f32 *, 0x144);
         temp_f4_2 = ((u32) sp3C * temp_f3_5) + (((u32) sp34 * temp_f6) + ((u32) sp38 * temp_f3_4));
-        sp28 = temp_f3_5;
+        *((s32 *) &sp28) = temp_f3_5;
         M2C_FIELD(arg0, f32 *, 0x13C) = (f32) (((u32) sp34 * temp_f4_2) + temp_f7);
         M2C_FIELD(arg0, f32 *, 0x140) = (f32) (((u32) sp38 * temp_f4_2) + M2C_FIELD(arg0, f32 *, 0x140));
         M2C_FIELD(arg0, f32 *, 0x144) = (f32) (((u32) sp3C * temp_f4_2) + M2C_FIELD(arg0, f32 *, 0x144));

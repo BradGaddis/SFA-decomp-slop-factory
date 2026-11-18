@@ -28,7 +28,7 @@ extern "C" u32 fn_80016560(u32 arg0, u32 arg1, u32 arg2) {
     var_r7 = 0;
     if ((lbl_80385BC2) && (((s16 *)(base + 0xEF0))[arg0] != 0)) {
         temp_r25 = lbl_80385BB4[arg1];
-        if (0xF > temp_r25) {
+        if (temp_r25 < 0xF) {
             temp_r6 = lbl_80385BBC[arg1];
             temp_r27 = (s16 *)(base + 0x290 + (arg1 << 5));
             temp_r30 = temp_r27[temp_r25];

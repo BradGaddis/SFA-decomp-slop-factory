@@ -97,7 +97,7 @@ block_12:
     if (temp_r0 >= 3) {
         goto block_18;
     }
-    if (temp_r0 >= 2) {
+    if (!(temp_r0 < 2)) {
         goto block_17;
     }
     goto block_18;

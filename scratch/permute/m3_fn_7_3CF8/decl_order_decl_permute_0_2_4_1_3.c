@@ -46,7 +46,7 @@ void fn_7_3CF8(void *arg0) {
     u16 *sp2C;
     u16 *sp28;
     u16 *sp24;
-    u8 *sp20;
+    u8 *temp_r7;
     M2C_UNK *sp1C;
     M2C_UNK *sp18;
     M2C_UNK *var_r29;
@@ -73,7 +73,7 @@ void fn_7_3CF8(void *arg0) {
     u8 *temp_r21_5;
     u8 *temp_r21_6;
     u8 *temp_r3_2;
-    u8 *temp_r7;
+    u8 *sp20;
     u8 *temp_r7_2;
     u8 *var_r30;
 

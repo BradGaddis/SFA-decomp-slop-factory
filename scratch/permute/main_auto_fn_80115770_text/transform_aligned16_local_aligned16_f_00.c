@@ -4,6 +4,7 @@ typedef struct S_auto_fn_80115770_text_0 {
     f32 f_000;
     f32 __attribute__((aligned(16))) f_004;
     f32 f_008;
+    u8 _pad8[0x8];
 } S_auto_fn_80115770_text_0;
 typedef struct S_auto_fn_80115770_text_1 {
     f32 f_000;

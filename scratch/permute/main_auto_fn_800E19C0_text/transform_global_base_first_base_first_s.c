@@ -7,7 +7,7 @@ M2C_UNK fn_800E3224(void *, s32 *);                 /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802D2700;
 __declspec(section ".data") extern M2C_UNK lbl_802D270C;
 __declspec(section ".data") extern s32 lbl_802D2924;
-extern const f32 lbl_80385B08;
+extern f32 lbl_80385B08;
 extern void *lbl_803861D8;
 extern u8 *lbl_803861DC;
 extern void *lbl_803861E0;
@@ -16,7 +16,7 @@ extern u8 lbl_803861E8;
 extern f32 lbl_803894F0;
 extern f32 lbl_803894F4;
 extern const f64 lbl_80389518;
-extern f32 lbl_80389520;
+extern const f32 lbl_80389520;
 extern volatile f32 lbl_80389524;
 extern const f32 lbl_8038952C;
 extern const f32 lbl_80389534;
@@ -213,7 +213,7 @@ u32 fn_800E19C0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     u32 sp40;
     u32 sp3C;
     u32 sp2B8;
-            sp28C = lbl_803894F0;
+    sp8 = lbl_8038B6B8;
     s32 sp8;                                        /* compiler-managed */
     f32 *var_r30;
     f32 *var_r3_2;
@@ -374,7 +374,6 @@ loop_13:
         var_r29 += 8;
         goto loop_13;
     }
-    *((s32 *) &sp8) = lbl_8038B6B8;
     sp8 = M2C_FIELD(lbl_803861E0, u8 *, 0xBB);
     unksp9 = M2C_FIELD(lbl_803861E0, u8 *, 0xBE);
     unkspA = M2C_FIELD(lbl_803861E0, u8 *, 0xC1);
@@ -444,6 +443,7 @@ loop_16:
         temp_r0_3 = M2C_FIELD(lbl_803861E0, u8 *, 9);
         switch ((s32) temp_r0_3) {                  /* irregular */
         case 1:
+            sp28C = lbl_803894F0;
             break;
         case 2:
             sp284 = lbl_803894F0;

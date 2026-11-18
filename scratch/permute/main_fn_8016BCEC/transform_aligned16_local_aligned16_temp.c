@@ -19,11 +19,11 @@ void fn_8016BCEC(u32 arg0) {
 #define arg_spE0 (*(M2C_UNK *)(sp_frame + 0xC0))
 #define arg_sp120 (*(M2C_UNK *)(sp_frame + 0x100))
 
-    f32 temp_f31;
+    f32 __attribute__((aligned(16))) temp_f31;
     u32 *var_r30;
     u32 *var_r5;
     u32 temp_r0;
-    u32 __attribute__((aligned(16))) temp_r0_2;
+    u32 temp_r0_2;
     u32 var_r0;
     u32 var_r4;
     u8 *temp_r3;

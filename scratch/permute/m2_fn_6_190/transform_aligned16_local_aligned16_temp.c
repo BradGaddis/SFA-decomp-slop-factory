@@ -30,13 +30,13 @@ void fn_6_190(u8 *arg0, void *arg1, s32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     s32 __attribute__((aligned(16))) temp_r31;
     s32 __attribute__((aligned(16))) temp_r3;
     s32 __attribute__((aligned(16))) var_r28;
-    s32 var_r27;
+    s32 __attribute__((aligned(16))) var_r27;
     s32 __attribute__((aligned(16))) var_r27_2;
     u16 *temp_r4;
-    u32 __attribute__((aligned(16))) temp_r4_2;
-    u32 temp_ret;
-    u32 var_r26;
-    u32 var_r26_2;
+    u32 temp_r4_2;
+    u32 __attribute__((aligned(16))) temp_ret;
+    u32 __attribute__((aligned(16))) var_r26;
+    u32 __attribute__((aligned(16))) var_r26_2;
 
     fn_801775E4();
     fn_8015D1C4();

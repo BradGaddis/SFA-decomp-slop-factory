@@ -66,7 +66,7 @@ u32 fn_80056C4C(u32 arg0) {
     if (!(temp_r0 != 2)) {
         return phi_r3;
     }
-        if ((temp_r0 < 2) != 0) {
+        if (temp_r0 < 2) {
         if (temp_r0 != 0) {
         if (temp_r0 < 0) {
         } else {

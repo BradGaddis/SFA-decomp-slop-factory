@@ -1,0 +1,67 @@
+{
+ "ts": 1794805419.6972282,
+ "units": [
+  "main:fn_801E7858",
+  "main:auto_03_80057218_text",
+  "main:auto_03_80029520_text",
+  "main:fn_801DD934",
+  "main:auto_fn_80011798_text",
+  "main:fn_801B1968",
+  "main:auto_fn_80018774_text",
+  "main:auto_fn_800267A4_text",
+  "m8:fn_11_B3CC",
+  "m4:fn_8_51F58"
+ ],
+ "baseline": {
+  "main:fn_801E7858": {
+   "size_equal": 1,
+   "seq": 100.0,
+   "folded": 100.0
+  },
+  "main:auto_03_80057218_text": {
+   "size_equal": 1,
+   "seq": 100.0,
+   "folded": 100.0
+  },
+  "main:auto_03_80029520_text": {
+   "size_equal": 1,
+   "seq": 100.0,
+   "folded": 100.0
+  },
+  "main:fn_801DD934": {
+   "size_equal": 1,
+   "seq": 100.0,
+   "folded": 100.0
+  },
+  "main:auto_fn_80011798_text": {
+   "size_equal": 1,
+   "seq": 100.0,
+   "folded": 100.0
+  },
+  "main:fn_801B1968": {
+   "size_equal": 0,
+   "seq": 87.1,
+   "folded": 87.1
+  },
+  "main:auto_fn_80018774_text": {
+   "size_equal": 1,
+   "seq": 95.93,
+   "folded": 95.93
+  },
+  "main:auto_fn_800267A4_text": {
+   "size_equal": 1,
+   "seq": 97.12,
+   "folded": 97.12
+  },
+  "m8:fn_11_B3CC": {
+   "size_equal": 1,
+   "seq": 100.0,
+   "folded": 100.0
+  },
+  "m4:fn_8_51F58": {
+   "size_equal": 1,
+   "seq": 92.11,
+   "folded": 92.11
+  }
+ }
+}

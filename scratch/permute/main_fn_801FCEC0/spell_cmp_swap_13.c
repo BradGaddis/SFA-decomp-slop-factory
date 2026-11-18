@@ -5,14 +5,14 @@ __declspec(section ".data") extern M2C_UNK lbl_8021CBD0;
 u32 fn_801FCEC0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1) {
     u8 *unkspC;
     u8 *unksp14;
-    u8 sp_frame[930] __attribute__((aligned(16)));
+    u8 sp_frame[926] __attribute__((aligned(16)));
 
 
     f64 sp10;
     f64 sp8;                                        /* compiler-managed */
     s32 temp_r10;
     s32 temp_r10_2;
-    s32 temp_r6;
+    s32 __attribute__((aligned(16))) temp_r6;
     s32 temp_r6_4;
     s32 temp_r6_7;
     s32 temp_r7;
@@ -46,7 +46,7 @@ u32 fn_801FCEC0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     temp_r10 = (*( s32 *)(void *)&(sp10));
     temp_r6 = (*( s32 *)(void *)&(sp8));
     var_r5 = (int) (unksp14);
-    temp_r8 = temp_r10 & 0x7FFFFFFF;
+    temp_r8 = temp_r10 & 8;
     temp_r0 = temp_r6 & 0x80000000;
     var_r4 = (unsigned int) (unkspC);
     var_r3 = temp_r8 | var_r5;
@@ -224,7 +224,7 @@ block_53:
     if (var_r6_3 < 0) {
         goto block_55;
     }
-    var_r9 = var_r6_3;
+    *((s32 *) &var_r9) = var_r6_3;
     var_r4 -= var_r5;
 block_55:
     if ((var_r9 | var_r4) != 0) {

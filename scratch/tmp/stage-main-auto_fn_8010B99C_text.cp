@@ -3,39 +3,38 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_800317AC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800317AC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" f32 lbl_80385B00;
-extern "C" const f32 lbl_80385B08;
-extern "C" f32 lbl_803863D0;
-extern "C" const f32 lbl_8038A150;
-extern "C" f32 lbl_8038A154;
-extern "C" const f32 lbl_8038A158;
-extern "C" f32 lbl_8038A198;
-extern "C" const f32 lbl_8038A1B0;
-extern "C" f32 lbl_8038A1C8;
-extern "C" const f32 lbl_8038A1CC;
-extern "C" const f32 lbl_8038A1D0;
-extern "C" const f32 lbl_8038A1D4;
-extern "C" f32 lbl_8038A1D8;
-extern "C" f32 lbl_8038A1DC;
-extern "C" const f32 lbl_8038A1E0;
-extern "C" const f32 lbl_8038A1E4;
-extern "C" f32 lbl_8038A1E8;
-extern "C" const f32 lbl_8038A1EC;
-extern "C" const f32 lbl_8038A1F0;
-extern "C" const f32 lbl_8038A1F4;
-extern "C" f32 lbl_8038A1F8;
-extern "C" f32 lbl_8038A1FC;
-extern "C" f32 lbl_8038A200;
-extern "C" const f32 lbl_8038A204;
-extern "C" const f32 lbl_8038A208;
-extern "C" const f32 lbl_8038A20C;
+ f32 lbl_80385B00;
+ const f32 lbl_80385B08;
+ f32 lbl_803863D0;
+ const f32 lbl_8038A150;
+ f32 lbl_8038A154;
+ const f32 lbl_8038A158;
+ f32 lbl_8038A198;
+ const f32 lbl_8038A1B0;
+ f32 lbl_8038A1C8;
+ const f32 lbl_8038A1CC;
+ const f32 lbl_8038A1D0;
+ const f32 lbl_8038A1D4;
+ f32 lbl_8038A1D8;
+ f32 lbl_8038A1DC;
+ const f32 lbl_8038A1E0;
+ const f32 lbl_8038A1E4;
+ f32 lbl_8038A1E8;
+ const f32 lbl_8038A1EC;
+ const f32 lbl_8038A1F0;
+ const f32 lbl_8038A1F4;
+ f32 lbl_8038A1F8;
+ f32 lbl_8038A1FC;
+ f32 lbl_8038A200;
+ const f32 lbl_8038A204;
+ const f32 lbl_8038A208;
+ const f32 lbl_8038A20C;
 
-extern "C" void fn_8010B99C(u32 arg0) {
+ extern "C" void fn_8010B99C(u32 arg0) {
     u16 s0;
-    u32 b0;
-    f32 __attribute__((aligned(16))) temp_f0;
+    f32 temp_f0;
     s32 temp_r0;
     f32 temp_ret;
     f32 temp_f1;
@@ -358,7 +357,7 @@ extern "C" void fn_8010B99C(u32 arg0) {
                 M2C_FIELD(arg0, f32 *, 0xBC) = temp_f0;
                 return;
             case 2:                                 /* switch 6 */
-                M2C_FIELD(arg0, f32 *, 0xA4) = (f32) ((lbl_80385B00 * lbl_8038A1D8) + M2C_FIELD(arg0, f32 *, 0xA4));
+                M2C_FIELD(arg0, f32 *, 0xA4) = (f32) ((lbl_8038A1D8 * lbl_80385B00) + M2C_FIELD(arg0, f32 *, 0xA4));
                 if (M2C_FIELD(arg0, f32 *, 0xA4) > lbl_8038A150) {
                     M2C_FIELD(arg0, f32 *, 0x9C) = (f32) lbl_8038A1D4;
                     M2C_FIELD(arg0, s32 *, 0x94) = (s32) (M2C_FIELD(arg0, s32 *, 0x94) + 1);

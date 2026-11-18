@@ -1,17 +1,24 @@
 #include "types.h"
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8015EFD0(M2C_UNK);
+ M2C_UNK fn_8015F068(M2C_UNK);
+ M2C_UNK fn_8016F89C(M2C_UNK);
+
 __declspec(section ".data") extern M2C_UNK lbl_80225D10;
 __declspec(section ".data") extern M2C_UNK lbl_80225D50;
-extern M2C_UNK lbl_803851D8;
-extern f32 lbl_80385CE8;
-extern f32 lbl_80385CEC;
-extern s32 lbl_80385D00;
-extern const f32 lbl_80387370;
-extern const f32 lbl_80387380;
-extern const f32 lbl_803873A8;
-extern f32 lbl_8038741C;
+ M2C_UNK lbl_803851D8;
+ f32 lbl_80385CE8;
+ f32 lbl_80385CEC;
+ s32 lbl_80385D00;
+ const f32 lbl_80387370;
+ const f32 lbl_80387380;
+ const f32 lbl_803873A8;
+ f32 lbl_8038741C;
 
-void fn_80039918(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
+ void fn_80039918(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     u8 sp_frame[128] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -35,9 +42,9 @@ void fn_80039918(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
     f32 temp_f1;
     f32 temp_f28;
     f32 temp_f2;
-    f32 temp_f2_2;
-    f32 temp_f30;
     f32 temp_f31;
+    f32 temp_f30;
+    f32 temp_f2_2;
     f32 var_f0;
     s16 temp_r5;
     s32 temp_r0;

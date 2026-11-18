@@ -111,7 +111,7 @@ block_10:
     arg_sp34 = lbl_8038A854 * (f32) temp_r3_3;
     fn_800131C4(&arg_sp30, &arg_sp30, &arg_sp70);
     temp_f3 = arg_sp34;
-    temp_f4 = arg_spA0 + arg_sp30;
+    temp_f4 = arg_sp30 + arg_spA0;
     temp_f2 = temp_f3 + arg_spA4;
     arg_sp30 = temp_f4;
     arg_sp34 = temp_f2;
@@ -120,8 +120,8 @@ block_10:
     if (arg_sp3C < 0) {
         goto block_12;
     }
-  arg_sp24 = arg_sp48;
-     arg_sp20 = arg_sp44;
+  arg_sp20 = arg_sp44;
+   arg_sp24 = arg_sp48;
     arg_sp28 = arg_sp4C;
     fn_8015E8DC(&arg_sp20, &arg_sp20, ((s32)0));
     arg_sp30 = arg_sp50 + arg_sp20;

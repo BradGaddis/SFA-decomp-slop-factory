@@ -4,23 +4,23 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_800159AC(M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_80016388(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_80016560(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8008C92C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_800F8840(M2C_UNK);
-extern "C" M2C_UNK fn_800F8A7C(void *);
-extern "C" M2C_UNK fn_800F8C48(M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_800FA77C(f32, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_800FA9E0(M2C_UNK, f32);
-extern "C" M2C_UNK fn_800FACA8(void *, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_800FB8C0(void *);
-extern "C" M2C_UNK fn_800FE83C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8015D1C4();
-extern "C" M2C_UNK fn_8015D25C(M2C_UNK);
-extern "C" M2C_UNK fn_8015D840(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800159AC(M2C_UNK, M2C_UNK);
+ extern "C" M2C_UNK fn_80016388(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80016560(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8008C92C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800F8840(M2C_UNK);
+ M2C_UNK fn_800F8A7C(void *);
+ M2C_UNK fn_800F8C48(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FA77C(f32, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FA9E0(M2C_UNK, f32);
+ M2C_UNK fn_800FACA8(void *, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FB8C0(void *);
+ M2C_UNK fn_800FE83C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015D1C4();
+ M2C_UNK fn_8015D25C(M2C_UNK);
+ M2C_UNK fn_8015D840(M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" u32 fn_800F842C(u32 arg0) {
+ u32 fn_800F842C(u32 arg0) {
     u8 sp_frame[16] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
@@ -57,7 +57,7 @@ block_6:
     goto block_9;
 block_7:
     fn_800F8840((s32) arg0);
-    goto block_21;
+    goto block_9;
 block_8:
     fn_800F8C48(arg0, M2C_ERROR(/* Read from unset register $f1 */));
 block_9:
@@ -66,7 +66,7 @@ block_9:
         goto block_6;
     }
     if ((s8) temp_r0_2 >= 2) {
-    goto block_9;
+    goto block_21;
     }
     if ((s8) temp_r0_2 == 0) {
         goto block_16;

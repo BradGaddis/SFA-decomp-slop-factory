@@ -149,7 +149,7 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     u8 *unksp10;
     u8 *unksp1C;
     lbl_80385D84 = -1;
-    sp8 = arg2;
+    *((s32 *) &sp8) = arg2;
     var_r29 = -1;
     lbl_80385D88 = -1;
     lbl_80385D8C = -1U;

@@ -27,7 +27,7 @@ u32 fn_8004BA4C(u32 arg0) {
     f32 spA0;
     f32 sp9C;
     f32 sp98;
-    f32 sp94;
+    f32 *var_r30;
     f32 sp90;
     s32 sp48;
     f32 sp88;
@@ -59,7 +59,7 @@ u32 fn_8004BA4C(u32 arg0) {
     s32 sp18;
     M2C_UNK sp10;
     M2C_UNK sp8;
-    f32 *var_r30;
+    f32 sp94;
     f32 temp_f0;
     f32 temp_f0_2;
     f32 temp_f0_3;

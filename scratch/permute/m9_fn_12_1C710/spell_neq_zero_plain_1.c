@@ -44,8 +44,8 @@ void fn_12_1C710(void *arg0, void *arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg
     f32 var_f29;
     s16 spC;
     f64 var_f31;
-    s16 temp_r29;
-    s16 temp_r30;
+    s32 temp_r29;
+    s32 temp_r30;
     s32 temp_r0;
     s16 spA;
 

@@ -134,7 +134,7 @@ u32 fn_8011C6F0(u32 arg0) {
         M2C_FIELD(var_r25_3, f32 *, 0x88) = (f32) M2C_FIELD(var_r27_2, f32 *, 0x10);
         fn_8015E8DC(temp_r3_2, temp_r3_2);
         arg_sp1C = (s16) M2C_FIELD(var_r25_3, s32 *, 0x90);
-        arg_sp1C = M2C_FIELD(var_r25_3, s32 *, 0x94);
+        arg_sp1C = (s16) M2C_FIELD(var_r25_3, s32 *, 0x94);
         arg_sp20 = (s16) M2C_FIELD(var_r25_3, s32 *, 0x98);
         fn_80014E84(var_r25_3 + 0x40, (u32) &arg_sp1C, (u32) M2C_FIELD(var_r25_3, u8 *, 0xAC), var_r25_3 + 0x80);
         M2C_FIELD(var_r25_3, u32 *, 0x34) = fn_80067D2C(M2C_FIELD(var_r27_2, u32 *, 4), var_r25_3, 0U, var_r25_3 + 0x40, 0x20FEU);

@@ -72,8 +72,8 @@ void fn_800E89EC(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
         if (temp_r3) {
             sp38 = M2C_FIELD(arg0, f32 *, 0x98) - M2C_FIELD(temp_r3, f32 *, 0x70);
             sp3C = M2C_FIELD(arg0, f32 *, 0x9C) - M2C_FIELD(temp_r3, f32 *, 0x74);
-            sp40 = M2C_FIELD(arg0, f32 *, 0xA0) - M2C_FIELD(temp_r3, f32 *, 0x78);
-            sp44 = sp38;
+  sp44 = sp38;
+             sp40 = M2C_FIELD(arg0, f32 *, 0xA0) - M2C_FIELD(temp_r3, f32 *, 0x78);
             *((s32 *) &sp48) = sp3C;
             sp4C = sp40;
             temp_f8 = (sp4C * sp4C) + ((sp44 * sp44) + (sp48 * sp48));

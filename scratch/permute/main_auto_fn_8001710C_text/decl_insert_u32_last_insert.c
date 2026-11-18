@@ -1,18 +1,30 @@
 #include "types.h"
 
+
+
+ M2C_UNK DCFlushRange(void *, void *);
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8001A598(M2C_UNK, void *);
+ M2C_UNK fn_80160A74(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80160D38(M2C_UNK, M2C_UNK, void *);
+ M2C_UNK fn_80160E14(M2C_UNK, M2C_UNK, M2C_UNK);
+
 __declspec(section ".data") extern M2C_UNK lbl_80221C7C;
 __declspec(section ".data") extern M2C_UNK lbl_8029AB30;
-extern s32 lbl_80385BD8;
-extern s32 lbl_80385BDC;
-extern s32 lbl_80385BE4;
-extern s32 lbl_80385BE8;
-extern s32 lbl_80385BEC;
-extern const f32 lbl_80386D38;
+ s32 lbl_80385BD8;
+ s32 lbl_80385BDC;
+ s32 lbl_80385BE4;
+ s32 lbl_80385BE8;
+ s32 lbl_80385BEC;
+ const f32 lbl_80386D38;
 
-s32 fn_8001710C(s32 arg0) {
+ s32 fn_8001710C(s32 arg0) {
     M2C_UNK sp18;
     f32 sp14;
     M2C_UNK sp8;
+    u32 b0;
     s16 *var_r26;
     s16 temp_r27_2;
     s32 *temp_r8_2;
@@ -36,7 +48,6 @@ s32 fn_8001710C(s32 arg0) {
     void *temp_r8_5;
     u8 *var_r25;
     u8 *var_r9;
-    u32 b0;
 
     u8 *sp2C;
     u8 *sp50;
@@ -50,10 +61,10 @@ block_2:
     if ((u32) sp50 != 3) {
         goto block_39;
     }
-    temp_r27 = (void *) (lbl_80385BDC + lbl_80385BE4);
-    var_r26 = (short *) (*((u8 *)&lbl_80221C7C + (M2C_FIELD(&lbl_8029AB30, s32 *, 0x4D8) * 4)));
-    DCFlushRange(temp_r27, sp2C);
-    var_r25 = temp_r27;
+  var_r26 = (short *) (*((u8 *)&lbl_80221C7C + (M2C_FIELD(&lbl_8029AB30, s32 *, 0x4D8) * 4)));
+   temp_r27 = (void *) (lbl_80385BDC + lbl_80385BE4);
+    DCFlushRange( (void *)(M2C_UNK)(temp_r27) , (void *)(M2C_UNK)(sp2C) );
+    var_r25 = (unsigned char *) (temp_r27);
     goto loop_36;
 block_4:
     if (temp_r3 >= 0) {
@@ -171,12 +182,12 @@ block_40:
     temp_r4 = lbl_80385BEC - 1;
     var_r9 = (u8 *)&lbl_8029AB30 + 0x4D8;
     var_r7 = 0;
-    *((s32 *) &var_r3) = temp_r4;
+    var_r3 = temp_r4;
     if (temp_r4 <= 0) {
         goto block_47;
     }
     temp_r0 = (u32) temp_r4 >> 2U;
-    var_ctr = temp_r0;
+    *((s32 *) &var_ctr) = temp_r0;
     if (temp_r0 == 0) {
         goto block_45;
     }

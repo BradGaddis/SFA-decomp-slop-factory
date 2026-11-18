@@ -20,8 +20,8 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 sp20;
     s32 sp1C;
     u32 sp18;
-    f32 sp10;
     f32 sp8;
+    f32 sp10;
     M2C_UNK *var_r0;
     M2C_UNK *var_r29_2;
     f32 *var_r28;
@@ -53,8 +53,8 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 temp_ret_4;
     u32 var_r28_2;
     u32 var_r30;
-    u8 var_r25;
     void *temp_r31;
+    u8 var_r25;
 
     u32 saved_reg_f28;
     u32 saved_reg_f29;
@@ -90,7 +90,7 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
                 var_f29 = lbl_8038775C;
             }
             var_f0_2 = M2C_FIELD(lbl_80385B10, f32 *, 0x80);
-            if (var_f0_2 > temp_f28) {
+            if (temp_f28 < var_f0_2) {
 
             } else {
                 var_f0_2 = temp_f28;

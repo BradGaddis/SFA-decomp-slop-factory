@@ -31,8 +31,8 @@ extern "C" u32 fn_800F842C(u32 arg0) {
 #define arg_sp28 (*(f32 *)(sp_frame + 0x8))
 
     s32 temp_r0_3;
-    u8 __attribute__((aligned(16))) temp_r0;
-    u8 __attribute__((aligned(16))) temp_r0_2;
+    u8 temp_r0;
+    u8 temp_r0_2;
 
     fn_80016560(6U, 1U, -1U);
     fn_8015D1C4();

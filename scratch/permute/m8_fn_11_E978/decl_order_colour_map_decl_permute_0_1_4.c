@@ -11,7 +11,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_A90;
 __declspec(section ".data") extern f32 lbl_11_rodata_AB8;
 __declspec(section ".data") extern f32 lbl_11_rodata_ABC;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 
 void fn_11_E978(u8 * __restrict arg0) {
     u8 *self = arg0;
@@ -61,7 +61,7 @@ block_3:
     if (temp_r3 == 0) {
         goto block_12;
     }
-    if (!(temp_r3 < 0)) {
+    if (temp_r3 >= 0) {
         goto block_44;
     }
     return;
@@ -69,7 +69,7 @@ block_8:
     if (temp_r3 == 0xB) {
         goto block_50;
     }
-    if (!(temp_r3 < 0xB)) {
+    if (temp_r3 >= 0xB) {
         goto block_52;
     }
     if (temp_r3 >= 0xA) {

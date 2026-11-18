@@ -32,8 +32,8 @@ u32 fn_8011DADC(u32 arg0) {
     s16 sp12;
     s16 sp10;
     s32 spC;
-    s32 sp8;
     f32 temp_f1;
+    s32 sp8;
     void *temp_r3_2;
     f32 temp_f29;
     f32 temp_f30;
@@ -68,8 +68,8 @@ u32 fn_8011DADC(u32 arg0) {
     u8 *var_r25_2;
     s32 var_r28;
     void *temp_r30;
-    u8 *var_r21_3;
     f32 temp_f28;
+    u8 *var_r21_3;
 
     u8 *sp48;
     u8 *sp34;
@@ -168,8 +168,8 @@ loop_7:
         var_r27 = (unsigned int *) ((u8 *)&lbl_8025F760 + 0x32C);
         var_r23_2 = 0U;
         do {
-  var_r28 = 0;
-   spC = fn_8006F160(*var_r24) + 1;
+  spC = fn_8006F160(*var_r24) + 1;
+   var_r28 = 0;
 loop_24:
             if (var_r28 < spC) {
                 if (fn_8006F028((u32) *var_r24, (u32) var_r28, (u32) &sp44, (u32) &sp30) >= 0) {

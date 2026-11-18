@@ -3,19 +3,19 @@
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
-extern "C" u32 fn_8003CFD0(u32, u32);
-extern "C" u32 fn_801531A4(u32);
-extern "C" u32 fn_801539EC(s32, s32);
-extern "C" u32 fn_8014FA7C(s32, s32);
-extern "C" u32 jumptable_802622F4;
-extern "C" u32 fn_80152F68(u32, u32, u32, u32);
-extern "C" u32 fn_8012D110(u32);
+ u32 fn_8003CFD0(u32, u32);
+ extern "C" u32 fn_801531A4(u32);
+ u32 fn_801539EC(s32, s32);
+ u32 fn_8014FA7C(s32, s32);
+ u32 jumptable_802622F4;
+ u32 fn_80152F68(u32, u32, u32, u32);
+ u32 fn_8012D110(u32);
 
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern "C" const f32 lbl_80385B08;
-extern "C" const f32 lbl_8038A92C;
+ const f32 lbl_80385B08;
+ const f32 lbl_8038A92C;
 
-extern "C" u32 fn_80129CDC(u32 arg0) {
+ u32 fn_80129CDC(u32 arg0) {
     s32 temp_r3_2;
     u32 temp_r0;
     u32 temp_r0_2;
@@ -127,7 +127,7 @@ extern "C" u32 fn_80129CDC(u32 arg0) {
                         return var_r3;
                     }
                     M2C_FIELD(arg0, u32 *, 0x34) = 0x1AU;
-                return var_r3;
+                    return var_r3;
                 }
                 /* Duplicate return node #148. Try simplifying control flow for better match */
                 return var_r3;
@@ -213,7 +213,7 @@ extern "C" u32 fn_80129CDC(u32 arg0) {
                     return var_r3;
                 }
                 /* Duplicate return node #148. Try simplifying control flow for better match */
-                    return var_r3;
+                return var_r3;
             }
             if ((s32) temp_r0_6 != 0x1A) {
                 if ((s32) temp_r0_6 < 0x1A) {

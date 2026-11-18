@@ -107,8 +107,8 @@ loop_7:
         M2C_FIELD(temp_r3_7, s32 *, 0x14) = 0;
     }
     if ((void *) lbl_80386450 != NULL) {
-  phi_ctr_2 = 0x24;
-         phi_r4 = 0;
+        phi_r4 = 0;
+        phi_ctr_2 = 0x24;
         do {
             temp_r25 = phi_r4 + 0x250;
             temp_r24 = phi_r4 + 0x370;

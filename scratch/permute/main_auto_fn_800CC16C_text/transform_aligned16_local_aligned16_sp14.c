@@ -24,7 +24,7 @@ void fn_800CC16C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     u32 temp_ret;
     u32 phi_r4;
     u32 sp1C;
-    s32 temp_r4;
+    s16 temp_r4;
     u32 phi_r0;
     s32 phi_r0_2;
     u8 phi_r3;

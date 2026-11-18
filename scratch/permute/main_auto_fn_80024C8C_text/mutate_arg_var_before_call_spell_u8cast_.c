@@ -68,7 +68,7 @@ block_3:
     if ((u8) M2C_FIELD(M2C_FIELD(temp_r30, void **, 0xC0), u8 *, 0x1E) >= 3U) {
         goto block_23;
     }
-    if ((u8) M2C_FIELD(temp_r30, u8 *, 4) != 5) {
+    if ((M2C_FIELD & 0xFF)(temp_r30, u8 *, 4) != 5) {
         goto block_11;
     }
     if ((s8) M2C_FIELD(temp_r30, u8 *, 0x1FC) == 0) {
@@ -102,7 +102,7 @@ block_11:
     M2C_FIELD(arg1, f32 *, 0x18) = (f32) (arg_sp14 / temp_f1_2);
     M2C_FIELD(arg1, f32 *, 0x1C) = (f32) (arg_sp18 / temp_f1_2);
     M2C_FIELD(arg1, f32 *, 4) = (f32) lbl_803870A0;
-    M2C_FIELD(arg1, u8 *, 0x20) = (M2C_FIELD & 0xFF)(temp_r30, u8 *, 0xCC);
+    M2C_FIELD(arg1, u8 *, 0x20) = (u8) M2C_FIELD(temp_r30, u8 *, 0xCC);
     temp_r3 = M2C_FIELD(arg1, void **, 0);
     if (temp_r3 == NULL) {
         goto block_20;

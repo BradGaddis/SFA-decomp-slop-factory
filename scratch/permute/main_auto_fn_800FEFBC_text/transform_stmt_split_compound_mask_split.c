@@ -155,7 +155,7 @@ void fn_800FEFBC(int param_1,int param_2)
   float fStack_fc;
   float fStack_f8;
   float fStack_f4;
-  u8 auStack_f0 [64];
+  u8 auStack_f0[68];
   u8 auStack_b0 [64];
   f32 fT_uVar1;
   f32 fT_uVar2;
@@ -417,7 +417,7 @@ LAB_800ff114:
         *(float *)(iVar18 + 0xcc) = fVar3;
         fVar3 = *(float *)(iVar18 + 0x10c);
         fVar8 = *(float *)(param_1 + 0xbc) * *(float *)(u8 *)&lbl_80389DF4;
-        if (fVar3 < fVar8) {
+        if (fVar8 > fVar3) {
           fVar3 = fVar8;
         }
         *(float *)(iVar18 + 0x10c) = fVar3;

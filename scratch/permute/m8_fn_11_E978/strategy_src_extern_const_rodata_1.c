@@ -24,8 +24,8 @@ void fn_11_E978(u8 * __restrict arg0) {
 #define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x10))
 
     f32 temp_f2;
-    f32 temp_f3;
-    f32 temp_f3_2;
+    f32 __attribute__((aligned(16))) temp_f3;
+    f32 __attribute__((aligned(16))) temp_f3_2;
     s16 temp_r0_2;
     s16 temp_r3_2;
     s16 temp_r3_3;
@@ -72,7 +72,7 @@ block_8:
     if (!(temp_r3 < 0xB)) {
         goto block_52;
     }
-    if (temp_r3 >= 0xA) {
+    if (!(temp_r3 < 0xA)) {
         goto block_46;
     }
     return;
@@ -118,7 +118,7 @@ block_20:
     if (temp_r0 == 2) {
         goto block_25;
     }
-    if (temp_r0 >= 2) {
+    if (!(temp_r0 < 2)) {
         goto block_26;
     }
     if (temp_r0 >= 1) {

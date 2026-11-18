@@ -40,7 +40,7 @@ block_2:
 block_3:
     temp_r29 = arg0 * 0x114;
     var_r22 = temp_r31;
-    var_r30 = var_r22 + temp_r29;
+    var_r30 = temp_r29 + var_r22;
     if (M2C_FIELD(var_r30, u16 *, 0x10) == 0) {
         goto block_18;
     }
@@ -81,7 +81,7 @@ block_13:
     }
     OSRestoreInterrupts(temp_r24);
 block_18:
-    temp_r6 = temp_r31 + temp_r29;
+    temp_r6 = temp_r29 + temp_r31;
     temp_r29_2 = (u32 *) (temp_r31 + 0x2160);
     temp_r29_3 = (u8 *) temp_r29_2 + (arg0 * 0x10);
     temp_r4 = temp_r29_3;

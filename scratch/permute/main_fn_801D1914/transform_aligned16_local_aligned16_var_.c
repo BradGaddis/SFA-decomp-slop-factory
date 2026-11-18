@@ -11,8 +11,8 @@ u32 fn_801D1914(u32 arg0, u32 arg1, u32 arg2) {
     M2C_UNK sp8;
     u32 var_r0;
     u32 __attribute__((aligned(16))) var_r4;
-    s32 var_r31_2;
     s32 var_r29;
+    s32 var_r31_2;
     M2C_UNK *var_r28;
     s32 var_r7;
     s32 var_r8;
@@ -21,11 +21,12 @@ u32 fn_801D1914(u32 arg0, u32 arg1, u32 arg2) {
     u32 var_r31;
     u32 var_r3;
     s32 temp_r3;
+    u32 b0;
 
     if (fn_801CD020(arg0, M2C_FIELD(arg0, u32 *, 0x1FC0), (u32) &sp10) != 0) {
         return 0U;
     }
-    if (sp14 == 0) {
+    if (!sp14) {
         return 0U;
     }
     var_r27 = fn_801B46BC(sp10, (u32) sp14, arg2);
@@ -35,7 +36,7 @@ u32 fn_801D1914(u32 arg0, u32 arg1, u32 arg2) {
         var_r27 = 0;
     } else {
         var_r29 = sp14;
-        if (var_r29 < 3) {
+        if (3 > var_r29) {
 
         } else {
             var_r29 = 3;

@@ -164,9 +164,9 @@ s32 fn_8002731C(S_auto_fn_8002731C_text_0 *arg0, S_auto_fn_8002731C_text_1 *arg1
     f32 var_f29;
     f32 var_f30;
     f32 var_f31;
-    s16 temp_r0;
-    s16 temp_r0_2;
-    s16 temp_r4;
+    s32 temp_r0;
+    s32 temp_r0_2;
+    s32 temp_r4;
     s16 var_r29;
     s32 temp_r24;
     s32 temp_r28;

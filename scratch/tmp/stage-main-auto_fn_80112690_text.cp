@@ -22,10 +22,10 @@ extern const f32 lbl_8038A45C;
 extern f32 fn_8015F068();
 extern "C" void fn_80112690(u32 arg0) {
     M2C_UNK sp20;
-    s32 sp1C;
-    s32 sp18;
-    s32 sp14;
     s32 sp10;
+    s32 sp18;
+    s32 __attribute__((aligned(16))) sp14;
+    s32 sp1C;
     s32 spC;
     s32 sp8;
     f32 temp_f0;

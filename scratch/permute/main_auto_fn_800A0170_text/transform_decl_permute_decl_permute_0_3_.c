@@ -8,13 +8,13 @@ extern f32 lbl_80388AC4;
 
 void fn_800A0170(u32 arg0, u32 arg1) {
     f32 temp_f2;
-    s32 temp_r27;
-    f32 temp_f31;
-    s32 temp_r28;
-    s32 temp_r3_2;
-    s32 var_r27;
-    s32 var_r28;
+    f32 __attribute__((aligned(16))) temp_f31;
+    s32 __attribute__((aligned(16))) temp_r28;
+    s32 __attribute__((aligned(16))) temp_r27;
+    s32 __attribute__((aligned(16))) temp_r3_2;
     u8 var_r31;
+    s32 var_r28;
+    s32 var_r27;
     u32 temp_r0;
     u32 temp_r3;
     u32 temp_ret;

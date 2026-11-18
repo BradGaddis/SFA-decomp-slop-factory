@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memcpy();               /* extern */
@@ -37,8 +38,8 @@ u32 fn_8011EC7C(u32 arg0) {
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 
     f32 temp_f28;
-    f32 temp_f29;
     f32 temp_f30;
+    f32 temp_f29;
     f32 temp_f31;
     s32 *var_r24;
     s32 *var_r28;
@@ -63,7 +64,7 @@ u32 fn_8011EC7C(u32 arg0) {
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0xF0);
     *((s32 *) &var_r3) = temp_ret;
-    *((s32 *) &temp_r26) = var_r3;
+    temp_r26 = var_r3;
     if (temp_r26 == 0) {
         goto block_25;
     }
@@ -85,8 +86,8 @@ loop_2:
     if (2U > var_r25) {
         goto loop_2;
     }
-  var_r29 = fn_8015FFD4((s8) temp_r30 * 0xC0);
-     temp_r30 = M2C_FIELD(temp_r26, u8 *, 0xC4);
+    temp_r30 = M2C_FIELD(temp_r26, u8 *, 0xC4);
+    var_r29 = fn_8015FFD4((s8) temp_r30 * 0xC0);
     if (var_r29 != 0) {
         goto block_5;
     }
@@ -94,9 +95,9 @@ loop_2:
     goto block_8;
 block_5:
     temp_f29 = M2C_FIELD(&lbl_80223460, f32 *, 0);
-    *((s32 *) &temp_f28) = lbl_8038A6D8;
+    temp_f28 = lbl_8038A6D8;
     temp_f30 = M2C_FIELD(&lbl_80223460, f32 *, 4);
-    *((s32 *) &var_r27) = var_r29;
+    var_r27 = var_r29;
     temp_f31 = M2C_FIELD(&lbl_80223460, f32 *, 8);
     var_r25_2 = 0;
     goto loop_7;
@@ -135,8 +136,8 @@ block_10:
     var_r30 = &lbl_80385730;
     var_r29_2 = &lbl_80385738;
 loop_11:
-  arg_sp10 = fn_8006F160(*var_r28) + 1;
-     var_r31 = temp_r26;
+    var_r31 = temp_r26;
+    arg_sp10 = fn_8006F160(*var_r28) + 1;
     var_r25_3 = 0;
     goto loop_18;
 block_12:
@@ -176,7 +177,7 @@ loop_18:
     var_r30 += 4;
     var_r29_2 += 4;
     var_r28 += 4;
-    if (2U > var_r27_2) {
+    if ((2U > var_r27_2) != 0) {
         goto loop_11;
     }
     var_r3 = fn_8006F160(6);

@@ -6,9 +6,9 @@ __declspec(section ".data") extern M2C_UNK lbl_80218EC0;
 
 u32 fn_801A89C4(u32 arg0) {
     s32 temp_r29;
-    s32 temp_r3_2;
+    s32 __attribute__((aligned(16))) temp_r3_2;
     s32 temp_r4;
-    s32 __attribute__((aligned(16))) temp_r4_2;
+    s32 temp_r4_2;
     s32 temp_r4_3;
     s32 var_ctr_2;
     u32 temp_r0;
@@ -33,7 +33,7 @@ u32 fn_801A89C4(u32 arg0) {
     void *temp_r3_3;
     void *temp_r7;
 
-    var_r3 = arg0;
+    *((s32 *) &var_r3) = arg0;
     temp_r27 = var_r3;
     if ((s32) M2C_FIELD(var_r3, u8 *, 4) == 1) {
         goto block_35;

@@ -221,7 +221,7 @@ void fn_800F44A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
         sp7C = sp70;
         fn_800C93A0(temp_f1_2, temp_f2_2, temp_f3_2, temp_f4_3, temp_f5_3, temp_f6_2, temp_f7_2, temp_f8_2);
         M2C_FIELD(arg0, f32 *, 0xB0) = sp98;
-        M2C_FIELD(arg0, f32 *, 0xB4) = temp_f3;
+        if (M2C_FIELD(arg0, f32 *, 0xB0)) M2C_FIELD(arg0, f32 *, 0xB4) = temp_f3;
         var_f5 = lbl_80389ACC;
         M2C_FIELD(arg0, f32 *, 0xB8) = temp_f2;
         temp_f3_3 = temp_f3 - M2C_FIELD(arg0, f32 *, 0x3C);

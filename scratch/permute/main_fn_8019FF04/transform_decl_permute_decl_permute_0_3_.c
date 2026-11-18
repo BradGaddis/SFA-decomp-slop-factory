@@ -7,8 +7,8 @@ M2C_UNK memcpy(s16 *, s8 *, M2C_UNK);               /* extern */
 
 s32 fn_8019FF04(void *__restrict arg0) {
     u16 s0;
-    s16 *sp14;
     s16 *sp1C;
+    s16 *sp14;
     s16 *spC;
     s16 spA;
     s8 sp8;

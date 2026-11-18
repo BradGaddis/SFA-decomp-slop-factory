@@ -1,12 +1,15 @@
 #include "types.h"
 
+extern f32 fn_8015EFD0(s16 arg0);
+extern f32 fn_800119A0(void *arg0, u8 *arg1, u8 *arg2, s32 arg3, s32 arg4, f32 arg5, f32 arg6, f32 arg7);
+
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern u8 *lbl_80385190;
 extern s32 lbl_80385194;
 extern const f32 lbl_80386D50;
 extern const f32 lbl_80386D54;
 extern const f32 lbl_80386D58;
-extern f32 lbl_80386D5C;
+extern const f32 lbl_80386D5C;
 extern const f32 lbl_80386D60;
 extern const f32 lbl_80386D64;
 extern const f32 lbl_80386D68;
@@ -49,7 +52,7 @@ loop_25:
             temp_f1_2 = M2C_FIELD(var_r31, f32 *, 0x144);
             sp10 = temp_f1_2;
             spC = temp_f1 + lbl_80386D5C;
-            temp_f30 = M2C_BITWISE(f32, fn_800119A0((u32) &sp8, (u32) lbl_80385190, (u32) (lbl_80385190 + 0xC), (u32) M2C_FIELD(lbl_80385190, s16 *, 0x12), (u32) M2C_FIELD(lbl_80385190, s16 *, 0x14), temp_f1_2, var_f2, var_f3));
+            temp_f30 = fn_800119A0(&sp8, lbl_80385190, lbl_80385190 + 0xC, (s32) M2C_FIELD(lbl_80385190, s16 *, 0x12), (s32) M2C_FIELD(lbl_80385190, s16 *, 0x14), temp_f1_2, var_f2, var_f3);
             temp_f5 = lbl_80386D5C / fn_8015EFD0((s16) M2C_FIELD(lbl_80385190, s16 *, 0x14) >> 1);
             var_f3 = sp10;
             var_f2 = lbl_80386D60;
@@ -60,21 +63,40 @@ loop_25:
                     var_r29 = (u32) (s8) M2C_FIELD(var_r31, u8 *, 0x1FA);
                 } else if ((var_f3 < lbl_80386D64) && (var_f3 > var_f31)) {
                     temp_f5_2 = temp_f5 * temp_f30;
-                    if (((sp8 + temp_f5_2) >= lbl_80386D68) && ((sp8 - temp_f5_2) <= var_f2)) {
-                        var_f2 = spC;
-                        if (((var_f2 + temp_f5_2) >= -temp_f6) && ((var_f2 - temp_f5_2) <= temp_f6)) {
-                            var_f31 = var_f3;
-                            var_r29 = (u32) (s8) M2C_FIELD(var_r31, u8 *, 0x1FA);
+                    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
+                    if ((sp8 + temp_f5_2) == lbl_80386D68) {
+                        M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
+                        if ((sp8 - temp_f5_2) == var_f2) {
+                            var_f2 = spC;
+                            M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
+                            if ((var_f2 + temp_f5_2) == -temp_f6) {
+                                M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
+                                if ((var_f2 - temp_f5_2) == temp_f6) {
+                                    var_f31 = var_f3;
+                                    var_r29 = (u32) (s8) M2C_FIELD(var_r31, u8 *, 0x1FA);
+                                }
+                            }
                         }
                     }
-                } else if ((var_f3 > lbl_80386D64) && (var_f3 <= lbl_80386D5C)) {
-                    var_f2 = sp8;
-                    temp_f5_3 = temp_f5 * -temp_f30;
-                    if (((var_f2 + temp_f5_3) >= lbl_80386D68) && ((var_f2 - temp_f5_3) <= lbl_80386D60)) {
-                        var_f2 = spC;
-                        if (((var_f2 + temp_f5_3) >= -temp_f6) && ((var_f2 - temp_f5_3) <= temp_f6)) {
-                            var_f31 = var_f3;
-                            var_r29 = (u32) (s8) M2C_FIELD(var_r31, u8 *, 0x1FA);
+                } else if (var_f3 > lbl_80386D64) {
+                    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
+                    if (var_f3 == lbl_80386D5C) {
+                        var_f2 = sp8;
+                        temp_f5_3 = temp_f5 * -temp_f30;
+                        M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
+                        if ((var_f2 + temp_f5_3) == lbl_80386D68) {
+                            M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
+                            if ((var_f2 - temp_f5_3) == lbl_80386D60) {
+                                var_f2 = spC;
+                                M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
+                                if ((var_f2 + temp_f5_3) == -temp_f6) {
+                                    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
+                                    if ((var_f2 - temp_f5_3) == temp_f6) {
+                                        var_f31 = var_f3;
+                                        var_r29 = (u32) (s8) M2C_FIELD(var_r31, u8 *, 0x1FA);
+                                    }
+                                }
+                            }
                         }
                     }
                 }

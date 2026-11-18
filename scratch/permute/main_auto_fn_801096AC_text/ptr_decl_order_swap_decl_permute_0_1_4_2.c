@@ -10,9 +10,9 @@ void fn_801096AC(void * __restrict arg0) {
     void *self = arg0;
     s32 sp14;
     void *sp10;
-    s32 __attribute__((aligned(16))) var_r17;
-    f32 temp_f31;
     void *temp_r15;
+    s32 var_r17;
+    f32 temp_f31;
     f32 var_f1;
     s32 temp_r0;
     s32 var_r14;

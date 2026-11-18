@@ -20,10 +20,10 @@ u32 fn_8011F7A0(u32 arg0) {
     s16 spC;
     s16 spA;
     s16 sp8;
-    M2C_UNK *var_r27;
-    M2C_UNK *var_r29_2;
-    M2C_UNK *var_r3;
     s32 var_r29;
+    u8 *var_r29_2;
+    u8 *var_r3;
+    u8 *var_r27;
     u32 var_r28_3;
     f32 temp_f30;
     f32 temp_f31;
@@ -39,8 +39,7 @@ u32 fn_8011F7A0(u32 arg0) {
     void *temp_r3;
 
   var_r28 = 0U;
-     var_r27 = &lbl_8025F7C0;
-    temp_f28 = lbl_8038A6D8;
+     var_r27 = (u8 *)(&lbl_8025F7C0);
 loop_1:
     sp10 = 0;
     sp12 = 0;
@@ -51,12 +50,12 @@ loop_1:
     if (var_r28 < 3U) {
         goto loop_1;
     }
-    var_r3 = &lbl_802A2B60;
+    var_r3 = (u8 *)(&lbl_802A2B60);
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) == 1) {
         goto block_12;
     }
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x170);
-    var_r3 = (int *) (temp_ret);
+    var_r3 = (u8 *)((int *) (temp_ret));
     if (!var_r3) {
         goto block_12;
     }
@@ -75,6 +74,7 @@ loop_1:
     goto block_8;
 block_6:
     temp_f29 = M2C_FIELD(&lbl_80223460, f32 *, 0);
+    temp_f28 = lbl_8038A6D8;
     temp_f30 = M2C_FIELD(&lbl_80223460, f32 *, 4);
     var_r28_2 = var_r27_2;
     temp_f31 = M2C_FIELD(&lbl_80223460, f32 *, 8);
@@ -110,7 +110,7 @@ block_8:
 block_10:
     var_r28_3 = temp_r0;
     var_r27_3 = 0;
-    var_r29_2 = &lbl_8025F7E4;
+    var_r29_2 = (u8 *)(&lbl_8025F7E4);
 loop_11:
     temp_r3 = (void *) (var_r28_3 + 0x80);
     M2C_FIELD(var_r28_3, f32 *, 0x80) = (f32) M2C_FIELD(var_r29_2, f32 *, 8);
@@ -124,8 +124,8 @@ loop_11:
     spA = (s16) M2C_FIELD(var_r28_3, s32 *, 0x94);
     spC = (s16) M2C_FIELD(var_r28_3, s32 *, 0x98);
     fn_80014E84(var_r28_3 + 0x40, (u32) &sp8, (u32) M2C_FIELD(var_r28_3, u8 *, 0xAC), var_r28_3 + 0x80);
-    var_r3 = (int *) (fn_80067D2C(M2C_FIELD(var_r29_2, u32 *, 4), var_r28_3, 0U, var_r28_3 + 0x40, 0x21FFU));
-    M2C_FIELD(var_r28_3, M2C_UNK **, 0x34) = var_r3;
+    var_r3 = (u8 *)((int *) (fn_80067D2C(M2C_FIELD(var_r29_2, u32 *, 4), var_r28_3, 0U, var_r28_3 + 0x40, 0x21FFU)));
+    M2C_FIELD(var_r28_3, M2C_UNK **, 0x34) = (M2C_UNK *)var_r3;
     var_r27_3 += 1;
     temp_r0_2 = M2C_FIELD(var_r29_2, s32 *, 0);
     var_r29_2 += 0x14;

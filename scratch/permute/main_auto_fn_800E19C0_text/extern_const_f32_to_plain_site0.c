@@ -373,7 +373,7 @@ loop_13:
         var_r29 += 8;
         goto loop_13;
     }
-    *((s32 *) &sp8) = lbl_8038B6B8;
+    sp8 = lbl_8038B6B8;
     sp8 = M2C_FIELD(lbl_803861E0, u8 *, 0xBB);
     unksp9 = M2C_FIELD(lbl_803861E0, u8 *, 0xBE);
     unkspA = M2C_FIELD(lbl_803861E0, u8 *, 0xC1);

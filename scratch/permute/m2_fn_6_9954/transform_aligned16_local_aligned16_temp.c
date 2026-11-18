@@ -5,8 +5,8 @@ __declspec(section ".data") extern M2C_UNK lbl_6_data_4C;
 
 s32 fn_6_9954(void *arg0, u32 arg6, u32 arg7) {
     s32 temp_r27;
-    s32 temp_r28_2;
-    s32 __attribute__((aligned(16))) temp_r30;
+    s32 __attribute__((aligned(16))) temp_r28_2;
+    s32 temp_r30;
     u8 var_r4_4;
     u32 temp_r28;
     u32 temp_r3;
@@ -33,8 +33,8 @@ s32 fn_6_9954(void *arg0, u32 arg6, u32 arg7) {
     u8 temp_r4_3;
     u8 temp_r4_2;
 
-  temp_r29 = M2C_FIELD(arg0, u8 *, 0x13D);
-   temp_r30 = (s8) M2C_FIELD(arg0, u8 *, 0x142) * 8;
+    temp_r29 = M2C_FIELD(arg0, u8 *, 0x13D);
+    temp_r30 = (s8) M2C_FIELD(arg0, u8 *, 0x142) * 8;
     temp_r6 = M2C_FIELD(arg0, u8 *, 0x141) / 12;
     temp_r28 = M2C_FIELD(arg0, u8 *, 0x141) / 12;
     temp_r27 = M2C_FIELD(arg0, u8 *, 0x141) % 12;

@@ -220,7 +220,7 @@ void fn_8_18B00(u8 *arg0) {
                     if (temp_r7_2 >= (u32) lbl_8_bss_34) {
                         phi_r6_2 = ((temp_r7_2 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }
-                    if ((void *) lbl_8_bss_18 == (void *) (temp_r3_6 + phi_r6_2)) {
+                    if ((void *) lbl_8_bss_18 == (void *) (phi_r6_2 + temp_r3_6)) {
                         lbl_8_bss_18 = temp_r3_6;
                         lbl_8_bss_1C += phi_r6_2;
                     } else if (temp_r7_2 >= (u32) lbl_8_bss_34) {
@@ -329,7 +329,7 @@ void fn_8_18B00(u8 *arg0) {
                     if (temp_r7_4 >= (u32) lbl_8_bss_34) {
                         phi_r6_4 = ((temp_r7_4 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }
-                    if ((void *) lbl_8_bss_18 == (void *) (phi_r6_4 + temp_r3_8)) {
+                    if ((void *) lbl_8_bss_18 == (void *) (temp_r3_8 + phi_r6_4)) {
                         lbl_8_bss_18 = temp_r3_8;
                         lbl_8_bss_1C += phi_r6_4;
                     } else if (temp_r7_4 >= (u32) lbl_8_bss_34) {

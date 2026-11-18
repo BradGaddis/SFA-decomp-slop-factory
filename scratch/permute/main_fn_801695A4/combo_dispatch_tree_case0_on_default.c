@@ -15,11 +15,11 @@ u32 fn_801695A4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     f32 sp30;
     f32 sp20;
     f32 temp_f1;
-    s8 sp1E;
+    s32 sp14;
     s8 sp1D;
     s8 sp1C;
     s32 temp_r4;
-    s32 sp14;
+    s8 sp1E;
     s32 sp10;
     s8 sp1F;
     f32 temp_f4;
@@ -127,7 +127,7 @@ u32 fn_801695A4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     sp1D = (s8) (lbl_8038ACA0 * M2C_FIELD(&lbl_802FBAE0, f32 *, 4));
     sp1E = (s8) (lbl_8038ACA0 * M2C_FIELD(&lbl_802FBAE0, f32 *, 8));
     sp14 = (s32) sp1C;
-    fn_8018467C(0U);
+    fn_8018467C();
     sp1F = 0;
     sp1E = 0;
     sp1D = 0;

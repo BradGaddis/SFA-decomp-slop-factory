@@ -6,19 +6,19 @@ __declspec(section ".data") extern s32 lbl_8036A4D8;
 
 u32 fn_801B0AEC(f32 farg0, f32 farg1) {
     u32 phi_r11;
-    s32 phi_ctr;
+    u32 temp_r8;
     s32 temp_ctr;
-    s32 temp_r4_2;
+    u32 temp_r7;
     f64 temp_f10_2;
     f64 temp_f10;
-    u32 temp_r8;
-    u32 temp_r7;
+    u32 temp_r5;
+    s32 temp_r4_2;
     u32 phi_r4;
     u32 temp_r3;
     M2C_UNK *phi_r10;
     u32 temp_r6;
     u32 temp_r4;
-    u32 temp_r5;
+    s32 phi_ctr;
 
     fn_801B028C();
     lbl_8036A4D8 = M2C_ERROR(/* Read from unset register $r3 */);

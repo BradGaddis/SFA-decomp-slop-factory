@@ -38,13 +38,13 @@ loop_33:
                 temp_r28 = M2C_FIELD(temp_r3, u32 *, 0x1B2);
                 if ((s8) M2C_FIELD(var_r31, u8 *, 0x48) == 0) {
                     temp_r4 = M2C_FIELD(var_r31, u32 *, 0xBC);
-                    if (temp_r28 < temp_r4) {
+                    if ((temp_r28 < temp_r4) != 0) {
                         M2C_FIELD(var_r31, s32 *, 0xB8) = (s32) (M2C_FIELD(var_r31, s32 *, 0xB8) + ((temp_r28 + (M2C_FIELD(var_r31, s32 *, 0xAC) - temp_r4)) - M2C_FIELD(var_r31, s32 *, 0xA4)));
                     } else {
                         M2C_FIELD(var_r31, s32 *, 0xB8) = (s32) (M2C_FIELD(var_r31, s32 *, 0xB8) + (temp_r28 - temp_r4));
                     }
-  temp_r0_2 = (u32) (M2C_FIELD(var_r31, s32 *, 0) * 2) / (u32) (s8) M2C_FIELD(var_r31, u8 *, 0x47);
-                     temp_r4_2 = M2C_FIELD(var_r31, s32 *, 0xB8);
+  temp_r4_2 = M2C_FIELD(var_r31, s32 *, 0xB8);
+   temp_r0_2 = (u32) (M2C_FIELD(var_r31, s32 *, 0) * 2) / (u32) (s8) M2C_FIELD(var_r31, u8 *, 0x47);
                     if (temp_r4_2 >= (s32) temp_r0_2) {
                         M2C_FIELD(var_r31, s32 *, 0xB8) = (s32) (temp_r4_2 - temp_r0_2);
                         M2C_FIELD(var_r31, s32 *, 0xB8) = (s32) (M2C_FIELD(var_r31, s32 *, 0xB8) + (M2C_FIELD(var_r31, s32 *, 0xC) * 2));

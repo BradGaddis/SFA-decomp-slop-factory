@@ -38,9 +38,9 @@ void fn_801E865C(S_fn_801E865C_0 *arg0, S_fn_801E865C_1 *arg1, f32 farg0, f32 fa
     f32 temp_f4;
     f32 temp_f5;
     f32 temp_f6;
-    f32 temp_f8;
-    f32 temp_f9;
     f32 temp_f7;
+    f32 temp_f9;
+    f32 temp_f8;
 
     temp_f6 = arg0->f_004;
     temp_f7 = arg0->f_00C;

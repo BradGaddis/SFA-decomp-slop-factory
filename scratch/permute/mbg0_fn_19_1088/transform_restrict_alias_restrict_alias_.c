@@ -120,8 +120,8 @@ u32 fn_19_1088(u8 * __restrict arg0, u8 * __restrict arg1, u32 arg2, u32 arg3, u
     if (((u32)self & 0x1F) || ((u32)arg1 & 0x1F) || (((u32)self + 0x60) & 0x1F) || (((u32)self + 0xAA0) & 0x1F) || (((u32)arg1 + 0x13A4) & 3) || (((u32)self + 0x29A0) & 0x1F)) {
         return 0x5E6U;
     }
-    temp_r0 = arg2 & 0x40;
-    sp8 = temp_r0;
+  sp8 = temp_r0;
+     temp_r0 = arg2 & 0x40;
     if (temp_r0 == 0) {
         fn_19_94C0(arg1);
         fn_19_94E0(arg1);

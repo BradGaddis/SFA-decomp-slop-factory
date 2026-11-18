@@ -81,8 +81,8 @@ void fn_801CE018(u32 arg0, u32 arg1) {
     s32 var_r0_7;
     s32 var_r0_8;
     s32 var_r0_9;
-    u8 var_r29_2;
     u8 var_r29;
+    u8 var_r29_2;
 
     if (fn_801DF00C(arg0, (u32) &sp8C) == 0) {
         sp8C = 0;
@@ -172,7 +172,7 @@ void fn_801CE018(u32 arg0, u32 arg1) {
             var_r0_11 = sp40;
         }
         M2C_FIELD(arg1, s32 *, 0x38) = var_r0_11;
-        if ((fn_801DEF1C(arg0, 0xBDU, (u32) &sp7C, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */)) != 0) && (sp7C != 0)) {
+        if ((fn_801DEF1C(arg0, 0xBDU, (u32) &sp7C) != 0) && (sp7C != 0)) {
             var_r0_12 = 0xBD;
         } else {
             var_r0_12 = 0;

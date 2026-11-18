@@ -51,6 +51,9 @@ u32 fn_800A12A8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     arg_sp60 = 0x01000714;
     arg_sp60 = arg_sp60;
     arg_sp60 = arg_sp60;
+    arg_sp60 = arg_sp60;
+    arg_sp60 = arg_sp60;
+    arg_sp60 = arg_sp60;
     arg_sp60 = arg_sp60 | 0x20000;
 block_2:
     arg_sp64 = arg0;

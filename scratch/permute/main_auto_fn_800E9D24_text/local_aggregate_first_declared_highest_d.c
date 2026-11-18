@@ -54,10 +54,10 @@ void fn_800E9D24(u8 *arg0, f32 *arg1, s32 arg2, s32 arg3)
   f32 var_f8;
   f64 var_f0;
   s32 temp_r29;
-  u8 *temp_r5;
-  u8 temp_r0;
   s32 var_r6;
+  u8 temp_r0;
   u32 temp_r3;
+  u8 *temp_r5;
 
   var_f1 = lbl_803897B8;
   F(u32, 0x20) = (u32)fn_800EA180;

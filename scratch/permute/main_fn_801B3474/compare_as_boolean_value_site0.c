@@ -96,7 +96,7 @@ block_11:
 block_12:
     temp_r3_2 = var_r5_2 & 0xF;
     var_r31 += temp_r3_2;
-    if (var_r31 < 0x20) {
+    if ((var_r31 < 0x20) != 0) {
         goto block_14;
     }
     var_r31 -= 0x20;

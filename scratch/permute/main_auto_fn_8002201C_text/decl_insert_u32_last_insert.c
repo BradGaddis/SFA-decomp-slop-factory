@@ -35,6 +35,8 @@ u32 fn_8002201C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     s32 sp14;
     s32 temp_r0;
     s32 spC;
+    u32 b0;
+    u32 b0;
     s32 *sp8;
     s32 *temp_r3_2;
     s32 *sp10;
@@ -52,7 +54,6 @@ u32 fn_8002201C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     u32 phi_r29;
     f32 phi_f1;
     u32 phi_r3_2;
-    u32 b0;
 
     u32 saved_reg_r29;
     phi_r29 = saved_reg_r29;

@@ -171,9 +171,9 @@ u32 fn_800CC59C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
 
     f32 *var_r6;
     f32 temp_f0;
-    f32 temp_f0_2;
+    f32 __attribute__((aligned(16))) temp_f0_2;
     f32 temp_f1;
-    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 temp_f1_2;
     f32 temp_f1_3;
     f32 temp_f29;
     f32 temp_f29_2;

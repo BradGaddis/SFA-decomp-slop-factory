@@ -39,8 +39,8 @@ void fn_8_2AA34(u8 * __restrict arg0) {
     f32 __m2c_bw2;
     f32 __m2c_bw3;
     u8 *sp8;
-    temp_f1 = M2C_FIELD(M2C_FIELD(self, void **, 0), f32 (**)(), 0x2C)();
-    temp_r3 = M2C_FIELD(self, void **, 0x148);
+  temp_f1 = M2C_FIELD(M2C_FIELD(self, void **, 0), f32 (**)(), 0x2C)();
+   temp_r3 = M2C_FIELD(self, void **, 0x148);
     temp_r30 = temp_r3 + 8;
     if ((void *) (self + 0x10C) != temp_r30) {
         temp_r4 = M2C_FIELD(self, s32 **, 0x110);

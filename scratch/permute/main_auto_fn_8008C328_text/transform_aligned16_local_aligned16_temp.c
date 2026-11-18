@@ -12,9 +12,9 @@ extern const f32 lbl_80388528;
 u32 fn_8008C328(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     M2C_UNK sp8;
     M2C_UNK *var_r3;
-    s16 temp_r0;
+    s16 __attribute__((aligned(16))) temp_r0;
     f32 temp_f0_2;
-    f32 __attribute__((aligned(16))) temp_f10;
+    f32 temp_f10;
     f32 temp_f10_2;
     f32 temp_f11;
     f32 temp_f11_2;

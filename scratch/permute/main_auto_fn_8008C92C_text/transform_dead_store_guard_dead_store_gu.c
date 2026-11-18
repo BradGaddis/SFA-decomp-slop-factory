@@ -203,13 +203,13 @@ block_9:
     }
     M2C_FIELD(arg2, f32 *, 0) = (f32) lbl_8038850C;
     M2C_FIELD(arg2, f32 *, 4) = (f32) lbl_80388508;
-    M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
+    if (M2C_FIELD(arg2, f32 *, 4)) M2C_FIELD(arg2, f32 *, 8) = (f32) lbl_8038850C;
     goto block_15;
 block_11:
     temp_f6_3 = (f32) __frsqrte(temp_f6_2);
     M2C_FIELD(arg2, f32 *, 0) = (f32) (var_f28 * temp_f6_3);
     M2C_FIELD(arg2, f32 *, 4) = (f32) (var_f31 * temp_f6_3);
-    if (M2C_FIELD(arg2, f32 *, 4)) M2C_FIELD(arg2, f32 *, 8) = (f32) (var_f27 * temp_f6_3);
+    M2C_FIELD(arg2, f32 *, 8) = (f32) (var_f27 * temp_f6_3);
     goto block_15;
 block_12:
     temp_f6_4 = (arg_sp38 * arg_sp38) + ((arg_sp30 * arg_sp30) + (arg_sp34 * arg_sp34));

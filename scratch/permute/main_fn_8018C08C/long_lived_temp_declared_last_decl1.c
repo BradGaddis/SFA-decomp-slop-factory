@@ -42,8 +42,8 @@ u32 fn_8018C08C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     M2C_UNK sp20;
     M2C_UNK sp14;
     s32 sp10;
-    s32 spC;
     s32 sp8;
+    s32 spC;
     M2C_UNK *var_r11;
     f32 temp_f1;
     f32 temp_f2;
@@ -112,8 +112,8 @@ u32 fn_8018C08C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     void *temp_r3_9;
     void *temp_r4;
     void *temp_r4_2;
-    void *temp_r5_3;
     u8 *temp_r4_3;
+    void *temp_r5_3;
 
     u8 *spB8;
     u8 *sp96;
@@ -166,7 +166,7 @@ loop_1:
                                     var_r11 = (int *) (temp_r11_6 + 4 + 4);
                                     var_r18 += 1;
                                     var_ctr -= 1;
-                                    if (var_ctr == 0) {
+                                    if (!var_ctr) {
                                         var_r18 = 0x80000012;
                                     } else {
                                         goto loop_1;

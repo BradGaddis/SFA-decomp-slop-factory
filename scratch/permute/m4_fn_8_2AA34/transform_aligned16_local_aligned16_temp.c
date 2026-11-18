@@ -23,7 +23,7 @@ void fn_8_2AA34(u8 * __restrict arg0) {
     s32 *sp10;
     void **spC;
     f32 temp_f1;
-    f32 temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_2;
     s32 *temp_r4;
     s32 *temp_r4_4;
     s32 *temp_r4_5;
@@ -31,7 +31,7 @@ void fn_8_2AA34(u8 * __restrict arg0) {
     s32 *temp_r5;
     s32 *temp_r5_2;
     s32 temp_r0;
-    s32 __attribute__((aligned(16))) temp_r0_2;
+    s32 temp_r0_2;
     s32 temp_r0_3;
     u32 temp_r7;
     u32 temp_r7_2;
@@ -59,8 +59,8 @@ void fn_8_2AA34(u8 * __restrict arg0) {
     f32 __m2c_bw2;
     f32 __m2c_bw3;
     u8 *sp8;
-    temp_f1 = M2C_FIELD(M2C_FIELD(self, void **, 0), f32 (**)(), 0x2C)();
-    temp_r3 = M2C_FIELD(self, void **, 0x148);
+  temp_f1 = M2C_FIELD(M2C_FIELD(self, void **, 0), f32 (**)(), 0x2C)();
+   temp_r3 = M2C_FIELD(self, void **, 0x148);
     temp_r30 = temp_r3 + 8;
     if ((void *) (self + 0x10C) != temp_r30) {
         temp_r4 = M2C_FIELD(self, s32 **, 0x110);

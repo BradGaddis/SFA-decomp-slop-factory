@@ -1,0 +1,60 @@
+[
+ {
+  "unit": "main:auto_03_8001C51C_text",
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/recovered/a2dbf325ac6b.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "mb01b:fn_15_1ECC",
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/recovered/023038945dce.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "mb01b:fn_15_2D18",
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/proof100/mb01b/f5f7aee22968.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ },
+ {
+  "unit": "m10:fn_13_5BA0",
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/recovered/6b66d45e08b4.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-opt",
+   "nocse",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ }
+]

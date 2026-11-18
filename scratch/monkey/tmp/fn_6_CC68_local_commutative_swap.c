@@ -21,12 +21,12 @@ void fn_6_CC68(u8 *arg0) {
     u8 temp_r0_6;
     u8 temp_r0_7;
     u8 temp_r0_8;
-    temp_r3 * u8;
+    u8 *temp_r3;
     u8 *temp_r3_2;
     u8 *temp_r3_3;
     u8 *temp_r3_4;
     u8 *temp_r4;
-    u8 *temp_r4_2;
+    temp_r4_2 * u8;
     u8 *temp_r4_3;
     u8 *temp_r5;
     u8 *temp_r5_2;

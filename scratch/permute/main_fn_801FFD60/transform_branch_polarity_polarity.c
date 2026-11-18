@@ -161,7 +161,7 @@ loop_33:
     if (var_r6_3 != 0) {
         goto block_23;
     }
-    if ((var_r5_2 | var_r0_2) == 0) {
+    if ((var_r0_2) | var_r5_2 == 0) {
         goto block_38;
     }
     sp10 = lbl_8038B678;

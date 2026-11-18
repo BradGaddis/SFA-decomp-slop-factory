@@ -138,7 +138,7 @@ block_10:
     var_r28_2 += 6;
     var_r30 += 0x30;
     var_r27_2 += 0x10;
-    if (var_r31 < 2) {
+    if (!(var_r31 >= 2)) {
         goto loop_7;
     }
     sp28 = 0;
@@ -169,7 +169,7 @@ block_10:
     if (temp_r0 == 1) {
         goto block_24;
     }
-    if (!(temp_r0 < 1)) {
+    if (temp_r0 >= 1) {
         goto block_25;
     }
     if (temp_r0 >= 0) {

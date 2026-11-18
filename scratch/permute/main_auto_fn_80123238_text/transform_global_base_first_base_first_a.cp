@@ -2,10 +2,6 @@
 
 
 
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -71,7 +67,7 @@ extern "C" u32 fn_80123238(u32 arg0, u32 arg1) {
     fn_8001295C(arg0 + 0x120, (s32) &arg_sp10, (M2C_UNK)((s32) *((u8 *)&lbl_80385760 + M2C_FIELD(arg0, u8 *, 0xAC))) );
     *((s32 *) &arg_sp20) = lbl_8038A80C;
     arg_sp24 = lbl_8038A80C;
-    fn_800131C4((void *)((void *)(&arg_sp20)),(void *)((void *)(&arg_sp20)),arg0 + 0x120);
+    fn_800131C4((void *)(&arg_sp20),(void *)(&arg_sp20),arg0 + 0x120);
     M2C_FIELD(arg0, f32 *, 0x110) = arg_sp20;
     M2C_FIELD(arg0, f32 *, 0x114) = arg_sp24;
     M2C_FIELD(arg0, f32 *, 0x118) = arg_sp28;
@@ -85,7 +81,7 @@ extern "C" u32 fn_80123238(u32 arg0, u32 arg1) {
         M2C_FIELD(arg0, f32 *, 0x178) = (f32) lbl_8038A80C;
         M2C_FIELD(arg0, void **, 0x17C) = (void *) (fn_80108CD8((s32) M2C_FIELD(arg0, u8 *, 0x175), (s32) M2C_FIELD(arg0, u8 *, 0x177)));
         M2C_FIELD(arg0, s8 *, 0x176) = fn_80108DA4((s32) M2C_FIELD(arg0, u8 *, 0x175));
-        fn_80106FBC((void *)((void *)(&arg_sp30)));
+        fn_80106FBC((void *)(&arg_sp30));
         M2C_FIELD(arg0, f32 *, 0x168) = arg_sp30;
         M2C_FIELD(arg0, f32 *, 0x16C) = arg_sp34;
         M2C_FIELD(arg0, f32 *, 0x170) = arg_sp38;

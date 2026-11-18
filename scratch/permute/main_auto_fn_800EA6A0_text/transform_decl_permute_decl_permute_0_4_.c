@@ -2,9 +2,9 @@
 
 typedef struct S_auto_fn_800EA6A0_text_0 {
     f32 f_000;
-    f32 f_00C;
-    f32 f_004;
     f32 f_008;
+    f32 f_004;
+    f32 f_00C;
     f32 f_010;
     u8 pad_014[0xC];
     f32 f_020;
@@ -16,8 +16,8 @@ extern void fn_8015D1C4();
 extern void fn_8015EB54();
 extern void fn_8017FB70();
 extern const f32 lbl_803897A0;
-extern const f32 lbl_803897B8;
-extern const f32 lbl_803897C8;
+extern f32 lbl_803897B8;
+extern f32 lbl_803897C8;
 extern const f32 lbl_803897DC;
 extern const f32 lbl_803897E4;
 extern const f32 lbl_803897E8;
@@ -29,7 +29,7 @@ extern u8 lbl_8021511C[];
 void fn_800EA6A0(S_auto_fn_800EA6A0_text_0 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 farg8, f32 farg9, f32 farg10, f32 farg11, f32 farg12) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
-    u8 sp_frame[144] __attribute__((aligned(16)));
+    u8 sp_frame[148] __attribute__((aligned(16)));
 #define arg_sp0 (*(f32 *)(sp_frame - 0x20))
 #define arg_sp4 (*(f32 *)(sp_frame - 0x1C))
 #define arg_sp8 (*(f32 *)(sp_frame - 0x18))

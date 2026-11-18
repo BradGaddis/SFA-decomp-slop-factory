@@ -29,7 +29,7 @@ s32 fn_11_17758(void *arg0, u32 arg1, s32 *arg2) {
     f32 __attribute__((aligned(16))) __m2c_bw4;
     f32 __m2c_bw5;
     f32 __m2c_bw6;
-    u8 sp_frame[304] __attribute__((aligned(16)));
+    u8 sp_frame[296] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x40))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x30))
 #define arg_sp14 (*(M2C_UNK *)(sp_frame - 0x2C))
@@ -365,7 +365,7 @@ s32 fn_11_17758(void *arg0, u32 arg1, s32 *arg2) {
                 temp_f30 = lbl_80385AF8;
                 M2C_FIELD(temp_r31, f32 *, 0x140) = (f32) (M2C_FIELD(temp_r31, f32 *, 0x140) - ((fn_11_38D38(M2C_FIELD(temp_r31, s32 *, 0x11C), 0xE, &lbl_11_rodata_EAC) / temp_f30) / temp_f30));
                 if (M2C_FIELD(temp_r31, f32 *, 0x140) <= lbl_11_rodata_E98) {
-                    fn_8001DB04(0U);
+                    fn_8001DB04();
                     M2C_FIELD(temp_r31, f32 *, 0x140) = (f32) lbl_11_rodata_E98;
                     M2C_FIELD(temp_r31, u16 *, 0x122) = (u16) (M2C_FIELD(temp_r31, u16 *, 0x122) | 0x1000);
                     M2C_FIELD(temp_r31, u16 *, 6) = (u16) (M2C_FIELD(temp_r31, u16 *, 6) & 0xFFFFFFFD);

@@ -2,7 +2,7 @@
 
 extern f32 fn_800A375C();
 extern s32 fn_8015D974();
-extern void fn_8008C92C();
+extern void fn_8008C92C(...);
 extern void fn_800A2C14();
 extern void fn_800A2C7C();
 extern void fn_800A2CDC();
@@ -25,6 +25,7 @@ void fn_800AAD1C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg1, f
 #define arg_sp28 (*(f32 *)(sp_frame + 0x18))
 #define arg_sp30 (*(s32 *)(sp_frame + 0x20))
 #define arg_sp34 (*(f32 *)(sp_frame + 0x24))
+#define arg_sp34w (*(s32 *)(sp_frame + 0x24))
 #define arg_sp38 (*(s32 *)(sp_frame + 0x28))
 #define arg_sp3C (*(s32 *)(sp_frame + 0x2C))
 #define arg_sp40 (*(f32 *)(sp_frame + 0x30))
@@ -35,17 +36,19 @@ void fn_800AAD1C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg1, f
 #define arg_sp58 (*(f32 *)(sp_frame + 0x48))
 #define arg_sp60 (*(M2C_UNK *)(sp_frame + 0x50))
 
+    u8 *gp;
     u32 temp_r0;
     u8 temp_r3;
 
-    arg_sp30 = M2C_FIELD(lbl_8020B908, s32 *, 0);
-    arg_sp34 = M2C_FIELD(lbl_8020B908, f32 *, 4);
+    arg_sp30 = ((const s32 *) (const void *) lbl_8020B908)[0];
+    arg_sp34w = M2C_FIELD(lbl_8020B908, s32 *, 4);
     arg_sp38 = M2C_FIELD(lbl_8020B908, s32 *, 8);
     arg_sp3C = M2C_FIELD(lbl_8020B908, s32 *, 0xC);
-    temp_r3 = M2C_FIELD(lbl_80386040, u8 *, 0x8B);
-    if ((((s32) temp_r3 != 0x13) || ((u32) M2C_FIELD(lbl_80386040, u32 *, 0x120) != 2U)) && (((s8) temp_r3 != 0x19) || ((u32) M2C_FIELD(lbl_80386040, u32 *, 0x120) != 9U))) {
+    gp = (u8 *) lbl_80386040;
+    temp_r3 = *(u8 *) (gp + 0x8B);
+    if ((((s32) temp_r3 != 0x13) || ((u32) *(u32 *) (gp + 0x120) != 2U)) && (((s8) temp_r3 != 0x19) || ((u32) *(u32 *) (gp + 0x120) != 9U))) {
         if ((s8) temp_r3 == 8) {
-            temp_r0 = M2C_FIELD(lbl_80386040, u32 *, 0x120);
+            temp_r0 = *(u32 *) (gp + 0x120);
             if (temp_r0 != 4U) {
                 if (temp_r0 == 6U) {
                     return;

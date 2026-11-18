@@ -5,38 +5,38 @@ __declspec(section ".data") extern M2C_UNK lbl_8029A8B0;
 __declspec(section ".data") extern M2C_UNK lbl_8029E460;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 __declspec(section ".data") extern u8 lbl_802D26D0;
-extern void *lbl_80386140;
+extern void lbl_80386140[];
 extern const u8 lbl_80389188;
 extern const u8 lbl_80389190;
 
 void fn_800C44BC(u32 arg0) {
+    u8 *phi_r19_2;
     s32 temp_ctr;
-    s32 temp_r3;
-    s32 temp_r0_2;
-    s32 temp_r19;
-    s32 temp_r19_2;
-    s32 temp_r19_3;
-    s32 temp_r19_4;
-    s32 temp_r0;
-    s32 temp_r20_2;
-    s32 temp_r21;
-    s32 temp_r20;
-    s32 temp_r3_2;
     s32 temp_r8;
+    s32 phi_r23;
+    s32 phi_r0;
     s32 temp_r8_2;
-    s32 temp_r8_3;
-    u32 temp_r22;
-    u8 *temp_r18;
-    u8 *temp_r18_2;
+    s32 temp_r19_4;
     u8 *temp_r19_5;
     u8 *temp_r19_6;
-    s32 phi_r0_2;
-    M2C_UNK *phi_r24;
+    s32 temp_r19_3;
     s32 phi_ctr;
-    s32 phi_r0;
-    s32 phi_r23;
-    u8 *phi_r19_2;
+    s32 temp_r0;
+    s32 temp_r3_2;
+    s32 phi_r0_2;
+    s32 temp_r20_2;
+    s32 temp_r21;
+    s32 temp_r19;
+    u32 temp_r22;
+    u8 *temp_r18;
+    s32 temp_r3;
+    M2C_UNK *phi_r24;
+    s32 temp_r0_2;
+    s32 temp_r8_3;
+    u8 *temp_r18_2;
+    s32 temp_r19_2;
     u8 *phi_r19;
+    s32 temp_r20;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x34);
     switch (temp_r0) {                              /* switch 1; irregular */
@@ -54,12 +54,12 @@ void fn_800C44BC(u32 arg0) {
         return;
     default:                                        /* switch 1 */
     case 1:                                         /* switch 1 */
-        phi_r23 = 0;
-        phi_r24 = &lbl_8029A8B0;
+  phi_r23 = 0;
+   phi_r24 = &lbl_8029A8B0;
         phi_ctr = 4;
         do {
-            temp_r22 = M2C_FIELD(phi_r24, u32 *, 8);
-            temp_r8 = temp_r22 & ~0xFFFBFFFB;
+  temp_r8 = temp_r22 & ~0xFFFBFFFB;
+             temp_r22 = M2C_FIELD(phi_r24, u32 *, 8);
             temp_r20 = temp_r22 & ~0xFFFFF7EF;
             temp_r21 = temp_r22 & 0x80008;
             temp_r19 = temp_r22 & 0x10001;
@@ -125,14 +125,14 @@ void fn_800C44BC(u32 arg0) {
                 } else {
                     phi_r0 = 0;
                 }
-                if (phi_r0) {
+                if (phi_r0 != 0) {
                     M2C_FIELD(lbl_80386140, M2C_UNK (**)(s32, void *), 0x14)(M2C_FIELD(arg0, s32 *, 0x40), lbl_80386140);
                 }
                 temp_r19_3 = M2C_FIELD(arg0, s32 *, 0x40);
                 if ((s32) M2C_FIELD(arg0, s32 *, 0x44) != 0) {
                     temp_r18 = (u8 *)&lbl_802D26D0 + 1;
                     temp_r3 = memcmp(temp_r18, temp_r19_3 + 0x4B, 8);
-                    if (temp_r3 < 0) {
+                    if (0 > temp_r3) {
                         memcpy(temp_r18, temp_r19_3 + 0x4B, 8);
                         return;
                     }
@@ -157,8 +157,8 @@ void fn_800C44BC(u32 arg0) {
                 temp_r20_2 = M2C_FIELD(arg0, s32 *, 0x40);
                 if ((s32) M2C_FIELD(arg0, s32 *, 0x44) != 0) {
                     if (memcmp(temp_r20_2 + 0x15, temp_r20_2 + 0x1D, 7) < 0) {
-                        temp_r19_5 = (unsigned char *) (temp_r20_2 + 0x1D);
-                        phi_r19 = temp_r19_5;
+  phi_r19 = temp_r19_5;
+                         temp_r19_5 = (unsigned char *) (temp_r20_2 + 0x1D);
                         phi_r19_2 = temp_r19_5;
                     } else {
                         temp_r19_6 = (unsigned char *) (temp_r20_2 + 0x15);
@@ -174,7 +174,7 @@ void fn_800C44BC(u32 arg0) {
                         memcpy(temp_r18_2, phi_r19_2, 7);
                         return;
                     }
-                    if (temp_r3_2 > 0) {
+                    if ((temp_r3_2 > 0) != 0) {
                         memcpy(phi_r19_2, temp_r18_2, 7);
                     }
                 }

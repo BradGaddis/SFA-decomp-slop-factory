@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_800D6E3C(u32);                           /* extern */
@@ -16,6 +18,7 @@ u32 fn_800D85B8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f32 sp10;
     f32 spC;
     f32 sp8;
+    u32 b0;
     M2C_UNK *temp_r5_2;
     M2C_UNK *var_r4_2;
     f32 temp_f0;
@@ -49,7 +52,6 @@ u32 fn_800D85B8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     void *temp_r5;
     void *var_r3;
     void *temp_r6_2;
-    u32 b0;
 
     if (lbl_803894B8 == M2C_FIELD(arg1, f32 *, 4)) {
         return 0U;
@@ -168,7 +170,7 @@ loop_31:
                     var_f0_2 = lbl_803894E0;
                 }
                 var_f2 = (f32) var_f0_2;
-            } else if (var_f27 >= lbl_803894D0) {
+            } else if ((var_f27 >= lbl_803894D0) != 0) {
                 var_f2 = M2C_FIELD(arg1, f32 *, 4) / var_f27;
             } else {
                 var_f2 = lbl_803894D0;

@@ -3,15 +3,15 @@
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern const f32 lbl_803881EC;
 extern const f32 lbl_80388200;
-extern f32 lbl_80388204;
+extern const f32 lbl_80388204;
 extern f32 lbl_80388208;
 
 u32 fn_8007A608(u32 arg0, u32 arg1, u32 arg2) {
     M2C_UNK __attribute__((aligned(16))) sp1C;
     f32 sp18;
-    f32 sp14;
     s16 spC;
     f32 sp10;
+    f32 sp14;
     s16 spA;
     s16 sp8;
     M2C_UNK *temp_r3;

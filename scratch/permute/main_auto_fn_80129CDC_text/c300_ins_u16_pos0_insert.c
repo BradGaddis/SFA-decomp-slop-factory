@@ -1,17 +1,21 @@
 #include "types.h"
-extern u32 fn_8003CFD0(u32, u32);
-extern u32 fn_801531A4(u32);
-extern u32 fn_801539EC(s32, s32);
-extern u32 fn_8014FA7C(s32, s32);
-extern u32 jumptable_802622F4;
-extern u32 fn_80152F68(u32, u32, u32, u32);
-extern u32 fn_8012D110(u32);
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+ u32 fn_8003CFD0(u32, u32);
+ u32 fn_801531A4(u32);
+ u32 fn_801539EC(s32, s32);
+ u32 fn_8014FA7C(s32, s32);
+ u32 jumptable_802622F4;
+ u32 fn_80152F68(u32, u32, u32, u32);
+ u32 fn_8012D110(u32);
 
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern const f32 lbl_80385B08;
-extern const f32 lbl_8038A92C;
+ const f32 lbl_80385B08;
+ const f32 lbl_8038A92C;
 
-u32 fn_80129CDC(u32 arg0) {
+ u32 fn_80129CDC(u32 arg0) {
     u16 s0;
     s32 temp_r3_2;
     u32 temp_r0;

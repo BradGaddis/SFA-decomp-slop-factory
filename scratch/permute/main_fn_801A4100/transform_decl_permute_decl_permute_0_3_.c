@@ -4,8 +4,8 @@ extern unsigned int sp28;
 
 void fn_801A4100(u32 arg0, u32 arg1, u32 arg2) {
     u32 sp24;
-    u32 sp14;
     u32 sp1C;
+    u32 sp14;
     u32 spC;
     s16 spA;
     s16 sp8;

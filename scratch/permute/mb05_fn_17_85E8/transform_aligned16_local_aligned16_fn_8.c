@@ -21,9 +21,9 @@ extern M2C_UNK lbl_802B2900;
     extern M2C_UNK __attribute__((aligned(16))) fn_8003D75C;
 void fn_17_85E8(s32 arg0, s32 arg1) {
     s32 *temp_r3_3;
-    s32 *temp_r3_4;
-    s32 __attribute__((aligned(16))) var_r0;
     s32 var_r0_2;
+    s32 __attribute__((aligned(16))) var_r0;
+    s32 *temp_r3_4;
     u32 temp_r3;
     u32 temp_r3_2;
     u32 temp_r3_5;

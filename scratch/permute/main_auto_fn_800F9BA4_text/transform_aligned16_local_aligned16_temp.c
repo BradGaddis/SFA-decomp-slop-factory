@@ -24,9 +24,9 @@ u32 fn_800F9BA4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
 #define arg_sp48 (*(f32 *)(sp_frame + 0x28))
 
     f32 temp_f0;
-    f32 temp_f0_2;
+    f32 __attribute__((aligned(16))) temp_f0_2;
     f32 temp_f14;
-    f32 __attribute__((aligned(16))) temp_f17;
+    f32 temp_f17;
     f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f30;
@@ -104,8 +104,8 @@ block_4:
     arg_sp30 = (temp_f3 * var_f20) + ((var_f23 * temp_f5_2) + ((temp_f4_2 * var_f29) + (var_f26 * temp_f0)));
     arg_sp34 = (temp_f3 * var_f19) + ((var_f22 * temp_f5_2) + ((temp_f4_2 * var_f28) + (var_f25 * temp_f0)));
     arg_sp38 = (temp_f3 * var_f18) + ((var_f21 * temp_f5_2) + ((temp_f4_2 * var_f27) + (var_f24 * temp_f0)));
-    var_f15 = lbl_80389C08;
-    temp_r31 = fn_80106D18();
+  temp_r31 = fn_80106D18();
+     var_f15 = lbl_80389C08;
     temp_f30 = lbl_80389C00;
     temp_f31 = lbl_80389C04;
     goto loop_18;

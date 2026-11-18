@@ -39,7 +39,7 @@ u32 fn_801E6D58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f22_5;
     f32 temp_f22_6;
     f32 temp_f22_7;
-    f32 temp_f22_8;
+    u32 *var_r6;
     f32 temp_f23;
     f32 temp_f23_2;
     f32 temp_f23_3;
@@ -111,7 +111,7 @@ u32 fn_801E6D58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u16 temp_r9;
     u16 temp_r9_2;
     u32 *temp_r6;
-    u32 *var_r6;
+    f32 temp_f22_8;
     u32 temp_r15;
     u32 temp_r16_2;
     u32 temp_r16_3;

@@ -47,9 +47,9 @@ void fn_80097B80(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
 #define arg_sp4C (*(f32 *)(sp_frame - 0x44))
 
     f32 temp_f1;
-    f32 temp_f27;
+    f32 __attribute__((aligned(16))) temp_f27;
     f32 temp_f28;
-    f32 __attribute__((aligned(16))) temp_f29;
+    f32 temp_f29;
     f32 temp_f31;
     f32 var_f1;
     s32 var_r18;

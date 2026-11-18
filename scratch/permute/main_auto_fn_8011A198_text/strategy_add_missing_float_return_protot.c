@@ -8,7 +8,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8025F748;
 __declspec(section ".data") extern M2C_UNK lbl_802FA1F0;
 __declspec(section ".data") extern M2C_UNK lbl_802FA2B0;
 extern void *__restrict lbl_80385190;
-extern s32 lbl_80386440;
+extern volatile s32 lbl_80386440;
 extern void *__restrict lbl_80386AF0;
 extern const f32 lbl_8038A5D4;
 extern const f32 lbl_8038A5D8;
@@ -60,8 +60,8 @@ u32 fn_8011A198(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     }
     return var_r3;
 block_3:
-    sp3C = M2C_FIELD(&lbl_80215A98, f32 *, 0);
-    sp40 = M2C_FIELD(&lbl_80215A98, f32 *, 4);
+  sp40 = M2C_FIELD(&lbl_80215A98, f32 *, 4);
+     sp3C = M2C_FIELD(&lbl_80215A98, f32 *, 0);
     sp44 = M2C_FIELD(&lbl_80215A98, f32 *, 8);
     sp3C = M2C_FIELD(temp_r31, f32 *, 0x80);
     temp_f3 = M2C_FIELD(lbl_80385190, f32 *, 4);
@@ -73,7 +73,6 @@ block_3:
     if (lbl_8038A5D8 == temp_f1) {
         goto block_10;
     }
-    /* add `extern f32 fn_8017528C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     sp28 = fn_8017528C();
     fn_80181D70(0U);
     fn_801819CC(&lbl_8025F748);
@@ -123,7 +122,7 @@ loop_5:
     temp_r5_5 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_5 + 4);
     *temp_r5_5 = sp18;
-    if (var_r4 >= 2) {
+    if (!(var_r4 < 2)) {
         goto block_7;
     }
     var_f0 = lbl_8038A6A4 * (M2C_FIELD(temp_r31, f32 *, 0x21C) * temp_f1);
@@ -151,6 +150,7 @@ block_8:
     }
     fn_801818A4();
     sp2C = fn_8017528C() - sp28;
+    /* add `extern f32 fn_80176A14(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_80176A14((u32) &sp28, 1U, 1U, lbl_8038A5D4);
 block_10:
     return var_r3;

@@ -1,20 +1,30 @@
 #include "types.h"
 
-extern void *lbl_80386068;
-extern u8 *lbl_80386118;
-extern s32 lbl_80386124;
-extern const f32 lbl_80388FE4;
-extern f32 lbl_80388FE8;
-extern const f32 lbl_80388FEC;
-extern f32 lbl_80388FF0;
-extern const f32 lbl_80388FF4;
-extern f32 lbl_80388FF8;
-extern const f32 lbl_80388FFC;
-extern const f32 lbl_80389038;
 
-u32 fn_800B4028(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800C3AB8(M2C_UNK);
+ M2C_UNK fn_800C3AF8(M2C_UNK);
+
+ void *lbl_80386068;
+ u8 *lbl_80386118;
+ s32 lbl_80386124;
+ const f32 lbl_80388FE4;
+ const f32 lbl_80388FE8;
+ const f32 lbl_80388FEC;
+ f32 lbl_80388FF0;
+ const f32 lbl_80388FF4;
+ f32 lbl_80388FF8;
+ const f32 lbl_80388FFC;
+ const f32 lbl_80389038;
+
+ u32 fn_800B4028(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     s32 var_r10;
-    s32 var_r7;
+    u8 var_r3;
     s32 var_r8;
     s32 var_r9_2;
     u32 var_r6;
@@ -22,7 +32,7 @@ u32 fn_800B4028(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 temp_r0;
     u8 temp_r0_2;
     u8 temp_r3_2;
-    u8 var_r3;
+    s32 var_r7;
     void **var_r11;
     void **var_r9;
     void *temp_r31;
@@ -102,7 +112,7 @@ block_15:
     var_r8 = 0;
     goto loop_26;
 block_19:
-    var_r5 = *var_r9;
+    var_r5 = (unsigned char *) (*var_r9);
     var_r6 = 0U;
     goto loop_24;
 block_20:
@@ -144,7 +154,7 @@ block_29:
     goto loop_36;
 block_32:
     var_r8_2 = 0U;
-    var_r7_2 = *var_r11;
+    var_r7_2 = (unsigned char *) (*var_r11);
     goto loop_34;
 block_33:
     M2C_FIELD(var_r7_2, s8 *, 0xE) = 0;

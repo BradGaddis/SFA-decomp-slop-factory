@@ -5,7 +5,7 @@ extern const f32 lbl_80389C48;
 
 u32 fn_800FB3A0(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
     u16 s0;
-    f32 temp_f0;
+    f32 __attribute__((aligned(16))) temp_f0;
     f32 temp_f28;
     f32 temp_f29;
     u32 temp_r26;

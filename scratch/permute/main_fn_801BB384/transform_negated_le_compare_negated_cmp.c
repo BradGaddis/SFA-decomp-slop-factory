@@ -115,8 +115,7 @@ void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
         var_r7_3 += 0x20;
     }
     var_r4 = 0x210;
-    var_ctr = 2;
-    do {
+    for (var_ctr = 0; var_ctr < 2; var_ctr++) {
         M2C_FIELD(var_r7_3, s16 *, 0) = (s16) (var_r4 | 0x440D);
         temp_r4 = var_r4 - 0x10;
         M2C_FIELD(var_r7_3, s16 *, 2) = (s16) (var_r4 | 0x40C);
@@ -136,8 +135,7 @@ void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
         M2C_FIELD(var_r7_3, s16 *, 0x14) = (s16) (temp_r4_5 | 0x440D);
         M2C_FIELD(var_r7_3, s16 *, 0x16) = (s16) (temp_r4_5 | 0x40C);
         var_r7_3 += 0x18;
-        var_ctr -= 1;
-    } while (var_ctr != 0);
+    }
     temp_r4_6 = 0x150 | 0x440C;
     var_r6 = 0xF0;
     M2C_FIELD(var_r7_3, s16 *, 0) = temp_r4_6;
@@ -239,7 +237,8 @@ void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
         var_ctr_2 -= 1;
     } while (var_ctr_2 != 0);
     var_r3 = 0x90;
-    for (var_ctr_3 = 0; var_ctr_3 < 2; var_ctr_3++) {
+    var_ctr_3 = 2;
+    do {
         temp_r0_4 = var_r3 | 0x4409;
         if (!(0 >= 0x10)) {
             M2C_FIELD(var_r7_4, s16 *, 0) = temp_r0_4;
@@ -281,7 +280,8 @@ void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
             var_r7_4 += 0x20;
         }
         var_r3 -= 0x10;
-    }
+        var_ctr_3 -= 1;
+    } while (var_ctr_3 != 0);
     M2C_FIELD(&lbl_8036BE90, s16 *, 0) = 0x240;
     M2C_FIELD(&lbl_8036BE90, s16 *, 2) = 0x240;
     temp_r30 = (u8 *)&lbl_8036BE90 + 0xC;

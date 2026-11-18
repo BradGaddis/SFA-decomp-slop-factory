@@ -38,9 +38,9 @@ void fn_800D92A4(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 
     u32 var_r5;
-    f32 temp_f0;
     f32 var_f1;
     f32 temp_f4;
+    f32 temp_f0;
     f32 var_f30;
     f32 var_f31;
     f32 var_f5;
@@ -161,7 +161,7 @@ block_24:
         arg_sp10 = (s32) temp_r3_3;
         if ((u32) (M2C_FIELD(&lbl_803861C4, s32 *, 0) + 0x10000) != 0xFFFF) {
             temp_r5_2 = (u8) (s16) arg_sp10;
-            temp_r6 = (u8) arg_sp10 * M2C_FIELD(&lbl_803861C4, u8 *, 1);
+            temp_r6 = (arg_sp10 & 0xFF) * M2C_FIELD(&lbl_803861C4, u8 *, 1);
             arg_sp10 = (s8) ((s32) ((u8) arg_sp10 * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
             arg_sp10 = (s8) (temp_r6 >> 8);
             arg_sp10 = (s8) ((s32) (temp_r5_2 * M2C_FIELD(&lbl_803861C4, u8 *, 2)) >> 8);

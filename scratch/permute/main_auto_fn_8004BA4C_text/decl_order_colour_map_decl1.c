@@ -1,3 +1,7 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 u32 fn_80047C18(u32, M2C_UNK);                      /* extern */
@@ -25,8 +29,8 @@ u32 fn_8004BA4C(u32 arg0) {
     f32 spA8;
     f32 spA4;
     f32 spA0;
-    f32 sp9C;
     f32 sp98;
+    f32 sp9C;
     f32 *var_r30;
     f32 sp90;
     s32 sp48;
@@ -81,8 +85,8 @@ u32 fn_8004BA4C(u32 arg0) {
     void *__restrict temp_r28;
     u8 *temp_r4;
     void *__restrict temp_r4_2;
-    u8 *temp_r6;
     void *__restrict temp_r5;
+    u8 *temp_r6;
 
     *((s32 *) &var_r3) = arg0;
     temp_r26 = var_r3;

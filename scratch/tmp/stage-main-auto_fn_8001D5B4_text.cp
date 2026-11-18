@@ -1,17 +1,16 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8015EFD0(M2C_UNK);
+ M2C_UNK fn_8015EFD0(M2C_UNK);
 
-extern "C" M2C_UNK fn_8001E508();                              /* extern */
+ extern "C" M2C_UNK fn_8001E508();                              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_80223560;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 
-extern "C" u32 fn_8001D5B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
+ u32 fn_8001D5B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     s32 temp_r30;
     u32 var_r3;
     u8 temp_r3;
@@ -130,7 +129,7 @@ block_28:
     }
     M2C_FIELD(temp_r7_4, u8 *, 0x155) = (u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x153);
     temp_r3 = M2C_FIELD(&lbl_802A2B60, u8 *, 0x153);
-    M2C_FIELD(&lbl_802A2B60, u8 *, 0x153) = (u8) (1 + temp_r3);
+    M2C_FIELD(&lbl_802A2B60, u8 *, 0x153) = (u8) (temp_r3 + 1);
     return (u32) temp_r3;
 block_30:
     M2C_FIELD(temp_r7_4, u8 *, 0x155) = 0U;

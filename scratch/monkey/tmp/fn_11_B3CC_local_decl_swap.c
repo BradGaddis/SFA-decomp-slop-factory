@@ -13,11 +13,11 @@ s32 fn_11_B3CC(void *arg0, void *arg1, s32 arg2) {
     u8 var_r5_2;
     u16 temp_r3_2;
     u32 temp_r3;
-    void *temp_r27;
-    u32 var_r4;
-    u32 temp_ret_2;
-    void *temp_r30;
     void *temp_r3_3;
+    u32 var_r4;
+    void *temp_r27;
+    void *temp_r30;
+    u32 temp_ret_2;
     void *temp_r3_4;
     u32 b0;
 

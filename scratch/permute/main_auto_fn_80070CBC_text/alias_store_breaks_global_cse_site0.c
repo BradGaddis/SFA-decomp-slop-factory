@@ -101,7 +101,7 @@ block_14:
         goto block_19;
     }
     sp54 = M2C_FIELD(lbl_80385190, f32 *, 0);
-    sp58 = lbl_80387DEC;
+    *((s32 *) &sp58) = lbl_80387DEC;
     sp5C = M2C_FIELD(lbl_80385190, f32 *, 8);
     goto block_20;
 block_19:

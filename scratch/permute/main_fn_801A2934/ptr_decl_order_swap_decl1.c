@@ -24,12 +24,12 @@ u32 fn_801A2934(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
     u32 temp_r3_4;
     s32 temp_r5_3;
     u8 temp_r0;
-    u8 temp_r0_2;
     u8 temp_r0_3;
+    u8 temp_r0_2;
     void **temp_r3_3;
     void **temp_r3_5;
-    void *temp_r5_2;
     void *temp_r5;
+    void *temp_r5_2;
 
     if (arg0 == 0) {
         goto block_3;

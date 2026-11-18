@@ -5,7 +5,7 @@ __declspec(section ".data") extern f32 lbl_16_rodata_248;
 __declspec(section ".data") extern f32 lbl_16_rodata_264;
 __declspec(section ".data") extern f32 lbl_16_rodata_270;
 __declspec(section ".data") extern const f32 lbl_16_rodata_27C;
-__declspec(section ".data") extern const f32 lbl_16_rodata_280;
+__declspec(section ".data") extern f32 lbl_16_rodata_280;
 __declspec(section ".data") extern f32 lbl_16_rodata_284;
 extern M2C_UNK lbl_802A2B50;
 extern f32 lbl_80385B08;
@@ -57,7 +57,7 @@ block_4:
 block_6:
     var_f2 = M2C_FIELD(&lbl_802A2B50, f32 *, 0);
     var_f1 = M2C_FIELD(&lbl_802A2B50, f32 *, 4);
-    arg_sp30 = var_f2;
+    *((s32 *) &arg_sp30) = var_f2;
     arg_sp34 = var_f1;
     arg_sp38 = M2C_FIELD(&lbl_802A2B50, f32 *, 8);
 block_7:
@@ -120,7 +120,7 @@ block_20:
     M2C_FIELD(self, s32 *, 0x34) = 1;
 block_21:
     fn_8015E8A8(&arg_sp20, &arg_sp30, self + 0x80);
-    fn_80020510();
+    fn_80020510(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */));
     temp_f31 = fn_8015ECBC(self + 0x120, &arg_sp20);
     if (!(temp_f31 > fn_8015EFD0(0x1000))) {
         goto block_29;

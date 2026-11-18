@@ -23,8 +23,8 @@ extern f32 lbl_80385B08;
 void fn_12_3924(u8 * __restrict arg0) {
     u16 s0;
     u8 *self = arg0;
-    u16 sp3C;
     u8 temp_r0;
+    u16 sp3C;
     s32 sp34;
     s32 sp30;
     s32 sp2C;

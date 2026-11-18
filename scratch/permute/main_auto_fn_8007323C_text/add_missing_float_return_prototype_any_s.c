@@ -247,6 +247,7 @@ loop_43:
                         if ((temp_r4_2 == 2) && ((s16) M2C_FIELD(var_r22_3, s16 *, 2) == (s16) M2C_FIELD(temp_r24_2, s16 *, 0xC))) {
                             fn_8008E3C4((s32) temp_r31);
                         } else {
+                            /* add `extern f32 fn_80072D9C(s32);` at file scope if retail shows a bare `bl` with no conversion */
                             temp_r3_2 = fn_80072D9C((u32) temp_r31, (u32) temp_r4_2, (u32) M2C_FIELD(var_r22_3, s16 *, 2), M2C_FIELD(var_r22_3, u32 *, 4));
                             if ((temp_r30 == 0xA) && ((s16) M2C_FIELD(var_r22_3, s16 *, 0) == 3)) {
                                 var_r5 = (u8 *)&lbl_8022A870 + 0x928;
@@ -414,7 +415,6 @@ loop_92:
                                 M2C_FIELD(&lbl_8022A870, f32 *, 0x950) = (f32) (sp18 + M2C_FIELD(var_r24_2, f32 *, 0));
                                 M2C_FIELD((u32) temp_r26_2, f32 *, 4) = (f32) ((u32) sp1C + M2C_FIELD(var_r24_2, f32 *, 4));
                                 M2C_FIELD((u32) temp_r26_2, f32 *, 8) = (f32) ((u32) sp20 + M2C_FIELD(var_r24_2, f32 *, 8));
-                                /* add `extern f32 fn_8002075C(s32);` at file scope if retail shows a bare `bl` with no conversion */
                                 var_r3 = fn_8002075C(0x14, (s32) var_r3, (s32) ((u8 *)&lbl_8022A870 + 0x95C));
                                 var_r22_6 += 1;
                                 var_r24_2 += 0xC;

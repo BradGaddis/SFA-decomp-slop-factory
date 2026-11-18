@@ -38,7 +38,7 @@ extern "C" u32 fn_800474F0(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     void *temp_r4;
 
     temp_r8 = M2C_FIELD(arg0, u8 *, 0xE6);
-    if (temp_r8 < 4U) {
+    if ((temp_r8 < 4U) != 0) {
         goto block_2;
     }
     M2C_FIELD(arg0, void **, 0x128) = NULL;

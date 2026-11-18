@@ -70,7 +70,7 @@ void fn_19_6600(u16 arg0, u8 arg1) {
         s = sub + 0xC0;
         p = &bss->ch[0];
         sel = 0;
-    } else if ((ch <= 7) != 0) {
+    } else if (ch <= 7) {
         s = sub + 0xC4;
         p = &bss->ch[1];
         sel = 1;
@@ -119,7 +119,7 @@ void fn_19_6600(u16 arg0, u8 arg1) {
         p->f08 = fn_19_62E0(p->f0C);
         p->f18 = ((u8 *)((u8 *)dat + 0x160))[(s[3] >> 3) & 0x1F];
         p->f10 = dat->f3AC * p->f18;
-        if (!p->f00 && p->f3E == 0) {
+        if (p->f00 == 0 && p->f3E == 0) {
             p->f04 = 0;
         }
         if (sel == 0) {

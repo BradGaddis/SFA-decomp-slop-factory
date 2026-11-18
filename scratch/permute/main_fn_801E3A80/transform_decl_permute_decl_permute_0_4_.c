@@ -7,13 +7,13 @@ s32 fn_801E3A80(void * __restrict arg0) {
     void *self = arg0;
     s32 temp_r0;
     s32 __attribute__((aligned(16))) temp_r0_4;
-    s32 temp_r24;
-    s32 temp_r0_5;
-    s32 temp_r23;
-    s32 temp_r31;
+    s32 __attribute__((aligned(16))) temp_r0_5;
+    s32 __attribute__((aligned(16))) temp_r23;
+    s32 __attribute__((aligned(16))) temp_r24;
+    s32 __attribute__((aligned(16))) temp_r31;
+    s32 temp_r4;
     s32 temp_r3;
     s32 temp_r3_2;
-    s32 temp_r4;
     s32 temp_r4_2;
     s32 temp_r4_3;
     s32 temp_r5;

@@ -15,7 +15,7 @@ u32 fn_8011622C(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     u32 temp_ret;
     u32 b0;
     f32 __attribute__((aligned(16))) temp_f4;
-    f32 __attribute__((aligned(16))) temp_f5;
+    f32 temp_f5;
     u32 temp_r3;
     f32 temp_f3;
 

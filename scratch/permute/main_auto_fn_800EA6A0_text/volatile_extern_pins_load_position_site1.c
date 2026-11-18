@@ -17,12 +17,12 @@ extern void fn_8015EB54();
 extern void fn_8017FB70();
 extern const f32 lbl_803897A0;
 extern f32 lbl_803897B8;
-extern const f32 lbl_803897C8;
+extern volatile f32 lbl_803897C8;
 extern const f32 lbl_803897DC;
 extern const f32 lbl_803897E4;
 extern const f32 lbl_803897E8;
 extern const f64 lbl_803897C0;
-extern volatile f32 lbl_803855D4;
+extern f32 lbl_803855D4;
 extern s32 lbl_80385B10;
 extern u8 lbl_8021511C[];
 

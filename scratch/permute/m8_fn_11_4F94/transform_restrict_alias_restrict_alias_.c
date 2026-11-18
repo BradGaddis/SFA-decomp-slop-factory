@@ -13,7 +13,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_6E4;
 __declspec(section ".data") extern f32 lbl_11_rodata_6E8;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802B2900;
-extern s32 lbl_80385AF4;
+extern volatile s32 lbl_80385AF4;
 extern volatile f32 lbl_80385B08;
 
 void fn_11_4F94(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
@@ -27,7 +27,7 @@ void fn_11_4F94(u8 * __restrict arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
 
     s16 temp_r3_2;
     s32 __attribute__((aligned(16))) temp_r3_3;
-    s32 temp_r3_4;
+    s32 __attribute__((aligned(16))) temp_r3_4;
     s32 temp_r4;
     s32 temp_r5;
     s32 temp_r3;
@@ -117,7 +117,7 @@ block_18:
     M2C_FIELD(self, f32 *, 0x88) = (f32) (M2C_FIELD(self, f32 *, 0x88) + arg_sp28);
 block_19:
     temp_r3_4 = M2C_FIELD(self, s16 *, 0xDC);
-    if (temp_r3_4 < 0) {
+    if (!(temp_r3_4 >= 0)) {
         goto block_32;
     }
     if (fn_8005F5EC((s32) temp_r3_4) == (u32) self) {
@@ -149,7 +149,7 @@ block_24:
 block_27:
     M2C_FIELD(temp_r3_5, u16 *, 0x16C) = (u16) M2C_FIELD(temp_r30, u16 *, 0xA);
     temp_r4 = M2C_FIELD(temp_r30, s16 *, 4);
-    if (temp_r4 < 0) {
+    if (!(temp_r4 >= 0)) {
         goto block_30;
     }
     fn_80025FD0((void *) temp_r3_5, (s32) temp_r4, (s32) temp_r3_5, 0x1FF);

@@ -10,10 +10,10 @@ extern s32 lbl_803864DC;
 
 u32 fn_801307B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     s32 spD0;
+    u32 b0;
     void *spCC;
     M2C_UNK spDC;
     s32 spD4;
-    u32 b0;
     u32 (*spC8)();
     s32 (*spC4)(void **, s32 *, s32 *);
     M2C_UNK (*spC0)(u32 (*)(f32, f32, f32, f32, f32, f32, f32, f32), M2C_UNK);

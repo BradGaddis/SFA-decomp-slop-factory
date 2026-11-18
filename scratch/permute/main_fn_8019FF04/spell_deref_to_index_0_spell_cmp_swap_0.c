@@ -40,7 +40,7 @@ s32 fn_8019FF04(void __restrict[0] arg0) {
     }
     spA = 0x8001;
     M2C_FIELD(*temp_r29, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK, s16 **), 0x18)(temp_r29, 0, 2, &sp1C);
-    if ((sp20 < 2) != 0) {
+    if (2 > sp20) {
         temp_r6 = *temp_r29;
         M2C_FIELD(temp_r6, M2C_UNK (**)(void **, M2C_UNK, s16 **, void *), 0x1C)(temp_r29, 0, &sp1C, temp_r6);
     } else {
@@ -63,7 +63,7 @@ s32 fn_8019FF04(void __restrict[0] arg0) {
 loop_16:
     if ((var_r28 < temp_r31) != 0) {
         M2C_FIELD(*temp_r29, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK, s16 **), 0x18)(temp_r29, 0, 1, &spC);
-        if (1 > sp10) {
+        if ((sp10 < 1) != 0) {
             temp_r6_5 = *temp_r29;
             M2C_FIELD(temp_r6_5, M2C_UNK (**)(void **, M2C_UNK, s16 **, void *), 0x1C)(temp_r29, 0, &spC, temp_r6_5);
         } else {

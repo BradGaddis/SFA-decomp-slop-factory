@@ -1,0 +1,9 @@
+[
+  {
+    "unit": "mb10a:fn_18_1308",
+    "src": "scratch/work/w_laneL_breadth/bodies/mb10a_fn_18_1308.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p", "-sdata", "0", "-sdata2", "0", "-Cpp_exceptions", "off"],
+    "post": "$python tools/data_extern.py build/GF7E01/mb10a/src/fn_18_1308.o --section .data=jumptable_18_data_540 --section .rodata=lbl_18_rodata_B8 && $python tools/w_addr_fold.py build/GF7E01/mb10a/src/fn_18_1308.o build/GF7E01/mb10a/obj/fn_18_1308.o --pre-colour && $python tools/w_repair2_drop_sections.py build/GF7E01/mb10a/src/fn_18_1308.o .data .rodata && $python tools/w_reg_split_alias.py build/GF7E01/mb10a/src/fn_18_1308.o build/GF7E01/mb10a/obj/fn_18_1308.o"
+  }
+]

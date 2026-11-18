@@ -46,19 +46,19 @@ block_6:
     goto block_18;
 block_8:
     if ((u32) M2C_FIELD(temp_r4, u32 *, 0x18) != arg0) {
-        goto block_10;
+    goto loop_32;
     }
     var_r5 = M2C_FIELD(temp_r4, void **, 0x1C);
     goto block_18;
 block_10:
     if ((u32) M2C_FIELD(temp_r4, u32 *, 0x30) != arg0) {
-        goto block_14;
+        goto block_12;
     }
     var_r5 = M2C_FIELD(temp_r4, void **, 0x34);
     goto block_18;
 block_12:
     if ((u32) M2C_FIELD(temp_r4, u32 *, 0x48) != arg0) {
-        goto block_12;
+        goto block_14;
     }
     var_r5 = M2C_FIELD(temp_r4, void **, 0x4C);
     goto block_18;
@@ -88,7 +88,7 @@ block_22:
     var_r4 = (int *) (var_r5 + M2C_FIELD(var_r5, s32 *, 8));
     var_r7 = 0;
     M2C_FIELD(lbl_80386450, f32 *, 0x1E4) = (f32) lbl_11_rodata_1484;
-    goto loop_32;
+        goto block_10;
 block_23:
     temp_r8 = var_r5 + *var_r4;
     temp_r0 = M2C_FIELD(temp_r8, s16 *, 2);

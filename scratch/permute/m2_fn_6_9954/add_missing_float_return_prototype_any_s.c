@@ -91,6 +91,7 @@ block_15:
     M2C_FIELD(arg0, u8 *, 0x141) = 0x67U;
     goto block_65;
 block_16:
+    /* add `extern f32 fn_800A0984(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_800A0984((u32) (s8) temp_r29, 2U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */));
     temp_r3_3 = temp_ret_2;
     var_r4_2 = (u32) (u64) temp_ret_2;
@@ -197,7 +198,6 @@ block_47:
 block_49:
     return -1;
 block_50:
-    /* add `extern f32 fn_800A0984(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_3 = fn_800A0984((u32) (s8) temp_r29, 4U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */));
     temp_r3_7 = temp_ret_3;
     var_r4_3 = (u32) (u64) temp_ret_3;

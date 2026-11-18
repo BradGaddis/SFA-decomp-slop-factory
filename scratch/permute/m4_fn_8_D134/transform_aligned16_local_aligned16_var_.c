@@ -52,8 +52,8 @@ void fn_8_D134(u8 *arg0) {
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);
-    sp24 = temp_r4;
-    sp20 = M2C_FIELD(temp_r3, void ***, 8);
+  sp20 = M2C_FIELD(temp_r3, void ***, 8);
+     sp24 = temp_r4;
     if (temp_r4 != NULL) {
         *temp_r4 += 1;
     }

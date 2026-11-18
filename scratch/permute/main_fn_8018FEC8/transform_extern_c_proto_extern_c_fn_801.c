@@ -1,5 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memset();                  /* extern */
@@ -23,7 +21,7 @@ extern "C" s32 fn_8018FEC8(u32 *arg0) {
     s32 temp_r3_5;
     s32 temp_r3_7;
     s32 temp_r3_9;
-    s32 temp_r4_2;
+    s32 temp_r9;
     s32 temp_r4_3;
     s32 temp_r4_4;
     s32 temp_r4_5;
@@ -31,7 +29,7 @@ extern "C" s32 fn_8018FEC8(u32 *arg0) {
     s32 temp_r5_2;
     s32 temp_r5_3;
     s32 temp_r5_4;
-    s32 temp_r9;
+    s32 temp_r4_2;
     s32 temp_r9_2;
     s32 var_r21;
     s32 var_r22;
@@ -126,8 +124,8 @@ loop_16:
         goto block_22;
     }
     M2C_FIELD(temp_r30, u32 *, 0x110) = 1U;
-  var_r3 = fn_80145DD8((u32) (temp_r30 + 0x54), temp_r31, 0U, 1U, M2C_FIELD(temp_r30, u32 *, 0xA0), M2C_FIELD(temp_r30, u32 *, 0xA4) + (temp_r9 * var_r22), (u32) temp_r9, (u32) fn_8018E7F0);
-     temp_r9 = M2C_FIELD(temp_r30, s32 *, 0x98);
+    temp_r9 = M2C_FIELD(temp_r30, s32 *, 0x98);
+    var_r3 = fn_80145DD8((u32) (temp_r30 + 0x54), temp_r31, 0U, 1U, M2C_FIELD(temp_r30, u32 *, 0xA0), M2C_FIELD(temp_r30, u32 *, 0xA4) + (temp_r9 * var_r22), (u32) temp_r9, (u32) fn_8018E7F0);
     goto loop_20;
 block_19:
     var_r3 = fn_80136388(var_r3);
@@ -237,8 +235,8 @@ block_49:
     fn_80145DD8((u32) (temp_r30 + 0x74), temp_r31, 0U, 1U, var_r23 + temp_r9_3, var_r24, (u32) temp_r9_3, (u32) var_r5);
     goto block_53;
 block_50:
-    temp_r9_4 = M2C_FIELD(temp_r30, u16 *, 0x32);
-    var_r3_2 = fn_80145DD8((u32) (temp_r30 + 0x74), temp_r31, 0U, 1U, var_r23 + temp_r9_4, var_r24, (u32) temp_r9_4, (u32) fn_8018E7F0);
+  var_r3_2 = fn_80145DD8((u32) (temp_r30 + 0x74), temp_r31, 0U, 1U, var_r23 + temp_r9_4, var_r24, (u32) temp_r9_4, (u32) fn_8018E7F0);
+     temp_r9_4 = M2C_FIELD(temp_r30, u16 *, 0x32);
     goto loop_52;
 block_51:
     var_r3_2 = fn_80136388(var_r3_2);

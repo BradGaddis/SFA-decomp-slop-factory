@@ -268,8 +268,8 @@ loop_14:
             temp_f10_2 = M2C_FIELD(temp_r15, f32 *, 4);
             temp_f11 = M2C_FIELD(temp_r15, f32 *, 8);
             temp_f3_3 = __fres(temp_f9);
-  sp1C = M2C_FIELD(lbl_80385190, s16 *, 0xC);
-             temp_f7_3 = ((M2C_FIELD(temp_r15, f32 *, 0x1C) * lbl_80385DD4) + var_f28) / temp_f9;
+            temp_f7_3 = ((M2C_FIELD(temp_r15, f32 *, 0x1C) * lbl_80385DD4) + var_f28) / temp_f9;
+            sp1C = M2C_FIELD(lbl_80385190, s16 *, 0xC);
             temp_r4 = M2C_FIELD(lbl_80385190, s16 *, 0xE);
             sp20 = 0;
             sp1E = temp_r4;

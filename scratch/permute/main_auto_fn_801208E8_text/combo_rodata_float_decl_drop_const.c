@@ -40,7 +40,7 @@ u32 fn_801208E8(u32 arg0) {
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0xD0);
     temp_r3 = temp_ret;
     phi_r3 = temp_r3;
-    if (!(temp_r3 != 0)) {
+    if (!(temp_r3 != 8)) {
         return phi_r3;
     }
         fn_8002010C(temp_r3, 1U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
@@ -101,7 +101,7 @@ u32 fn_801208E8(u32 arg0) {
         M2C_FIELD(phi_r29_2, f32 *, 0x84) = temp_f31_2;
         M2C_FIELD(phi_r29_2, f32 *, 0x88) = temp_f30_2;
         M2C_FIELD(phi_r29_2, s32 *, 0x90) = 0;
-        M2C_FIELD(phi_r29_2, s32 *, 0x94) = (s32) (0x8000 & ~-((M2C_FIELD(phi_r31_2, s32 *, 4) == 0) & 1));
+        M2C_FIELD(phi_r29_2, s32 *, 0x94) = (s32) (0x8000 & ~-((M2C_FIELD(phi_r31_2, s32 *, 4) != 0) & 1));
         M2C_FIELD(phi_r29_2, s32 *, 0x98) = 0;
         sp8 = (s16) M2C_FIELD(phi_r29_2, s32 *, 0x90);
         spA = (s16) M2C_FIELD(phi_r29_2, s32 *, 0x94);

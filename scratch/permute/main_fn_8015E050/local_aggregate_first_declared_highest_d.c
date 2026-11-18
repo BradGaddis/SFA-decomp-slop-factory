@@ -23,8 +23,8 @@ u32 fn_8015E050(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f32 sp64;
     f32 sp60;
     M2C_UNK sp20;
-    s32 sp10;
     s32 sp1C;
+    s32 sp10;
     f32 *var_r10_2;
     f32 *var_r11;
     f32 *var_r3_2;
@@ -110,11 +110,11 @@ loop_3:
             var_f8 = (f32) (temp_r31 == var_r4);
             if (var_r12 > 0) {
                 temp_r6 = (int) ((unsigned char *) (var_r12 - 8));
-                if (var_r12 > 8) {
+                if (!(var_r12 <= 8)) {
                     var_r7 = var_r3_2;
                     var_r9 = (unsigned char *) (&sp20 + (temp_r31 * 0x10));
                     var_ctr = (u32) (temp_r6 + 7) >> 3U;
-                    if (temp_r6 > 0) {
+                    if (!(temp_r6 <= 0)) {
                         do {
                             var_r30 += 8;
                             temp_f6 = M2C_FIELD(var_r9, f32 *, 0x10);
@@ -136,7 +136,7 @@ loop_3:
                 var_r6 = var_r3_2 + (var_r30 * 0x10);
                 var_r9_2 = (float *) (&sp20 + ((temp_r31 * 0x10) + (var_r30 * 4)));
                 var_ctr_2 = var_r12 - var_r30;
-                if ((var_r30 < var_r12) != 0) {
+                if (var_r30 < var_r12) {
                     do {
                         temp_f1_2 = *var_r9_2;
                         var_r9_2 += 4;

@@ -21,8 +21,7 @@ extern "C" void fn_800A1E78(void) {
     f32 *var_r23;
     f32 temp_f3;
     f32 *var_r26;
-    var_r28 = &lbl_80248AB4;
-    f32 __attribute__((aligned(16))) temp_f2;
+    f32 temp_f2;
     f32 temp_f31;
     f32 *var_r25;
     u32 sp8;
@@ -42,6 +41,7 @@ extern "C" void fn_800A1E78(void) {
     var_r25 = (float *) ((u8 *)&lbl_802CFF30 + 0x169C);
     var_r24 = (int *) ((u8 *)&lbl_802CFF30 + 0x168C);
     var_r23 = (float *) ((u8 *)&lbl_802CFF30 + 0x16AC);
+    var_r28 = &lbl_80248AB4;
 loop_1:
     if (!(M2C_FIELD(&lbl_802A2B60, u8 *, 0x152) & (1 << var_r22))) {
         goto block_19;

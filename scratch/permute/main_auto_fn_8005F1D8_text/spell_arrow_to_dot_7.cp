@@ -63,7 +63,7 @@ extern "C" P *fn_8005F1D8(void *arg0) {
     p = fn_8003D1D4(lbl_802B2900, arg0, -1, 0x400);
     if (p != 0) {
         p->f0e = 0x50;
-        (*p).f1c = lbl_8020A750;
+        p->f1c = lbl_8020A750;
         fn_8001A8AC();
         fn_80016FA8();
         fn_80018960();
@@ -126,8 +126,8 @@ extern "C" P *fn_8005F1D8(void *arg0) {
         }
         p->f44 = lbl_80387D08;
         p->f40 = 0xF;
-        p->f20 = (void *)fn_8005F040;
-        (*p).f2c = (void *)fn_8005EFCC;
+        (*p).f20 = (void *)fn_8005F040;
+        p->f2c = (void *)fn_8005EFCC;
         p->f06 |= 1;
         fn_800C6808(p, 2);
     }

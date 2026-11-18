@@ -19,7 +19,7 @@ void fn_8009FDCC(u32 arg0, u32 arg1, u32 arg2, f32 farg0) {
     f32 temp_f2;
     f32 temp_f30;
     f32 temp_f31;
-    s32 temp_r24;
+    s32 __attribute__((aligned(16))) temp_r24;
     s32 temp_r28;
     s32 temp_r29;
     s32 temp_r29_2;

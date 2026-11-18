@@ -37,7 +37,7 @@ void fn_13_2678(u8 * __restrict arg0) {
 block_3:
     fn_80106DBC(&spC, &sp8);
     temp_r0 = (s32) (lbl_13_rodata_1A0 * sp8) + (spC * 0x64);
-    *((s32 *) &spC) = temp_r0;
+    spC = temp_r0;
     M2C_FIELD(&lbl_13_bss_190, s16 *, 0x2DC) = (s16) temp_r0;
     goto loop_13;
 block_4:

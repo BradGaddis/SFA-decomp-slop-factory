@@ -8,7 +8,7 @@ extern s32 *lbl_80386178;
 extern u32 lbl_8038617C;
 extern u32 lbl_80386180;
 extern s32 lbl_803862B4;
-extern f32 lbl_803893A0;
+extern const f32 lbl_803893A0;
 
 extern void *memcpy(...);
 void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
@@ -68,7 +68,7 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     u8 var_r4_8;
     u8 var_r4_9;
 
-    if (arg4) {
+    if (arg4 != 0) {
         var_r6 = M2C_FIELD(((u8 *)&lbl_802A3050 + (arg1 * 0x28)), s16 *, 0x22);
     } else {
         var_r6 = (s16) arg1;
@@ -77,11 +77,11 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
 
     }
     M2C_STRUCT_COPY((s32) &sp4C + 4, (s32) (&lbl_802133C0 - 4) + 4, 0xF0);
-    temp_r31 = (int *) (&(sp50)[var_r6]);
+    temp_r31 = (int *) (&(&sp50[0])[var_r6]);
     if ((u8) M2C_FIELD(temp_r31, u8 *, 3) != 0) {
 
     }
-    if (M2C_FIELD(temp_r31, s16 *, 0) != 0) {
+    if ((s16) M2C_FIELD(temp_r31, s16 *, 0) != 0) {
         sp48 = NULL;
         sp4C = -1U;
         if (&sp48 != NULL) {
@@ -93,7 +93,7 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             temp_r27 = *((u8 *)&lbl_802D3FE0 + (M2C_FIELD(temp_r31, s16 *, 0) * 2));
             temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r25, -1, 0x400);
             temp_r3 = temp_ret;
-            *((s32 *) &var_r26) = temp_r3;
+            var_r26 = temp_r3;
             if (var_r26 == 0) {
                 var_r26 = 0;
             } else {
@@ -143,26 +143,20 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             }
         }
         var_r4 = 0;
-        if (sp48) {
-            if ((u32) *sp48 == sp4C) {
-                var_r4 = 1;
-            }
+        if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+            var_r4 = 1;
         }
         if (var_r4 != 0) {
             var_r3 = 0;
             sp40 = (u32 *) sp48;
-            *((s32 *) &sp44) = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3 = 1;
-                }
+            sp44 = sp4C;
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3 = 1;
             }
             if (var_r3 != 0) {
                 var_r4_2 = 0;
-                if (sp40 != NULL) {
-                    if ((u32) *sp40 == sp44) {
-                        var_r4_2 = 1;
-                    }
+                if ((sp40 != NULL) && ((u32) *sp40 == sp44)) {
+                    var_r4_2 = 1;
                 }
                 if (var_r4_2 != 0) {
                     var_r3_2 = sp40;
@@ -174,17 +168,13 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             var_r3_3 = 0;
             sp38 = (u32 *) sp48;
             sp3C = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3_3 = 1;
-                }
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3_3 = 1;
             }
             if (var_r3_3 != 0) {
                 var_r4_3 = 0;
-                if (sp38 != NULL) {
-                    if ((u32) *sp38 == sp3C) {
-                        var_r4_3 = 1;
-                    }
+                if ((sp38 != NULL) && ((u32) *sp38 == sp3C)) {
+                    var_r4_3 = 1;
                 }
                 if (var_r4_3 != 0) {
                     var_r3_4 = sp38;
@@ -196,17 +186,13 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             var_r3_5 = 0;
             sp30 = (u32 *) sp48;
             sp34 = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3_5 = 1;
-                }
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3_5 = 1;
             }
             if (var_r3_5 != 0) {
                 var_r4_4 = 0;
-                if (sp30 != NULL) {
-                    if ((u32) *sp30 == sp34) {
-                        var_r4_4 = 1;
-                    }
+                if ((sp30 != NULL) && ((u32) *sp30 == sp34)) {
+                    var_r4_4 = 1;
                 }
                 if (var_r4_4 != 0) {
                     var_r3_6 = sp30;
@@ -218,17 +204,13 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             var_r3_7 = 0;
             sp28 = (u32 *) sp48;
             sp2C = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3_7 = 1;
-                }
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3_7 = 1;
             }
             if (var_r3_7 != 0) {
                 var_r4_5 = 0;
-                if (sp28 != NULL) {
-                    if ((u32) *sp28 == sp2C) {
-                        var_r4_5 = 1;
-                    }
+                if ((sp28 != NULL) && ((u32) *sp28 == sp2C)) {
+                    var_r4_5 = 1;
                 }
                 if (var_r4_5 != 0) {
                     var_r3_8 = sp28;
@@ -240,17 +222,13 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             var_r3_9 = 0;
             sp20 = (u32 *) sp48;
             sp24 = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3_9 = 1;
-                }
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3_9 = 1;
             }
             if (var_r3_9 != 0) {
                 var_r4_6 = 0;
-                if (sp20 != NULL) {
-                    if ((u32) *sp20 == sp24) {
-                        var_r4_6 = 1;
-                    }
+                if ((sp20 != NULL) && ((u32) *sp20 == sp24)) {
+                    var_r4_6 = 1;
                 }
                 if (var_r4_6 != 0) {
                     var_r3_10 = sp20;
@@ -262,17 +240,13 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             var_r3_11 = 0;
             sp18 = (u32 *) sp48;
             sp1C = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3_11 = 1;
-                }
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3_11 = 1;
             }
             if (var_r3_11 != 0) {
                 var_r4_7 = 0;
-                if (sp18 != NULL) {
-                    if ((u32) *sp18 == sp1C) {
-                        var_r4_7 = 1;
-                    }
+                if ((sp18 != NULL) && ((u32) *sp18 == sp1C)) {
+                    var_r4_7 = 1;
                 }
                 if (var_r4_7 != 0) {
                     var_r3_12 = sp18;
@@ -281,23 +255,19 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
                 }
                 fn_800D59A0(var_r3_12, 1, (s32) sp48, ((s32)0));
             }
-            if (M2C_FIELD(temp_r31, s16 *, 0) != 0x90) {
+            if ((s16) M2C_FIELD(temp_r31, s16 *, 0) != 0x90) {
                 return;
             }
             var_r3_13 = 0;
             sp10 = (u32 *) sp48;
             sp14 = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3_13 = 1;
-                }
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3_13 = 1;
             }
             if (var_r3_13 != 0) {
                 var_r4_8 = 0;
-                if (sp10 != NULL) {
-                    if ((u32) *sp10 == sp14) {
-                        var_r4_8 = 1;
-                    }
+                if ((sp10 != NULL) && ((u32) *sp10 == sp14)) {
+                    var_r4_8 = 1;
                 }
                 if (var_r4_8 != 0) {
                     var_r3_14 = sp10;
@@ -309,17 +279,13 @@ void fn_800CF3D0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
             var_r3_15 = 0;
             sp8 = (u32 *) sp48;
             spC = sp4C;
-            if (sp48 != 0) {
-                if ((u32) *sp48 == sp4C) {
-                    var_r3_15 = 1;
-                }
+            if ((sp48 != 0) && ((u32) *sp48 == sp4C)) {
+                var_r3_15 = 1;
             }
             if (var_r3_15 != 0) {
                 var_r4_9 = 0;
-                if (sp8 != NULL) {
-                    if ((u32) *sp8 == spC) {
-                        var_r4_9 = 1;
-                    }
+                if ((sp8 != NULL) && ((u32) *sp8 == spC)) {
+                    var_r4_9 = 1;
                 }
                 if (var_r4_9 != 0) {
                     var_r3_16 = sp8;

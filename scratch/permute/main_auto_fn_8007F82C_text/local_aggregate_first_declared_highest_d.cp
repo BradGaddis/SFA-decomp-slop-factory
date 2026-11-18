@@ -38,8 +38,8 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     f32 sp10;
     s16 spC;
     s16 spA;
-    s16 sp8;
     f32 temp_f25;
+    s16 sp8;
     f32 *var_r26;
     u32 var_r30;
     f32 temp_f0_2;
@@ -101,7 +101,7 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
         temp_f5_2 = sp18 - M2C_FIELD(var_r30, f32 *, 0x1F0);
         sp28 += temp_f26 * temp_f4;
         sp2C += temp_f26 * temp_f5;
-        sp18 = temp_f5_2;
+        *((s32 *) &sp18) = temp_f5_2;
         sp30 += temp_f26 * temp_f5_2;
         temp_f23 = temp_f28 * (temp_f29 - __fres(temp_f29 + (temp_f27 * ((temp_f5_2 * temp_f5_2) + ((temp_f4 * temp_f4) + (temp_f5 * temp_f5))))));
         sp28 += temp_f23 * (f32) (fn_80015AFC(0) - 0x80);

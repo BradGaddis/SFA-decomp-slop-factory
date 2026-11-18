@@ -5,7 +5,7 @@ extern M2C_UNK fn_801A894C();                              /* extern */
 extern M2C_UNK memset();            /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8021B678;
 __declspec(section ".data") extern M2C_UNK lbl_8037F0B0;
-__declspec(section ".data") extern s32 lbl_8038083C;
+__declspec(section ".data") extern volatile s32 lbl_8038083C;
 
     extern M2C_UNK fn_801E5720;
     extern M2C_UNK fn_801E5780;
@@ -31,7 +31,7 @@ void fn_801E3EF8(u32 arg0) {
     s32 var_r0;
     u32 temp_ret_2;
 
-    if (arg0) {
+    if (arg0 != 0) {
         goto block_2;
     }
     fn_801E0538((s32) ((u8 *)&lbl_8021B678 + 0x2A8), (s32) &lbl_8021B678);
@@ -64,7 +64,7 @@ block_4:
     fn_801A96C0();
     fn_801AA5CC();
     temp_ret = fn_801E092C();
-    if (temp_ret == 0) {
+    if (temp_ret == NULL) {
         goto block_7;
     }
     M2C_FIELD(((u8 *)&lbl_8037F0B0 + 0x154), s32 *, 0x68) = -0x65;
@@ -118,7 +118,7 @@ block_14:
 block_16:
     var_r0 = 0;
 block_17:
-    if (var_r0 == NULL) {
+    if (!var_r0) {
         goto block_19;
     }
     fn_801E0538((s32) ((u8 *)&lbl_8021B678 + 0x300), ((s32)0));

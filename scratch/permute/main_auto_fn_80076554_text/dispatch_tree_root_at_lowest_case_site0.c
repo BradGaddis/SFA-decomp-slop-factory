@@ -69,7 +69,7 @@ f32 fn_80076554(u32 arg0, f32 x, f32 y) {
     len = len * g->f484;
     ang = (g->f480 - g->f14) * __fres(len * len + lbl_80388110) + ang;
     sp8 = 0;
-    *((s32 *) &spA) = id;
+    spA = id;
     spC = 0;
     fn_8001295C(&sp1C, &sp8, 0);
     fn_800131C4((void *) arg0, &sp10, &sp1C);

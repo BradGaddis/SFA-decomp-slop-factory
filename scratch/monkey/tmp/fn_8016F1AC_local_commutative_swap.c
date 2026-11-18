@@ -22,15 +22,15 @@ u32 fn_8016F1AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     u8 *temp_r5_2;
     u8 *temp_r5_3;
     u8 *temp_r5_4;
-    temp_r5_5 * u8;
+    u8 *temp_r5_5;
     u8 *var_r5;
-    u8 *var_r7;
+    var_r7 * u8;
 
     var_r6 = arg3;
-    var_r7 = (unsigned char *) (arg4 - 1);
+    var_r7 = (unsigned char *)(arg4 - 1);
     var_ctr = arg1;
     temp_f0 = M2C_FIELD(arg0, f64 *, 0);
-    temp_r5 = (unsigned char *) (arg2 - 4);
+    temp_r5 = (unsigned char *)(arg2 - 4);
     temp_f1 = M2C_FIELD(arg0, f64 *, 8);
     var_f8 = M2C_FIELD(temp_r5, f64 *, 4);
     temp_r5_2 = temp_r5 + 4;

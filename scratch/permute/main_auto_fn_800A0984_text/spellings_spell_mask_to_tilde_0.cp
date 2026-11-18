@@ -34,7 +34,7 @@ extern "C" u32 fn_800A0984(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     switch ((s32) arg1) {                           /* irregular */
     case 1:
         if ((temp_r5 & arg1) || (temp_r5 & ~0xFFFEFFFF)) {
-            M2C_FIELD(((u8 *)&lbl_802CFEF0 + (arg0 * 0x10)), s32 *, 0) = 0;
+            *((u8 *)&lbl_802CFEF0 + (arg0 * 0x10)) = 0;
             var_r8 = 1;
         }
         break;
@@ -61,13 +61,13 @@ extern "C" u32 fn_800A0984(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
         break;
     }
     temp_r0 = arg0 * 4;
-    if ((u32) lbl_80385AE0 != (u32) M2C_FIELD(((u8 *)&lbl_802CFEE0 + temp_r0), u32 *, 0)) {
+    if ((u32) lbl_80385AE0 != (u32) *((u8 *)&lbl_802CFEE0 + temp_r0)) {
         temp_r6_2 = M2C_FIELD(((u8 *)&lbl_8029A8B0 + temp_r6), s32 *, 8);
         if ((temp_r6_2 & 1) || (temp_r6_2 & 0x10000)) {
             temp_r12 = arg0 * 0x10;
-            M2C_FIELD(((u8 *)&lbl_802CFEF0 + temp_r12), s32 *, 0) = (s32) (M2C_FIELD(((u8 *)&lbl_802CFEF0 + temp_r12), s32 *, 0) + s32c_385b00);
+            *((u8 *)&lbl_802CFEF0 + temp_r12) = *((u8 *)&lbl_802CFEF0 + temp_r12) + s32c_385b00;
         } else {
-            M2C_FIELD(((u8 *)&lbl_802CFEF0 + (arg0 * 0x10)), s32 *, 0) = 0;
+            *((u8 *)&lbl_802CFEF0 + (arg0 * 0x10)) = 0;
         }
         if ((temp_r6_2 & 2) || (temp_r6_2 & 0x20000)) {
             temp_r11 = (u8 *)&lbl_802CFEF0 + (arg0 * 0x10);
@@ -89,7 +89,7 @@ extern "C" u32 fn_800A0984(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
         }
     }
     if ((arg1 & 1) && !(var_r8 & 1)) {
-        temp_r9 = M2C_FIELD(((u8 *)&lbl_802CFEF0 + (arg0 * 0x10)), u32 *, 0);
+        temp_r9 = *((u8 *)&lbl_802CFEF0 + (arg0 * 0x10));
         if ((temp_r9 >= (u32) (s8) lbl_80385498) && (((temp_r9 - (s8) lbl_80385498) % (s8) lbl_80385499) == 0)) {
             var_r8 = 1;
         }
@@ -112,6 +112,6 @@ extern "C" u32 fn_800A0984(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
             var_r8 = 4;
         }
     }
-    M2C_FIELD(((u8 *)&lbl_802CFEE0 + temp_r0), s32 *, 0) = (s32) lbl_80385AE0;
+    *((u8 *)&lbl_802CFEE0 + temp_r0) = lbl_80385AE0;
     return var_r8;
 }

@@ -14,8 +14,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
-void fn_8_2DCDC(void * __restrict arg0, void * __restrict arg1, s32 arg2) {
-    void *self = arg0;
+void fn_8_2DCDC(void *arg0, void *arg1, s32 arg2) {
     s32 *sp14;
     void **sp10;
     s32 *temp_r4_4;
@@ -111,9 +110,9 @@ void fn_8_2DCDC(void * __restrict arg0, void * __restrict arg1, s32 arg2) {
             sp8 = NULL;
         }
         if (sp10 != NULL) {
-            M2C_FIELD(self, void ***, 0) = sp10;
-            M2C_FIELD(self, s32 **, 4) = sp14;
-            temp_r4_4 = M2C_FIELD(self, s32 **, 4);
+            M2C_FIELD(arg0, void ***, 0) = sp10;
+            M2C_FIELD(arg0, s32 **, 4) = sp14;
+            temp_r4_4 = M2C_FIELD(arg0, s32 **, 4);
             if (temp_r4_4 != NULL) {
                 *temp_r4_4 += 1;
             }
@@ -226,6 +225,6 @@ void fn_8_2DCDC(void * __restrict arg0, void * __restrict arg1, s32 arg2) {
         }
     } else {
 block_90:
-        fn_8_7634(self, 0);
+        fn_8_7634(arg0, 0);
     }
 }

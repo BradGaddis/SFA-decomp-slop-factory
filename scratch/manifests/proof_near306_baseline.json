@@ -1,0 +1,2311 @@
+{
+ "ts": 1794806995.6037166,
+ "units": [
+  "main:fn_801FF69C",
+  "main:fn_801AB8C8",
+  "main:fn_8017E8DC",
+  "main:fn_8018DA10",
+  "main:auto_fn_8004A49C_text",
+  "main:fn_8015CA04",
+  "m0:fn_4_3B60",
+  "main:fn_801E865C",
+  "main:fn_8017E4A4",
+  "main:fn_801A871C",
+  "main:fn_8018AB98",
+  "main:fn_801B3AB0",
+  "main:fn_801AC1C4",
+  "main:fn_801BC994",
+  "main:auto_fn_800E3DEC_text",
+  "m8:fn_11_A1C0",
+  "mbg1:fn_20_9160",
+  "mbg2:fn_21_9180",
+  "main:fn_8015D2A4",
+  "main:auto_fn_8001915C_text",
+  "m4:fn_8_33F30",
+  "main:auto_03_80112D24_text",
+  "main:fn_80180598",
+  "main:auto_fn_80058D40_text",
+  "main:fn_8018B7D8",
+  "main:auto_fn_80066520_text",
+  "main:fn_8018D714",
+  "main:auto_fn_80019D40_text",
+  "main:fn_801FFD60",
+  "m8:fn_11_3BB18",
+  "main:auto_fn_800EC130_text",
+  "main:fn_801A43EC",
+  "main:auto_fn_80024560_text",
+  "main:auto_03_801EF50C_text",
+  "main:auto_fn_80025264_text",
+  "main:fn_8019FF04",
+  "main:auto_fn_800A0170_text",
+  "main:auto_fn_800FB140_text",
+  "main:fn_801CCCC0",
+  "main:fn_801F26FC",
+  "main:auto_fn_800A8534_text",
+  "main:fn_80190FE0",
+  "main:auto_fn_80025C58_text",
+  "main:auto_03_801F10E0_text",
+  "main:fn_8017FE7C",
+  "main:auto_fn_8006673C_text",
+  "m10:fn_13_A0B0",
+  "main:auto_fn_800A4944_text",
+  "main:auto_fn_8011C498_text",
+  "main:auto_fn_800EB088_text",
+  "main:auto_fn_80089D18_text",
+  "main:auto_fn_80058A14_text",
+  "main:fn_801B1968",
+  "main:fn_801DF00C",
+  "main:auto_fn_800AA0F4_text",
+  "main:auto_fn_800CA340_text",
+  "m4:fn_8_25E7C",
+  "main:auto_fn_8001957C_text",
+  "mb10a:fn_18_32E4",
+  "main:auto_fn_80036DFC_text",
+  "main:auto_fn_800F842C_text",
+  "main:fn_801EA35C",
+  "main:auto_fn_80097B80_text",
+  "main:fn_801E4620",
+  "main:fn_80198F1C",
+  "main:fn_801E48B4",
+  "m10:fn_13_85E4",
+  "main:fn_80189CF8",
+  "m9:fn_12_16A24",
+  "mb02:fn_16_6EC",
+  "main:fn_8017E630",
+  "main:auto_fn_80062224_text",
+  "main:auto_fn_800ABECC_text",
+  "main:fn_80181324",
+  "m9:fn_12_7A80",
+  "main:auto_fn_8002D2D0_text",
+  "main:fn_8017E1E0",
+  "main:auto_fn_800FE4A0_text",
+  "main:fn_801D7408",
+  "main:fn_801E4B4C",
+  "main:auto_fn_80065284_text",
+  "m10:fn_13_88E8",
+  "main:fn_801A6380",
+  "main:fn_801A66B8",
+  "m4:fn_8_26158",
+  "main:fn_8015E350",
+  "main:fn_801A4100",
+  "mb02:fn_16_D4C",
+  "main:fn_801E5904",
+  "mb02:fn_16_18A4",
+  "m8:fn_11_42710",
+  "m8:fn_11_34CD4",
+  "main:auto_fn_8002C5DC_text",
+  "main:auto_fn_800168CC_text",
+  "main:auto_fn_80109C30_text",
+  "m8:fn_11_35898",
+  "main:auto_fn_8008B614_text",
+  "mb10a:fn_18_28C0",
+  "main:fn_80196120",
+  "main:fn_801A89C4",
+  "main:fn_801AEEC0",
+  "m9:fn_12_7760",
+  "m9:fn_12_7D3C",
+  "main:auto_fn_800A3098_text",
+  "mb01b:fn_15_43A4",
+  "main:auto_fn_80023E60_text",
+  "main:auto_fn_80089388_text",
+  "m9:fn_12_1CCAC",
+  "m4:fn_8_4CC84",
+  "main:auto_fn_800F1234_text",
+  "main:auto_fn_80024C8C_text",
+  "main:fn_80177900",
+  "m10:fn_13_CF0",
+  "main:fn_801ABA88",
+  "m9:fn_12_188C4",
+  "main:auto_fn_8009FDCC_text",
+  "main:auto_fn_800EDA60_text",
+  "main:auto_fn_800EFBF8_text",
+  "m3:fn_7_30EC",
+  "m10:fn_13_36C0",
+  "main:fn_8019BCD8",
+  "m0:fn_4_3CE0",
+  "m8:fn_11_3E04C",
+  "main:auto_03_801091AC_text",
+  "main:auto_fn_801235FC_text",
+  "m5:fn_9_61C",
+  "main:auto_fn_80021438_text",
+  "main:auto_fn_8003E968_text",
+  "m10:fn_13_2B50",
+  "m0:fn_4_26E4",
+  "main:auto_fn_8011EC7C_text",
+  "mb02:fn_16_14B4",
+  "main:auto_fn_800A33BC_text",
+  "main:fn_801FDCA8",
+  "mb05:fn_17_AA04",
+  "m2:fn_6_190",
+  "main:fn_801992CC",
+  "mb02:fn_16_99C",
+  "main:fn_801DFFC8",
+  "m4:fn_8_A390",
+  "main:fn_8016BCEC",
+  "main:auto_fn_80018B30_text",
+  "main:auto_fn_800308B4_text",
+  "main:auto_fn_8004CBAC_text",
+  "m8:fn_11_B640",
+  "main:auto_fn_8004A790_text",
+  "main:auto_fn_800FE94C_text",
+  "m8:fn_11_31198",
+  "main:auto_fn_80024194_text",
+  "main:fn_8016E80C",
+  "main:fn_801D6C4C",
+  "main:auto_fn_801049A8_text",
+  "m3:fn_7_4B4C",
+  "m9:fn_12_2A6B0",
+  "main:auto_fn_80105D4C_text",
+  "main:auto_fn_8008E670_text",
+  "main:fn_801A6994",
+  "main:auto_fn_80078B9C_text",
+  "main:auto_fn_8009E8CC_text",
+  "m9:fn_12_1C710",
+  "m9:fn_12_7360",
+  "main:auto_fn_8002B934_text",
+  "main:auto_fn_800C25B8_text",
+  "main:auto_fn_80036148_text",
+  "m2:fn_6_9954",
+  "main:auto_fn_80081174_text",
+  "m8:fn_11_3AE0C",
+  "m4:fn_8_3E9E0",
+  "main:auto_fn_80029AD0_text",
+  "m9:fn_12_122CC",
+  "main:auto_fn_80087510_text",
+  "main:fn_8016DF60",
+  "m2:fn_6_B794",
+  "main:fn_8016DB14",
+  "main:auto_fn_8011B37C_text",
+  "m9:fn_12_A350",
+  "main:auto_fn_8011C034_text",
+  "m9:fn_12_6EFC",
+  "mb01a:fn_14_19D8",
+  "m9:fn_12_1455C",
+  "main:fn_8016E3A4",
+  "m2:fn_6_276C",
+  "m2:fn_6_22EC",
+  "main:tu_801D987C",
+  "main:auto_fn_800AA378_text",
+  "main:auto_fn_8011D4B8_text",
+  "m9:fn_12_236FC",
+  "main:fn_801AE208",
+  "main:fn_8016D684",
+  "main:auto_fn_80128378_text",
+  "main:fn_8016D1EC",
+  "main:auto_fn_80087070_text",
+  "main:fn_8018F080",
+  "m0:fn_4_43E4",
+  "m8:fn_11_54B8",
+  "m8:fn_11_620C",
+  "main:auto_fn_800D664C_text",
+  "main:auto_fn_80077634_text",
+  "main:auto_fn_80103C58_text",
+  "main:auto_fn_8009ADB8_text",
+  "m9:fn_12_805C",
+  "main:fn_801672D8",
+  "main:auto_fn_8004EC34_text",
+  "main:auto_fn_80110844_text",
+  "m4:fn_8_4C01C",
+  "main:auto_fn_80056C4C_text",
+  "main:auto_fn_8009CB80_text",
+  "main:auto_fn_8004E25C_text",
+  "m4:fn_8_D134",
+  "main:auto_fn_800D85B8_text",
+  "main:fn_801B1474",
+  "m8:fn_11_31B1C",
+  "main:fn_801A2934",
+  "main:auto_fn_800226DC_text",
+  "main:auto_fn_80120CD8_text",
+  "main:auto_fn_800DA6DC_text",
+  "m4:fn_8_DE70",
+  "m8:fn_11_1E494",
+  "m4:fn_8_1CA14",
+  "main:fn_801D2754",
+  "main:auto_fn_8004D5F0_text",
+  "m4:fn_8_D93C",
+  "main:auto_fn_80093B80_text",
+  "m4:fn_8_2E62C",
+  "m3:fn_7_8700",
+  "main:auto_fn_8007A0A4_text",
+  "main:auto_fn_80106134_text",
+  "m8:fn_11_1B164",
+  "main:auto_fn_801012D4_text",
+  "m9:fn_12_13C50",
+  "mb10a:fn_18_55C4",
+  "m10:fn_13_6464",
+  "main:fn_8018FEC8",
+  "m4:fn_8_40460",
+  "main:fn_801D43C0",
+  "m4:fn_8_2F4A8",
+  "m4:fn_8_B728",
+  "m4:fn_8_AB18",
+  "m8:fn_11_31560",
+  "m4:fn_8_26B4C",
+  "main:auto_03_8001EBF4_text",
+  "main:auto_fn_8010A85C_text",
+  "m8:fn_11_C0E0",
+  "m9:fn_12_8CC4",
+  "main:fn_801B3C78",
+  "main:auto_fn_800A8774_text",
+  "m4:fn_8_3A884",
+  "main:fn_800AF724",
+  "main:auto_fn_8008C328_text",
+  "main:auto_fn_800514B8_text",
+  "main:fn_801B3474",
+  "main:fn_801D027C",
+  "main:auto_fn_80027E64_text",
+  "m8:fn_11_40258",
+  "main:auto_fn_8004CF68_text",
+  "main:auto_fn_80112690_text",
+  "main:auto_fn_80055C4C_text",
+  "main:auto_fn_800F587C_text",
+  "m8:fn_11_217F4",
+  "m4:fn_8_26434",
+  "main:fn_801CD5C4",
+  "mb10a:fn_18_3E8",
+  "main:auto_fn_800C58A0_text",
+  "main:auto_fn_80028884_text",
+  "main:tu_801A0610",
+  "m4:fn_8_2AA34",
+  "main:fn_801740E4",
+  "main:auto_fn_8004DB24_text",
+  "m10:fn_13_1A60",
+  "main:auto_fn_8010CF7C_text",
+  "main:auto_fn_8002731C_text",
+  "m8:fn_11_39544",
+  "m8:fn_11_190BC",
+  "m8:fn_11_29D40",
+  "main:auto_fn_800C5F74_text",
+  "m10:fn_13_7154",
+  "main:auto_main_text",
+  "main:auto_fn_800797EC_text",
+  "main:auto_fn_80111718_text",
+  "m2:fn_6_CFC",
+  "main:auto_fn_8003F224_text",
+  "m0:fn_4_A20",
+  "m8:fn_11_1D6D0",
+  "mb10a:fn_18_3E58",
+  "main:auto_fn_801196B0_text",
+  "main:auto_fn_800F7914_text",
+  "main:auto_fn_8010B99C_text",
+  "m2:fn_6_2BE4",
+  "m8:fn_11_30704",
+  "main:auto_fn_8008C92C_text",
+  "main:auto_fn_800A523C_text",
+  "main:auto_fn_800355F8_text",
+  "mbg2:fn_21_1088",
+  "mbg0:fn_19_1088",
+  "mbg1:fn_20_1088",
+  "mb02:fn_16_433C",
+  "main:auto_fn_8012BC34_text",
+  "mb01a:fn_14_1F38",
+  "m8:tu_11_500",
+  "m8:fn_11_19988",
+  "m4:fn_8_68C8",
+  "main:auto_fn_8004AE38_text",
+  "m9:fn_12_25C74",
+  "main:auto_fn_80053628_text",
+  "m4:fn_8_3CBB0",
+  "m2:fn_6_15E8",
+  "m5:fn_9_19B0",
+  "main:auto_fn_800F6A64_text",
+  "m4:fn_8_10770",
+  "main:auto_fn_8010EF00_text",
+  "main:auto_fn_8004F0FC_text",
+  "m8:fn_11_6A50",
+  "m9:fn_12_F560",
+  "m8:fn_11_17758",
+  "m10:fn_13_3E00",
+  "m3:fn_7_4F30",
+  "m9:fn_12_16D5C",
+  "main:fn_801E167C",
+  "main:fn_80191B34",
+  "m2:tu_6_113E0",
+  "m8:tu_11_2D48",
+  "m10:fn_13_8D0C",
+  "main:tu_d15",
+  "main:fn_80167BC0",
+  "m8:fn_11_1B6D0",
+  "m3:fn_7_1AE4",
+  "main:tu_d10",
+  "main:auto_fn_800CC59C_text",
+  "m3:fn_7_6264"
+ ],
+ "baseline": {
+  "main:fn_801FF69C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 63.41,
+   "folded": 81.71
+  },
+  "main:fn_801AB8C8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.01,
+   "folded": 77.01
+  },
+  "main:fn_8017E8DC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.65,
+   "folded": 80.65
+  },
+  "main:fn_8018DA10": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 55.1,
+   "folded": 68.37
+  },
+  "main:auto_fn_8004A49C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.85,
+   "folded": 78.85
+  },
+  "main:fn_8015CA04": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 48.15,
+   "folded": 48.15
+  },
+  "m0:fn_4_3B60": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.11,
+   "folded": 76.11
+  },
+  "main:fn_801E865C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.47,
+   "folded": 73.47
+  },
+  "main:fn_8017E4A4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 86.87,
+   "folded": 86.87
+  },
+  "main:fn_801A871C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.3,
+   "folded": 69.3
+  },
+  "main:fn_8018AB98": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.76,
+   "folded": 74.76
+  },
+  "main:fn_801B3AB0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 66.67,
+   "folded": 66.67
+  },
+  "main:fn_801AC1C4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 67.31,
+   "folded": 67.31
+  },
+  "main:fn_801BC994": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.09,
+   "folded": 70.09
+  },
+  "main:auto_fn_800E3DEC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 65.71,
+   "folded": 73.33
+  },
+  "m8:fn_11_A1C0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.32,
+   "folded": 74.32
+  },
+  "mbg1:fn_20_9160": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 68.0,
+   "folded": 68.0
+  },
+  "mbg2:fn_21_9180": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 68.46,
+   "folded": 68.46
+  },
+  "main:fn_8015D2A4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.05,
+   "folded": 77.05
+  },
+  "main:auto_fn_8001915C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 86.99,
+   "folded": 86.99
+  },
+  "m4:fn_8_33F30": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.54,
+   "folded": 71.54
+  },
+  "main:auto_03_80112D24_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 47.06,
+   "folded": 73.2
+  },
+  "main:fn_80180598": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.39,
+   "folded": 72.39
+  },
+  "main:auto_fn_80058D40_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 87.41,
+   "folded": 87.41
+  },
+  "main:fn_8018B7D8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.18,
+   "folded": 72.18
+  },
+  "main:auto_fn_80066520_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.26,
+   "folded": 79.26
+  },
+  "main:fn_8018D714": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.22,
+   "folded": 82.22
+  },
+  "main:auto_fn_80019D40_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.1,
+   "folded": 78.1
+  },
+  "main:fn_801FFD60": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.75,
+   "folded": 81.75
+  },
+  "m8:fn_11_3BB18": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.91,
+   "folded": 75.91
+  },
+  "main:auto_fn_800EC130_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 68.92,
+   "folded": 68.92
+  },
+  "main:fn_801A43EC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.19,
+   "folded": 73.19
+  },
+  "main:auto_fn_80024560_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.79,
+   "folded": 71.79
+  },
+  "main:auto_03_801EF50C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.82,
+   "folded": 81.82
+  },
+  "main:auto_fn_80025264_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.83,
+   "folded": 74.83
+  },
+  "main:fn_8019FF04": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.57,
+   "folded": 78.57
+  },
+  "main:auto_fn_800A0170_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.27,
+   "folded": 82.27
+  },
+  "main:auto_fn_800FB140_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.85,
+   "folded": 77.85
+  },
+  "main:fn_801CCCC0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.06,
+   "folded": 76.06
+  },
+  "main:fn_801F26FC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 83.11,
+   "folded": 83.11
+  },
+  "main:auto_fn_800A8534_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.14,
+   "folded": 70.14
+  },
+  "main:fn_80190FE0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.42,
+   "folded": 77.42
+  },
+  "main:auto_fn_80025C58_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.71,
+   "folded": 77.71
+  },
+  "main:auto_03_801F10E0_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 55.48,
+   "folded": 55.48
+  },
+  "main:fn_8017FE7C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.45,
+   "folded": 79.45
+  },
+  "main:auto_fn_8006673C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.67,
+   "folded": 72.67
+  },
+  "m10:fn_13_A0B0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.42,
+   "folded": 77.42
+  },
+  "main:auto_fn_800A4944_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.78,
+   "folded": 77.78
+  },
+  "main:auto_fn_8011C498_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 84.0,
+   "folded": 84.0
+  },
+  "main:auto_fn_800EB088_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.45,
+   "folded": 75.45
+  },
+  "main:auto_fn_80089D18_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.8,
+   "folded": 75.8
+  },
+  "main:auto_fn_80058A14_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.82,
+   "folded": 82.82
+  },
+  "main:fn_801B1968": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 87.1,
+   "folded": 87.1
+  },
+  "main:fn_801DF00C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.93,
+   "folded": 75.93
+  },
+  "main:auto_fn_800AA0F4_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.47,
+   "folded": 77.47
+  },
+  "main:auto_fn_800CA340_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.78,
+   "folded": 75.78
+  },
+  "m4:fn_8_25E7C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.67,
+   "folded": 72.67
+  },
+  "main:auto_fn_8001957C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.43,
+   "folded": 71.43
+  },
+  "mb10a:fn_18_32E4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.14,
+   "folded": 82.14
+  },
+  "main:auto_fn_80036DFC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.22,
+   "folded": 81.71
+  },
+  "main:auto_fn_800F842C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.22,
+   "folded": 78.05
+  },
+  "main:fn_801EA35C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.39,
+   "folded": 74.39
+  },
+  "main:auto_fn_80097B80_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.94,
+   "folded": 73.94
+  },
+  "main:fn_801E4620": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.57,
+   "folded": 76.57
+  },
+  "main:fn_80198F1C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.78,
+   "folded": 72.78
+  },
+  "main:fn_801E48B4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.41,
+   "folded": 79.41
+  },
+  "m10:fn_13_85E4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.58,
+   "folded": 71.58
+  },
+  "main:fn_80189CF8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.58,
+   "folded": 74.58
+  },
+  "m9:fn_12_16A24": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.12,
+   "folded": 73.12
+  },
+  "mb02:fn_16_6EC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.06,
+   "folded": 77.06
+  },
+  "main:fn_8017E630": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.51,
+   "folded": 72.51
+  },
+  "main:auto_fn_80062224_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.43,
+   "folded": 71.43
+  },
+  "main:auto_fn_800ABECC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.03,
+   "folded": 81.03
+  },
+  "main:fn_80181324": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 83.15,
+   "folded": 83.15
+  },
+  "m9:fn_12_7A80": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.94,
+   "folded": 75.94
+  },
+  "main:auto_fn_8002D2D0_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.27,
+   "folded": 77.27
+  },
+  "main:fn_8017E1E0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.45,
+   "folded": 73.45
+  },
+  "main:auto_fn_800FE4A0_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.01,
+   "folded": 81.01
+  },
+  "main:fn_801D7408": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 84.83,
+   "folded": 84.83
+  },
+  "main:fn_801E4B4C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.19,
+   "folded": 72.19
+  },
+  "main:auto_fn_80065284_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.47,
+   "folded": 77.47
+  },
+  "m10:fn_13_88E8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 60.87,
+   "folded": 64.25
+  },
+  "main:fn_801A6380": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.9,
+   "folded": 82.9
+  },
+  "main:fn_801A66B8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.72,
+   "folded": 82.72
+  },
+  "m4:fn_8_26158": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.05,
+   "folded": 77.05
+  },
+  "main:fn_8015E350": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.54,
+   "folded": 69.54
+  },
+  "main:fn_801A4100": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.65,
+   "folded": 71.65
+  },
+  "mb02:fn_16_D4C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.46,
+   "folded": 72.46
+  },
+  "main:fn_801E5904": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.53,
+   "folded": 70.53
+  },
+  "mb02:fn_16_18A4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 66.52,
+   "folded": 66.52
+  },
+  "m8:fn_11_42710": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.6,
+   "folded": 75.6
+  },
+  "m8:fn_11_34CD4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.76,
+   "folded": 75.76
+  },
+  "main:auto_fn_8002C5DC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.97,
+   "folded": 70.97
+  },
+  "main:auto_fn_800168CC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.24,
+   "folded": 74.24
+  },
+  "main:auto_fn_80109C30_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 68.92,
+   "folded": 68.92
+  },
+  "m8:fn_11_35898": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.58,
+   "folded": 80.58
+  },
+  "main:auto_fn_8008B614_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.27,
+   "folded": 77.27
+  },
+  "mb10a:fn_18_28C0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 87.13,
+   "folded": 87.13
+  },
+  "main:fn_80196120": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.7,
+   "folded": 76.7
+  },
+  "main:fn_801A89C4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.5,
+   "folded": 76.5
+  },
+  "main:fn_801AEEC0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.0,
+   "folded": 82.0
+  },
+  "m9:fn_12_7760": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.3,
+   "folded": 76.3
+  },
+  "m9:fn_12_7D3C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.3,
+   "folded": 76.3
+  },
+  "main:auto_fn_800A3098_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.24,
+   "folded": 71.24
+  },
+  "mb01b:fn_15_43A4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.51,
+   "folded": 74.51
+  },
+  "main:auto_fn_80023E60_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 83.04,
+   "folded": 83.04
+  },
+  "main:auto_fn_80089388_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.23,
+   "folded": 76.23
+  },
+  "m9:fn_12_1CCAC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.0,
+   "folded": 75.0
+  },
+  "m4:fn_8_4CC84": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.52,
+   "folded": 79.52
+  },
+  "main:auto_fn_800F1234_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.95,
+   "folded": 78.95
+  },
+  "main:auto_fn_80024C8C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.97,
+   "folded": 77.97
+  },
+  "main:fn_80177900": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.19,
+   "folded": 81.19
+  },
+  "m10:fn_13_CF0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.52,
+   "folded": 79.52
+  },
+  "main:fn_801ABA88": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.06,
+   "folded": 74.06
+  },
+  "m9:fn_12_188C4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 62.78,
+   "folded": 62.78
+  },
+  "main:auto_fn_8009FDCC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.93,
+   "folded": 75.93
+  },
+  "main:auto_fn_800EDA60_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.76,
+   "folded": 78.76
+  },
+  "main:auto_fn_800EFBF8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.97,
+   "folded": 73.97
+  },
+  "m3:fn_7_30EC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.08,
+   "folded": 78.08
+  },
+  "m10:fn_13_36C0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.73,
+   "folded": 75.73
+  },
+  "main:fn_8019BCD8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.77,
+   "folded": 72.77
+  },
+  "m0:fn_4_3CE0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.92,
+   "folded": 70.92
+  },
+  "m8:fn_11_3E04C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.67,
+   "folded": 74.67
+  },
+  "main:auto_03_801091AC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.72,
+   "folded": 80.72
+  },
+  "main:auto_fn_801235FC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.98,
+   "folded": 73.98
+  },
+  "m5:fn_9_61C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.23,
+   "folded": 75.23
+  },
+  "main:auto_fn_80021438_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.0,
+   "folded": 75.0
+  },
+  "main:auto_fn_8003E968_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.75,
+   "folded": 71.75
+  },
+  "m10:fn_13_2B50": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.49,
+   "folded": 79.49
+  },
+  "m0:fn_4_26E4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 83.11,
+   "folded": 83.11
+  },
+  "main:auto_fn_8011EC7C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.01,
+   "folded": 81.01
+  },
+  "mb02:fn_16_14B4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 67.98,
+   "folded": 67.98
+  },
+  "main:auto_fn_800A33BC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.41,
+   "folded": 73.41
+  },
+  "main:fn_801FDCA8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.0,
+   "folded": 75.0
+  },
+  "mb05:fn_17_AA04": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.83,
+   "folded": 73.83
+  },
+  "m2:fn_6_190": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.73,
+   "folded": 75.73
+  },
+  "main:fn_801992CC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 68.58,
+   "folded": 68.58
+  },
+  "mb02:fn_16_99C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.43,
+   "folded": 71.43
+  },
+  "main:fn_801DFFC8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.75,
+   "folded": 79.75
+  },
+  "m4:fn_8_A390": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.33,
+   "folded": 73.33
+  },
+  "main:fn_8016BCEC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 66.67,
+   "folded": 66.67
+  },
+  "main:auto_fn_80018B30_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.38,
+   "folded": 72.38
+  },
+  "main:auto_fn_800308B4_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.71,
+   "folded": 70.71
+  },
+  "main:auto_fn_8004CBAC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.4,
+   "folded": 74.4
+  },
+  "m8:fn_11_B640": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.59,
+   "folded": 76.83
+  },
+  "main:auto_fn_8004A790_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.99,
+   "folded": 80.99
+  },
+  "main:auto_fn_800FE94C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.91,
+   "folded": 74.91
+  },
+  "m8:fn_11_31198": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.09,
+   "folded": 72.09
+  },
+  "main:auto_fn_80024194_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.9,
+   "folded": 74.9
+  },
+  "main:fn_8016E80C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 83.67,
+   "folded": 83.67
+  },
+  "main:fn_801D6C4C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.08,
+   "folded": 80.08
+  },
+  "main:auto_fn_801049A8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.02,
+   "folded": 74.02
+  },
+  "m3:fn_7_4B4C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.49,
+   "folded": 73.49
+  },
+  "m9:fn_12_2A6B0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.88,
+   "folded": 69.88
+  },
+  "main:auto_fn_80105D4C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.47,
+   "folded": 79.47
+  },
+  "main:auto_fn_8008E670_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.75,
+   "folded": 78.75
+  },
+  "main:fn_801A6994": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.09,
+   "folded": 71.09
+  },
+  "main:auto_fn_80078B9C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.24,
+   "folded": 72.24
+  },
+  "main:auto_fn_8009E8CC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.39,
+   "folded": 80.39
+  },
+  "m9:fn_12_1C710": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.15,
+   "folded": 80.15
+  },
+  "m9:fn_12_7360": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.08,
+   "folded": 80.08
+  },
+  "main:auto_fn_8002B934_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.27,
+   "folded": 71.27
+  },
+  "main:auto_fn_800C25B8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.45,
+   "folded": 76.45
+  },
+  "main:auto_fn_80036148_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.58,
+   "folded": 69.58
+  },
+  "m2:fn_6_9954": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.57,
+   "folded": 69.57
+  },
+  "main:auto_fn_80081174_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.72,
+   "folded": 73.72
+  },
+  "m8:fn_11_3AE0C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.13,
+   "folded": 73.13
+  },
+  "m4:fn_8_3E9E0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 62.01,
+   "folded": 62.01
+  },
+  "main:auto_fn_80029AD0_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.27,
+   "folded": 70.27
+  },
+  "m9:fn_12_122CC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.69,
+   "folded": 72.69
+  },
+  "main:auto_fn_80087510_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.61,
+   "folded": 80.61
+  },
+  "main:fn_8016DF60": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.09,
+   "folded": 75.09
+  },
+  "m2:fn_6_B794": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.99,
+   "folded": 72.99
+  },
+  "main:fn_8016DB14": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.27,
+   "folded": 79.27
+  },
+  "main:auto_fn_8011B37C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.86,
+   "folded": 79.86
+  },
+  "m9:fn_12_A350": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.66,
+   "folded": 79.66
+  },
+  "main:auto_fn_8011C034_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.05,
+   "folded": 77.05
+  },
+  "m9:fn_12_6EFC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.21,
+   "folded": 80.21
+  },
+  "mb01a:fn_14_19D8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.45,
+   "folded": 78.45
+  },
+  "m9:fn_12_1455C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.03,
+   "folded": 74.03
+  },
+  "main:fn_8016E3A4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.0,
+   "folded": 72.0
+  },
+  "m2:fn_6_276C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.48,
+   "folded": 74.48
+  },
+  "m2:fn_6_22EC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.83,
+   "folded": 70.83
+  },
+  "main:tu_801D987C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 59.03,
+   "folded": 39.93
+  },
+  "main:auto_fn_800AA378_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.21,
+   "folded": 76.21
+  },
+  "main:auto_fn_8011D4B8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.39,
+   "folded": 76.39
+  },
+  "m9:fn_12_236FC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 84.13,
+   "folded": 84.13
+  },
+  "main:fn_801AE208": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.33,
+   "folded": 75.33
+  },
+  "main:fn_8016D684": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.37,
+   "folded": 73.37
+  },
+  "main:auto_fn_80128378_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.0,
+   "folded": 70.0
+  },
+  "main:fn_8016D1EC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.54,
+   "folded": 73.54
+  },
+  "main:auto_fn_80087070_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.43,
+   "folded": 77.43
+  },
+  "main:fn_8018F080": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 66.67,
+   "folded": 66.67
+  },
+  "m0:fn_4_43E4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.59,
+   "folded": 78.59
+  },
+  "m8:fn_11_54B8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.57,
+   "folded": 75.57
+  },
+  "m8:fn_11_620C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.84,
+   "folded": 71.84
+  },
+  "main:auto_fn_800D664C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.85,
+   "folded": 71.85
+  },
+  "main:auto_fn_80077634_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.91,
+   "folded": 81.91
+  },
+  "main:auto_fn_80103C58_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 85.85,
+   "folded": 85.85
+  },
+  "main:auto_fn_8009ADB8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.08,
+   "folded": 75.08
+  },
+  "m9:fn_12_805C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.87,
+   "folded": 82.87
+  },
+  "main:fn_801672D8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.44,
+   "folded": 73.44
+  },
+  "main:auto_fn_8004EC34_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 66.01,
+   "folded": 66.01
+  },
+  "main:auto_fn_80110844_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 68.95,
+   "folded": 68.95
+  },
+  "m4:fn_8_4C01C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 54.32,
+   "folded": 71.3
+  },
+  "main:auto_fn_80056C4C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.62,
+   "folded": 76.62
+  },
+  "main:auto_fn_8009CB80_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.47,
+   "folded": 78.47
+  },
+  "main:auto_fn_8004E25C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.32,
+   "folded": 70.32
+  },
+  "m4:fn_8_D134": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.7,
+   "folded": 71.7
+  },
+  "main:auto_fn_800D85B8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.66,
+   "folded": 70.66
+  },
+  "main:fn_801B1474": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.5,
+   "folded": 73.5
+  },
+  "m8:fn_11_31B1C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.55,
+   "folded": 70.55
+  },
+  "main:fn_801A2934": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.88,
+   "folded": 76.88
+  },
+  "main:auto_fn_800226DC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.95,
+   "folded": 73.95
+  },
+  "main:auto_fn_80120CD8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.3,
+   "folded": 78.3
+  },
+  "main:auto_fn_800DA6DC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.61,
+   "folded": 73.61
+  },
+  "m4:fn_8_DE70": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.59,
+   "folded": 70.59
+  },
+  "m8:fn_11_1E494": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.11,
+   "folded": 80.11
+  },
+  "m4:fn_8_1CA14": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.43,
+   "folded": 70.43
+  },
+  "main:fn_801D2754": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.59,
+   "folded": 79.59
+  },
+  "main:auto_fn_8004D5F0_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.67,
+   "folded": 78.67
+  },
+  "m4:fn_8_D93C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.77,
+   "folded": 71.77
+  },
+  "main:auto_fn_80093B80_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.36,
+   "folded": 79.36
+  },
+  "m4:fn_8_2E62C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.11,
+   "folded": 76.11
+  },
+  "m3:fn_7_8700": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 86.87,
+   "folded": 86.87
+  },
+  "main:auto_fn_8007A0A4_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.68,
+   "folded": 71.18
+  },
+  "main:auto_fn_80106134_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.79,
+   "folded": 81.79
+  },
+  "m8:fn_11_1B164": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.75,
+   "folded": 71.75
+  },
+  "main:auto_fn_801012D4_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.99,
+   "folded": 75.99
+  },
+  "m9:fn_12_13C50": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.13,
+   "folded": 75.13
+  },
+  "mb10a:fn_18_55C4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.49,
+   "folded": 76.49
+  },
+  "m10:fn_13_6464": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.17,
+   "folded": 82.17
+  },
+  "main:fn_8018FEC8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 50.13,
+   "folded": 50.13
+  },
+  "m4:fn_8_40460": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.99,
+   "folded": 78.99
+  },
+  "main:fn_801D43C0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.26,
+   "folded": 73.26
+  },
+  "m4:fn_8_2F4A8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 67.61,
+   "folded": 67.61
+  },
+  "m4:fn_8_B728": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.14,
+   "folded": 71.14
+  },
+  "m4:fn_8_AB18": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.03,
+   "folded": 71.03
+  },
+  "m8:fn_11_31560": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 68.94,
+   "folded": 68.94
+  },
+  "m4:fn_8_26B4C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.02,
+   "folded": 69.02
+  },
+  "main:auto_03_8001EBF4_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 85.33,
+   "folded": 85.33
+  },
+  "main:auto_fn_8010A85C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.97,
+   "folded": 71.97
+  },
+  "m8:fn_11_C0E0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.98,
+   "folded": 77.98
+  },
+  "m9:fn_12_8CC4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.47,
+   "folded": 79.47
+  },
+  "main:fn_801B3C78": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.74,
+   "folded": 79.74
+  },
+  "main:auto_fn_800A8774_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.07,
+   "folded": 74.07
+  },
+  "m4:fn_8_3A884": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 51.32,
+   "folded": 71.16
+  },
+  "main:fn_800AF724": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.77,
+   "folded": 81.77
+  },
+  "main:auto_fn_8008C328_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.27,
+   "folded": 72.27
+  },
+  "main:auto_fn_800514B8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 83.59,
+   "folded": 83.59
+  },
+  "main:fn_801B3474": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.31,
+   "folded": 79.31
+  },
+  "main:fn_801D027C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 87.17,
+   "folded": 87.17
+  },
+  "main:auto_fn_80027E64_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 67.45,
+   "folded": 67.45
+  },
+  "m8:fn_11_40258": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.73,
+   "folded": 77.73
+  },
+  "main:auto_fn_8004CF68_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.56,
+   "folded": 80.38
+  },
+  "main:auto_fn_80112690_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.95,
+   "folded": 81.95
+  },
+  "main:auto_fn_80055C4C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.23,
+   "folded": 80.23
+  },
+  "main:auto_fn_800F587C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 80.6,
+   "folded": 80.6
+  },
+  "m8:fn_11_217F4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 67.56,
+   "folded": 67.56
+  },
+  "m4:fn_8_26434": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.06,
+   "folded": 71.06
+  },
+  "main:fn_801CD5C4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.85,
+   "folded": 73.85
+  },
+  "mb10a:fn_18_3E8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 85.96,
+   "folded": 85.96
+  },
+  "main:auto_fn_800C58A0_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.8,
+   "folded": 69.8
+  },
+  "main:auto_fn_80028884_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.23,
+   "folded": 75.23
+  },
+  "main:tu_801A0610": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.82,
+   "folded": 72.82
+  },
+  "m4:fn_8_2AA34": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.43,
+   "folded": 72.43
+  },
+  "main:fn_801740E4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 86.16,
+   "folded": 86.16
+  },
+  "main:auto_fn_8004DB24_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.95,
+   "folded": 72.95
+  },
+  "m10:fn_13_1A60": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 67.62,
+   "folded": 73.93
+  },
+  "main:auto_fn_8010CF7C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.37,
+   "folded": 77.37
+  },
+  "main:auto_fn_8002731C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.75,
+   "folded": 74.75
+  },
+  "m8:fn_11_39544": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.99,
+   "folded": 77.99
+  },
+  "m8:fn_11_190BC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.37,
+   "folded": 72.37
+  },
+  "m8:fn_11_29D40": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.91,
+   "folded": 76.91
+  },
+  "main:auto_fn_800C5F74_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.94,
+   "folded": 76.94
+  },
+  "m10:fn_13_7154": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.32,
+   "folded": 78.32
+  },
+  "main:auto_main_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.93,
+   "folded": 81.93
+  },
+  "main:auto_fn_800797EC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.72,
+   "folded": 70.72
+  },
+  "main:auto_fn_80111718_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.98,
+   "folded": 77.98
+  },
+  "m2:fn_6_CFC": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.71,
+   "folded": 76.71
+  },
+  "main:auto_fn_8003F224_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 84.43,
+   "folded": 84.43
+  },
+  "m0:fn_4_A20": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.02,
+   "folded": 74.02
+  },
+  "m8:fn_11_1D6D0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 69.49,
+   "folded": 69.49
+  },
+  "mb10a:fn_18_3E58": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 88.05,
+   "folded": 88.05
+  },
+  "main:auto_fn_801196B0_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 88.76,
+   "folded": 88.76
+  },
+  "main:auto_fn_800F7914_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.85,
+   "folded": 74.85
+  },
+  "main:auto_fn_8010B99C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.28,
+   "folded": 79.28
+  },
+  "m2:fn_6_2BE4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.5,
+   "folded": 76.5
+  },
+  "m8:fn_11_30704": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 87.61,
+   "folded": 87.61
+  },
+  "main:auto_fn_8008C92C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.01,
+   "folded": 71.01
+  },
+  "main:auto_fn_800A523C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.97,
+   "folded": 74.97
+  },
+  "main:auto_fn_800355F8_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.14,
+   "folded": 70.14
+  },
+  "mbg2:fn_21_1088": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 72.05,
+   "folded": 72.05
+  },
+  "mbg0:fn_19_1088": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 84.44,
+   "folded": 84.44
+  },
+  "mbg1:fn_20_1088": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.05,
+   "folded": 81.05
+  },
+  "mb02:fn_16_433C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.61,
+   "folded": 73.61
+  },
+  "main:auto_fn_8012BC34_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 81.12,
+   "folded": 81.12
+  },
+  "mb01a:fn_14_1F38": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 61.52,
+   "folded": 77.58
+  },
+  "m8:tu_11_500": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 94.78,
+   "folded": 94.78
+  },
+  "m8:fn_11_19988": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.62,
+   "folded": 73.62
+  },
+  "m4:fn_8_68C8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 12.75,
+   "folded": 75.25
+  },
+  "main:auto_fn_8004AE38_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 84.99,
+   "folded": 84.99
+  },
+  "m9:fn_12_25C74": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 93.76,
+   "folded": 93.76
+  },
+  "main:auto_fn_80053628_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.18,
+   "folded": 73.18
+  },
+  "m4:fn_8_3CBB0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.8,
+   "folded": 73.8
+  },
+  "m2:fn_6_15E8": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 75.03,
+   "folded": 75.03
+  },
+  "m5:fn_9_19B0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 85.66,
+   "folded": 85.66
+  },
+  "main:auto_fn_800F6A64_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.42,
+   "folded": 79.42
+  },
+  "m4:fn_8_10770": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.72,
+   "folded": 73.72
+  },
+  "main:auto_fn_8010EF00_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.56,
+   "folded": 79.56
+  },
+  "main:auto_fn_8004F0FC_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.76,
+   "folded": 77.76
+  },
+  "m8:fn_11_6A50": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.22,
+   "folded": 77.22
+  },
+  "m9:fn_12_F560": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.49,
+   "folded": 73.49
+  },
+  "m8:fn_11_17758": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 84.44,
+   "folded": 84.44
+  },
+  "m10:fn_13_3E00": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.72,
+   "folded": 71.72
+  },
+  "m3:fn_7_4F30": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 79.29,
+   "folded": 79.29
+  },
+  "m9:fn_12_16D5C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.65,
+   "folded": 70.65
+  },
+  "main:fn_801E167C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 73.81,
+   "folded": 73.81
+  },
+  "main:fn_80191B34": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 59.87,
+   "folded": 52.73
+  },
+  "m2:tu_6_113E0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 78.84,
+   "folded": 78.84
+  },
+  "m8:tu_11_2D48": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 47.52,
+   "folded": 71.67
+  },
+  "m10:fn_13_8D0C": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 82.34,
+   "folded": 82.34
+  },
+  "main:tu_d15": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.32,
+   "folded": 74.32
+  },
+  "main:fn_80167BC0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 76.12,
+   "folded": 76.12
+  },
+  "m8:fn_11_1B6D0": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 74.2,
+   "folded": 74.2
+  },
+  "m3:fn_7_1AE4": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 71.8,
+   "folded": 71.8
+  },
+  "main:tu_d10": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 70.26,
+   "folded": 70.26
+  },
+  "main:auto_fn_800CC59C_text": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 67.62,
+   "folded": 67.62
+  },
+  "m3:fn_7_6264": {
+   "size_equal": 0,
+   "multiset_equal": 0,
+   "seq": 77.78,
+   "folded": 77.78
+  }
+ },
+ "rule": "size-mismatched bodies with folded 70-95, smallest first"
+}

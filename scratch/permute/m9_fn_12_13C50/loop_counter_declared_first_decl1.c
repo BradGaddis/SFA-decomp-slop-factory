@@ -3,7 +3,7 @@
 extern u32 fn_8011497C(); /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_12_rodata_83C;
 __declspec(section ".data") extern f32 lbl_12_rodata_864;
-__declspec(section ".data") extern f32 lbl_12_rodata_870;
+__declspec(section ".data") extern const f32 lbl_12_rodata_870;
 __declspec(section ".data") extern f32 lbl_12_rodata_874;
 __declspec(section ".data") extern f32 lbl_12_rodata_87C;
 __declspec(section ".data") extern f64 lbl_12_rodata_898;
@@ -208,7 +208,7 @@ block_39:
     if ((s8) M2C_FIELD(arg0, u8 *, 0x1F9) == 0) {
         goto block_42;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
         goto block_42;
     }
     fn_80121A08(arg0 + 0x80, 0x18);

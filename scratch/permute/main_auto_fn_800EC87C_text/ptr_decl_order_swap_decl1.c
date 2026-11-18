@@ -1,19 +1,25 @@
 #include "types.h"
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800D38E4(void *);
+ M2C_UNK fn_800D3CE8(void *, M2C_UNK);
+
 __declspec(section ".data") extern M2C_UNK lbl_80215158;
 __declspec(section ".data") extern M2C_UNK lbl_802151D8;
-extern f32 lbl_803855E8;
-extern f32 lbl_803861BC;
-extern f32 lbl_80389814;
-extern const f32 lbl_8038981C;
-extern const f32 lbl_80389840;
-extern f32 lbl_80389844;
-extern f32 lbl_80389848;
-extern const f32 lbl_8038984C;
-extern const f32 lbl_80389850;
+ f32 lbl_803855E8;
+ f32 lbl_803861BC;
+ f32 lbl_80389814;
+ const f32 lbl_8038981C;
+ const f32 lbl_80389840;
+ f32 lbl_80389844;
+ f32 lbl_80389848;
+ const f32 lbl_8038984C;
+ const f32 lbl_80389850;
 
-extern void *memcpy(...);
-u32 fn_800EC87C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
+ void *memcpy(...);
+ u32 fn_800EC87C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 spD0;
     f32 spCC;
     f32 spC8;
@@ -31,15 +37,15 @@ u32 fn_800EC87C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     f32 temp_f3;
     f32 temp_f3_2;
     f32 temp_f4;
-    f32 temp_f4_2;
+    f32 phi_f0_4;
     f32 temp_f5;
     f32 temp_f6;
     s32 temp_ctr;
     s32 temp_ctr_2;
     s32 temp_r0;
     s32 temp_r0_2;
-    s32 temp_r0_3;
     u32 temp_r3;
+    s32 temp_r0_3;
     void *temp_r3_2;
     void *temp_r3_3;
     void *temp_r4;
@@ -57,9 +63,9 @@ u32 fn_800EC87C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     s32 phi_r3_2;
     u8 *phi_r4_2;
     f32 phi_f0_3;
-    f32 phi_f0_4;
-    u32 phi_r3_3;
+    f32 temp_f4_2;
     s32 phi_ctr_2;
+    u32 phi_r3_3;
 
     temp_f31 = lbl_803861BC;
     M2C_FIELD(arg0, f32 *, 0x14) = (f32) (M2C_FIELD(arg0, f32 *, 0x14) + temp_f31);

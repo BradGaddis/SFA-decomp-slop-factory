@@ -354,9 +354,9 @@ block_37:
     arg_sp1B8 = M2C_FIELD(&lbl_802FA2B0, f64 *, 0x38);
     M2C_FIELD(&lbl_802FA2B0, f64 *, 0) = (f32) lbl_80389470;
     M2C_FIELD(&lbl_802FA2B0, f32 *, 4) = (f32) lbl_8038946C;
-    M2C_FIELD(&lbl_802FA2B0, f64 *, 8) = (f32) lbl_8038946C;
+    if (M2C_FIELD(&lbl_802FA2B0, f32 *, 4)) M2C_FIELD(&lbl_802FA2B0, f64 *, 8) = (f32) lbl_8038946C;
     M2C_FIELD(&lbl_802FA2B0, f32 *, 0xC) = (f32) lbl_8038946C;
-    if (M2C_FIELD(&lbl_802FA2B0, f32 *, 0xC)) M2C_FIELD(&lbl_802FA2B0, f64 *, 0x10) = (f32) lbl_8038946C;
+    M2C_FIELD(&lbl_802FA2B0, f64 *, 0x10) = (f32) lbl_8038946C;
     M2C_FIELD(&lbl_802FA2B0, f32 *, 0x14) = (f32) lbl_80389474;
     M2C_FIELD(&lbl_802FA2B0, f64 *, 0x18) = (f32) lbl_8038946C;
     M2C_FIELD(&lbl_802FA2B0, f32 *, 0x1C) = (f32) lbl_8038946C;

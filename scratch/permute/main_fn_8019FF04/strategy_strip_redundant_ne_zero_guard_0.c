@@ -50,7 +50,7 @@ s32 fn_8019FF04(void *__restrict arg0) {
     }
     *((s32 *) &spA) = temp_r31;
     M2C_FIELD(*temp_r29, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK, s16 **), 0x18)(temp_r29, 0, 2, &sp14);
-    if ((sp18 < 2) != 0) {
+    if (sp18 < 2) {
         temp_r6_3 = *temp_r29;
         M2C_FIELD(temp_r6_3, M2C_UNK (**)(void **, M2C_UNK, s16 **, void *), 0x1C)(temp_r29, 0, &sp14, temp_r6_3);
     } else {

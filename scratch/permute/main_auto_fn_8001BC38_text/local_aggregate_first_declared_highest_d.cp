@@ -13,9 +13,9 @@ extern "C" const f32 lbl_80386EA0;
 
 extern "C" u32 fn_8001BC38(f32 farg0, f32 farg1, f32 farg2) {
     M2C_UNK *var_r10;
+    M2C_UNK *var_r11;
     M2C_UNK *var_r8;
     M2C_UNK *var_r3;
-    M2C_UNK *var_r11;
     f32 var_f0;
     f32 var_f3;
     s32 *var_r26;

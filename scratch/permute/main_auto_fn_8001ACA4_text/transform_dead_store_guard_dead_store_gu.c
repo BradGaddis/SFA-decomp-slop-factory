@@ -72,7 +72,7 @@ block_7:
     var_r6 = &lbl_8029E440;
     var_r4 = arg4;
     var_ctr = (u32) (temp_r5 + 7) >> 3U;
-    if (temp_r5 <= 0) {
+    if ((temp_r5 <= 0) != 0) {
         goto block_11;
     }
 loop_10:

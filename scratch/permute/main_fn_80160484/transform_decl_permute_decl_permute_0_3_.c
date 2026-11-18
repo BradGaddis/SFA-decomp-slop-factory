@@ -10,10 +10,10 @@ extern f32 lbl_8038AC40;
 extern const f32 lbl_8038AC44;
 
 u32 fn_80160484(u32 arg0, f32 farg0) {
-    M2C_UNK sp8;
-    M2C_UNK *var_r6;
+    M2C_UNK __attribute__((aligned(16))) sp8;
     M2C_UNK *var_r27_2;
     f32 temp_f1;
+    M2C_UNK *var_r6;
     f32 temp_f1_2;
     f32 temp_f2;
     f32 temp_f2_2;

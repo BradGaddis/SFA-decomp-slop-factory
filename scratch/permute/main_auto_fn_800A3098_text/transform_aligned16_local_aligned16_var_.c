@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern s32 lbl_80386000;
@@ -39,10 +41,10 @@ u32 fn_800A3098(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 #define arg_sp68 (*(f32 *)(sp_frame + 0x48))
 
-    f32 var_f1;
+    f32 __attribute__((aligned(16))) var_f1;
     s32 temp_r29;
     s32 var_r29;
-    u32 __attribute__((aligned(16))) var_r30;
+    u32 var_r30;
     u8 *temp_r31;
 
     var_r30 = arg0;

@@ -76,7 +76,7 @@ u32 fn_12_2A6B0(s32 arg0, void const *arg1, void *arg2, void *arg3) {
         M2C_FIELD(temp_r3, f32 *, 0x118) = (f32) M2C_FIELD(arg2, f32 *, 0);
         M2C_FIELD(temp_r3, f32 *, 0x11C) = (f32) M2C_FIELD(arg2, f32 *, 4);
         M2C_FIELD(temp_r3, f32 *, 0x120) = (f32) M2C_FIELD(arg2, f32 *, 8);
-        M2C_FIELD(temp_r3, s16 *, 0x130) = (s16) M2C_FIELD(arg3, s16 *, 0);
+        M2C_FIELD(temp_r3, s16 *, 0x130) = M2C_FIELD(arg3, s16 *, 0);
         M2C_FIELD(temp_r3, s16 *, 0x132) = (s16) M2C_FIELD(arg3, s16 *, 2);
         M2C_FIELD(temp_r3, s16 *, 0x134) = (s16) M2C_FIELD(arg3, s16 *, 4);
         M2C_FIELD(temp_r3, s16 *, 0x13C) = (s16) M2C_FIELD(arg3, s16 *, 0);

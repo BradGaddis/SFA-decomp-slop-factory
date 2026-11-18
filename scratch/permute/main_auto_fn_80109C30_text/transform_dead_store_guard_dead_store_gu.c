@@ -73,7 +73,7 @@ u32 fn_80109C30(u32 arg0) {
                         M2C_FIELD(arg0, f32 *, 0x64) = (f32) lbl_8038A084;
                         M2C_FIELD(arg0, f32 *, 0x60) = (f32) lbl_8038A084;
                         M2C_FIELD(phi_r30, s32 *, 0x70) = -0x4000;
-                        M2C_FIELD(phi_r30, u32 *, 0x50) = (u32) (M2C_FIELD(phi_r30, u32 *, 0x50) + 1);
+                        if (M2C_FIELD(phi_r30, s32 *, 0x70)) M2C_FIELD(phi_r30, u32 *, 0x50) = (u32) (M2C_FIELD(phi_r30, u32 *, 0x50) + 1);
                         /* fallthrough */
                     case 1:                         /* switch 2 */
                         M2C_FIELD(phi_r30, s32 *, 0x70) = (s32) (M2C_FIELD(phi_r30, s32 *, 0x70) + (lbl_80385AFC * 0xA));
@@ -87,7 +87,7 @@ u32 fn_80109C30(u32 arg0) {
                         break;
                     case 2:                         /* switch 2 */
                         M2C_FIELD(phi_r30, s32 *, 0x70) = 0;
-                        if (M2C_FIELD(phi_r30, s32 *, 0x70)) M2C_FIELD(phi_r30, u32 *, 0x50) = (u32) (M2C_FIELD(phi_r30, u32 *, 0x50) + 1);
+                        M2C_FIELD(phi_r30, u32 *, 0x50) = (u32) (M2C_FIELD(phi_r30, u32 *, 0x50) + 1);
                         /* fallthrough */
                     case 3:                         /* switch 2 */
                         M2C_FIELD(phi_r30, s32 *, 0x70) = (s32) (M2C_FIELD(phi_r30, s32 *, 0x70) + (lbl_80385AFC * 0xA));

@@ -11,14 +11,14 @@ extern void fn_12_805C();
 extern void fn_12_8520();
 __declspec(section ".data") extern const f32 lbl_12_rodata_39C;
 __declspec(section ".data") extern f32 lbl_12_rodata_3A0;
-__declspec(section ".data") extern f32 lbl_12_rodata_3A4;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3A4;
 __declspec(section ".data") extern const f32 lbl_12_rodata_3A8;
-__declspec(section ".data") extern f32 lbl_12_rodata_3AC;
-__declspec(section ".data") extern f32 lbl_12_rodata_3B0;
-__declspec(section ".data") extern f32 lbl_12_rodata_3B4;
-__declspec(section ".data") extern f32 lbl_12_rodata_3B8;
-__declspec(section ".data") extern f32 lbl_12_rodata_3BC;
-__declspec(section ".data") extern f32 lbl_12_rodata_3C0;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3AC;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3B0;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3B4;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3B8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3BC;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3C0;
 __declspec(section ".data") extern f32 lbl_12_rodata_3C4;
 extern M2C_UNK lbl_802B2900;
 
@@ -28,7 +28,7 @@ u32 fn_12_6EFC(u32 arg0, u32 arg1) {
     f32 spC;
     f32 sp8;
     f32 temp_f0;
-    f32 var_f0;
+    u8 var_r0;
     s32 temp_r0;
     s32 temp_r0_2;
     u32 temp_r3;
@@ -36,15 +36,15 @@ u32 fn_12_6EFC(u32 arg0, u32 arg1) {
     u32 temp_ret;
     u32 temp_ret_2;
     u8 temp_r3_2;
+    f32 var_f0;
+    u8 var_r0_2;
     u8 temp_r3_4;
     u8 temp_r4;
-    u8 var_r0;
-    u8 var_r0_2;
 
     temp_ret = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x200U);
     temp_r3 = temp_ret;
     if (temp_r3 != 0) {
-        fn_8002010C(temp_r3, 4U, M2C_BITWISE(f32, temp_ret), M2C_ERROR(/* Read from unset register $f2 */));
+        fn_8002010C(temp_r3, 4U, (temp_ret));
         M2C_FIELD(temp_r3, s16 *, 0xC8) = 0xC100;
         M2C_FIELD(temp_r3, u32 (**)(u32, u32, u32), 0xC4) = fn_801239BC;
         M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *)(&fn_12_7360);
@@ -109,7 +109,7 @@ u32 fn_12_6EFC(u32 arg0, u32 arg1) {
             temp_ret_2 = fn_8003D1D4((u32) &lbl_802B2900, temp_r3, -1U, 0x170U);
             temp_r3_3 = temp_ret_2;
             if (temp_r3_3 != 0) {
-                fn_8002010C(temp_r3_3, 4U, M2C_BITWISE(f32, temp_ret_2), M2C_ERROR(/* Read from unset register $f2 */));
+                fn_8002010C(temp_r3_3, 4U, (temp_ret_2));
                 M2C_FIELD(temp_r3_3, s16 *, 0xC8) = 0x100;
                 M2C_FIELD(temp_r3_3, u32 (**)(u32, u32, u32), 0xC4) = fn_801239BC;
                 M2C_FIELD(temp_r3_3, M2C_UNK **, 0x20) = (int *)(&fn_12_7760);
@@ -156,7 +156,7 @@ u32 fn_12_6EFC(u32 arg0, u32 arg1) {
                 sp10 = temp_f0;
                 sp8 = lbl_12_rodata_3B8;
                 spC = lbl_12_rodata_3B8;
-                fn_800131C4(lbl_12_rodata_3B8, M2C_ERROR(/* Read from unset register $f2 */));
+                fn_800131C4(lbl_12_rodata_3B8);
                 M2C_FIELD(temp_r3_3, f32 *, 0x110) = sp8;
                 M2C_FIELD(temp_r3_3, f32 *, 0x114) = spC;
                 M2C_FIELD(temp_r3_3, f32 *, 0x118) = temp_f0;

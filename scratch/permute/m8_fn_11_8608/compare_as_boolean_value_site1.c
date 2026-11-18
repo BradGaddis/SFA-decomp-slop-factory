@@ -12,7 +12,7 @@ extern f32 lbl_80385B08;
 
 void fn_11_8608(u8 *arg0, void *arg1, void *arg2) {
     f32 __m2c_bw1;
-    u8 sp_frame[20] __attribute__((aligned(16)));
+    u8 sp_frame[24] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))

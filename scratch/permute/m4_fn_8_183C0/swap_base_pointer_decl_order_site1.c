@@ -8,7 +8,7 @@ __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
 extern void *lbl_8_bss_18;
 __declspec(section ".data") extern s32 lbl_8_bss_1C;
-__declspec(section ".data") extern u8 lbl_8_bss_24[];
+__declspec(section ".data") extern u8 *lbl_8_bss_24;
 extern void *lbl_8_bss_28;
 extern void *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
@@ -20,7 +20,8 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
-void fn_8_183C0(u8 *arg0) {
+void fn_8_183C0(u8 * __restrict arg0) {
+    u8 *self = arg0;
     s32 sp4C;
     s32 sp48;
     s32 sp44;
@@ -71,21 +72,21 @@ void fn_8_183C0(u8 *arg0) {
     u8 *sp3C;
     u8 *sp38;
     u8 *sp34;
-    temp_r3 = M2C_FIELD(arg0, void **, 0x138);
+    temp_r3 = M2C_FIELD(self, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, s32 **, 0xC);
   sp28 = M2C_FIELD(temp_r3, void ***, 8);
      sp2C = temp_r4;
     if (temp_r4 != NULL) {
         *temp_r4 += 1;
     }
-    sp14 = M2C_FIELD(arg0, void **, 0x138);
-    fn_8_39790(&sp10, arg0 + 0x134, &sp14);
-    M2C_FIELD(*sp28, M2C_UNK (**)(s32 *, void **, void *), 0x54)(&sp30, sp28, arg0);
+    sp14 = M2C_FIELD(self, void **, 0x138);
+    fn_8_39790(&sp10, self + 0x134, &sp14);
+    M2C_FIELD(sp28[0], M2C_UNK (**)(s32 *, void **, void *), 0x54)(&sp30, sp28, self);
     sp40 = sp30;
     sp44 = (int) (sp34);
     sp48 = (int) (sp38);
     sp4C = (int) (sp3C);
-    temp_r4_2 = M2C_FIELD(arg0, void ***, 0x10C);
+    temp_r4_2 = M2C_FIELD(self, void ***, 0x10C);
     M2C_FIELD(*temp_r4_2, M2C_UNK (**)(void ***, void **, s32 *, s32, s32), 0x38)(&sp20, temp_r4_2, &sp40, (int) sp34, sp30);
     temp_ret = M2C_FIELD(*sp20, f32 (**)(void **), 0x1C)(sp20);
     temp_f1 = temp_ret;
@@ -142,7 +143,7 @@ void fn_8_183C0(u8 *arg0) {
         sp24 = NULL;
         sp20 = NULL;
     }
-    temp_r3_4 = M2C_FIELD(arg0, void ***, 0x10C);
+    temp_r3_4 = M2C_FIELD(self, void ***, 0x10C);
     M2C_FIELD(*temp_r3_4, M2C_UNK (**)(void **, s32 *), 0x44)(temp_r3_4, &sp40);
     temp_r3_5 = fn_8_4AB4(0xC);
     if (temp_r3_5 != NULL) {
@@ -153,8 +154,8 @@ void fn_8_183C0(u8 *arg0) {
         M2C_FIELD(temp_r3_5, s8 *, 8) = (s8) ((u32) ((3 - temp_r3_2) | (temp_r3_2 - 3)) >> 0x1FU);
     }
     fn_8_7634(&sp18, temp_r3_5);
-    spC = (int) (arg0 + 0x138);
-    temp_f1_2 = fn_8_4131C(&sp8, arg0 + 0x134, &spC, &sp18);
+    spC = (int) (self + 0x138);
+    temp_f1_2 = fn_8_4131C(&sp8, self + 0x134, &spC, &sp18);
     phi_f1 = temp_f1_2;
     if (sp1C != NULL) {
         temp_r0_2 = *sp1C - 1;

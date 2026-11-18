@@ -13,7 +13,6 @@ u32 fn_800A9104(u32 arg0) {
     s16 var_r4_3;
     s16 var_r4_4;
     s32 temp_r0;
-    u32 b0;
     u8 *var_r6;
     s32 temp_r0_3;
     s32 temp_r0_4;
@@ -33,9 +32,9 @@ u32 fn_800A9104(u32 arg0) {
     temp_r4 = (u8 *)&lbl_802D19E0 + 0x2C0;
     M2C_FIELD(temp_r4, s32 *, 4) = 0;
     M2C_FIELD(temp_r4, s32 *, 8) = 0;
-    M2C_FIELD(temp_r4, s32 *, 0x10) = 0;
+    if (M2C_FIELD(temp_r4, s32 *, 8)) M2C_FIELD(temp_r4, s32 *, 0x10) = 0;
     M2C_FIELD(temp_r4, f32 *, 0x14) = (f32) lbl_80388E50;
-    if (M2C_FIELD(temp_r4, f32 *, 0x14)) M2C_FIELD(temp_r4, s16 *, 0x20) = 0x10;
+    M2C_FIELD(temp_r4, s16 *, 0x20) = 0x10;
     M2C_FIELD(temp_r4, s16 *, 0x22) = 0x10;
     M2C_FIELD(temp_r4, f32 *, 0x18) = (f32) lbl_80388E70;
     M2C_FIELD(temp_r4, f32 *, 0x1C) = (f32) lbl_80388E70;

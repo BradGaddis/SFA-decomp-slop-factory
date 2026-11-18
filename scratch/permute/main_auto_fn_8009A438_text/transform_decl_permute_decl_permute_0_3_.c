@@ -36,8 +36,8 @@ u32 fn_8009A438(u32 arg0) {
 #define arg_sp78 (*(M2C_UNK *)(sp_frame + 0x58))
 
     f32 temp_f31;
-    f32 temp_f30;
     f32 temp_f28;
+    f32 temp_f30;
     f32 temp_f27;
     f32 temp_f31_2;
     f32 temp_ret;

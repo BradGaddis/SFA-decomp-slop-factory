@@ -51,6 +51,9 @@ extern const f32 lbl_8038885C;
 extern const f32 lbl_80388860;
 extern f32 lbl_80388864;
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_80098D60(u32 arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
@@ -476,6 +479,7 @@ block_56:
     if (temp_r4_2 < (s8) *((u8 *)&lbl_80385458 + lbl_80385C90)) {
         goto block_62;
     }
+    /* add `extern f32 fn_80015AFC(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r5 = fn_80015AFC(3);
     var_r4 = 0;
     var_r6_2 = (u8 *)&lbl_80234658 + 0x24 + (lbl_80385C90 * 5);
@@ -499,7 +503,7 @@ block_62:
     if (var_r29_2 <= 0) {
         goto block_72;
     }
-    fn_80022D38(arg0 + 0x80, (s32) (u8) var_r29_2);
+    fn_80022D38(arg0 + 0x80, (s32) (var_r29_2 & 0xFF));
     lbl_80385F94 = 0;
     goto block_72;
 block_64:
@@ -512,7 +516,6 @@ block_64:
     if (temp_r4_3 < (s8) *((u8 *)&lbl_8038545C + lbl_80385C90)) {
         goto block_70;
     }
-    /* add `extern f32 fn_80015AFC(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r5_2 = fn_80015AFC(3);
     var_r4_2 = 0;
     var_r6_3 = (u8 *)&lbl_80234658 + 0x24 + (lbl_80385C90 * 5);

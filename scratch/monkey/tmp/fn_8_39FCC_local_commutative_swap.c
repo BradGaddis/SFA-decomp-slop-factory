@@ -7,7 +7,7 @@ extern void *lbl_8_bss_18;
 __declspec(section ".data") extern s32 lbl_8_bss_1C;
 __declspec(section ".data") extern u8 lbl_8_bss_24[];
 extern void *lbl_8_bss_28;
-extern lbl_8_bss_2C * void;
+extern void *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
 __declspec(section ".data") extern u32 lbl_8_bss_34;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_304;
@@ -31,7 +31,7 @@ void fn_8_39FCC(u8 *arg0, void *arg1) {
     void *temp_r30;
     void *temp_r30_2;
     u8 *temp_r3_5;
-    void *temp_r4;
+    temp_r4 * void;
     void *temp_r4_3;
     void *phi_r30;
     void *phi_r29;

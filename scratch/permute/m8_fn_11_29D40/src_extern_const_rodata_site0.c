@@ -5,7 +5,7 @@ extern u64 memset();              /* extern */
 __declspec(section ".data") extern const f32 lbl_11_rodata_12A0;
 __declspec(section ".data") extern f32 lbl_11_rodata_12A4;
 __declspec(section ".data") extern const f32 lbl_11_rodata_12A8;
-__declspec(section ".data") extern const f32 lbl_11_rodata_12AC;
+__declspec(section ".data") extern f32 lbl_11_rodata_12AC;
 __declspec(section ".data") extern f32 lbl_11_rodata_12B0;
 __declspec(section ".data") extern f32 lbl_11_rodata_12B4;
 __declspec(section ".data") extern f32 lbl_11_rodata_12B8;

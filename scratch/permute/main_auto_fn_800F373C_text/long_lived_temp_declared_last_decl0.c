@@ -54,8 +54,8 @@ u32 fn_800F373C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
         if (temp_f1 > lbl_80389A6C) {
             var_f27 = lbl_80389A38;
         } else {
-  temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
-   temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
+            temp_f1_2 = lbl_80389A88 * (temp_f1 - lbl_80389A68);
+            temp_ret = fn_8015EFD0((u32) (s32) (temp_f1_2 * lbl_80389A28), var_r4, temp_f1_2);
             temp_f1_3 = M2C_BITWISE(f32, temp_ret);
             var_r4 = (u32) (u64) temp_ret;
             var_f27 = (lbl_80389A14 * temp_f1_3) + lbl_80389A38;

@@ -35,12 +35,12 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     f32 sp28;
     M2C_UNK sp1C;
     f32 temp_f28;
-    f32 sp14;
+    u32 var_r28;
     f32 sp10;
     s16 spC;
     s16 spA;
     s16 sp8;
-    f32 *var_r24;
+    f32 temp_f25;
     f32 *var_r26;
     u32 var_r30;
     f32 temp_f0_2;
@@ -48,7 +48,7 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     f32 temp_f22;
     f32 temp_f23;
     f32 temp_f24;
-    f32 temp_f25;
+    f32 *var_r24;
     f32 temp_f26;
     f32 temp_f27;
     f32 sp18;
@@ -67,7 +67,7 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     s32 var_r25;
     u32 temp_r3;
     u32 var_r27;
-    u32 var_r28;
+    f32 sp14;
     u32 var_r29;
     f32 temp_f0;
 
@@ -144,7 +144,7 @@ extern "C" u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
         spC = M2C_FIELD(var_r27, s16 *, 0xCC) + M2C_FIELD(var_r27, s16 *, 0xB4);
         fn_800139B8(M2C_FIELD(arg1, s32 *, 0x32C) + (((var_r22 + 0x19) * 0x30) + 0xDC8), (s32) &sp8, 0, var_r30 + 0x80);
         temp_f0 = M2C_FIELD(var_r29, f32 *, 0x11C);
-        sp28 = temp_f0;
+        *((s32 *) &sp28) = temp_f0;
         temp_f0_2 = M2C_FIELD(var_r29, f32 *, 0x120);
         sp2C = temp_f0_2;
         temp_f0_3 = M2C_FIELD(var_r29, f32 *, 0x124);

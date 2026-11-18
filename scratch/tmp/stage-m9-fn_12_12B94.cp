@@ -124,7 +124,7 @@ void fn_12_12B94(u8 *self) {
         fn_800D1780(&p, 0, 0, 0, 0, 1);
         i += 1;
         src += 4;
-        if ((2 > i) != 0) {
+        if (2 > i) {
             goto loop_9;
         }
         fn_800D335C(&hdr1, &res, self, 0x71, &dir, &trig, 0, 1,

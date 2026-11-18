@@ -89,7 +89,7 @@ u32 fn_80171B50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     M2C_FIELD(lbl_80386AF0, u8 **, 8) = (u8 *) (temp_r3_2 + 2);
     *temp_r3_2 = (s16) arg1;
 loop_15:
-    if (arg1 > var_r28) {
+    if (var_r28 < arg1) {
         var_f31 += M2C_BITWISE(f32, fn_80171F24(var_r29));
         if ((u32) (arg3 & 4) != 0) {
             fn_8016F308((u32) &sp2C, var_r29 + 0x10);
@@ -121,8 +121,8 @@ loop_15:
         goto loop_15;
     }
     fn_801818A4();
-    sp3C = fn_8017528C() - sp38;
-    temp_f31 = var_f31 / (f32) arg1;
+  temp_f31 = var_f31 / (f32) arg1;
+     sp3C = fn_8017528C() - sp38;
     if ((s32) temp_r31 != 0xD) {
         sp30 = &lbl_802FAA00;
         sp34 = lbl_8038698C;
@@ -130,13 +130,13 @@ loop_15:
         sp30 = &lbl_802FAAE0;
         sp34 = lbl_80386988;
     }
-    if (arg3 & 0x20000) {
+    if (arg3 & ~0xFFFDFFFF) {
         return fn_80176734((u32) &sp30, 2U, 2U);
     }
     if (arg3 & 0x400) {
         return fn_80176990((u32) &sp30, 2U, 2U);
     }
-    if (arg3 & ~0xF0FFFFFF) {
+    if (arg3 & 0x0F000000) {
         return fn_80176A14((u32) &sp30, 2U, 2U, temp_f31);
     }
     return fn_80176834((u32) &sp30, 2U, 2U, temp_f31);

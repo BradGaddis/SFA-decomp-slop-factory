@@ -22,8 +22,8 @@ extern f32 lbl_80385B08;
 
 void fn_13_4B0(void const *arg0) {
     M2C_UNK *var_r3;
-    f32 temp_f1_2;
     M2C_UNK *var_r4;
+    f32 temp_f1_2;
     f32 temp_f1;
     f32 temp_f1_3;
     s32 *var_r30;
@@ -84,7 +84,7 @@ block_9:
     if (temp_r0 == 1) {
         goto block_26;
     }
-    if (temp_r0 >= 1) {
+    if ((temp_r0 >= 1) != 0) {
         goto block_52;
     }
     if (temp_r0 >= 0) {
@@ -145,8 +145,8 @@ block_26:
     return;
 block_30:
     fn_8003E828(1U);
-    lbl_13_bss_0 = 1U;
-    temp_r4 = M2C_FIELD(arg0, void **, 0x48);
+  temp_r4 = M2C_FIELD(arg0, void **, 0x48);
+     lbl_13_bss_0 = 1U;
     if (temp_r4 == NULL) {
         goto block_32;
     }

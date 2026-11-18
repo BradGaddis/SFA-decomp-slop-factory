@@ -1,5 +1,8 @@
 #include "types.h"
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_135C;
 __declspec(section ".data") extern f64 lbl_11_rodata_1360;
@@ -216,7 +219,7 @@ void fn_11_2C394(u8 *arg0) {
                 if (temp_f30 > lbl_11_rodata_1398) {
                     M2C_FIELD(arg0, s16 *, 0x176) = 1;
                     M2C_FIELD(arg0, s32 *, 0x16C) = 0x3C00;
-                    M2C_FIELD(arg0, s16 *, 0x160) = (s16) (M2C_FIELD(arg0, s16 *, 0x160) + ((fn_80015AFC(0) - 0x80) << 6));
+                    M2C_FIELD(arg0, s16 *, 0x160) = (s16) (M2C_FIELD(arg0, s16 *, 0x160) + ((fn_80015AFC() - 0x80) << 6));
                     M2C_FIELD(arg0, s16 *, 0x162) = (s16) (M2C_FIELD(arg0, s16 *, 0x162) + ((fn_80015AFC(0) - 0x80) << 6));
                 }
                 goto block_94;
@@ -226,7 +229,7 @@ void fn_11_2C394(u8 *arg0) {
                 }
                 goto block_94;
             case 2:
-                if (fn_80015AFC() < 4) {
+                if (fn_80015AFC(0) < 4) {
                     M2C_FIELD(arg0, s16 *, 0x160) = (s16) ((fn_80015AFC(0) - 0x80) << 5);
                     M2C_FIELD(arg0, s16 *, 0x162) = (s16) (fn_80015AFC(0) << 8);
                 }

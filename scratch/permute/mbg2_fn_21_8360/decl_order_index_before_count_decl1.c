@@ -30,8 +30,8 @@ s16 fn_21_8360(M2C_UNK arg_sp0) {
     temp_r29 = (u16) M2C_FIELD(temp_r30, s32 *, 8);
     M2C_FIELD(&lbl_21_bss_18, s32 *, 0x394) = (s32) (M2C_FIELD(&lbl_21_bss_18, s32 *, 0x394) + 1);
     if (((u8) M2C_FIELD(&lbl_21_bss_18, u8 *, 0xBC) == 0) || ((u32) M2C_FIELD(temp_r30, u32 *, 0x20) == 0U)) {
-  temp_r3_2 = M2C_FIELD(temp_r4, u16 *, 0x3E);
-   temp_r4 = (u8 *)&lbl_21_bss_18 + 0xBC;
+  temp_r4 = (u8 *)&lbl_21_bss_18 + 0xBC;
+   temp_r3_2 = M2C_FIELD(temp_r4, u16 *, 0x3E);
         if (temp_r3_2 != 0) {
             M2C_FIELD(temp_r4, u16 *, 0x3E) = (u16) (temp_r3_2 - 1);
         }

@@ -5,11 +5,11 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern f32 lbl_80387A98;
 
 u32 fn_80058FB0(u32 arg0, u32 arg1, u32 arg2) {
-    u32 var_ctr;
-    f32 temp_f1_2;
-    u32 temp_r0;
+    u32 __attribute__((aligned(16))) var_ctr;
+    f32 __attribute__((aligned(16))) temp_f1_2;
+    u32 __attribute__((aligned(16))) temp_r0;
     f32 temp_f1;
-    u32 var_ctr_2;
+    u32 __attribute__((aligned(16))) var_ctr_2;
     u32 var_r3;
     u32 var_r4;
     u32 var_r5;
@@ -18,8 +18,8 @@ u32 fn_80058FB0(u32 arg0, u32 arg1, u32 arg2) {
     var_r4 = arg1;
     var_r5 = arg2;
     if ((s32) var_r5 > 0) {
-        temp_r0 = var_r5 >> 1U;
-        var_ctr = temp_r0;
+  var_ctr = temp_r0;
+         temp_r0 = var_r5 >> 1U;
         if (temp_r0 != 0) {
             do {
                 M2C_FIELD(var_r3, s32 *, 0x44) = (s32) (M2C_FIELD(var_r4, s32 *, 0) | 0x10000000);

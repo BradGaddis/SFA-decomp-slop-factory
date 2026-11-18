@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_80328460;
 
-    extern M2C_UNK fn_8018E7F0;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8018E7F0;
 u32 fn_8018F080(u32 arg0) {
     s16 spC;
     s16 spA;
@@ -33,11 +33,11 @@ u32 fn_8018F080(u32 arg0) {
     u32 var_r24;
     u32 var_r26;
     u32 var_r27;
-    u32 var_r3_2;
-    u8 *temp_r31;
-    u8 temp_r0;
     u32 var_r4_2;
+    u32 var_r3_2;
     u8 *temp_r23;
+    u8 temp_r0;
+    u8 *temp_r31;
 
     u32 saved_reg_r21;
     var_r21 = saved_reg_r21;

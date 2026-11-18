@@ -26,10 +26,10 @@ extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 __attribute__((aligned(16))) temp_r6;
     s32 __attribute__((aligned(16))) temp_r7;
     s32 __attribute__((aligned(16))) var_r30;
-    u32 temp_r3;
+    u32 __attribute__((aligned(16))) temp_r3;
     u32 temp_r4;
-    u32 temp_ret;
-    u32 var_r4;
+    u32 __attribute__((aligned(16))) temp_ret;
+    u32 __attribute__((aligned(16))) var_r4;
     void *__restrict temp_r31;
 
     var_r30 = 0;

@@ -59,7 +59,7 @@ u32 fn_801CD5C4(u32 arg0, u32 arg1, u32 arg2) {
 
     temp_r6 = M2C_FIELD(arg2, s32 *, 8);
     temp_r7 = M2C_FIELD(arg2, u32 *, 4);
-    sp5C = temp_r7;
+    *((s32 *) &sp5C) = temp_r7;
     temp_r7_2 = temp_r7 + temp_r6;
     *((s32 *) &sp60) = temp_r7_2;
     temp_r7_3 = temp_r7_2 + M2C_FIELD(arg2, s32 *, 0xC);
@@ -95,6 +95,7 @@ block_2:
 block_4:
     sp54 = temp_r5;
     sp58 = 0;
+    /* add `extern f32 fn_801AA304(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3 = fn_801AA304(sp5C, (u32) temp_r4, temp_r5);
     sp48 = temp_r3;
     if (temp_r3 != 0) {
@@ -228,7 +229,6 @@ block_30:
     if (temp_r3_4 != 0) {
         goto block_32;
     }
-    /* add `extern f32 fn_801CEB3C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3_3 = fn_801CEB3C(0, -0xFFFBF6);
     goto block_33;
 block_32:

@@ -31,8 +31,8 @@ u32 fn_80065554(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
    var_f1 = farg0;
   var_f31 = lbl_80387DB4;
    lbl_80385D84 = -1U;
-    lbl_80385D88 = -1;
-    lbl_80385D8C = -1U;
+  lbl_80385D8C = -1U;
+     lbl_80385D88 = -1;
     if (arg0 < 0) {
         goto block_7;
     }

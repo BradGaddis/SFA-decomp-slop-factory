@@ -74,8 +74,8 @@ u32 fn_80034E84(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) != 1) {
         phi_r6 = 0xFU;
     } else if (temp_r10 < 4U) {
-        temp_r4 = M2C_FIELD(((u8 *)&lbl_802A2E54 + temp_r10), u8 *, 0x14);
-        temp_r10_2 = M2C_FIELD(&lbl_802A2E54, u8 *, 0) & 1;
+  temp_r10_2 = M2C_FIELD(&lbl_802A2E54, u8 *, 0) & 1;
+         temp_r4 = M2C_FIELD(((u8 *)&lbl_802A2E54 + temp_r10), u8 *, 0x14);
         phi_r4 = (s16) temp_r4;
         if (temp_r10_2 != 0) {
             phi_r7 = M2C_FIELD(&lbl_802A2B60, s16 *, 0x18);
@@ -85,7 +85,7 @@ u32 fn_80034E84(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
         if (((s32) temp_r4 == (s32) M2C_FIELD(&lbl_802A2E54, u8 *, 0x14)) || (phi_r7 <= 0)) {
             temp_r0 = 1 << 0;
             *((s32 *) &phi_r6) = temp_r0;
-            phi_r6_2 = temp_r0;
+            *((s32 *) &phi_r6_2) = temp_r0;
             phi_r6_3 = temp_r0;
             phi_r6_4 = temp_r0;
         }

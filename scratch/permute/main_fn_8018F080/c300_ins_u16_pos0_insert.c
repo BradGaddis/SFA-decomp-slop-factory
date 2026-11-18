@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_80328460;
 
-    extern M2C_UNK fn_8018E7F0;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8018E7F0;
 u32 fn_8018F080(u32 arg0) {
     u16 s0;
     s16 spC;

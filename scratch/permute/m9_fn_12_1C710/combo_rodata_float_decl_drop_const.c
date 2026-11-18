@@ -83,8 +83,8 @@ void fn_12_1C710(void *arg0, void *arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg
             temp_r0 = arg2 * 4;
             temp_r29 = M2C_FIELD(((u8 *)&lbl_12_data_9D0 + temp_r0), s16 *, 2);
             spC = fn_80015AB8(2);
-            temp_r30 = *((u8 *)&lbl_12_data_9D0 + temp_r0);
-            temp_r3 = fn_8003D1D4((u32) &lbl_802B2900, lbl_12_bss_38, -1U, 0x400U);
+  temp_r3 = fn_8003D1D4((u32) &lbl_802B2900, lbl_12_bss_38, -1U, 0x400U);
+             temp_r30 = *((u8 *)&lbl_12_data_9D0 + temp_r0);
             if (temp_r3 != 0) {
                 M2C_FIELD(temp_r3, s16 *, 0xE) = 0x130;
                 M2C_FIELD(temp_r3, M2C_UNK **, 0x1C) = &lbl_12_rodata_B70;

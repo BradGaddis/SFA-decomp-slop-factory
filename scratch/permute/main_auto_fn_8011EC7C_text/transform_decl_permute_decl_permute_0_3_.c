@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memcpy();               /* extern */
@@ -38,8 +39,8 @@ u32 fn_8011EC7C(u32 arg0) {
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 
     f32 temp_f28;
-    f32 temp_f30;
     f32 temp_f29;
+    f32 temp_f30;
     f32 temp_f31;
     s32 *var_r24;
     s32 *var_r28;

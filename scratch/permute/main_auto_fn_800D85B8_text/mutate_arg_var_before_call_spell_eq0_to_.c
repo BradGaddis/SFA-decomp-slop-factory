@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_800D6E3C(u32);                           /* extern */
@@ -98,7 +100,7 @@ loop_58:
         temp_r5 = M2C_FIELD(arg0, void **, 0x2C);
         if (temp_r5 != NULL) {
             temp_r4_2 = M2C_FIELD(temp_r5, u8 *, 4);
-            if (temp_r4_2 < (M2C_FIELD & 0xFF)(arg0, u8 *, 0x36)) {
+            if (temp_r4_2 < (u8) M2C_FIELD(arg0, u8 *, 0x36)) {
                 M2C_FIELD(temp_r5, u8 *, 4) = (u8) (temp_r4_2 + 1);
                 var_r26 = temp_r4_2;
                 M2C_FIELD(temp_r5, u8 *, 5) = (u8) (M2C_FIELD(temp_r5, u8 *, 5) | (1 << temp_r4_2));
@@ -106,7 +108,7 @@ loop_58:
             }
         }
         temp_r3_2 = fn_800D73A8(arg0 + 0x28, M2C_FIELD(M2C_FIELD(arg0, void **, 4), u32 *, 0x40), (u32) M2C_FIELD(M2C_FIELD(arg0, void **, 0x10), u8 *, 0x76), M2C_ERROR(/* Read from unset register $r6 */));
-        if (!temp_r3_2) {
+        if (temp_r3_2 == 0) {
             var_r3 = NULL;
         } else {
             M2C_FIELD(temp_r3_2, s8 *, 4) = 1;
@@ -167,7 +169,7 @@ loop_31:
                     var_f0_2 = lbl_803894E0;
                 }
                 var_f2 = (f32) var_f0_2;
-            } else if (var_f27 >= lbl_803894D0) {
+            } else if ((var_f27 >= lbl_803894D0) != 0) {
                 var_f2 = M2C_FIELD(arg1, f32 *, 4) / var_f27;
             } else {
                 var_f2 = lbl_803894D0;
@@ -200,7 +202,7 @@ loop_31:
         goto loop_58;
     }
     temp_r0 = (u32) M2C_ERROR(/* unknown instruction: mfcr $r0 */) >> 0x1FU;
-    if (temp_r0 == 0) {
+    if (!temp_r0) {
         M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
         if (M2C_FIELD(arg1, f32 *, 0) == M2C_FIELD(M2C_FIELD(arg0, void **, 0x10), f32 *, 0)) {
             fn_800D6E3C(arg1);

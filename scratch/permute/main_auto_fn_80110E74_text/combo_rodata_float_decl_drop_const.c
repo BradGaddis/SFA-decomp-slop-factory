@@ -10,6 +10,10 @@ extern f32 lbl_8038A34C;
 extern f32 lbl_8038A360;
 extern f32 lbl_8038A370;
 
+extern f32 fn_800284DC();
+extern f32 fn_8003C180();
+extern f32 fn_8003C92C();
+extern f32 fn_8015F068();
 u32 fn_80110E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 sp_frame[160] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
@@ -41,7 +45,7 @@ u32 fn_80110E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     s16 temp_r0;
     s32 temp_r3_2;
     s32 temp_r6;
-    u16 temp_r3_5;
+    u16 __attribute__((aligned(16))) temp_r3_5;
     u32 temp_r3;
     u32 temp_r3_3;
     u32 temp_ret;
@@ -54,7 +58,7 @@ u32 fn_80110E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u32 phi_r3_2;
 
     if ((u8) M2C_FIELD(arg0, u8 *, 0x1FC) != 0) {
-        fn_800F9FC0((u32) M2C_FIELD(arg0, u8 *, 0x175), arg0 + 0x208, arg0 + 0x20C, 2U, 1U, M2C_FIELD(arg0, f32 *, 0x180), farg1, farg2, ((s32)0), ((s32)0));
+        fn_800F9FC0((u32) M2C_FIELD(arg0, u8 *, 0x175), arg0 + 0x208, arg0 + 0x20C, 2U, 1U, M2C_FIELD(arg0, f32 *, 0x180), farg1, farg2, ((u32)0), ((s32)0));
         ((s32)0);
         phi_r3_2 = 0x43300000U;
         if (((f32) M2C_FIELD(arg0, s32 *, 0x208) + M2C_FIELD(arg0, f32 *, 0x20C)) == ((f32) M2C_FIELD(arg0, s32 *, 0x200) + M2C_FIELD(arg0, f32 *, 0x204))) {
@@ -104,7 +108,9 @@ loop_21:
             if ((s16) M2C_FIELD(arg0, s16 *, 0x22E) < (s16) M2C_FIELD(arg0, s16 *, 0x22C)) {
                 if (!(((f32) M2C_FIELD(arg0, u8 *, 0x177) + M2C_FIELD(arg0, f32 *, 0x178)) < ((f32) M2C_FIELD(phi_r5, s16 *, 2) + M2C_FIELD(phi_r5, f32 *, 4)))) {
                     temp_r0 = M2C_FIELD(phi_r5, s16 *, 0);
-                    if (temp_r0 != 9) {
+                    if (!(temp_r0 != 9)) {
+                        M2C_FIELD(arg0, u8 *, 0x231) = 0U;
+                    } else {
                         if (temp_r0 < 9) {
                             if (temp_r0 < 8) {
 
@@ -119,8 +125,6 @@ loop_21:
                             M2C_FIELD(arg0, f32 *, 0x23C) = (f32) ((f32) M2C_FIELD(phi_r5, s32 *, 0xC) / lbl_8038A348);
                             M2C_FIELD(arg0, f32 *, 0x240) = (f32) lbl_8038A34C;
                         }
-                    } else {
-                        M2C_FIELD(arg0, u8 *, 0x231) = 0U;
                     }
                     M2C_FIELD(arg0, s16 *, 0x22E) = (s16) (M2C_FIELD(arg0, s16 *, 0x22E) + 1);
                     phi_r5 += 0x18;

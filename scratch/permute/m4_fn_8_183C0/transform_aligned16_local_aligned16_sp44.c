@@ -8,7 +8,7 @@ __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
 extern void *lbl_8_bss_18;
 __declspec(section ".data") extern s32 lbl_8_bss_1C;
-__declspec(section ".data") extern u8 lbl_8_bss_24[];
+__declspec(section ".data") extern u8 *lbl_8_bss_24;
 extern void *lbl_8_bss_28;
 extern void *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;

@@ -19,9 +19,9 @@ extern "C" u32 fn_800C71EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     s32 sp8;
     f32 __attribute__((aligned(16))) temp_f0;
     f32 __attribute__((aligned(16))) temp_f0_2;
-    f32 temp_f24;
-    f32 temp_f26;
-    f32 temp_f26_2;
+    f32 __attribute__((aligned(16))) temp_f24;
+    f32 __attribute__((aligned(16))) temp_f26;
+    f32 __attribute__((aligned(16))) temp_f26_2;
     f32 temp_f26_3;
     f32 temp_f27;
     f32 temp_f27_2;

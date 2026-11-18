@@ -72,7 +72,7 @@ block_8:
     if (!(temp_r3 < 0xB)) {
         goto block_52;
     }
-    if (temp_r3 >= 0xA) {
+    if (!(temp_r3 < 0xA)) {
         goto block_46;
     }
     return;
@@ -118,7 +118,7 @@ block_20:
     if (temp_r0 == 2) {
         goto block_25;
     }
-    if (temp_r0 >= 2) {
+    if (!(temp_r0 < 2)) {
         goto block_26;
     }
     if (temp_r0 >= 1) {

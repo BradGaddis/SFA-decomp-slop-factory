@@ -1,0 +1,22 @@
+[
+  {
+    "unit": "main:__OSUnhandledException",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close12/main/01916317dd71.c",
+    "compiler": "GC/1.0",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_8003B000_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close13/main/3e8329a8a84d.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  }
+]

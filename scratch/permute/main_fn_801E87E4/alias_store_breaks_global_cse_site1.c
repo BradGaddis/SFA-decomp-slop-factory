@@ -150,7 +150,7 @@ LAB_801e896c:
   iVar11 = 2;
   iVar12 = 0x80;
   do {
-    iVar8 = iVar12;
+    *((s32 *) &iVar8) = iVar12;
     pcVar5 = (char *)(param_2 + iVar8);
     pcVar3 = (char *)(param_3 + iVar8);
     cVar15 = (char)iVar10;
@@ -303,7 +303,7 @@ LAB_801e8b44:
   }
   uVar16 = uVar2 >> 3;
   cVar14 = (char)iVar10;
-  iVar10 = iVar12;
+  *((s32 *) &iVar10) = iVar12;
   if (uVar16 != 0) {
     do {
       cVar15 = cVar14 + (char)((iVar11 * (iVar10 - iVar12)) / iVar8);

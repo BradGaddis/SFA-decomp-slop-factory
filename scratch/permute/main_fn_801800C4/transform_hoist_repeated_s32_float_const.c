@@ -3,7 +3,7 @@
 typedef struct S_fn_801800C4_0 {
     s32 s32c_2fa2b0 = (s32) lbl_802FA2B0;
     u8 pad_000[0x38];
-    f32 f_038;
+    f32 __attribute__((aligned(16))) f_038;
     f32 f_03C;
 } S_fn_801800C4_0;
 typedef struct S_fn_801800C4_2 {

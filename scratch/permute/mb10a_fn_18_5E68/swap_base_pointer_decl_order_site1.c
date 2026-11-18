@@ -8,8 +8,8 @@ __declspec(section ".data") extern f32 lbl_18_rodata_74;
 void fn_18_5E68(u8 *arg0) {
     f32 sp30;
     s32 sp2C;
-    s32 sp28;
     f32 sp20;
+    s32 sp28;
     M2C_UNK sp1C;
     f32 sp18;
     f32 sp14;
@@ -34,7 +34,6 @@ void fn_18_5E68(u8 *arg0) {
     u32 b0;
 
     temp_r3 = M2C_FIELD(arg0, u32 **, 0x3C);
-    sp30 = lbl_18_rodata_16C;
     if (temp_r3 == NULL) {
         goto block_3;
     }
@@ -52,8 +51,8 @@ block_3:
     }
     M2C_FIELD(arg0, u32 **, 0x40) = NULL;
 block_6:
-  temp_r3_3 = M2C_FIELD(arg0, u32 **, 0x44);
-     temp_r5 = arg0 + 8;
+    temp_r5 = arg0 + 8;
+    temp_r3_3 = M2C_FIELD(arg0, u32 **, 0x44);
     if (temp_r3_3 == NULL) {
         goto block_9;
     }
@@ -83,8 +82,8 @@ block_15:
     if ((u8) M2C_FIELD(M2C_FIELD(arg0, void **, 0x38), u8 *, 0xE9) == 0) {
         goto block_21;
     }
-    var_r31 = arg0;
-    var_r30 = &lbl_18_data_8;
+  var_r30 = &lbl_18_data_8;
+     var_r31 = arg0;
     var_r27 = 0;
     var_r28 = 0;
 loop_17:
@@ -95,6 +94,7 @@ loop_17:
     temp_r6 = fn_8015F1BC(M2C_FIELD(temp_r3_6, f32 *, 0xC8), M2C_FIELD(temp_r3_6, f32 *, 0xD0), ((s32)0)) + 0x10000;
     sp2C = 0;
     sp28 = (temp_r6 + *var_r30) - 0x8000;
+    sp30 = lbl_18_rodata_16C;
     fn_8003C754(&sp1C, &sp28);
     temp_f2 = sp20;
     temp_f1 = temp_f2 - lbl_18_rodata_160;

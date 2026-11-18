@@ -99,8 +99,8 @@ void fn_11_31560(void) {
                     if ((u32) M2C_FIELD(temp_r5_2, u32 *, 0x18) == 0U) {
 
                     } else {
-                        temp_r5_4 = temp_r5_3 + 0x18;
-                        phi_r5_3 = temp_r5_4;
+  phi_r5_3 = temp_r5_4;
+                         temp_r5_4 = temp_r5_3 + 0x18;
                         if ((u32) M2C_FIELD(temp_r5_3, u32 *, 0x18) == 0U) {
 
                         } else {
@@ -352,11 +352,11 @@ loop_86:
             temp_r5_9 = lbl_80386450 + phi_r4_5;
             M2C_FIELD(temp_r5_9, u8 *, 0x250) = (u8) M2C_FIELD(temp_r5_9, u8 *, 0x498);
             temp_r5_10 = lbl_80386450 + phi_r4_5;
-            M2C_FIELD(temp_r5_10, u8 *, 0x370) = (u8) M2C_FIELD(temp_r5_10, u8 *, 0x5B8);
+            M2C_FIELD(temp_r5_10, u8 *, 0x370) = (M2C_FIELD & 0xFF)(temp_r5_10, u8 *, 0x5B8);
             temp_r5_11 = lbl_80386450 + phi_r4_5;
             M2C_FIELD(temp_r5_11, u8 *, 0x251) = (u8) M2C_FIELD(temp_r5_11, u8 *, 0x499);
             temp_r5_12 = lbl_80386450 + phi_r4_5;
-            M2C_FIELD(temp_r5_12, u8 *, 0x371) = (M2C_FIELD & 0xFF)(temp_r5_12, u8 *, 0x5B9);
+            M2C_FIELD(temp_r5_12, u8 *, 0x371) = (u8) M2C_FIELD(temp_r5_12, u8 *, 0x5B9);
             temp_r5_13 = lbl_80386450 + phi_r4_5;
             M2C_FIELD(temp_r5_13, u8 *, 0x252) = (u8) M2C_FIELD(temp_r5_13, u8 *, 0x49A);
             temp_r5_14 = lbl_80386450 + phi_r4_5;

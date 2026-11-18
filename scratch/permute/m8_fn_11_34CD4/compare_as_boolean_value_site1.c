@@ -184,7 +184,7 @@ loop_40:
     }
     var_r26 = -1;
 block_42:
-    if (var_r26 >= 0) {
+    if ((var_r26 >= 0) != 0) {
         goto block_44;
     }
     var_r7 = -1;

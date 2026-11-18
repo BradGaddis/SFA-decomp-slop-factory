@@ -147,7 +147,7 @@ block_21:
     fn_800A8D94(-2, 0);
     fn_800A8DA8(0x18);
 block_22:
-    temp_ret = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), (u32) &lbl_6_rodata_674, (u32) ((1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6)) | (M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1)) >> 0x1FU);
+    temp_ret = fn_800A8E98(M2C_FIELD(lbl_6_bss_260, u32 *, 0x4C), (u32) &lbl_6_rodata_674, (u32) ((M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1) | (1 - M2C_FIELD(&lbl_802A2D0C, u8 *, 6))) >> 0x1FU);
     fn_800A8278(0x280U, temp_ret, 3U, (*( f32 *)(void *)&(temp_ret)));
     fn_800A8DA8(0);
     fn_800A7134((s32) &lbl_6_rodata_510);

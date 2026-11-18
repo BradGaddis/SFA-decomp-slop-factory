@@ -210,7 +210,7 @@ loop_5:
         } else {
             phi_r5_3 = -1;
         }
-        if (temp_r4_5 != 0) {
+        if (temp_r4_5) {
             phi_r4_7 = arg0 + ((temp_r4_5 * 4) & 0x3FC);
         } else {
             phi_r4_7 = 0;

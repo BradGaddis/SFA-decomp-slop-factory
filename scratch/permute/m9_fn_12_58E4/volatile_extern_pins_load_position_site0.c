@@ -18,8 +18,8 @@ extern volatile f32 lbl_80385B08;
     extern M2C_UNK fn_801239BC;
 u32 fn_12_58E4(s32 arg0, s32 arg1, void *arg2, s32 arg3, s8 arg4) {
     s32 temp_r0;
-    u32 temp_ret;
     u32 temp_r3;
+    u32 temp_ret;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x1B0);
     temp_r3 = temp_ret;

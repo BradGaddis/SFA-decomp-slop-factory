@@ -7,7 +7,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_1488;
 __declspec(section ".data") extern f32 lbl_11_rodata_1498;
 extern u8 *lbl_80386450;
 
-s32 fn_11_3499C(u32 arg0, void const *arg1, void *arg2) {
+s32 fn_11_3499C(u32 arg0, void arg1 * const, void *arg2) {
     u16 s0;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -17,7 +17,7 @@ s32 fn_11_3499C(u32 arg0, void const *arg1, void *arg2) {
     s32 var_r7;
     void *temp_r4;
     u8 *temp_r8;
-    var_r5 * u8;
+    u8 *var_r5;
     u8 *var_r31;
 
     if ((void *) lbl_80386450 != NULL) {

@@ -14,6 +14,8 @@ extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_13_7EA0(u8 *arg0) {
     M2C_UNK sp34;
     M2C_UNK sp28;
@@ -82,8 +84,8 @@ block_4:
   var_r29 = 0;
      var_r27 = arg0;
 loop_7:
-    temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x400);
-    temp_r3 = temp_ret;
+  temp_r3 = temp_ret;
+     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x400);
     if (temp_r3 == 0) {
         goto block_13;
     }
@@ -253,11 +255,11 @@ block_47:
     if (var_r27_2 > 0) {
         goto block_66;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x1B6) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x1B6) <= 0) {
         goto block_66;
     }
     M2C_FIELD(arg0, s16 *, 0x178) = (s16) (M2C_FIELD(arg0, s16 *, 0x178) - 1);
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x178) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x178) > 0) {
         goto block_66;
     }
     var_r3 = fn_800203E4(5);

@@ -8,7 +8,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8025F748;
 __declspec(section ".data") extern M2C_UNK lbl_802FA1F0;
 __declspec(section ".data") extern M2C_UNK lbl_802FA2B0;
 extern void *__restrict lbl_80385190;
-extern s32 lbl_80386440;
+extern volatile s32 lbl_80386440;
 extern void *__restrict lbl_80386AF0;
 extern const f32 lbl_8038A5D4;
 extern const f32 lbl_8038A5D8;
@@ -66,7 +66,7 @@ block_3:
     sp40 = temp_f3;
     sp44 = M2C_FIELD(temp_r31, f32 *, 0x88);
     temp_ret = fn_80070B80(M2C_BITWISE(f32, fn_80070BD0(lbl_8038A5D4, lbl_8038A5D4, temp_f3, farg3, M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */))));
-    temp_f1 = M2C_BITWISE(f32, temp_ret);
+    temp_f1 = (temp_ret);
     var_r3 = temp_ret;
     if (lbl_8038A5D8 == temp_f1) {
         goto block_10;
@@ -120,7 +120,7 @@ loop_5:
     temp_r5_5 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r5_5 + 4);
     *temp_r5_5 = sp18;
-    if (var_r4 >= 2) {
+    if (!(var_r4 < 2)) {
         goto block_7;
     }
     var_f0 = lbl_8038A6A4 * (M2C_FIELD(temp_r31, f32 *, 0x21C) * temp_f1);

@@ -31,9 +31,9 @@ extern const f32 lbl_8038AE10;
 u32 fn_80177900(u32 arg0, s32 arg1) {
     s32 sp8;                                        /* compiler-managed */
     s32 temp_r0;
-    s32 temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0_2;
     s32 temp_r0_3;
-    s32 __attribute__((aligned(16))) temp_r0_4;
+    s32 temp_r0_4;
     s32 temp_r0_5;
     u32 var_r3;
 
@@ -177,7 +177,7 @@ block_43:
     if (arg1 >= 2) {
         goto block_48;
     }
-    if (!arg1) {
+    if (arg1 == 0) {
         goto block_53;
     }
     if (arg1 >= 0) {

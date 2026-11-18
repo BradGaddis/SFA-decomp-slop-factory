@@ -255,7 +255,7 @@ extern "C" void fn_801BDC48(void *arg0) {
             if (temp_r6 == 7) {
                 var_r7 += 0x40;
             }
-            var_r6 = 1 + temp_r6;
+            var_r6 = temp_r6 + 1;
             var_ctr -= 1;
         } while (var_ctr != 0);
         return;
@@ -275,7 +275,7 @@ extern "C" void fn_801BDC48(void *arg0) {
             M2C_FIELD(var_r7_3, s32 *, 4) = (s32) (((temp_r10_3 >> 0x18U) & ~0xFFFFFF00) | (temp_r9_3 << 8));
             M2C_FIELD(var_r7_3, s32 *, 0x40) = (s32) (((temp_r11_3 >> 0x18U) & ~0xFFFFFF00) | (temp_r10_3 << 8));
             M2C_FIELD(var_r7_3, s32 *, 0x44) = (s32) ((M2C_FIELD(var_r8_2, u8 *, 0xF) & ~0xFFFFFF00) | (temp_r11_3 << 8));
-            var_r7_4 = var_r7_3 + 8;
+            var_r7_4 = 8 + var_r7_3;
             if (var_r6_2 == 7) {
                 var_r7_4 += 0x40;
             }
@@ -309,7 +309,7 @@ extern "C" void fn_801BDC48(void *arg0) {
             temp_r11_5 = M2C_FIELD(var_r8_3, u32 *, 9);
             M2C_FIELD(var_r7_5, s32 *, 0) = (s32) (((temp_r9_5 >> 8U) & ~0xFF000000) | (M2C_FIELD(var_r8_3, s32 *, -3) << 0x18));
             temp_r8_3 = (unsigned char *) (var_r8_3 + temp_r5_3);
-            M2C_FIELD(var_r7_5, s32 *, 4) = (s32) (((temp_r10_5 >> 8U) & ~0xFF000000) | (temp_r9_5 << 0x18));
+            M2C_FIELD(var_r7_5, s32 *, 4) = (s32) ((temp_r9_5 << 0x18) | ((temp_r10_5 >> 8U)));
             M2C_FIELD(var_r7_5, s32 *, 0x40) = (s32) (((temp_r11_5 >> 8U) & ~0xFF000000) | (temp_r10_5 << 0x18));
             M2C_FIELD(var_r7_5, s32 *, 0x44) = (s32) ((((u32) M2C_FIELD(var_r8_3, u32 *, 0xD) >> 8U) & ~0xFF000000) | (temp_r11_5 << 0x18));
             var_r7_6 = var_r7_5 + 8;

@@ -1,5 +1,9 @@
 #include "types.h"
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_801EF254(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
@@ -49,7 +53,7 @@ extern "C" u32 fn_800F511C(u32 arg0, u32 arg1) {
     M2C_UNK *sp1D0;
     M2C_UNK *sp1C4;
     M2C_UNK *sp1B8;
-    M2C_UNK *sp1AC;
+    sp1AC * M2C_UNK;
     M2C_UNK *sp1A0;
     M2C_UNK *sp194;
     M2C_UNK sp18C;
@@ -70,7 +74,7 @@ extern "C" u32 fn_800F511C(u32 arg0, u32 arg1) {
     u32 b0;
 
     temp_r4 = (unsigned char *)(&lbl_8021573C - 4);
-    M2C_STRUCT_COPY((s32) &sp188 + 4, (s32) 4 + temp_r4, 0x68);
+    M2C_STRUCT_COPY((s32) &sp188 + 4, (s32) temp_r4 + 4, 0x68);
     M2C_FIELD((&sp188 + 0x68), s32 *, 4) = (s32) M2C_FIELD((temp_r4 + 0x68), s32 *, 4);
     spDC = &lbl_8025ACE0;
     sp60 = &lbl_8025ACE0;

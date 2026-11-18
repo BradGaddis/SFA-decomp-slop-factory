@@ -4,9 +4,9 @@ extern u8 *lbl_80386450;
 
 void fn_11_34498(void) {
     s32 *var_r9;
-    s32 temp_r29;
-    s32 temp_r29_2;
     s32 temp_r29_3;
+    s32 temp_r29_2;
+    s32 temp_r29;
     s32 temp_r29_4;
     s32 var_ctr;
     s32 var_r10;
@@ -17,10 +17,10 @@ void fn_11_34498(void) {
     u32 *temp_r5;
     u32 temp_r5_2;
     u8 *temp_r11;
-    u8 *var_r7;
-    u8 *var_r12;
     void *temp_r4;
     u8 *var_r8;
+    u8 *var_r12;
+    u8 *var_r7;
 
     var_r3 = 0;
     var_r10 = 0;

@@ -253,8 +253,8 @@ void fn_11_168E8(u8 *arg0) {
         fn_8015EA1C(&arg_sp40, &arg_sp40, M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));
         fn_8015EA1C(&arg_sp30, &arg_sp30);
         temp_f31 = ((f32) var_r30 * lbl_11_rodata_D50) + var_f31;
-        fn_800CC4C0(temp_r29_2, arg0, &arg_sp40, (void *) arg_spB4, (void *) temp_r28, NULL, (void *)1, M2C_ERROR(/* Unable to find stack arg 0x0 in block */));
-        fn_800CC4C0(temp_r29_2 + 0xC, arg0, &arg_sp30, (void *) arg_spB4, (void *) temp_r28, NULL, (void *)1, M2C_ERROR(/* Unable to find stack arg 0x0 in block */));
+        fn_800CC4C0(temp_r29_2, arg0, &arg_sp40, (void *) arg_spB4, (void *) temp_r28, NULL, (void *)1);
+        fn_800CC4C0(temp_r29_2 + 0xC, arg0, &arg_sp30, (void *) arg_spB4, (void *) temp_r28, NULL, (void *)1);
     }
     if ((u32) (M2C_FIELD(arg0, s32 *, 0x100) & 7) == (u32) (fn_801272A4() & 7)) {
         fn_11_38D38(M2C_FIELD(arg0, s32 *, 0x128), 3);

@@ -29,7 +29,7 @@ void fn_801AC1C4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     void *temp_r3_2;
 
     temp_cr0_eq = arg0 == 0;
-    if (temp_cr0_eq) {
+    if (temp_cr0_eq != 0) {
         goto block_24;
     }
     if ((temp_cr0_eq == 0)) {

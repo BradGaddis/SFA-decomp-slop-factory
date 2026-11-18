@@ -23,8 +23,8 @@ void fn_8018EE74(void) {
     void *temp_r3;
     void *temp_r3_3;
 
-    var_r31 = &lbl_80328460;
-    var_r29 = 0;
+  var_r29 = 0;
+     var_r31 = &lbl_80328460;
     var_r30 = &lbl_80328D00;
 loop_33:
     if (var_r29 < (s32) lbl_80386B30) {

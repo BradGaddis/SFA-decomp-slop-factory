@@ -13,9 +13,9 @@ extern u8 lbl_6_data_B90[];
 extern u8 lbl_6_data_B9C[];
 
 extern s32 fn_8001CAB4(s32);
-extern "C" s32 fn_8001C924(s32);
+extern s32 fn_8001C924(s32);
 extern void fn_8001D904(void);
-extern void fn_801FA8E4(u8 *, s32);
+extern "C" void fn_801FA8E4(u8 *, s32);
 
 #define I(o, off) (*(s32 *)((u8 *)(o) + (off)))
 #define U(o, off) (*(u32 *)((u8 *)(o) + (off)))
@@ -28,7 +28,7 @@ void fn_6_11184(u8 *o)
     u8 *q;
     u8 t;
     s32 n;
-    s32 mode;
+    u8 mode;
 
     q = (u8 *)fn_8001CAB4(SB(o, 0x2fd));
     B(lbl_80385C90, 1) = B(lbl_802995E0, 0x1d);
@@ -44,7 +44,7 @@ void fn_6_11184(u8 *o)
     B(lbl_802A2B60, 0x122) = SB(q, 0x15) == 0;
     B(lbl_802A2B60, 0x123) = SB(q, 0x16) == 0;
     B(lbl_802A2B60, 0x125) = B(q, 0x18);
-    B(lbl_802A2B60, 0x126) = mode == 0;
+    B(lbl_802A2B60, 0x126) = (s8) mode == 0;
     switch (n) {
     case 0:
     default:
@@ -69,12 +69,12 @@ void fn_6_11184(u8 *o)
         t = *(u8 *)(lbl_6_data_B90 + B(o, 0x302));
         I(lbl_802995E0, 0x24) = (s8)t;
         B(lbl_80385C90, 0) = mode;
-        B(lbl_802A2D20, 0) = *(&lbl_80385120_8 + mode);
+        B(lbl_802A2D20, 0) = *(&lbl_80385120_8 + (u8) mode);
         break;
     case 2:
         I(lbl_802995E0, 0x24) = 0;
         B(lbl_80385C90, 0) = mode;
-        B(lbl_802A2D20, 0) = *(&lbl_80385120_8 + mode);
+        B(lbl_802A2D20, 0) = *(&lbl_80385120_8 + (u8) mode);
         I(lbl_802995E0, 0x28) = 0;
         H(lbl_802995E0, 0x40) = 0;
         B(q, 0x6d) = 1;

@@ -14,7 +14,7 @@ extern M2C_UNK lbl_80385440;
 extern u8 lbl_80385C90;
 extern s16 lbl_80385F96;
 extern f32 lbl_803887AC;
-extern f32 lbl_803887BC;
+extern volatile f32 lbl_803887BC;
 extern const f32 lbl_803887D4;
 extern const f32 lbl_803887F8;
 extern f32 lbl_8038880C;

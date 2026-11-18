@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -37,8 +38,8 @@ extern "C" u32 fn_80071288(f32 farg0, f32 farg1, f32 farg2, M2C_UNK *arg1) {
     M2C_UNK (*temp_r12)(M2C_UNK *);
     M2C_UNK *var_r4;
     f32 temp_f2;
-    f32 var_f2;
     f32 temp_f3;
+    f32 var_f2;
     u32 var_r5;
 
     var_r4 = arg1;
@@ -54,8 +55,8 @@ extern "C" u32 fn_80071288(f32 farg0, f32 farg1, f32 farg2, M2C_UNK *arg1) {
     }
     var_r5 = lbl_80385B34;
 block_4:
-    var_r4 = (M2C_UNK *)0x43300000;
-    var_f2 = (lbl_80387EC8 * (f32) var_r5) / (f32) (*(u32 *)0x800000F8 / 240);
+  var_f2 = (lbl_80387EC8 * (f32) var_r5) / (f32) (*(u32 *)0x800000F8 / 240);
+     var_r4 = (M2C_UNK *)0x43300000;
     if (!(lbl_80385B00 > lbl_80387DE8)) {
         goto block_6;
     }

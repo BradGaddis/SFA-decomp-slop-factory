@@ -14,9 +14,9 @@ extern "C" f32 lbl_8038A8EC;
 
 extern "C" void fn_80126188(void) {
     s32 temp_r31;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f1_2;
-    f32 __attribute__((aligned(16))) temp_f31;
+    f32 temp_f31;
     s32 temp_r28;
     s32 phi_r31;
     u32 b0;

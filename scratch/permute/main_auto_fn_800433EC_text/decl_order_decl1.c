@@ -20,9 +20,9 @@ u32 fn_800433EC(u32 arg0, u32 arg1) {
     s32 sp14;
     s32 sp10;
     s32 spC;
+    s32 temp_r6;
     u32 sp8;
     u8 *temp_r3;
-    s32 temp_r6;
 
     sp8 = arg1;
     sp14 = M2C_FIELD(&lbl_8020A498, s32 *, 0);

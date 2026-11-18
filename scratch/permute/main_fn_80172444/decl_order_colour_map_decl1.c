@@ -30,8 +30,8 @@ extern f32 lbl_8038AD90;
 u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u16 s0;
     s32 sp44;
-    s32 sp40;
     s32 sp3C;
+    s32 sp40;
     M2C_UNK *sp38;
     u8 sp34;
     M2C_UNK sp30;
@@ -63,8 +63,8 @@ u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u8 *temp_r3_5;
     u8 *temp_r3_6;
     u8 *temp_r3_7;
-    u8 var_r5;
     u8 *temp_r3_8;
+    u8 var_r5;
 
     var_r29 = arg0;
     sp40 = fn_8017528C();

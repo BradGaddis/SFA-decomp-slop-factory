@@ -5,7 +5,7 @@ u32 fn_801D30B0(u32 arg0, u32 arg1, u32 arg2) {
     s32 spC;
     s32 sp8;
     s16 temp_r7_10;
-    s16 temp_r7_11;
+    s16 __attribute__((aligned(16))) temp_r7_11;
     s32 temp_r0;
     s32 temp_r0_4;
     s32 temp_r10;
@@ -163,7 +163,7 @@ loop_11:
     temp_r8_4 = temp_r12_3 >> 0x1FU;
     temp_r7_4 = (temp_r12_3 << 0x1A) - temp_r8_4;
     temp_r12_4 = temp_r12_3 + 1;
-    *(var_r3 + ((((temp_r7_2 << 6) | (temp_r7_2 >> 0x1AU)) + temp_r8_2) * 4)) = -1;
+    *(var_r3 + ((((temp_r7_2 >> 0x1AU) | (temp_r7_2 << 6)) + temp_r8_2) * 4)) = -1;
     temp_r8_5 = temp_r12_4 >> 0x1FU;
     temp_r7_5 = (temp_r12_4 << 0x1A) - temp_r8_5;
     temp_r12_5 = temp_r12_4 + 1;
@@ -171,7 +171,7 @@ loop_11:
     temp_r8_6 = temp_r12_5 >> 0x1FU;
     temp_r7_6 = (temp_r12_5 << 0x1A) - temp_r8_6;
     temp_r12_6 = temp_r12_5 + 1;
-    *(var_r3 + ((((temp_r7_4 >> 0x1AU) | (temp_r7_4 << 6)) + temp_r8_4) * 4)) = -1;
+    *(var_r3 + ((((temp_r7_4 << 6) | (temp_r7_4 >> 0x1AU)) + temp_r8_4) * 4)) = -1;
     temp_r8_7 = temp_r12_6 >> 0x1FU;
     temp_r7_7 = (temp_r12_6 << 0x1A) - temp_r8_7;
     *(var_r3 + ((((temp_r7_5 << 6) | (temp_r7_5 >> 0x1AU)) + temp_r8_5) * 4)) = -1;

@@ -13,10 +13,8 @@ extern "C" const f32 lbl_80387620;
 extern "C" const f32 lbl_80387624;
 
 extern "C" void fn_8004227C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
-    u16 s0;
     void __restrict[0] temp_r4;
     void *__restrict temp_r4_2;
-    u32 b0;
     void *__restrict temp_r4_3;
 
     if ((s32) arg1 == 1) {
@@ -92,8 +90,8 @@ block_16:
     temp_r4_3 = (u8 *)&lbl_80226D00 + 0x2E0;
     M2C_FIELD(arg0, f32 *, 0x2D8) = (f32) M2C_FIELD(temp_r4_3, f32 *, 4);
     M2C_FIELD(arg0, f32 *, 0x2DC) = (f32) M2C_FIELD(temp_r4_3, f32 *, 4);
-    M2C_FIELD(arg0, s16 *, 0x2E0) = M2C_FIELD(temp_r4_3, s32 *, 0x10);
-    M2C_FIELD(arg0, s16 *, 0x2E2) = M2C_FIELD(temp_r4_3, s32 *, 0x10);
+    M2C_FIELD(arg0, s16 *, 0x2E0) = (s16) M2C_FIELD(temp_r4_3, s32 *, 0x10);
+    M2C_FIELD(arg0, s16 *, 0x2E2) = (s16) M2C_FIELD(temp_r4_3, s32 *, 0x10);
     fn_80040C8C(farg0);
     fn_800406C8(arg0 + 0x17C, (u8 *)&lbl_80226D00 + 0x1B4, (s32) arg3, M2C_ERROR(/* Read from unset register $r6 */));
     fn_800406C8(M2C_FIELD(arg0, s32 *, 0x2E8) + 0x38, (u8 *)&lbl_80226D00 + 0x218, (s32) arg3, M2C_ERROR(/* Read from unset register $r6 */));

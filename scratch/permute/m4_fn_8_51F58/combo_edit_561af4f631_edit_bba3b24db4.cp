@@ -2,26 +2,6 @@
 
 
 
-
-
-
-
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -31,7 +11,7 @@
 /* One-shot PMF table fix-up plus a pointer-to-member-function dispatch.
  * On the first call the 18-word block at lbl_8_data_2978+0x00 is copied to
  * +0x48 (the live PMF table), four 12-byte slots at +0x90..+0xBC are filled
- * from lbl_8021C890, then the index word at *(*self).f_0B8 selects the 12-byte
+ * from lbl_8021C890, then the index word at *self->f_0B8 selects the 12-byte
  * member pointer and __ptmf_scall runs it.
  */
 
@@ -98,7 +78,7 @@ extern "C" void fn_8_51F58(Self *self, s32 a1, s32 a2) {
                 lbl_8_bss_4C0 = 1;
             }
             pmf = &((PMF *) dst)[*(u32 *) self->f_0B8];
-            if (fn_801EF7D0((void *)((void *)((void *)((void *)((void *)((void *)((void *)(pmf)))))))) != 0) {
+            if (fn_801EF7D0((void *)((void *)(pmf))) != 0) {
                 (((Base *) self)->**pmf)();
             }
         }

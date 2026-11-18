@@ -5,6 +5,22 @@
 
 
 
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -36,10 +52,10 @@ typedef struct {
     f32 f1D8;
     f32 f1DC;
     f32 f1E0;
-    f32 f1F0;
-    f32 f1EC;
     f32 f1E4;
     f32 f1E8;
+    f32 f1F0;
+    f32 f1EC;
 } CObj;
 
 #undef M2C_FIELD

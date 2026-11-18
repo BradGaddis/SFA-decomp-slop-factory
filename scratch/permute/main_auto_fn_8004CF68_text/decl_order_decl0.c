@@ -1,6 +1,9 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
+extern f32 fn_8003C370();
+extern f32 fn_8003C7E8();
+extern f32 fn_8003C844();
 M2C_UNK fn_80047C18(u32, M2C_UNK);                  /* extern */
 extern volatile f32 lbl_80385B00;
 extern f32 lbl_80385B08;
@@ -85,7 +88,7 @@ u32 fn_8004CF68(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
         M2C_FIELD(arg0, s8 *, 0x334) = 2;
         M2C_FIELD(arg0, u32 *, 0x304) = 0U;
         M2C_FIELD(arg0, f32 *, 0x308) = (f32) lbl_8038780C;
-        M2C_FIELD(arg0, u32 *, 0x31C) = 1U;
+        if (M2C_FIELD(arg0, f32 *, 0x308)) M2C_FIELD(arg0, u32 *, 0x31C) = 1U;
         M2C_FIELD(arg0, u32 *, 0x318) = 1U;
         M2C_FIELD(arg0, f32 *, 0x320) = (f32) M2C_FIELD(arg0, f32 *, 0x110);
         M2C_FIELD(arg0, f32 *, 0x1A4) = (f32) lbl_80387808;
@@ -96,7 +99,7 @@ u32 fn_8004CF68(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
         var_f31 = lbl_80387808;
         M2C_FIELD(arg0, f32 *, 0x308) = (f32) (M2C_FIELD(arg0, f32 *, 0x308) + lbl_80385B08);
         temp_f0_2 = M2C_FIELD(arg0, f32 *, 0x308) / lbl_803878B8;
-        if (temp_f0_2 > var_f31) {
+        if ((temp_f0_2 > var_f31) != 0) {
 
         } else {
             var_f31 = temp_f0_2;
@@ -110,7 +113,7 @@ u32 fn_8004CF68(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
             var_f2 = lbl_803878BC;
             M2C_FIELD(arg0, f32 *, 0x110) = (f32) (M2C_FIELD(arg0, f32 *, 0x110) + lbl_803878A0);
             temp_f0_3 = M2C_FIELD(arg0, f32 *, 0x110);
-            if (temp_f0_3 > var_f2) {
+            if ((temp_f0_3 > var_f2) != 0) {
 
             } else {
                 var_f2 = temp_f0_3;

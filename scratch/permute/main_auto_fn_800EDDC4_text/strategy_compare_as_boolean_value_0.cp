@@ -38,7 +38,7 @@ extern "C" u8 lbl_80386254;
 extern "C" const f32 lbl_80389864;
 extern "C" const f32 lbl_80389878;
 extern "C" const f32 lbl_8038987C;
-extern "C" const f64 lbl_80389880;
+extern "C" f64 lbl_80389880;
 extern "C" const f32 lbl_80389888;
 extern "C" const f32 lbl_803898BC;
 extern "C" const f32 lbl_803898DC;
@@ -57,8 +57,7 @@ extern "C" u32 fn_800EDDC4(u32 arg0) {
     f32 temp_f27;
     f32 temp_f29;
     s32 sp8;
-    f32 temp_f26_2;
-    f32 temp_ret;
+    u32 u;
     f64 var_f0;
     s32 temp_r27;
     s32 temp_r3;
@@ -118,27 +117,26 @@ block_4:
     temp_f31 = lbl_80389864;
     temp_f27 = lbl_8038987C;
 loop_5:
-    if (temp_f31 != ((temp_f29 * (f32) fn_801F9500()) / temp_f30)) {
-        goto block_7;
+    u = fn_801F9500();
+    if (temp_f31 != ((temp_f29 * (f32) u) / temp_f30)) {
+        u = fn_801F9500();
+        temp_f26 = (lbl_80389888 * (f32) u) / lbl_80389878;
+        u = fn_801F9500();
+        var_f0 = __frsqrte((lbl_80389888 * (f32) u) / lbl_80389878) * (f64) temp_f26;
+        temp_f26 = (f32) var_f0;
+    } else {
+        temp_f26 = (f32) lbl_80389880;
     }
-    var_f0 = lbl_80389880;
-    goto block_8;
-block_7:
-  var_f0 = __frsqrte((lbl_80389888 * (f32) fn_801F9500()) / lbl_80389878) * (f64) temp_f26;
-     temp_f26 = (lbl_80389888 * (f32) fn_801F9500()) / lbl_80389878;
-block_8:
-    temp_f26_2 = (f32) var_f0;
     temp_r27 = (s32) (f32) ((fn_801F9500() << 0x10) / 32767);
-    temp_f24 = temp_f26_2 * fn_8015EFD0(temp_r27);
-    temp_f25 = (temp_f27 * (f32) fn_801F9500()) / temp_f30;
-    temp_ret = fn_8015F068(temp_r27);
+    temp_f24 = temp_f26 * fn_8015EFD0(temp_r27);
+    u = fn_801F9500();
+    temp_f25 = (temp_f27 * (f32) u) / temp_f30;
     var_r28 += 1;
-    M2C_FIELD(var_r31, f32 *, 0) = (f32) (temp_f26_2 * temp_ret);
+    M2C_FIELD(var_r31, f32 *, 0) = (f32) (temp_f26 * fn_8015F068(temp_r27));
     M2C_FIELD(var_r31, f32 *, 4) = temp_f25;
     M2C_FIELD(var_r31, f32 *, 8) = temp_f24;
     var_r31 += 3;
     if ((var_r28 < 0x3C) != 0) {
         goto loop_5;
     }
-    return (*( u32 *)(void *)&(temp_ret));
 }

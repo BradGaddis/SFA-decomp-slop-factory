@@ -48,7 +48,7 @@ void fn_11_40DE4(u8 *arg0) {
     f32 temp_f2;
     f32 temp_f31;
     f32 var_f1;
-    s16 temp_r3_2;
+    s32 temp_r3_2;
     s16 temp_r4;
     s32 var_r31;
     u8 *temp_r31;

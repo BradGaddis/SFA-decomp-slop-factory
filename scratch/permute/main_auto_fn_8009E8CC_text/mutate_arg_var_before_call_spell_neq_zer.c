@@ -12,7 +12,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8020B8D0;
 __declspec(section ".data") extern M2C_UNK lbl_80234F00;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern u32 lbl_80385FB8;
-extern f32 lbl_803889DC;
+extern const f32 lbl_803889DC;
 extern const M2C_UNK lbl_80388A3C;
 extern const M2C_UNK lbl_80388A44;
 
@@ -36,7 +36,7 @@ extern u32 fn_8009E8C8();
     void *temp_r22;
     u8 *var_r22;
 
-    if ((u32) lbl_80385FB8 != 0) {
+    if ((u32) lbl_80385FB8) {
         fn_8003CFD0((u32) &lbl_802B2900, lbl_80385FB8);
         lbl_80385FB8 = 0;
     }
@@ -107,7 +107,7 @@ loop_5:
             temp_r24 = M2C_FIELD(var_r22, s16 *, 0x10);
             temp_f31 = M2C_FIELD(var_r22, f32 *, 0xC);
             temp_r3_3 = fn_8003D1D4((u32) &lbl_802B2900, temp_r3, -1U, 0x160U);
-            if (temp_r3_3) {
+            if (temp_r3_3 != 0) {
                 M2C_FIELD(temp_r3_3, s16 *, 0xE) = 0x160;
                 M2C_FIELD(temp_r3_3, M2C_UNK **, 0x1C) =  (int *) (&lbl_80388A3C);
                 M2C_FIELD(temp_r3_3, u32 *, 0x20) = (u32) fn_8009DD90;

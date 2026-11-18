@@ -127,14 +127,14 @@ void fn_11_3607C(s32 arg0, s16 arg1, void *arg2, void *arg3, s32 arg4) {
                 }
             } else {
                 temp_r3_4 = M2C_FIELD(lbl_80386450, u8 *, 0x250);
-                if (temp_r3_4 < 0xFFU) {
+                if (!(temp_r3_4 >= 0xFFU)) {
                     M2C_FIELD(lbl_80386450, u8 *, 0x250) = (u8) (temp_r3_4 + 1);
                 }
             }
         }
         temp_r0 = M2C_FIELD(temp_r3, s16 *, 0x104);
         if (temp_r0 != 0x42) {
-            if (temp_r0 < 0x42) {
+            if (!(temp_r0 >= 0x42)) {
                 switch (temp_r0) {                  /* switch 1; irregular */
                 case 0x34:                          /* switch 1 */
                     var_r3_2 = 0;
@@ -191,7 +191,7 @@ loop_48:
                         fn_11_3846C(temp_r3, 5);
                         return;
                     }
-                    if (temp_r4_2 > 0) {
+                    if (!(temp_r4_2 <= 0)) {
                         var_r5_2 = (u8 *)&lbl_11_data_1300 + 0xC8;
                         var_r4_2 = (unsigned char *) (temp_r3 + 0x144);
                         var_r3_3 = 0;

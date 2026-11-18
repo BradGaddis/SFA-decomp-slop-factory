@@ -6,12 +6,12 @@ __declspec(section ".data") extern M2C_UNK lbl_8029A8B0;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern const f32 lbl_80385B08;
+extern f32 lbl_80385B08;
 extern void *lbl_80386138;
 extern s8 lbl_80386148;
 extern f32 lbl_80389140;
 extern const f32 lbl_80389144;
-extern const f32 lbl_80389148;
+extern f32 lbl_80389148;
 extern const f32 lbl_8038914C;
 extern const f32 lbl_80389150;
 extern const f32 lbl_80389154;
@@ -45,8 +45,8 @@ void fn_800C3258(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     f32 temp_f1;
     f32 temp_f2;
-    s16 temp_r3_4;
     s32 temp_r0;
+    s16 temp_r3_4;
     s32 temp_r0_2;
     s32 temp_r4;
     s32 temp_r4_2;
@@ -118,8 +118,8 @@ block_10:
             fn_801775E4();
             arg_sp50 = lbl_80389144;
             *((s32 *) &arg_sp48) = lbl_80389140;
-            arg_sp54 = lbl_80389144;
-            arg_sp40 = lbl_80389144;
+            *((s32 *) &arg_sp54) = lbl_80389144;
+            *((s32 *) &arg_sp40) = lbl_80389144;
             temp_r4_2 = M2C_FIELD(lbl_80386138, s32 *, 0x58) * 0x14;
             if ((u32) M2C_FIELD(((u8 *)&lbl_8025A4A8 + temp_r4_2), u32 *, 4) != 0U) {
                 phi_f5 = lbl_80389148;

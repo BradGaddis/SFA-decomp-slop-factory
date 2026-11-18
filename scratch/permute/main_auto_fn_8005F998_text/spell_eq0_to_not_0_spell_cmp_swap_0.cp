@@ -118,11 +118,11 @@ extern "C" u32 fn_8005F998(f32 farg0) {
     }
     if (M2C_FIELD(&lbl_802B869C, f32 *, 0) > lbl_80387DB0) {
         temp_f13 = __fres(M2C_FIELD(&lbl_802B869C, f32 *, 0));
-        spC = lbl_80387DB4;
+        *((s32 *) &spC) = lbl_80387DB4;
         sp8 = (temp_f2 - M2C_FIELD(&lbl_802B8690, f32 *, 0)) * temp_f13;
     } else if (M2C_FIELD(&lbl_802B869C, f32 *, 0) < lbl_80387DB8) {
         temp_f12 = __fres(M2C_FIELD(&lbl_802B869C, f32 *, 0));
-        sp8 = lbl_80387DB4;
+        *((s32 *) &sp8) = lbl_80387DB4;
         spC = (temp_f5 - M2C_FIELD(&lbl_802B8690, f32 *, 0)) * temp_f12;
     } else {
         spC = lbl_80387DB4;
@@ -162,7 +162,7 @@ extern "C" u32 fn_8005F998(f32 farg0) {
     do {
         temp_f13_4 = *phi_r6;
         ((s32)0);
-        if ((temp_f13_4 == lbl_80387DA4) && (temp_f13_4 < phi_f28) && ((temp_r9 = *phi_r8, temp_f31 = (M2C_FIELD(&lbl_802B869C, f32 *, 0) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 0), temp_f30 = (M2C_FIELD(&lbl_802B869C, f32 *, 4) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 4), temp_f29 = (M2C_FIELD(&lbl_802B869C, f32 *, 8) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 8), ((!temp_r9) != 0)) || ((((s32)0), ((temp_f31 == temp_f2) != 0)) && (temp_f31 < temp_f5))) && ((temp_r9 == 1) || ((((s32)0), ((temp_f30 == temp_f3) != 0)) && (temp_f30 < temp_f6))) && ((temp_r9 == 2) || ((((s32)0), ((temp_f29 == temp_f4) != 0)) && (temp_f29 < temp_f7)))) {
+        if ((temp_f13_4 == lbl_80387DA4) && (temp_f13_4 < phi_f28) && ((temp_r9 = phi_r8[0], temp_f31 = (M2C_FIELD(&lbl_802B869C, f32 *, 0) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 0), temp_f30 = (M2C_FIELD(&lbl_802B869C, f32 *, 4) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 4), temp_f29 = (M2C_FIELD(&lbl_802B869C, f32 *, 8) * temp_f13_4) + M2C_FIELD(&lbl_802B8690, f32 *, 8), (((!temp_r9)) != 0)) || ((((s32)0), ((temp_f31 == temp_f2) != 0)) && (temp_f31 < temp_f5))) && ((temp_r9 == 1) || ((((s32)0), ((temp_f30 == temp_f3) != 0)) && (temp_f30 < temp_f6))) && ((temp_r9 == 2) || ((((s32)0), ((temp_f29 == temp_f4) != 0)) && (temp_f29 < temp_f7)))) {
             phi_f28 = temp_f13_4;
             phi_r11 = phi_r10;
             phi_r11 = phi_r10;
@@ -174,8 +174,8 @@ extern "C" u32 fn_8005F998(f32 farg0) {
         phi_r8 += 2;
         phi_ctr = temp_ctr;
         phi_r10 += 1;
-    } while (temp_ctr != 0);
-    if (0 <= phi_r11) {
+    } while (temp_ctr);
+    if (phi_r11 >= 0) {
         temp_f8 = (M2C_FIELD(&lbl_802B869C, f32 *, 4) * phi_f28_2) + M2C_FIELD(&lbl_802B8690, f32 *, 4);
         temp_f0 = (M2C_FIELD(&lbl_802B869C, f32 *, 0) * phi_f28_2) + M2C_FIELD(&lbl_802B8690, f32 *, 0);
         temp_f9 = (M2C_FIELD(&lbl_802B869C, f32 *, 8) * phi_f28_2) + M2C_FIELD(&lbl_802B8690, f32 *, 8);

@@ -9,7 +9,6 @@ extern "C" M2C_UNK fn_800FA77C(f32, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK,
 extern "C" const f32 lbl_80389F64;
 
 extern "C" u32 fn_80106134(u32 arg0) {
-    u16 s0;
     f32 var_f31;
     s32 temp_r0_10;
     s32 temp_r0_2;
@@ -41,7 +40,7 @@ extern "C" u32 fn_80106134(u32 arg0) {
     var_r3 = M2C_FIELD(arg0, u8 *, 0x22E);
     temp_r4 = M2C_FIELD(arg0, s32 *, 0xE8);
     temp_r5 = (int) ((void *) ((s8) var_r3 << 5));
-    temp_r6 = (void *) (temp_r4 + temp_r5);
+    temp_r6 = (void *) (temp_r5 + temp_r4);
     switch ((s8) temp_r7) {                         /* switch 1; irregular */
     case 0:                                         /* switch 1 */
         break;

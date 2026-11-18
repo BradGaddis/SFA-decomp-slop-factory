@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8021C500;
 u32 fn_801ED148(u32 arg0, u32 arg1, u32 arg2) {
     u32 *temp_r28;
     u32 temp_r27;
-    u32 temp_r30;
+    u32 __attribute__((aligned(16))) temp_r30;
     u32 temp_r30_2;
     u32 temp_r3;
     u32 temp_r3_2;
@@ -46,7 +46,7 @@ u32 fn_801ED148(u32 arg0, u32 arg1, u32 arg2) {
             if ((s32) var_r5 == 0) {
                 temp_r28 = (unsigned int *)((u8 *)&lbl_8021C500 + 4);
                 temp_r3 = *temp_r28;
-                if (temp_r27 > temp_r3) {
+                if (!(temp_r27 <= temp_r3)) {
                     var_r6_2 = 0x700;
                     temp_r30_2 = ((temp_r27 - temp_r3) + temp_r3) - 1;
                     if (temp_r30_2 < temp_r3) {

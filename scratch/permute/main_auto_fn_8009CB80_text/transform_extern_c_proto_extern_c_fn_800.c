@@ -1,8 +1,8 @@
 #include "types.h"
 extern u32 fn_800139B8();
-extern u32 fn_80014E84();
+extern "C" u32 fn_80014E84();
 extern u32 fn_80015A30();
-extern "C" u32 fn_8003CE84();
+extern u32 fn_8003CE84();
 extern u32 fn_8003CFD0();
 extern u32 fn_8003D1D4();
 extern u32 fn_80067A14();

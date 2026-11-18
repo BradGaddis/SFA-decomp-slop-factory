@@ -29,9 +29,9 @@ u32 fn_8010CF7C(u32 arg0) {
     M2C_UNK *var_r31;
     f32 __attribute__((aligned(16))) temp_ret;
     M2C_UNK *var_r30;
-    f32 var_f1_10;
+    f32 __attribute__((aligned(16))) var_f1_10;
     f32 var_f1_11;
-    f32 __attribute__((aligned(16))) var_f1_12;
+    f32 var_f1_12;
     f32 var_f1_2;
     f32 var_f1_3;
     f32 var_f1_4;

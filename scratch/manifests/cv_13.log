@@ -1,0 +1,74 @@
+main:fn_8015D660: GATE-PASS via chain 'fixpoint' (1s)
+[1/18] main:fn_8015D660: fixpoint
+main:auto_fn_800FB918_text: GATE-PASS via chain 'fixpoint' (1s)
+[2/18] main:auto_fn_800FB918_text: fixpoint
+[3/18] main:fn_801E7858: no chain closes it
+main:auto_03_80029520_text: GATE-PASS via chain 'all' (6s)
+[4/18] main:auto_03_80029520_text: all
+[5/18] main:auto_fn_8009FB2C_text: no chain closes it
+[6/18] m8:fn_11_168E8: no chain closes it
+[7/18] main:fn_8019F850: no chain closes it
+[8/18] main:auto_fn_80018774_text: no chain closes it
+[9/18] main:auto_fn_800267A4_text: no chain closes it
+[10/18] m8:fn_11_11AF0: no chain closes it
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+cand_store: fn_801DD934: refused a body containing a selftest probe function
+[11/18] main:fn_801DD934: no chain closes it
+main:fn_801A0D0C: GATE-PASS via chain 'fixpoint' (2s)
+[12/18] main:fn_801A0D0C: fixpoint
+[13/18] mb01b:fn_15_2570: no chain closes it
+main:auto_03_80057218_text: GATE-PASS via chain 'fixpoint' (1s)
+[14/18] main:auto_03_80057218_text: fixpoint
+[15/18] main:auto_fn_80011798_text: no chain closes it
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+cand_store: fn_18_22AC: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp18;) - re-author from the split assembly instead
+[16/18] mb10a:fn_18_22AC: no chain closes it
+[17/18] m8:fn_11_B3CC: no chain closes it
+[18/18] main:fn_801B1968: no chain closes it
+{
+ "units": 18,
+ "rows": 5,
+ "by_chain": {
+  "fixpoint": 4,
+  "none": 13,
+  "all": 1
+ },
+ "manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/manifests/cv_13.json",
+ "skipped": []
+}

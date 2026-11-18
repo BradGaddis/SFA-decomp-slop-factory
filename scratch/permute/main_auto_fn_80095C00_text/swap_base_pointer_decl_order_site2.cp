@@ -92,10 +92,10 @@ void fn_80095C00(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
     u32 sp48;
     u32 sp30;
     u32 sp2C;
-  temp_f4 = M2C_FIELD(lbl_80385190, f32 *, 0);
-   temp_f5 = M2C_FIELD(lbl_80385190, f32 *, 4);
-    temp_f28 = M2C_FIELD(arg0, f32 *, 0) - temp_f4;
-    temp_f6 = M2C_FIELD(lbl_80385190, f32 *, 8);
+  temp_f5 = M2C_FIELD(lbl_80385190, f32 *, 4);
+   temp_f4 = M2C_FIELD(lbl_80385190, f32 *, 0);
+  temp_f6 = M2C_FIELD(lbl_80385190, f32 *, 8);
+     temp_f28 = M2C_FIELD(arg0, f32 *, 0) - temp_f4;
   temp_f29 = M2C_FIELD(arg0, f32 *, 8) - temp_f6;
      temp_f7 = M2C_FIELD(arg0, f32 *, 4) - temp_f5;
     temp_f9 = temp_f28 * temp_f28;

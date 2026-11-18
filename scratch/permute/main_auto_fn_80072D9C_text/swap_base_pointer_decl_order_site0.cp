@@ -32,10 +32,10 @@ extern "C" u32 fn_80072D9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     spC = M2C_FIELD(&lbl_8020B090, s32 *, 4);
     sp10 = M2C_FIELD(&lbl_8020B090, s32 *, 8);
     sp14 = M2C_FIELD(&lbl_8020B090, s32 *, 0xC);
-    if (!(temp_r30 != NULL)) {
-        return 0U;
-    }
+    if (temp_r30 != NULL) {
         goto block_2;
+    }
+    return 0U;
 block_2:
     if ((s32) arg1 == 2) {
         goto block_9;

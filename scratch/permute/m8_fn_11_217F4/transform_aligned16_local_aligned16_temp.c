@@ -8,10 +8,10 @@ extern s32 fn_11_3D610();                               /* extern */
 extern M2C_UNK fn_11_420F8();   /* extern */
 extern M2C_UNK fn_80011CCC(); /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_1070;
-__declspec(section ".data") extern const f32 lbl_11_rodata_1080;
-__declspec(section ".data") extern const f32 lbl_11_rodata_108C;
+__declspec(section ".data") extern f32 lbl_11_rodata_1080;
+__declspec(section ".data") extern f32 lbl_11_rodata_108C;
 __declspec(section ".data") extern f32 lbl_11_rodata_109C;
-__declspec(section ".data") extern const f32 lbl_11_rodata_10B0;
+__declspec(section ".data") extern f32 lbl_11_rodata_10B0;
 __declspec(section ".data") extern f32 lbl_11_rodata_10C8;
 __declspec(section ".data") extern f32 lbl_11_rodata_10D4;
 __declspec(section ".data") extern f32 lbl_11_rodata_10E4;

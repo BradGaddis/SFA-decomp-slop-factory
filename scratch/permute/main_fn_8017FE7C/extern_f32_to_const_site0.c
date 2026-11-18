@@ -55,10 +55,8 @@ u32 fn_8017FE7C(u32 arg0, u32 arg1) {
     *temp_r3 = 0xB0;
     temp_r3_2 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_2 + 2);
-    *temp_r3_2 = (s16) arg1;
-    var_ctr = arg1;
-    if (arg1 > 0U) {
-        do {
+    *(s16 *) temp_r3_2 = (s16) arg1;
+    for (var_ctr = 0; (s32) var_ctr < (s32) arg1; var_ctr++) {
             temp_r3_3 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
             sp10 = M2C_FIELD(var_r31, f32 *, 0);
             M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_3 + 4);
@@ -93,8 +91,6 @@ u32 fn_8017FE7C(u32 arg0, u32 arg1) {
             temp_r3_9 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
             M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_9 + 1);
             *temp_r3_9 = var_r8;
-            var_ctr -= 1;
-        } while (var_ctr != 0);
     }
     fn_801818A4();
     temp_r5_2 = fn_8017528C() - sp1C;

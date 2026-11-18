@@ -19,9 +19,9 @@ typedef struct S_fn_80180598_0 {
     f32 f_03C;
 } S_fn_80180598_0;
 extern f32 fn_8015EFD0();
-extern f32 fn_8015F068();
+extern "C" f32 fn_8015F068();
 extern s32 fn_80180D0C();
-extern "C" void fn_80174EF8();
+extern void fn_80174EF8();
 extern void fn_8017508C();
 extern const f32 lbl_8038AE90;
 extern const f32 lbl_8038AE94;

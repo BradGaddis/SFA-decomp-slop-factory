@@ -104,7 +104,7 @@ block_18:
         goto block_32;
     }
     temp_r3_4 = M2C_FIELD(arg0, u8 *, 0x141);
-    if (temp_r3_4 >= 0x64U) {
+    keep the source, add -opt nocse so 0x64U is reloaded per chain {
         goto block_25;
     }
     if (temp_r27 != 0xB) {
@@ -123,7 +123,7 @@ block_24:
     M2C_FIELD(arg0, u8 *, 0x141) = (u8) ((M2C_FIELD(arg0, u8 *, 0x141) / 12) * 0xC);
     goto block_65;
 block_25:
-    keep the source, add -opt nocse so 0xC8U is reloaded per chain {
+    if (temp_r3_4 >= 0xC8U) {
         goto block_29;
     }
     if (temp_r3_4 > 0x66U) {

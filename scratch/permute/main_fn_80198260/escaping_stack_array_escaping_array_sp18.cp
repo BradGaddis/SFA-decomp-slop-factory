@@ -217,7 +217,7 @@ block_28:
     temp_r27_3 = fn_8019C1DC( (void *)(M2C_UNK)(temp_r26_2) );
     temp_r3_9 = fn_8019C1D4( (void *)(M2C_UNK)(temp_r26_2) );
     var_r4 = temp_r28_2 - M2C_FIELD(arg0, s32 *, 0x34);
-    if (temp_r3_9 >= var_r4) {
+    if (!(temp_r3_9 < var_r4)) {
         goto block_30;
     }
     var_r4 = temp_r3_9;

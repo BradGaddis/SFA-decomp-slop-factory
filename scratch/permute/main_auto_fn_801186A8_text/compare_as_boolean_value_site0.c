@@ -1,12 +1,13 @@
 #include "types.h"
 
 typedef struct S_auto_fn_801186A8_text_0 {
-    u8 pad_000[0x34];
+    u8 __attribute__((aligned(16))) pad_000[0x34];
     s32 f_034;
     u8 pad_038[0xB6];
     u8 f_0EE;
     u8 pad_0EF[0xD];
     u8 f_0FC;
+    u8 _pad8[0x8];
 } S_auto_fn_801186A8_text_0;
 extern f32 fn_8015EFD0();
 extern f32 fn_8015F068();
@@ -15,7 +16,7 @@ extern void * fn_8003D1D4();
 extern void fn_80118864();
 extern void fn_8015E904(...);
 extern const f32 lbl_8038A5D8;
-extern f32 lbl_8038A5F8;
+extern const f32 lbl_8038A5F8;
 extern u8 *lbl_802B2900;
 
 void fn_801186A8(S_auto_fn_801186A8_text_0 *arg0, s32 arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 farg8, f32 farg9, f32 farg10, f32 farg11, f32 farg12) {

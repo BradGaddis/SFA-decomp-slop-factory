@@ -8,8 +8,8 @@ extern f32 lbl_80385B08;
 void fn_17_5FB8(void const *arg0, s32 arg3) {
     f32 temp_f0;
     f32 var_f1_2;
-    f32 var_f1;
     f32 temp_f0_2;
+    f32 var_f1;
     s32 temp_r0;
     s32 temp_r31;
     s32 temp_r3;
@@ -24,10 +24,10 @@ void fn_17_5FB8(void const *arg0, s32 arg3) {
     if (temp_r0 == 2) {
         goto block_18;
     }
-    if (temp_r0 >= 2) {
+    if (2 <= temp_r0) {
         goto block_5;
     }
-    if (temp_r0 == 0) {
+    if (!temp_r0) {
         goto block_7;
     }
     if (temp_r0 >= 0) {

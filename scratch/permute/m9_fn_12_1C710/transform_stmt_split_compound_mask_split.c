@@ -1,6 +1,6 @@
 #include "types.h"
 extern void fn_8001295C(s32, s32, s32);
-extern "C" s32 fn_80015AB8(s32);
+extern s32 fn_80015AB8(s32);
 extern s32 fn_80015AFC(s32);
 extern u32 fn_8003D1D4(u32, u32, u32, u32);
 extern u32 fn_80067D2C(u32, u32, u32, u32, u32);
@@ -53,8 +53,8 @@ void fn_12_1C710(void *arg0, void *arg1, s32 arg2, s32 arg3, f32 farg0, f32 farg
         temp_f4 = M2C_FIELD(arg0, f32 *, 4) - M2C_FIELD(&lbl_8029B2F0, f32 *, 4);
         temp_f3 = M2C_FIELD(arg0, f32 *, 0) - M2C_FIELD(;
         temp_f3 = temp_f3 & lbl_8029B2F0, f32 *, 0);
-  temp_f2_2 = (temp_f2 * temp_f2) + ((temp_f3 * temp_f3) + (temp_f4 * temp_f4));
-   temp_f2 = M2C_FIELD(arg0, f32 *, 8) - M2C_FIELD(&lbl_8029B2F0, f32 *, 8);
+        temp_f2 = M2C_FIELD(arg0, f32 *, 8) - M2C_FIELD(&lbl_8029B2F0, f32 *, 8);
+        temp_f2_2 = (temp_f2 * temp_f2) + ((temp_f3 * temp_f3) + (temp_f4 * temp_f4));
         if (lbl_12_rodata_B60 == temp_f2_2) {
             var_f31 = lbl_12_rodata_B58;
         } else {

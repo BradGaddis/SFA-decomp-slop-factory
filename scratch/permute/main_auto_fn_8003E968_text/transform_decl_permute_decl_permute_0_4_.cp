@@ -1,7 +1,6 @@
 #include "types.h"
 
 
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -12,6 +11,8 @@ extern "C" M2C_UNK fn_8003CE84(M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_8003CFD0(M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_8003D1D4(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_8003DB74(M2C_UNK);
+
+extern "C" u32 fn_8003ECF8();
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
@@ -34,7 +35,6 @@ extern "C" const f32 lbl_80387548;
     extern M2C_UNK fn_8003FB88;
     extern M2C_UNK fn_8003FB94;
     extern M2C_UNK fn_8003ECE4;
-    extern M2C_UNK fn_8003ECF8;
 extern "C" u32 fn_8003E968(u32 arg0, u32 arg1) {
     s32 var_r28;
     u32 temp_r25_2;

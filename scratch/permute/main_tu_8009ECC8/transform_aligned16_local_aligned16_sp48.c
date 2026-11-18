@@ -23,9 +23,9 @@ extern const f32 lbl_80388A78;
 
 void fn_8009ECC8(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, u8 *arg0) {
     f32 sp54;
+    f32 __attribute__((aligned(16))) sp48;
     f32 sp50;
     f32 sp4C;
-    f32 __attribute__((aligned(16))) sp48;
     f32 sp44;
     f32 sp40;
     f32 sp3C;

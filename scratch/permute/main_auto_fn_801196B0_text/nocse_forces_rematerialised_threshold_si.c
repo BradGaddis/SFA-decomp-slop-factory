@@ -129,8 +129,8 @@ block_6:
 block_7:
     temp_f2 = M2C_FIELD(arg0, f32 *, 0xF0) * lbl_80385B08;
     temp_f1 = M2C_FIELD(arg0, f32 *, 0x100) * temp_f2;
-  arg_sp40 = temp_f1;
-   arg_sp44 = M2C_FIELD(arg0, f32 *, 0x104) * temp_f2;
+  arg_sp44 = M2C_FIELD(arg0, f32 *, 0x104) * temp_f2;
+     arg_sp40 = temp_f1;
     arg_sp48 = M2C_FIELD(arg0, f32 *, 0x108) * temp_f2;
     M2C_FIELD(arg0, f32 *, 0x80) = (f32) (M2C_FIELD(arg0, f32 *, 0x80) + temp_f1);
     M2C_FIELD(arg0, f32 *, 0x84) = (f32) (M2C_FIELD(arg0, f32 *, 0x84) + arg_sp44);

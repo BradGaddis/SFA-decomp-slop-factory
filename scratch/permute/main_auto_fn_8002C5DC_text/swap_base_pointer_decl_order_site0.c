@@ -54,8 +54,8 @@ u32 fn_8002C5DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     temp_ret = fn_8015F1BC(M2C_FIELD(arg0, f32 *, 0x200), M2C_FIELD(arg0, f32 *, 0x208));
     fn_8015D484(temp_ret, (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret)));
     *((s32 *) &var_r27) = arg0;
-  var_r22 = 0;
-     var_r31 = &lbl_8020A150;
+  var_r31 = &lbl_8020A150;
+   var_r22 = 0;
     var_r28 = &lbl_8020A150;
 loop_1:
     fn_8015EA1C(var_r27 + 0x23C, var_r28, M2C_ERROR(/* Unable to find stack arg 0x0 in block */), M2C_ERROR(/* Unable to find stack arg 0x4 in block */), M2C_ERROR(/* Unable to find stack arg 0x8 in block */));

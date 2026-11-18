@@ -40,7 +40,7 @@ u32 fn_8001C51C(u32 arg0, u32 arg1) {
                     var_r8 += 8;
                     var_r3 = temp_r0_2 + temp_r3 + (s8) temp_r5 + (s8) M2C_FIELD(temp_r6 + var_r7, M2C_UNK *, 0);
                     var_ctr -= 1;
-                } while (var_ctr != 0);
+                } while (var_ctr);
                 var_r4 &= 7;
                 if (var_r4 != 0) {
                     goto block_11;

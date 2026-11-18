@@ -83,8 +83,12 @@ void fn_12_1BD54(u8 *arg0) {
     fn_801243BC(arg0 + 0xE8);
     fn_80106FBC(&arg_spA0);
     if (!(M2C_FIELD(arg0, u16 *, 0x100) & 0x4000)) {
+        u8 s241;
+        s32 v158;
         fn_8001DA20(0U, (u32) &arg_sp90);
-        if (((u8) M2C_FIELD(arg0, u8 *, 0x241) != 6) && (M2C_FIELD[0](arg0, s32 **, 0x158) & 1)) {
+        s241 = M2C_FIELD(arg0, u8 *, 0x241);
+        v158 = M2C_FIELD[0](arg0, s32 **, 0x158);
+        if ((s241 != 6) && (v158 & 1)) {
             M2C_FIELD(arg0, u8 *, 0x241) = 6U;
             M2C_FIELD(arg0, f32 *, 0x11C) = (f32) lbl_12_rodata_B28;
             M2C_FIELD(arg0, f32 *, 0x1DC) = (f32) lbl_12_rodata_B1C;

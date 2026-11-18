@@ -1,12 +1,18 @@
 #pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_8029A650;
-extern s32 lbl_80385AFC;
-extern s16 lbl_80385BD0;
 
-void fn_800168CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_80142CA4(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801815DC(M2C_UNK);
+ M2C_UNK fn_801F6038(M2C_UNK, M2C_UNK);
+
+__declspec(section ".data") extern M2C_UNK lbl_8029A650;
+ s32 lbl_80385AFC;
+ s16 lbl_80385BD0;
+
+ void fn_800168CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s16 *var_r29;
     s16 temp_r0;
     s16 temp_r0_2;
@@ -193,7 +199,7 @@ block_42:
     if (var_ctr != 0) {
         goto loop_22;
     }
-    var_r26 = temp_r3;
+    var_r26 = (unsigned char *) (temp_r3);
     var_r25 = var_r27;
     var_r23 = 0;
 loop_44:

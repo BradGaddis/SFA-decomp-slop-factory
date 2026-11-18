@@ -20,8 +20,8 @@ void fn_13_21A8(u8 const arg0[0], s32 arg3) {
 #define arg_sp38 (*(f32 *)(sp_frame + 0x18))
 
     f32 temp_f1;
-    f32 temp_f5;
     f32 temp_f6;
+    f32 temp_f5;
     u32 *var_r29;
     u32 *var_r5;
     u8 *temp_r3;

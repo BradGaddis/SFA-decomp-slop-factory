@@ -1,7 +1,7 @@
 #include "types.h"
 
 extern void fn_8001747C();
-extern void fn_8001A598();
+extern void fn_8001A598(...);
 extern s32 lbl_80385F44;
 extern s32 lbl_80385F48;
 extern s32 lbl_80385F50;
@@ -80,7 +80,7 @@ loop_5:
                     temp_r9_2 = lbl_802CD178 + ((var_r8 + 1) * 0x10);
                     M2C_FIELD(var_r10, s32 *, 0) = (s32) M2C_FIELD(temp_r9_2, s32 *, 0);
                     M2C_FIELD(var_r10, s32 *, 4) = (s32) M2C_FIELD(temp_r9_2, s32 *, 4);
-                    M2C_FIELD(var_r10, s32 *, 8) = (s32) M2C_FIELD(temp_r9_2, s32 *, 8);
+                    if (M2C_FIELD(var_r10, s32 *, 4)) M2C_FIELD(var_r10, s32 *, 8) = (s32) M2C_FIELD(temp_r9_2, s32 *, 8);
                     temp_r9_3 = lbl_802CD178 + ((var_r8 + 2) * 0x10);
                     temp_r5 = (var_r8 + 3) * 0x10;
                     temp_r6 = var_r8 + 4;
@@ -88,7 +88,7 @@ loop_5:
                     var_r8 += 4;
                     M2C_FIELD(var_r10, s32 *, 0x10) = (s32) M2C_FIELD(temp_r9_3, s32 *, 0);
                     M2C_FIELD(var_r10, s32 *, 0x14) = (s32) M2C_FIELD(temp_r9_3, s32 *, 4);
-                    if (M2C_FIELD(var_r10, s32 *, 0x14)) M2C_FIELD(var_r10, s32 *, 0x18) = (s32) M2C_FIELD(temp_r9_3, s32 *, 8);
+                    M2C_FIELD(var_r10, s32 *, 0x18) = (s32) M2C_FIELD(temp_r9_3, s32 *, 8);
                     temp_r9_4 = &lbl_802CD178[temp_r5];
                     M2C_FIELD(var_r10, s32 *, 0x1C) = (s32) M2C_FIELD(temp_r9_3, s32 *, 0xC);
                     M2C_FIELD(var_r10, s32 *, 0x20) = (s32) M2C_FIELD(temp_r9_4, s32 *, 0);

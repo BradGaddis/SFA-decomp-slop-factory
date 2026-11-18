@@ -13,7 +13,7 @@ extern void fn_18_5E3C();
 __declspec(section ".data") extern M2C_UNK lbl_18_data_14;
 __declspec(section ".data") extern f32 lbl_18_rodata_114;
 __declspec(section ".data") extern f32 lbl_18_rodata_118;
-__declspec(section ".data") extern f32 lbl_18_rodata_11C;
+__declspec(section ".data") extern const f32 lbl_18_rodata_11C;
 __declspec(section ".data") extern const f32 lbl_18_rodata_74;
 __declspec(section ".data") extern f32 lbl_18_rodata_90;
 extern M2C_UNK lbl_802B2900;
@@ -29,7 +29,6 @@ void fn_18_2D0C(s32 arg0) {
     u32 temp_ret_2;
     u32 temp_ret_3;
 
-    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x170);
     temp_r3 = temp_ret;
     if (temp_r3 == 0) {
@@ -155,6 +154,7 @@ block_23:
     fn_18_32E4(temp_r3);
     var_r28 = 0;
 loop_24:
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_3 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x120);
     temp_r3_3 = temp_ret_3;
     if (temp_r3_3 == 0) {

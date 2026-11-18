@@ -38,7 +38,7 @@ extern void fn_8015D840();
 extern void fn_801621B0();
 extern const f32 lbl_8038A874;
 extern const f32 lbl_8038A890;
-extern u8 lbl_802600F0[];
+extern u8 *lbl_802600F0;
 
 void fn_80124720(S_auto_fn_80124720_text_0 *arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 farg8, f32 farg9, f32 farg10, f32 farg11, f32 farg12) {
     u8 sp_frame[64] __attribute__((aligned(16)));
@@ -124,6 +124,7 @@ void fn_80124720(S_auto_fn_80124720_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
             fn_8015D484((s32) temp_r3_3);
         }
         fn_8015D25C(&arg_sp10);
+        /* add `extern f32 fn_80070990(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_f1 = fn_80070990(*var_r30, (u32) &arg_sp10, lbl_8038A890);
         if (temp_f1 > temp_f31_2) {
             fn_801621B0((u32) *var_r30, temp_f1);

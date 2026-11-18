@@ -1,7 +1,7 @@
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_15A4;
-__declspec(section ".data") extern const f32 lbl_11_rodata_15C8;
+__declspec(section ".data") extern f32 lbl_11_rodata_15C8;
 __declspec(section ".data") extern f32 lbl_11_rodata_15D4;
 __declspec(section ".data") extern f32 lbl_11_rodata_15D8;
 __declspec(section ".data") extern f32 lbl_11_rodata_15F0;
@@ -11,18 +11,42 @@ __declspec(section ".data") extern f32 lbl_11_rodata_15FC;
 __declspec(section ".data") extern f32 lbl_11_rodata_1600;
 __declspec(section ".data") extern f32 lbl_11_rodata_1604;
 
-    extern M2C_UNK arg_sp88;
-    extern M2C_UNK arg_sp84;
-    extern M2C_UNK arg_sp5C;
-    extern M2C_UNK arg_sp7C;
-    extern M2C_UNK arg_sp78;
-    extern M2C_UNK arg_sp1C;
-    extern M2C_UNK arg_sp24;
-    extern M2C_UNK arg_sp2C;
-    extern M2C_UNK arg_sp3C;
-    extern M2C_UNK arg_sp44;
-void fn_11_3AE0C(u8 * __restrict arg0, void * __restrict arg1, s32 arg2, f32 farg0, void * __restrict arg_sp0, M2C_UNK arg_sp10, u32 * __restrict arg_sp18, u32 * __restrict arg_sp20, u32 * __restrict arg_sp28, u32 * __restrict arg_sp30, u32 arg_sp34, u32 * __restrict arg_sp38, u32 * __restrict arg_sp40, u32 * __restrict arg_sp48, u32 arg_sp4C, u32 * __restrict arg_sp50, u32 arg_sp54, s16 arg_sp58, u32 * __restrict arg_sp60, u32 arg_sp64, f32 arg_sp68, f32 arg_sp6C, f32 arg_sp70, f32 arg_sp74, f32 arg_sp80, M2C_UNK arg_sp90) {
-    u8 *self = arg0;
+void fn_11_3AE0C(u8 *arg0, void *arg1, s32 arg2, f32 farg0) {
+    f32 __m2c_bw1;
+    u8 sp_frame[104] __attribute__((aligned(16)));
+#define arg_sp0 (*(void* *)(sp_frame - 0x20))
+#define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
+#define arg_sp18 (*(u32* *)(sp_frame - 0x8))
+#define arg_sp1C (*(s32 *)(sp_frame - 0x4))
+#define arg_sp20 (*(u32* *)(sp_frame + 0x0))
+#define arg_sp24 (*(s32 *)(sp_frame + 0x4))
+#define arg_sp28 (*(u32* *)(sp_frame + 0x8))
+#define arg_sp2C (*(s32 *)(sp_frame + 0xC))
+#define arg_sp30 (*(u32* *)(sp_frame + 0x10))
+#define arg_sp34 (*(u32 *)(sp_frame + 0x14))
+#define arg_sp38 (*(u32* *)(sp_frame + 0x18))
+#define arg_sp3C (*(s32 *)(sp_frame + 0x1C))
+#define arg_sp40 (*(u32* *)(sp_frame + 0x20))
+#define arg_sp44 (*(s32 *)(sp_frame + 0x24))
+#define arg_sp48 (*(u32* *)(sp_frame + 0x28))
+#define arg_sp4C (*(u32 *)(sp_frame + 0x2C))
+#define arg_sp50 (*(u32* *)(sp_frame + 0x30))
+#define arg_sp54 (*(u32 *)(sp_frame + 0x34))
+#define arg_sp58 (*(s16 *)(sp_frame + 0x38))
+#define arg_sp5C (*(u16 *)(sp_frame + 0x3C))
+#define arg_sp60 (*(u32* *)(sp_frame + 0x40))
+#define arg_sp64 (*(u32 *)(sp_frame + 0x44))
+#define arg_sp68 (*(f32 *)(sp_frame + 0x48))
+#define arg_sp6C (*(f32 *)(sp_frame + 0x4C))
+#define arg_sp70 (*(f32 *)(sp_frame + 0x50))
+#define arg_sp74 (*(f32 *)(sp_frame + 0x54))
+#define arg_sp78 (*(f32 *)(sp_frame + 0x58))
+#define arg_sp7C (*(f32 *)(sp_frame + 0x5C))
+#define arg_sp80 (*(f32 *)(sp_frame + 0x60))
+#define arg_sp84 (*(f32 *)(sp_frame + 0x64))
+#define arg_sp88 (*(f32 *)(sp_frame + 0x68))
+#define arg_sp90 (*(M2C_UNK *)(sp_frame + 0x70))
+
     u32 *var_r5;
     u32 *var_r6;
     u32 var_r29;
@@ -31,53 +55,39 @@ void fn_11_3AE0C(u8 * __restrict arg0, void * __restrict arg1, s32 arg2, f32 far
     u8 var_r4_2;
     u8 var_r8;
     u8 *temp_r3;
-    void *temp_r3_2;
+    u8 *temp_r3_2;
 
-    u8 *sp;
-    u32 saved_reg_r28;
-    u32 saved_reg_r29;
-    u32 saved_reg_r30;
-    u32 saved_reg_r31;
-    u32 saved_reg_f31;
-    u32 saved_reg_lr;
-    *(sp + (-0xC0 - ((s32) sp & 0xF))) = (unsigned char) (sp);
-    M2C_FIELD(sp, s32 *, 4) = (s32) saved_reg_lr;
-    M2C_FIELD(sp, f64 *, -0x10) = (f64) saved_reg_f31;
-    M2C_FIELD(sp, s32 *, -0x14) = (s32) saved_reg_r31;
-    M2C_FIELD(sp, s32 *, -0x18) = (s32) saved_reg_r30;
-    M2C_FIELD(sp, s32 *, -0x1C) = (s32) saved_reg_r29;
-    M2C_FIELD(sp, s32 *, -0x20) = (s32) saved_reg_r28;
     arg_sp60 = NULL;
     arg_sp64 = -1U;
     var_r29 = 0x22D;
     temp_r3 = (unsigned char *) (fn_8003E944(0));
     if (temp_r3 != NULL) {
         fn_8015E8A8(&arg_sp90, arg1, temp_r3 + 0x40);
-        ((s32)0);
-        if (M2C_BITWISE(f32, fn_8015ECE4(((s32)0), ((s32)0), ((s32)0), ((s32)0))) == lbl_11_rodata_15F0) {
+        __m2c_bw1 = (fn_8015ECE4());
+        if ((*( f32 *)(void *)&__m2c_bw1) <= lbl_11_rodata_15F0) {
             var_r29 = 0x22E;
         }
     }
     if (!arg2) {
         fn_800D335C((u32) &arg_sp50, 0U, 0U, var_r29, (u32) arg1, 0U, 0U, 1U, farg0);
         arg_sp60 = arg_sp50;
-        arg_sp64 = arg_sp54;
+        *((s32 *) &arg_sp64) = arg_sp54;
         arg_sp80 = M2C_FIELD(arg1, f32 *, 0);
         arg_sp84 = M2C_FIELD(arg1, f32 *, 4);
         arg_sp88 = M2C_FIELD(arg1, f32 *, 8);
-    } else if ((s16) M2C_FIELD(self, s16 *, 0xF4) == 0x32) {
+    } else if ((s16) M2C_FIELD(arg0, s16 *, 0xF4) == 0x32) {
         arg_sp74 = lbl_11_rodata_15D8;
         arg_sp78 = lbl_11_rodata_15F4;
         arg_sp7C = lbl_11_rodata_15D8;
         arg_sp58 = 0;
         arg_sp58 = 0;
         arg_sp5C = -0x8000;
-        fn_800D335C((u32) &arg_sp48, 0U, (u32) self, var_r29, (u32) &arg_sp74, (u32) &arg_sp58, 0U, 1U, lbl_11_rodata_15F8);
+        fn_800D335C((u32) &arg_sp48, 0U, (u32) arg0, var_r29, (u32) &arg_sp74, (u32) &arg_sp58, 0U, 1U, lbl_11_rodata_15F8);
         arg_sp60 = arg_sp48;
         arg_sp64 = arg_sp4C;
         arg_sp40 = arg_sp48;
         arg_sp44 = arg_sp4C;
-        fn_800D2EF8(&arg_sp40, (s32) (self + 0x40));
+        fn_800D2EF8(&arg_sp40, (s32) (arg0 + 0x40));
         if ((s32) var_r29 == 0x22E) {
             arg_sp38 = arg_sp60;
             arg_sp3C = arg_sp64;
@@ -135,7 +145,7 @@ void fn_11_3AE0C(u8 * __restrict arg0, void * __restrict arg1, s32 arg2, f32 far
     if ((var_r6 != NULL) && ((u32) *var_r6 == arg_sp64)) {
         var_r4_2 = 1;
     }
-    if (var_r4_2) {
+    if (var_r4_2 != 0) {
         var_r8 = 0;
         if ((var_r6 != NULL) && ((u32) *var_r6 == arg_sp64)) {
             var_r8 = 1;
@@ -145,6 +155,6 @@ void fn_11_3AE0C(u8 * __restrict arg0, void * __restrict arg1, s32 arg2, f32 far
         } else {
             var_r6 = NULL;
         }
-        fn_8009145C(0x28U, (u32) &arg_sp80, 0U, (u32) var_r6, ((s32)0), (u32) var_r8, ((s32)0), lbl_11_rodata_15C8, lbl_11_rodata_15D8);
+        fn_8009145C(0x28U, (u32) &arg_sp80, 0U, (u32) var_r6, lbl_11_rodata_15C8, lbl_11_rodata_15D8);
     }
 }

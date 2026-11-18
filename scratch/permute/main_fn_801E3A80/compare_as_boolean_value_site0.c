@@ -3,13 +3,14 @@
 __declspec(section ".data") extern M2C_UNK lbl_8021B56C;
 __declspec(section ".data") extern s32 lbl_8037F040;
 
-s32 fn_801E3A80(void *arg0) {
+s32 fn_801E3A80(void * __restrict arg0) {
+    void *self = arg0;
     s32 temp_r0;
-    s32 temp_r0_4;
-    s32 temp_r0_5;
-    s32 temp_r23;
-    s32 temp_r24;
-    s32 temp_r31;
+    s32 __attribute__((aligned(16))) temp_r0_4;
+    s32 __attribute__((aligned(16))) temp_r0_5;
+    s32 __attribute__((aligned(16))) temp_r23;
+    s32 __attribute__((aligned(16))) temp_r24;
+    s32 __attribute__((aligned(16))) temp_r31;
     s32 temp_r3;
     s32 temp_r3_2;
     s32 temp_r4;
@@ -30,10 +31,10 @@ s32 fn_801E3A80(void *arg0) {
     s32 phi_r5_2;
     u32 b0;
 
-    temp_r5 = M2C_FIELD(arg0, s32 *, 0x14);
-    temp_r4 = M2C_FIELD(arg0, s32 *, 0);
+    temp_r5 = M2C_FIELD(self, s32 *, 0x14);
+    temp_r4 = M2C_FIELD(self, s32 *, 0);
   phi_r5_2 = temp_r5;
-     temp_r0 = M2C_FIELD(arg0, s32 *, 4);
+     temp_r0 = M2C_FIELD(self, s32 *, 4);
     if ((temp_r5 <= 0) != 0) {
         phi_r5_2 = 1;
     }
@@ -64,10 +65,10 @@ s32 fn_801E3A80(void *arg0) {
         phi_r4 = 0;
         phi_r5 = 0;
     } else {
-        temp_r0_4 = M2C_FIELD(arg0, s32 *, 0x24);
-        temp_r31 = M2C_FIELD(arg0, s32 *, 0x10);
-        temp_r23 = M2C_FIELD(arg0, s32 *, 8);
-        temp_r24 = M2C_FIELD(arg0, s32 *, 0xC);
+        temp_r0_4 = M2C_FIELD(self, s32 *, 0x24);
+        temp_r31 = M2C_FIELD(self, s32 *, 0x10);
+        temp_r23 = M2C_FIELD(self, s32 *, 8);
+        temp_r24 = M2C_FIELD(self, s32 *, 0xC);
         if ((temp_r0_4 >= 4) || (temp_r0_4 < 0)) {
             fn_801E0538((s32) &lbl_8021B56C, (s32) &lbl_8037F040);
         }

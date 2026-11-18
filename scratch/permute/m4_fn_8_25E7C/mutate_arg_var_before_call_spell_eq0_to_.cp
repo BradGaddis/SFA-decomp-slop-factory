@@ -54,7 +54,7 @@ extern "C" void fn_8_25E7C(u8 *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     temp_r3 = (unsigned char *) (M2C_FIELD(arg0, void **, 0x138));
     temp_r31 = temp_r3 + 8;
     if ((u32) (arg0 + (temp_r30 + 0x114)) != (u32) temp_r31) {
-        temp_r29 = temp_r30 + arg0;
+        temp_r29 = arg0 + temp_r30;
         temp_r4 = M2C_FIELD(temp_r29, s32 **, 0x118);
         if (temp_r4 != NULL) {
             temp_r0 = *temp_r4 - 1;

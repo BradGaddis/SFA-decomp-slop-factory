@@ -5,7 +5,7 @@ extern const f32 lbl_8038AF80;
 extern f32 lbl_8038AF84;
 extern const f32 lbl_8038AF88;
 
-void fn_801891D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
+extern "C" void fn_801891D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 sp1C;
     f32 sp14;
     f32 sp18;

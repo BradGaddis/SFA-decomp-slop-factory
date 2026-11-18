@@ -44,8 +44,8 @@ void fn_12_236FC(u8 *arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f7;
     s32 temp_r4;
     f32 phi_f3;
-    f32 phi_f5;
     f32 phi_f2;
+    f32 phi_f5;
 
     u8 *sp28;
     u8 *sp24;

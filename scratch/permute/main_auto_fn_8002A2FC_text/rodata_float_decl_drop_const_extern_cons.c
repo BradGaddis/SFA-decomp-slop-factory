@@ -22,7 +22,7 @@ extern f32 lbl_803871C0;
 extern f32 lbl_803871C4;
 
 void fn_8002A2FC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
-    u8 sp_frame[184] __attribute__((aligned(16)));
+    u8 sp_frame[188] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))

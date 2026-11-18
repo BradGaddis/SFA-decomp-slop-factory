@@ -1,0 +1,4 @@
+population: 7 open size-equal / multiset-unequal bodies at seq>=95
+{"unit": "main:auto_fn_80072D9C_text", "seq": 96.06, "gain150": 70, "exact150": false, "tries150": 105, "failed150": 14, "gain600": 70, "exact600": false, "tries600": 182, "failed600": 16}
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown: {'/mp-d1gopaut', '/mp-17juokj8', '/mp-babatecn', '/mp-8rbtrjan', '/mp-rolf2c3c', '/mp-8c0glq9w'}
+  warnings.warn(

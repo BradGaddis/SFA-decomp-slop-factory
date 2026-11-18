@@ -48,8 +48,8 @@ u32 fn_801D027C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     var_r31 = 0;
     M2C_FIELD(arg3, M2C_UNK *, 0) = 0;
     M2C_FIELD(arg4, M2C_UNK *, 0) = 0;
-  temp_r21 = M2C_FIELD(arg0, s32 *, 0x1F7C);
-     temp_r30 = M2C_FIELD(arg0, s32 **, 0x1F74);
+    temp_r30 = M2C_FIELD(arg0, s32 **, 0x1F74);
+    temp_r21 = M2C_FIELD(arg0, s32 *, 0x1F7C);
     temp_r23 = M2C_FIELD(temp_r30, s32 *, 0);
     if ((s32) var_r27 < 4) {
         goto block_7;
@@ -178,7 +178,7 @@ block_38:
     if (temp_r4 != 0U) {
         goto block_41;
     }
-    var_r4 = NULL;
+    *((s32 *) &var_r4) = NULL;
     goto block_44;
 block_41:
     if ((s32) M2C_FIELD(M2C_FIELD(arg0, s32 **, 0x1F74), s32 *, 0x20) <= 0) {

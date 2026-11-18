@@ -21,7 +21,7 @@ extern f32 lbl_803890B0;
 extern f32 lbl_803890B4;
 
 u32 fn_800B3B38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
-    u8 sp_frame[80] __attribute__((aligned(16)));
+    u8 sp_frame[76] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0xA0))
 #define arg_sp8 (*(s32 *)(sp_frame - 0x98))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x90))
@@ -41,8 +41,8 @@ u32 fn_800B3B38(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 #define arg_sp58 (*(f32 *)(sp_frame - 0x48))
 
     f32 temp_f25;
-    f32 temp_f28;
-    f32 temp_f30;
+    f32 __attribute__((aligned(16))) temp_f28;
+    f32 __attribute__((aligned(16))) temp_f30;
     f32 temp_f29;
     f32 temp_f31;
     f32 temp_f4;
@@ -106,7 +106,7 @@ block_2:
     if ((s32) M2C_FIELD(temp_r30, s32 *, 4) < 0) {
         goto block_11;
     }
-    if (arg0 == 0) {
+    if (!arg0) {
         goto block_6;
     }
     fn_800C3D54(arg0);

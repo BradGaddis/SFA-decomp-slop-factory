@@ -1,53 +1,52 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_80213D60;
+typedef struct {
+    s32 a, b;
+} Pair;
+
+extern u8 *lbl_80213D60;
 extern f32 lbl_80385B08;
 extern const f32 lbl_803895A8;
-extern const f32 lbl_803895E8;
+extern f32 lbl_803895E8;
 extern f32 lbl_803895EC;
 extern f32 lbl_803895F0;
-extern const f32 lbl_803895F4;
+extern f32 lbl_803895F4;
+extern void fn_800D335C(void *out, void *p, s32 a, s32 id, s32 b, s32 c, s32 d,
+                        s32 e, f32 f);
+extern void fn_800D1780(Pair *p, s32 a, s32 b, s32 c, s32 d, s32 e);
+extern void fn_800D1B50(Pair *p, s32 id, void *a, void *b, s32 c);
 
-void fn_800E3DEC(u32 arg0) {
-    s32 sp3C;
-    s32 sp38;
-    s32 sp34;
-    s32 sp30;
-    M2C_UNK sp28;
-    s32 sp24;
-    s32 sp20;
-    s32 sp1C;
-    s32 sp18;
-    M2C_UNK sp10;
-    s32 spC;
-    s32 sp8;
-    f32 temp_f2_2;
-    f32 temp_f2;
+void fn_800E3DEC(u8 *obj)
+{
+    Pair l3;
+    Pair l2;
+    Pair pair;
+    Pair l1;
+    u8 *base = lbl_80213D60;
+    s32 z = 0;
 
-    sp8 = 0;
-    spC = -1;
-    M2C_FIELD(arg0, f32 *, 0x3C) = (f32) (M2C_FIELD(arg0, f32 *, 0x3C) - lbl_80385B08);
-    temp_f2 = M2C_FIELD(arg0, f32 *, 0x3C);
-    if (temp_f2 < lbl_803895A8) {
-        M2C_FIELD(arg0, f32 *, 0x3C) = (f32) (temp_f2 + lbl_803895E8);
-        fn_800D335C((u32) &sp10, (u32) &sp8, 0U, 0x177U, 0U, 0U, 0U, 1U, lbl_803895EC);
-        *((s32 *) &sp18) = sp8;
-        *((s32 *) &sp1C) = spC;
-        fn_800D1780((u32) &sp18, 0xDCU, 0xEFU, 0xD4U, 0x55U, -1U);
-        *((s32 *) &sp20) = sp8;
-        sp24 = spC;
-        fn_800D1B50(&sp20, 3, (s32) ((u8 *)&lbl_80213D60 + 0xFFC), (s32) ((u8 *)&lbl_80213D60 + 0x1020), 0);
+    pair.a = z;
+    if (z != 0) {
+        pair.b = 0;
+    } else {
+        pair.b = -1;
     }
-    M2C_FIELD(arg0, f32 *, 0x40) = (f32) (M2C_FIELD(arg0, f32 *, 0x40) - lbl_80385B08);
-    temp_f2_2 = M2C_FIELD(arg0, f32 *, 0x40);
-    if (temp_f2_2 < lbl_803895A8) {
-        M2C_FIELD(arg0, f32 *, 0x40) = (f32) (temp_f2_2 + lbl_803895F0);
-        fn_800D335C((u32) &sp28, (u32) &sp8, 0U, 0x177U, 0U, 0U, 0U, 1U, lbl_803895F4);
-        sp30 = sp8;
-        *((s32 *) &sp34) = spC;
-        fn_800D1780((u32) &sp30, 0xDCU, 0xEFU, 0xD4U, 0x55U, -1U);
-        *((s32 *) &sp38) = sp8;
-        sp3C = spC;
-        fn_800D1B50(&sp38, 4, (s32) ((u8 *)&lbl_80213D60 + 0x1034), (s32) ((u8 *)&lbl_80213D60 + 0x1064), 0);
+    *(f32 *)(obj + 0x3c) = *(f32 *)(obj + 0x3c) - lbl_80385B08;
+    if (*(f32 *)(obj + 0x3c) < lbl_803895A8) {
+        *(f32 *)(obj + 0x3c) = *(f32 *)(obj + 0x3c) + lbl_803895E8;
+        fn_800D335C(&l1, &pair, 0, 0x177, 0, 0, 0, 1, lbl_803895EC);
+        l2 = pair;
+        fn_800D1780(&l2, 0xdc, 0xef, 0xd4, 0x55, -1);
+        l3 = pair;
+        fn_800D1B50(&l3, 3, base + 0xffc, base + 0x1020, 0);
+    }
+    *(f32 *)(obj + 0x40) = *(f32 *)(obj + 0x40) - lbl_80385B08;
+    if (*(f32 *)(obj + 0x40) < lbl_803895A8) {
+        *(f32 *)(obj + 0x40) = *(f32 *)(obj + 0x40) + lbl_803895F0;
+        fn_800D335C(&l1, &pair, 0, 0x177, 0, 0, 0, 1, lbl_803895F4);
+        l2 = pair;
+        fn_800D1780(&l2, 0xdc, 0xef, 0xd4, 0x55, -1);
+        l3 = pair;
+        fn_800D1B50(&l3, 4, base + 0x1034, base + 0x1064, 0);
     }
 }

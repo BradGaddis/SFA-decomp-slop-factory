@@ -8,9 +8,9 @@ u32 fn_8018D354(u32 arg0, u32 arg1, u32 arg2) {
     s16 var_r6;
     s32 *temp_r27;
     s32 *var_r3;
-    s32 var_ctr;
+    s32 __attribute__((aligned(16))) var_ctr;
     s32 var_r26;
-    s32 __attribute__((aligned(16))) var_r28;
+    s32 var_r28;
     s32 var_r29;
     u16 var_r4;
     void *temp_r3;

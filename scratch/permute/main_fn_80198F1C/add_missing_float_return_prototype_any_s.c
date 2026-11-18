@@ -31,12 +31,12 @@ u32 fn_80198F1C(u32 arg0, u32 arg1, u32 arg2) {
     u8 *temp_r5_4;
     u8 *temp_r5_5;
     u8 *temp_r5_6;
-    s32 temp_r6;
+    u32 phi_ctr_2;
     s32 phi_ctr;
     s32 phi_r3;
     u8 *phi_r4;
     u8 *phi_r5_2;
-    u32 phi_ctr_2;
+    s32 temp_r6;
     s32 phi_r6;
     s32 *phi_r3_2;
     u8 *phi_r4_2;
@@ -101,13 +101,13 @@ loop_1:
     }
     temp_r31 = (u8 *)&lbl_8034BABC + (phi_r3 * 0xA8);
     temp_r27 = fn_801A98C8(temp_r26);
+    /* add `extern f32 fn_801A9854(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_9 = fn_801A9854(temp_r26);
     temp_r26_2 = (s32) ((temp_r3_9 >> 0x1FU) + temp_r3_9) >> 1;
-    /* add `extern f32 fn_801A97E0(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_10 = fn_801A97E0(temp_r26);
     M2C_FIELD(temp_r31, u8 **, 4) = (unsigned char *) (fn_8019D228((s32) arg1, (s32) temp_r27, temp_r26_2, temp_r26_2 + ((s32) ((temp_r3_10 >> 0x1FU) + temp_r3_10) >> 1)));
     temp_r3_11 = M2C_FIELD(temp_r31, u8 **, 4);
-    if (temp_r3_11 == NULL) {
+    if ((temp_r3_11 == 0)) {
         return 0U;
     }
     fn_8019C4C0(temp_r3_11, (s32) fn_80198A24, (s32) temp_r31);

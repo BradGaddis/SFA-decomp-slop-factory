@@ -126,7 +126,7 @@ loop_3:
     temp_f2 = M2C_FIELD(&lbl_802D1650, f32 *, 8) - temp_f4;
     *var_r19 = (temp_f2 * temp_f2) + ((temp_f3 * temp_f3) + (temp_f0 * temp_f0));
     var_r19 += 4;
-    if (!(var_r18 >= 4)) {
+    if (var_r18 < 4) {
         goto loop_3;
     }
     var_r19_2 = arg0;

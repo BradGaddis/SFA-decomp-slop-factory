@@ -343,7 +343,7 @@ block_76:
         goto block_83;
     }
     M2C_FIELD(&lbl_80386170, u32 *, 0) = 0U;
-    M2C_FIELD(&lbl_80386170, s32 *, 4) = -1;
+    if (M2C_FIELD(&lbl_80386170, u32 *, 0)) M2C_FIELD(&lbl_80386170, s32 *, 4) = -1;
 block_83:
     temp_r22_2 = lbl_80386178;
     if (temp_r22_2 == NULL) {

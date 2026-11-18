@@ -3,7 +3,7 @@
 extern M2C_UNK fn_12_8868(); /* extern */
 __declspec(section ".data") extern f32 lbl_12_rodata_3B8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3C4;
-__declspec(section ".data") extern f32 lbl_12_rodata_3D8;
+__declspec(section ".data") extern const f32 lbl_12_rodata_3D8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3E0;
 __declspec(section ".data") extern f32 lbl_12_rodata_3E8;
 __declspec(section ".data") extern f32 lbl_12_rodata_3EC;

@@ -37,8 +37,9 @@ void fn_801BD0EC(void *__restrict arg0) {
     u8 temp_r8_2;
     u8 temp_r8_3;
     u8 temp_r9;
-    u8 temp_r12_2;
     u8 temp_r9_2;
+    u8 temp_r12_2;
+    u32 b0;
     u32 b0;
     u8 *var_r3;
     u8 *var_r6;

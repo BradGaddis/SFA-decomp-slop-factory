@@ -9,10 +9,10 @@ u32 fn_801DF340(u32 arg0, u32 arg1) {
     s32 var_ctr_2;
     s32 var_r6;
     s32 i;
-    u32 var_ctr;
     u32 var_r8;
-    u8 *var_r8_2;
+    u32 var_ctr;
     void *__restrict temp_r5_2;
+    u8 *var_r8_2;
 
     if ((s32) M2C_FIELD(&lbl_8037EF08, s32 *, 0) <= 0) {
         M2C_FIELD(&lbl_8037EF08, s32 *, 0) = (s32) (M2C_FIELD(&lbl_8037EF08, s32 *, 0) + 1);

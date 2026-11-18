@@ -102,14 +102,14 @@ loop_1:
     var_r3_2 = var_r3 + 0x18;
 loop_3:
     M2C_FIELD(var_r3_2, s16 *, 0) = (s16) (var_r7 | 8);
-    temp_r5 = var_r7 | 0x880A;
+    temp_r5 = var_r7;
+    temp_r5 = temp_r5 | 0x880A;
     temp_r6 = var_r7 | 0xA809;
     temp_r7 = var_r7 - 0x10;
     M2C_FIELD(var_r3_2, s16 *, 2) = (s16) (var_r7 | 0xA00B);
     M2C_FIELD(var_r3_2, s16 *, 4) = temp_r5;
     M2C_FIELD(var_r3_2, s16 *, 6) = temp_r5;
-    temp_r5_2 = temp_r7;
-    temp_r5_2 = temp_r5_2 | 0x880A;
+    temp_r5_2 = temp_r7 | 0x880A;
     M2C_FIELD(var_r3_2, s16 *, 8) = temp_r6;
     M2C_FIELD(var_r3_2, s16 *, 0xA) = temp_r6;
     M2C_FIELD(var_r3_2, s16 *, 0xC) = temp_r6;

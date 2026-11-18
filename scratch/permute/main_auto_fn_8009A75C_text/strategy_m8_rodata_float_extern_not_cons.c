@@ -34,10 +34,10 @@ void fn_8009A75C(f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     s32 var_r29;
     s16 spA;
     u32 var_r26;
-    void *temp_r28;
     void *temp_r3;
     void *temp_r3_3;
     u8 *var_r27;
+    void *temp_r28;
 
     temp_r3 = M2C_FIELD(lbl_80385DD0, void **, 8);
     var_r27 = M2C_FIELD(temp_r3, void **, 0x314);

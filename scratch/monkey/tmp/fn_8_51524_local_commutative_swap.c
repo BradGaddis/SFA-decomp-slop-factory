@@ -41,7 +41,7 @@ void fn_8_51524(void *arg0, void *arg1, void *arg2) {
     s32 *temp_r6;
     s32 var_r26_2;
     void *temp_r28;
-    temp_r3 * void;
+    void *temp_r3;
     void *temp_r3_2;
     void *var_r26;
     void *var_r27;
@@ -66,7 +66,7 @@ block_2:
     sp2C = (temp_f3 * temp_f7) + (temp_f1 * temp_f6);
     temp_f4 = M2C_FIELD(temp_r3, f32 *, 0x14);
     temp_f5 = M2C_FIELD(temp_r3, f32 *, 0x10);
-    sp38 = M2C_FIELD(arg0, f32 *, 0xCC) + ((temp_f3 * temp_f5) + (temp_f1 * temp_f4));
+    sp38 = M2C_FIELD(arg0, f32 *, 0xCC) + ((temp_f5 * temp_f3) + (temp_f1 * temp_f4));
     temp_f0 = M2C_FIELD(arg0, f32 *, 0xC8);
     temp_f3_2 = M2C_FIELD(arg0, f32 *, 0xC4);
     temp_f2_2 = (temp_f3_2 * temp_f8) + (temp_f0 * temp_f2);

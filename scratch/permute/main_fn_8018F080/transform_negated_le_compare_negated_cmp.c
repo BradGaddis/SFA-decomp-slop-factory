@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_80328460;
 
-    extern M2C_UNK fn_8018E7F0;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8018E7F0;
 u32 fn_8018F080(u32 arg0) {
     s16 spC;
     s16 spA;
@@ -178,14 +178,14 @@ block_49:
                 }
             }
         }
-        if (var_r21 > 0) {
+        if (!(var_r21 <= 0)) {
             goto loop_14;
         }
     } else {
         var_r22_2 = 0;
         temp_r21 = (s32) M2C_FIELD(temp_r31, s32 *, 0x9C) / (s32) M2C_FIELD(temp_r31, u32 *, 0x98);
 loop_59:
-        if (!(var_r22_2 >= temp_r21)) {
+        if (var_r22_2 < temp_r21) {
             if ((s32) M2C_FIELD(temp_r31, s32 *, 0xB4) == 0) {
                 temp_r5_4 = M2C_FIELD(temp_r31, u32 *, 0x98);
                 var_r4_2 = (u32) (u64) fn_80145DD8((u32) (temp_r31 + 0x54), temp_r20, 0U, 1U, M2C_FIELD(temp_r31, u32 *, 0xA0), var_r27 + (((s32) ((temp_r5_4 >> 0x1FU) + temp_r5_4) >> 1) * var_r22_2), temp_r5_4 >> 1U, 0U);

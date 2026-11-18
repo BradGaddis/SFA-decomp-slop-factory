@@ -158,9 +158,9 @@ block_29:
 block_32:
     M2C_FIELD(var_r29, f32 *, 0xB4) = (f32) lbl_8038A21C;
     M2C_FIELD(var_r29, f32 *, 0xC4) = (f32) lbl_8038A258;
-    M2C_FIELD(var_r29, f32 *, 0xD4) = (f32) lbl_8038A21C;
+    if (M2C_FIELD(var_r29, f32 *, 0xC4)) M2C_FIELD(var_r29, f32 *, 0xD4) = (f32) lbl_8038A21C;
     M2C_FIELD(var_r29, f32 *, 0xE4) = (f32) lbl_8038A224;
-    if (M2C_FIELD(var_r29, f32 *, 0xE4)) M2C_FIELD(var_r29, f32 *, 0xF4) = (f32) lbl_8038A22C;
+    M2C_FIELD(var_r29, f32 *, 0xF4) = (f32) lbl_8038A22C;
     M2C_FIELD(var_r29, f32 *, 0x104) = (f32) lbl_8038A21C;
     M2C_FIELD(var_r29, f32 *, 0x114) = (f32) lbl_8038A21C;
     M2C_FIELD(var_r29, f32 *, 0x124) = (f32) lbl_8038A224;

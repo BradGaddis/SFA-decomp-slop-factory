@@ -7,7 +7,7 @@
 #include "types.h"
 
 extern void fn_17_3F2C();
-extern void fn_17_4030();
+extern void fn_17_4030(...);
 extern void fn_17_40B4();
 extern void fn_17_4220();
 __declspec(section ".data") extern M2C_UNK lbl_17_data_70;

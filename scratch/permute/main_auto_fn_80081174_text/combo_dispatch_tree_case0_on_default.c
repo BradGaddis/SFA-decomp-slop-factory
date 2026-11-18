@@ -130,7 +130,7 @@ u32 fn_80081174(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
             if (!(M2C_FIELD(temp_r31, s32 *, 0x20) & 8)) {
                 temp_r4 = (unsigned char *) (arg0 + ((s8) temp_r28 * 2));
                 temp_r3_5 = M2C_FIELD(temp_r4, s16 *, 0x21A);
-                if (temp_r3_5 > 0) {
+                if (0 < temp_r3_5) {
                     M2C_FIELD(temp_r4, s16 *, 0x21A) = (s16) (temp_r3_5 - 1);
                 }
             }

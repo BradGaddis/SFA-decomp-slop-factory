@@ -43,7 +43,7 @@ void fn_80057218(void *arg0, void **arg1) {
         if (lbl_80385D68 != NULL) {
         p = (u32 *) lbl_80385D68;
         for (k = 0; k < 16; k++) {
-        if (p[k + 14] == arg0) {
+        if (p[14 + k] == arg0) {
         return arg0;
         }
         }

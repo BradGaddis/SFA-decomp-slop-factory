@@ -8,9 +8,9 @@ u32 fn_800315D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f32 temp_f1;
     f32 temp_f2;
     f32 temp_f2_2;
-    f32 temp_f3;
-    f32 temp_f3_2;
-    f32 temp_f3_3;
+    f32 __attribute__((aligned(16))) temp_f3;
+    f32 __attribute__((aligned(16))) temp_f3_2;
+    f32 __attribute__((aligned(16))) temp_f3_3;
     f32 temp_f4;
     f32 temp_f5;
     f32 temp_f5_2;
@@ -45,13 +45,13 @@ u32 fn_800315D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
                 phi_f2 = temp_f7;
             }
         }
-        phi_f3 = temp_f6 + phi_f2;
+        phi_f3 = phi_f2 + temp_f6;
     }
     M2C_FIELD(arg0, f32 *, 0) = phi_f3;
     temp_f3_2 = M2C_FIELD(arg1, f32 *, 4);
     temp_f6_2 = M2C_FIELD(arg0, f32 *, 4);
     temp_f5_2 = temp_f3_2 - temp_f6_2;
-    temp_f7_2 = lbl_80385B08 * farg0;
+    temp_f7_2 = farg0 * lbl_80385B08;
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
     phi_f3_2 = temp_f3_2;
     if ((f32) fabs(temp_f5_2) == temp_f7_2) {

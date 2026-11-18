@@ -13,10 +13,10 @@ extern "C" s32 lbl_80386124;
 extern "C" s32 fn_800C2AC8(u32 arg0, void *arg5, void **arg6) {
     void **sp14;
     s32 sp10;
-    s32 __attribute__((aligned(16))) spC;
-    s32 var_r10_2;
-    s32 sp8;
     s32 var_r10;
+    s32 spC;
+    s32 sp8;
+    s32 var_r10_2;
     s32 var_r11;
     s32 var_r31;
     s32 var_r6;
@@ -138,7 +138,7 @@ loop_26:
     }
     sp8 = var_r11;
 block_29:
-    spC = var_r10;
+    *((s32 *) &spC) = var_r10;
     goto block_33;
 block_30:
     var_r10 += 1;
@@ -196,7 +196,7 @@ loop_41:
     }
 block_42:
     var_r8 = (void *) 0;
-    if (sp10 < sp8) {
+    if (sp8 > sp10) {
         goto block_45;
     }
     if (sp10 != sp8) {

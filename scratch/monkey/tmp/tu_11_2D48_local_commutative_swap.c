@@ -59,7 +59,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     f32 temp_f0;
     f32 temp_f1;
     f32 temp_f1_2;
-    f32 temp_f1_3;
+    f32 var_f31;
     f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f2_3;
@@ -67,7 +67,7 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     f32 var_f0;
     f32 var_f1;
     f32 var_f30;
-    f32 var_f31;
+    f32 temp_f1_3;
     s16 temp_r0;
     s16 temp_r0_2;
     s16 temp_r4_2;
@@ -77,9 +77,9 @@ void fn_11_2D48(u8 *arg0, void *arg_sp0, M2C_UNK arg_sp10, M2C_UNK arg_sp20, M2C
     s32 var_r29;
     s32 var_r5;
     u32 *var_r28;
-    var_r29_2 * u32;
+    u32 *var_r29_2;
     u32 *var_r4;
-    u32 *var_r4_3;
+    var_r4_3 * u32;
     u8 temp_r3_2;
     void *temp_r4;
 

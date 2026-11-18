@@ -22,9 +22,9 @@ extern f32 fn_8015EFD0();
 extern f32 fn_8015F068();
 u32 fn_80107DE4(u32 arg0) {
     M2C_UNK *var_r3;
+    f32 temp_f0;
     f32 temp_f1;
     f32 temp_f0_2;
-    f32 temp_f0;
     f32 temp_f1_2;
     f32 temp_f31;
     f32 temp_ret;

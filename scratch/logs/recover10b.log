@@ -1,0 +1,65 @@
+16 open unit(s) with an unregistered body at folded>=95.0
+PASS main:auto_fn_80043784_text (post=recorded)
+PASS m10:fn_13_5BA0 (post=recorded)
+PASS mb01b:fn_15_2D18 (post=recorded)
+PASS mb01b:fn_15_1ECC (post=recorded)
+PASS m9:fn_12_1E094 (post=recorded)
+FAIL main:__OSUnhandledException: .data: candidate 64 B, not in retail
+PASS main:auto_03_8001C51C_text (post=recorded)
+FAIL main:auto_fn_80029620_text: .text: candidate 528 B, retail 524 B  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_800267A4_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL m8:fn_11_11AF0: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL m8:fn_11_22D0: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_80072D9C_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_80018774_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_80011798_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL mb01b:fn_15_2570: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL m8:fn_11_41ADC: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+{
+ "checked": 16,
+ "pass": 6,
+ "refused": 10,
+ "manifest": "scratch/manifests/proof_recover10.json",
+ "refused_examples": [
+  {
+   "unit": "main:__OSUnhandledException",
+   "why": ".data: candidate 64 B, not in retail"
+  },
+  {
+   "unit": "main:auto_fn_80029620_text",
+   "why": ".text: candidate 528 B, retail 524 B  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "main:auto_fn_800267A4_text",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "m8:fn_11_11AF0",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "m8:fn_11_22D0",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "main:auto_fn_80072D9C_text",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "main:auto_fn_80018774_text",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "main:auto_fn_80011798_text",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "mb01b:fn_15_2570",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  },
+  {
+   "unit": "m8:fn_11_41ADC",
+   "why": ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]"
+  }
+ ]
+}

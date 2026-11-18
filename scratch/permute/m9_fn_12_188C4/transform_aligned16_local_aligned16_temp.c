@@ -58,8 +58,8 @@ block_2:
     arg_sp88 += arg_sp58;
     fn_8015E904(&arg_sp50, &arg_sp50);
     fn_8015E8A8(&arg_sp60, &arg_sp80, &arg_sp70);
-  __m2c_bw1 = (fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
-   temp_f31 = (*( f32 *)(void *)&__m2c_bw1);
+    __m2c_bw1 = (fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    temp_f31 = (*( f32 *)(void *)&__m2c_bw1);
     fn_8015E904(&arg_sp60, &arg_sp60);
     fn_8015D214(M2C_FIELD(arg0, s32 *, 0x150));
     fn_8015E050(M2C_ERROR(/* Read from unset register $r3 */), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
@@ -74,7 +74,7 @@ block_2:
     }
     var_r0 = temp_r4;
 block_4:
-    if (var_r0 <= 0x50) {
+    if ((var_r0 <= 0x50) != 0) {
         goto block_6;
     }
     var_r0_2 = 0x50;
@@ -90,12 +90,12 @@ block_8:
     M2C_FIELD(arg0, s32 *, 0x90) = (s32) (M2C_FIELD(arg0, s32 *, 0x90) + var_r0_2);
     temp_r3 = M2C_FIELD(arg0, s32 *, 0x90);
     if (temp_r3 < -0x7FFF) {
-        goto block_12;
+        goto block_10;
     }
     var_r0_3 = temp_r3;
 block_10:
-    if (var_r0_3 <= 0) {
-        goto block_10;
+    if (0 >= var_r0_3) {
+        goto block_12;
     }
     var_r0_4 = 0;
     goto block_14;
@@ -137,7 +137,7 @@ block_16:
         goto block_20;
     }
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (temp_f31 >= lbl_12_rodata_A74) {
+    if (temp_f31 != lbl_12_rodata_A74) {
         goto block_20;
     }
     M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);

@@ -44,9 +44,9 @@ extern s8 lbl_80386148;
 void fn_7_6264(u8 *arg0) {
 extern u8 jumptable_7_data_C94[];
     f32 __m2c_bw1;
-    M2C_UNK sp288;
     M2C_UNK sp240;
     M2C_UNK sp264;
+    M2C_UNK sp288;
     M2C_UNK sp21C;
     M2C_UNK sp1F8;
     M2C_UNK sp1D4;
@@ -655,7 +655,7 @@ block_106:
         }
         goto block_210;
     case 13:                                        /* switch 1 */
-        temp_r3_11 = fn_801EFB1C((f32) M2C_FIELD(arg0, s32 *, 0x318) + lbl_80385B00, (f32) lbl_7_rodata_2C8);
+        temp_r3_11 = fn_801EFB1C((f32) M2C_FIELD(arg0, u32 *, 0x318) + lbl_80385B00, (f32) lbl_7_rodata_2C8);
         M2C_FIELD(arg0, u32 *, 0x318) = temp_r3_11;
         temp_r6_5 = M2C_FIELD(M2C_FIELD(arg0, void **, 0x300), u16 *, 4);
         if (temp_r3_11 >= temp_r6_5) {

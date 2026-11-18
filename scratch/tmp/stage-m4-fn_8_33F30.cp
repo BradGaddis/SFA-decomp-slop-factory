@@ -77,11 +77,11 @@ extern "C" void fn_8_33F30(s32 arg0, void *arg1) {
     s32 temp_r3_6;
     s32 temp_r6;
     void **temp_r3;
-    void *temp_r29;
+    temp_r29 * void;
     void *temp_r3_2;
     void *temp_r3_3;
     void *temp_r3_5;
-    temp_r4 * void;
+    void *temp_r4;
 
     u8 *sp18;
     temp_r3 = M2C_FIELD(arg1, void ***, 0x2C);

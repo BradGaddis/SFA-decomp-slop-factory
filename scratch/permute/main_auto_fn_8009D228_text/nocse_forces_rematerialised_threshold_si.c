@@ -20,6 +20,8 @@ extern const f32 lbl_803889B4;
 extern const f32 lbl_803889B8;
 extern const f32 lbl_803889BC;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_8009D228(u32 arg0, u32 arg1, f32 farg0) {
     f32 temp_f1;
     f32 temp_f2;
@@ -64,12 +66,12 @@ u32 fn_8009D228(u32 arg0, u32 arg1, f32 farg0) {
     if (temp_r0 == 0) {
         goto block_7;
     }
-    if (temp_r0 >= 0) {
+    keep the source, add -opt nocse so 0 is reloaded per chain {
         goto block_9;
     }
     goto block_19;
 block_5:
-    keep the source, add -opt nocse so 4 is reloaded per chain {
+    if (temp_r0 >= 4) {
         goto block_19;
     }
     goto block_17;

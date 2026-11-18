@@ -11,8 +11,8 @@ void fn_80174A94(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     s32 temp_r0;
     u32 temp_r31;
     u32 b0;
+    u32 __attribute__((aligned(16))) b0;
     s32 temp_r0_2;
-    u32 b0;
 
     temp_r0 = arg0 & 0x300;
     M2C_FIELD(&lbl_802FB018, s32 *, 0x14) = (s32) ((arg0 >> 4U) & 3);

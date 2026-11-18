@@ -54,7 +54,7 @@ u32 fn_800D9878(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
             goto block_5;
         }
         temp_f1 = M2C_BITWISE(f32, fn_800D9AA4((u32) &sp2C, arg1, arg2 - 1, ((s32)0), ((s32)0), var_f1, farg1, farg2, farg3));
-        sp44 = sp2C;
+        *((s32 *) &sp44) = sp2C;
         sp48 = sp30;
         sp4C = sp34;
         fn_800D9AA4((u32) &sp20, arg1, arg2, sp30, sp2C, temp_f1, ((s32)0), ((s32)0), ((s32)0));

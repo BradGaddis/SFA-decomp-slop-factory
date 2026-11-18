@@ -22,8 +22,8 @@ extern f32 lbl_80389D9C;
 u32 fn_800FD76C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     f32 sp58;
     f32 sp54;
-    f32 sp50;
     f32 sp4C;
+    f32 sp50;
     f32 sp48;
     f32 sp44;
     f32 sp40;

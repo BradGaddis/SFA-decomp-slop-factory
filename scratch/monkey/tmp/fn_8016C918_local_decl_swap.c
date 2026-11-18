@@ -31,13 +31,13 @@ void fn_8016C918(u32 arg0, f32 farg0, f32 farg1) {
     f32 temp_f31_2;
     s32 var_r28;
     u16 var_r31;
-    u8 *var_r25;
+    u8 *temp_r30;
     f32 __m2c_bw1;
     u8 *temp_r3;
-    u8 *temp_r30;
+    u8 *var_r25;
     u8 *var_r25_2;
     u8 *var_r26;
-    u8 *var_r28_2;
+            goto loop_6;
 
     temp_r31 = M2C_FIELD(arg0, void **, 0x8C);
     temp_r30 = (unsigned char *) (M2C_FIELD(temp_r31, s32 *, 0x1C) + (M2C_FIELD(M2C_FIELD(arg0, void **, 0x88), u8 *, 0x19) * 8));
@@ -76,7 +76,7 @@ loop_6:
             M2C_FIELD(var_r26, f32 *, 4) = (f32) ((temp_f31 * arg_sp30) + temp_f31);
             M2C_FIELD(var_r26, f32 *, 0) = (f32) ((temp_f31 * arg_sp28) + temp_f31);
             var_r26 += 8;
-            goto loop_6;
+    u8 *var_r28_2;
         }
         ((s32)0);
     } else {

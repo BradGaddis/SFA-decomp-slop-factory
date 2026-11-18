@@ -10,7 +10,7 @@ extern const f64 lbl_8038ACD0;
 
     extern M2C_UNK fn_8016ADFC;
 void fn_8016BCEC(u32 arg0) {
-    u8 sp_frame[336] __attribute__((aligned(16)));
+    u8 sp_frame[308] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))
@@ -59,7 +59,7 @@ block_5:
     if ((s32) temp_r0 >= 2) {
         goto block_10;
     }
-    if ((s32) temp_r0 == 0) {
+    if ((s32) !temp_r0) {
         goto block_12;
     }
     if ((s32) temp_r0 >= 0) {
@@ -111,7 +111,7 @@ block_22:
     if ((s32) temp_r0_2 >= 2) {
         goto block_27;
     }
-    if ((s32) temp_r0_2 == 0) {
+    if ((s32) !temp_r0_2) {
         goto block_29;
     }
     if ((s32) temp_r0_2 >= 0) {

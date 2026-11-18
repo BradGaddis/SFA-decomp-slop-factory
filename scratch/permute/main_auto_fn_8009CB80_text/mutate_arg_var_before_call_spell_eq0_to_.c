@@ -177,7 +177,7 @@ loop_23:
     var_r29_2 += 6;
     var_r27_2 += 0x30;
     var_r28_2 += 0xC;
-    if (2 > var_r31) {
+    if (var_r31 < 2) {
         goto loop_23;
     }
     M2C_FIELD(temp_r3, s16 *, 0x150) = 0;

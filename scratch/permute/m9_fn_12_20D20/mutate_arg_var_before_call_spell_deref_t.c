@@ -48,10 +48,10 @@ void fn_12_20D20(u8 * __restrict arg0) {
     f32 temp_f4;
     void *temp_r30;
     f32 phi_f0;
-    u8 phi_r5;
-    f32 phi_f0_2;
     u8 phi_r5_2;
+    f32 phi_f0_2;
     u32 *phi_r6;
+    u8 phi_r5;
 
     M2C_FIELD(self, f32 *, 0xD8) = (f32) (M2C_FIELD(self, f32 *, 0xD8) + M2C_FIELD(self, f32 *, 0xCC));
     M2C_FIELD(self, f32 *, 0xDC) = (f32) (M2C_FIELD(self, f32 *, 0xDC) + M2C_FIELD(self, f32 *, 0xD0));
@@ -91,7 +91,7 @@ void fn_12_20D20(u8 * __restrict arg0) {
             if (((u32 *) M2C_FIELD(&lbl_80386170, u32 **, 0) != NULL) && ((u32) *M2C_FIELD(&lbl_80386170, u32 **, 0) == (u32) M2C_FIELD(&lbl_80386170, u32 *, 4))) {
                 phi_r5 = 1U;
             }
-            if (phi_r5) {
+            if (phi_r5 != 0) {
                 temp_f2_3 = M2C_FIELD(self, f32 *, 0x124);
                 phi_f0_2 = lbl_12_rodata_DA8;
                 if (lbl_12_rodata_DA8 > temp_f2_3) {

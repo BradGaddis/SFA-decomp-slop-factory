@@ -206,7 +206,7 @@ u32 fn_800483B8(u32 arg0, u32 arg1) {
                 phi_r3_2 += 0x180;
                 phi_r5_2 += 0xC;
                 phi_ctr_2 = temp_ctr_2;
-            } while (temp_ctr_2 != 0);
+            } while (temp_ctr_2);
         }
     }
     temp_r3_4 = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x380);

@@ -59,7 +59,7 @@ void fn_8001E508(u32 arg3, u32 arg4, u32 arg5) {
         if ((s32) !temp_r29) {
             var_r0 &= 0xFFFFFFFE;
         }
-        if (var_r0 == 0) {
+        if (!var_r0) {
             var_r28 = -1U;
         }
     }

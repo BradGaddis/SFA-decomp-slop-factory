@@ -129,7 +129,7 @@ loop_27:
     var_ctr_2 -= 1;
     if (var_ctr_2 == 0) {
         var_r30 += 1;
-        if (0x40 <= var_r30) {
+        if (var_r30 >= 0x40) {
             return (u32) temp_r3;
         }
         goto loop_1;

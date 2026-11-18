@@ -97,7 +97,7 @@ block_12:
     if (3 <= temp_r0) {
         goto block_18;
     }
-    if ((temp_r0 >= 2) != 0) {
+    if (!(temp_r0 < 2)) {
         goto block_17;
     }
     goto block_18;
@@ -121,7 +121,7 @@ block_19:
 block_21:
     var_r28 += 1;
     var_r30 += 8;
-    if (var_r28 < 3) {
+    if ((var_r28 < 3) != 0) {
         goto loop_4;
     }
 block_22:

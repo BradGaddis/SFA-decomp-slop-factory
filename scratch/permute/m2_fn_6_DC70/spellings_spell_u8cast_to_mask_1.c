@@ -121,7 +121,7 @@ loop_18:
                         var_r19 += 1;
                     } while (var_r19 < 4);
                     temp_r21_2 = temp_r18 + 0x22;
-                    if ((s8) M2C_FIELD(temp_r26 + temp_r21_2, M2C_UNK *, 0) != 0) {
+                    if ((s8) M2C_FIELD(temp_r21_2 + temp_r26, M2C_UNK *, 0) != 0) {
                         temp_f2_2 = (f32) var_r19;
                         fn_800A1160(var_r19 + 0x1002007C, (u32) (s32) ((lbl_6_rodata_858 * temp_f2_2) + lbl_6_rodata_854), (u32) temp_r22, lbl_6_rodata_79C, temp_f2_2, lbl_6_rodata_858);
                         if ((s8) M2C_FIELD(temp_r26 + temp_r21_2, M2C_UNK *, 0) >= 1) {

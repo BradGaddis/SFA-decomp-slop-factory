@@ -22,7 +22,7 @@ void fn_11_8868(u8 *arg0, s32 arg2) {
     f32 __m2c_bw4;
     f32 __m2c_bw5;
     f32 __m2c_bw6;
-    u8 sp_frame[676] __attribute__((aligned(16)));
+    u8 sp_frame[680] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x30))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x20))
 #define arg_sp50 (*(s32 *)(sp_frame + 0x20))

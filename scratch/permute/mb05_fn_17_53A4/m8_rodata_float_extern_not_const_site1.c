@@ -1,8 +1,8 @@
 #include "types.h"
 
-extern f32 lbl_17_rodata_1AC;
-extern const f32 lbl_17_rodata_1B0;
-extern f32 lbl_17_rodata_13C;
+extern const f32 lbl_17_rodata_1AC;
+extern f32 lbl_17_rodata_1B0;
+extern const f32 lbl_17_rodata_13C;
 extern const f32 lbl_17_rodata_1B4;
 extern const f32 lbl_17_rodata_F4;
 extern u8 lbl_802B2900[];

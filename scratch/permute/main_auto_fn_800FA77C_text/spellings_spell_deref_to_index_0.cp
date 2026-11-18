@@ -1,30 +1,49 @@
 #include "types.h"
 
+typedef struct {
+    s32 x, y, z;
+} IVec3;
 
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+extern const f32 lbl_80389C00;
+extern const f32 lbl_80389C04;
 
-extern "C" const f32 lbl_80389C00;
-extern "C" f32 lbl_80389C04;
+extern "C" void fn_800FA77C(IVec3 out[0], IVec3 *p0, IVec3 *p1, IVec3 *p2, IVec3 *p3, f32 t)
+{
+    f32 one = lbl_80389C00;
+    f32 three = lbl_80389C04;
+    f32 u = one - t;
+    f32 u2 = u * u;
+    f32 u3 = u2 * u;
+    f32 tu = three * u;
+    f32 tu2 = three * u2;
+    f32 t2 = t * t;
+    f32 t3 = t2 * t;
+    s32 ax = p0->x;
+    s32 ay = p0->y;
+    s32 az = p0->z;
+    s32 bx = p1->x;
+    s32 by = p1->y;
+    s32 bz = p1->z;
+    s32 cx = p2->x;
+    s32 cy = p2->y;
+    s32 cz = p2->z;
+    s32 dx = p3->x;
+    s32 dy = p3->y;
+    s32 dz = p3->z;
+    f32 fax = (f32)ax;
+    f32 fay = (f32)ay;
+    f32 faz = (f32)az;
+    f32 fbx = (f32)bx;
+    f32 fby = (f32)by;
+    f32 fbz = (f32)bz;
+    f32 fcx = (f32)cx;
+    f32 fcy = (f32)cy;
+    f32 fcz = (f32)cz;
+    f32 fdx = (f32)dx;
+    f32 fdy = (f32)dy;
+    f32 fdz = (f32)dz;
 
-extern "C" u32 fn_800FA77C(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, void arg0[0], void *arg1, void *arg2, void *arg3, void *arg4) {
-    f32 temp_f1;
-    f32 temp_f2;
-    f32 temp_f3;
-    f32 temp_f5;
-    f32 temp_f6;
-    f32 temp_f7;
-    f32 temp_f8;
-
-    temp_f6 = farg0 * farg0;
-    temp_f3 = lbl_80389C00 - farg0;
-    temp_f5 = temp_f3 * temp_f3;
-    temp_f8 = temp_f5 * temp_f3;
-    temp_f2 = lbl_80389C04 * (temp_f3 * temp_f6);
-    temp_f7 = lbl_80389C04 * (temp_f5 * farg0);
-    temp_f1 = temp_f6 * farg0;
-    M2C_FIELD(arg0, s32 *, 0) = (s32) ((temp_f1 * (f32) M2C_FIELD(arg4, s32 *, 0)) + (((f32) M2C_FIELD(arg3, s32 *, 0) * temp_f2) + ((temp_f8 * (f32) M2C_FIELD(arg1, s32 *, 0)) + ((f32) M2C_FIELD(arg2, s32 *, 0) * temp_f7))));
-    M2C_FIELD(arg0, s32 *, 4) = (s32) ((temp_f1 * (f32) M2C_FIELD(arg4, s32 *, 4)) + (((f32) M2C_FIELD(arg3, s32 *, 4) * temp_f2) + ((temp_f8 * (f32) M2C_FIELD(arg1, s32 *, 4)) + ((f32) M2C_FIELD(arg2, s32 *, 4) * temp_f7))));
-    M2C_FIELD(arg0, s32 *, 8) = (s32) ((temp_f1 * (f32) M2C_FIELD(arg4, s32 *, 8)) + (((f32) M2C_FIELD(arg3, s32 *, 8) * temp_f2) + ((temp_f8 * (f32) M2C_FIELD(arg1, s32 *, 8)) + ((f32) M2C_FIELD(arg2, s32 *, 8) * temp_f7))));
-    return (u32) arg0;
+    out->x = (s32)(u3 * fax + tu2 * t * fbx + tu * t2 * fcx + t3 * fdx);
+    out->y = (s32)(u3 * fay + tu2 * t * fby + tu * t2 * fcy + t3 * fdy);
+    out->z = (s32)(u3 * faz + tu2 * t * fbz + tu * t2 * fcz + t3 * fdz);
 }

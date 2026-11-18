@@ -22,11 +22,11 @@ void fn_11_37DD0(u8 *arg0) {
 #define arg_sp18 (*(f32 *)(sp_frame - 0x58))
 
     u8 *var_r29;
-    f32 temp_f26_2;
+    f32 temp_f27_2;
+    f32 __attribute__((aligned(16))) temp_f26_2;
+    f32 __attribute__((aligned(16))) temp_f29;
     f32 temp_f25_2;
     f32 temp_f26;
-    f32 temp_f29;
-    f32 temp_f27_2;
     f32 temp_f28;
     f32 temp_f27;
     f32 temp_f2;

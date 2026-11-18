@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802C9640;
@@ -8,14 +9,14 @@ extern const f32 lbl_80388658;
 
 u32 fn_80093B80(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     M2C_UNK *var_r10;
-    M2C_UNK *var_r3;
-    M2C_UNK *var_r9;
     f32 temp_f0;
+    M2C_UNK *var_r9;
+    M2C_UNK *var_r3;
     f32 temp_f0_2;
     f32 temp_f1;
     f32 temp_f1_2;
     s16 temp_r0;
-    s16 temp_r0_2;
+    s32 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r0_4;
     s16 temp_r20;
@@ -38,8 +39,8 @@ u32 fn_80093B80(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     s16 var_ctr;
     s32 var_r6;
     u32 var_r4;
-    u8 *var_r31;
     u32 var_r5;
+    u8 *var_r31;
 
     temp_r6 = M2C_FIELD(arg2, s16 *, 0xA);
     if ((u32) *((u8 *)&lbl_802C9640 + (temp_r6 * 4)) != 0U) {

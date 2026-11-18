@@ -3,9 +3,9 @@ extern u32 m2c_untyped_call();
 extern u32 saved_reg_lr;
 
 f32 fn_801B305C();                                  /* extern */
-M2C_UNK fn_801B72E4();                              /* extern */
+extern "C" M2C_UNK fn_801B72E4();                              /* extern */
 s32 fn_801BBB6C();                                  /* extern */
-extern "C" M2C_UNK fn_801BD060();                              /* extern */
+M2C_UNK fn_801BD060();                              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8021A188;
 __declspec(section ".data") extern M2C_UNK lbl_8036A698;
 

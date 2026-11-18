@@ -72,7 +72,7 @@ block_7:
     var_r30 += 1;
     var_r29 += 1;
     var_r31 += 0xC;
-    if (4 > var_r30) {
+    if (var_r30 < 4) {
         goto loop_1;
     }
     temp_f30 = lbl_11_rodata_14A4;

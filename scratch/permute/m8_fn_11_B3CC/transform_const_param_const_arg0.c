@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 s32 fn_11_34C24(s32);                               /* extern */

@@ -4,8 +4,8 @@
 extern M2C_UNK fn_7_83B4();            /* extern */
 extern s32 fn_7_849C();                                    /* extern */
 extern s32 fn_8009F84C();                               /* extern */
-extern s32 fn_8009F928();                               /* extern */
-extern "C" M2C_UNK fn_800A7208();                           /* extern */
+extern "C" s32 fn_8009F928();                               /* extern */
+extern M2C_UNK fn_800A7208();                           /* extern */
 extern M2C_UNK fn_8_4D24();                  /* extern */
 extern M2C_UNK fn_8_4D70();                  /* extern */
 extern M2C_UNK fn_8_4E04();                             /* extern */
@@ -24,8 +24,8 @@ s32 fn_7_30EC(s32 arg0) {
     s32 temp_r30;
     s32 temp_r30_2;
     s32 temp_r31_2;
-    s32 temp_r3;
     u32 temp_r31;
+    s32 temp_r3;
     void *temp_r26;
     void *temp_r26_3;
     void *temp_r28_2;
@@ -35,8 +35,8 @@ s32 fn_7_30EC(s32 arg0) {
     u32 phi_r27_2;
     u32 phi_r31_2;
     u32 phi_r27_3;
-    s32 temp_r26_2;
     s32 phi_r26;
+    s32 temp_r26_2;
     u32 b0;
 
     if (arg0 != 1) {

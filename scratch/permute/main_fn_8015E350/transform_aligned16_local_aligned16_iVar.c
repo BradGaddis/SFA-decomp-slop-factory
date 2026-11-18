@@ -96,7 +96,7 @@ double fn_8015E350(float *param_1,int *param_2)
       dVar22 = dVar20;
     }
     dVar20 = (double)pfVar7[3];
-    if (dVar20 < dVar21) {
+    if (dVar21 > dVar20) {
       dVar20 = -dVar20;
     }
     if (dVar22 < dVar20) {

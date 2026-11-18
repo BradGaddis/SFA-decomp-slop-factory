@@ -40,21 +40,20 @@ extern f32 lbl_80388AB8;
 extern f32 lbl_80388ABC;
 
 void fn_8009FB2C(u32 arg0) {
-    u8 sp9;
-    u32 b0;
     u8 sp8;
+    u8 sp9;
     u8 *g;
     u32 *p;
     s32 r;
     u32 t;
     s8 v29;
     u32 a;
-        p = (u32 *)&lbl_80388A90;
+    u8 *base = &lbl_80235580;
 
+    p = NULL;
     if ((s32)arg0 == 0 || (s32)arg0 == 1) {
         return;
     }
-    p = NULL;
     switch (arg0) {
     case 0:
         break;
@@ -88,7 +87,8 @@ void fn_8009FB2C(u32 arg0) {
     }
     if (p != NULL) {
         g = &lbl_802A2D0C;
-        a = fn_800A8E98(&lbl_80235580, p, (u32)(*(u8 *)(g + 6) != 1));
+        a = fn_800A8E98(base, p, (u32)(*(u8 *)(g + 6) != 1));
+        /* add `extern f32 fn_800A9068(s32);` at file scope if retail shows a bare `bl` with no conversion */
         r = fn_800A9068(a);
         fn_801775E4();
         fn_801803D0(0x2000, lbl_80388AA0, lbl_80388AA4, lbl_80388AA8);

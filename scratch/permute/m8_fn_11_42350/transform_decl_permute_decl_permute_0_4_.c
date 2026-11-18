@@ -16,31 +16,11 @@ extern f32 lbl_80385B08;
 
 void fn_11_42350(u8 *arg0, u32 arg1) {
     f32 __m2c_bw1;
-    f32 __m2c_bw4;
-    f32 __m2c_bw2;
-    f32 __m2c_bw3;
     f32 __m2c_bw5;
+    f32 __m2c_bw2;
+    f32 __attribute__((aligned(16))) __m2c_bw4;
+    f32 __m2c_bw3;
     f32 __m2c_bw6;
-    u8 sp_frame[96] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x30))
-#define arg_sp10 (*(s16 *)(sp_frame - 0x20))
-#define arg_sp14 (*(u16 *)(sp_frame - 0x1C))
-#define arg_sp20 (*(M2C_UNK *)(sp_frame - 0x10))
-#define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x0))
-#define arg_sp40 (*(f32 *)(sp_frame + 0x10))
-#define arg_sp44 (*(f32 *)(sp_frame + 0x14))
-#define arg_sp48 (*(f32 *)(sp_frame + 0x18))
-#define arg_sp50 (*(void* *)(sp_frame + 0x20))
-#define arg_sp54 (*(f32 *)(sp_frame + 0x24))
-#define arg_sp58 (*(f32 *)(sp_frame + 0x28))
-#define arg_sp5C (*(f32 *)(sp_frame + 0x2C))
-#define arg_sp60 (*(f32 *)(sp_frame + 0x30))
-#define arg_sp70 (*(u8 *)(sp_frame + 0x40))
-#define arg_sp74 (*(s32 *)(sp_frame + 0x44))
-#define arg_sp78 (*(u16 *)(sp_frame + 0x48))
-#define arg_sp7C (*(M2C_UNK *)(sp_frame + 0x4C))
-#define arg_sp84 (*(M2C_UNK *)(sp_frame + 0x54))
-#define arg_sp90 (*(M2C_UNK *)(sp_frame + 0x60))
 
     f32 temp_f1;
     f32 temp_f1_2;
@@ -52,6 +32,25 @@ void fn_11_42350(u8 *arg0, u32 arg1) {
     u32 temp_r4;
     u32 temp_r5;
     u32 temp_ret;
+    M2C_UNK arg_sp90;
+    M2C_UNK arg_sp84;
+    M2C_UNK arg_sp7C;
+    u16 arg_sp78;
+    s32 arg_sp74;
+    u8 arg_sp70;
+    f32 arg_sp60;
+    f32 arg_sp5C;
+    f32 arg_sp58;
+    f32 arg_sp54;
+    void* arg_sp50;
+    f32 arg_sp48;
+    f32 arg_sp44;
+    f32 arg_sp40;
+    M2C_UNK arg_sp30;
+    M2C_UNK arg_sp20;
+    u16 arg_sp14;
+    s16 arg_sp10;
+    void* arg_sp0;
     u8 *temp_r28;
     u8 *temp_r3;
     u8 *temp_r3_2;
@@ -64,7 +63,7 @@ void fn_11_42350(u8 *arg0, u32 arg1) {
         goto block_9;
     }
     temp_r3 = arg0 + 0x80;
-    M2C_FIELD(arg0, f32 *, 0x114) = (f32) (M2C_FIELD(arg0, f32 *, 0x114) - ((lbl_11_rodata_16E0 * lbl_80385B08) * lbl_80385B08));
+    M2C_FIELD(arg0, f32 *, 0x114) = (f32) (M2C_FIELD(arg0, f32 *, 0x114) - (lbl_11_rodata_16E0 * lbl_80385B08 * lbl_80385B08));
     fn_8015E874(temp_r3, temp_r3, arg0 + 0x110);
     __m2c_bw1 = (fn_8015ECE4());
     temp_f1 = (*( f32 *)(void *)&__m2c_bw1);

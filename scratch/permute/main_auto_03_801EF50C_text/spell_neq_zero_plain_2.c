@@ -3,8 +3,8 @@
 
 u32 fn_801EF50C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r4;
-    u32 var_r3;
     u32 var_r6;
+    u32 var_r3;
     u8 *var_r3_2;
     u8 *var_r6_2;
     u8 *var_r6_3;
@@ -38,7 +38,7 @@ block_2:
     }
     var_r6_2 += 1;
 block_5:
-    if ((s32) *var_r6_2 != 0x56) {
+    if ((s32) var_r6_2[0] != 0x56) {
         goto block_7;
     }
     var_r6_2 += 1;

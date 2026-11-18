@@ -58,8 +58,8 @@ block_11:
     *((s32 *) &var_f1) = temp_f0;
 block_12:
     M2C_FIELD(arg0, f32 *, 0x114) = var_f1;
-  var_r0 = -temp_r3;
-   temp_r3 = fn_8003BF68(0x4000, 0, 4, arg3);
+    temp_r3 = fn_8003BF68(0x4000, 0, 4, arg3);
+    var_r0 = -temp_r3;
     if ((s32) M2C_FIELD(arg0, s32 *, 0x110) == 0) {
         goto block_14;
     }

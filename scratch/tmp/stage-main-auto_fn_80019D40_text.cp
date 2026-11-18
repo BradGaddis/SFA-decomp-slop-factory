@@ -2,35 +2,35 @@
 
 
 
-extern "C" M2C_UNK DCFlushRange(M2C_UNK, M2C_UNK);
+ M2C_UNK DCFlushRange(M2C_UNK, M2C_UNK);
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8013EC2C(M2C_UNK);
-extern "C" M2C_UNK fn_80194930(M2C_UNK);
-extern "C" M2C_UNK fn_801953FC(M2C_UNK);
+ M2C_UNK fn_8013EC2C(M2C_UNK);
+ extern "C" M2C_UNK fn_80194930(M2C_UNK);
+ M2C_UNK fn_801953FC(M2C_UNK);
 
 __declspec(section ".data") extern M2C_UNK lbl_8029C640;
 __declspec(section ".data") extern M2C_UNK lbl_803358E8;
-extern "C" s32 lbl_80385C40;
-extern "C" s32 lbl_80385C48;
-extern "C" s32 lbl_80385C50;
-extern "C" s32 lbl_80385C58;
-extern "C" u32 lbl_80385C5C;
-extern "C" s32 lbl_80385C60;
-extern "C" u32 lbl_80385C64;
-extern "C" u32 lbl_80385C68;
+ s32 lbl_80385C40;
+ s32 lbl_80385C48;
+ s32 lbl_80385C50;
+ s32 lbl_80385C58;
+ u32 lbl_80385C5C;
+ s32 lbl_80385C60;
+ u32 lbl_80385C64;
+ u32 lbl_80385C68;
 
-extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    s32 temp_r5;
-    s32 temp_r6;
-    s32 temp_r7;
-    s32 var_r30;
-    u32 temp_r3;
+ u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+    s32 __attribute__((aligned(16))) temp_r5;
+    s32 __attribute__((aligned(16))) temp_r6;
+    s32 __attribute__((aligned(16))) temp_r7;
+    s32 __attribute__((aligned(16))) var_r30;
+    u32 __attribute__((aligned(16))) temp_r3;
     u32 temp_r4;
-    u32 temp_ret;
+    u32 __attribute__((aligned(16))) temp_ret;
     u32 var_r4;
-    __restrict * void temp_r31;
+    void *__restrict temp_r31;
 
     var_r30 = 0;
     lbl_80385C58 += 1;
@@ -67,7 +67,7 @@ extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
                 M2C_FIELD(temp_r31, s16 *, 0x3A) = 0;
             } else {
                 M2C_FIELD(temp_r31, s32 *, 0x2C) = temp_r5;
-                M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
+                if (M2C_FIELD(temp_r31, s32 *, 0x2C)) M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
                 M2C_FIELD(temp_r31, s32 *, 0x24) = 0;
                 if (temp_r7 <= 0x01800000) {
                     M2C_FIELD(temp_r31, s32 *, 0x20) = temp_r7;
@@ -80,7 +80,7 @@ extern "C" u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
         } else {
             var_r4 = lbl_80385C5C + 1;
             M2C_FIELD(temp_r31, s16 *, 0x38) = -1;
-            lbl_80385C5C = var_r4;
+            *((s32 *) &lbl_80385C5C) = var_r4;
             lbl_80385C48 -= 1;
         }
     } else {

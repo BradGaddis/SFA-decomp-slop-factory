@@ -203,7 +203,7 @@ extern "C" void fn_80036148(f32 farg0, f64 farg1) {
                 if (var_f4 > lbl_80387400) {
                     var_r4 = (f32 *)0x43300000U;
                     var_r5 = (M2C_UNK *) (var_r7_2 ^ 0x80000000);
-                    var_f2 = lbl_80387378;
+                    *((s32 *) &var_f2) = lbl_80387378;
                     temp_f1_4 = (lbl_80387400 * (f32) var_r7_2) / var_f4;
                     var_f1 = M2C_BITWISE(f32, (s32) temp_f1_4);
                     var_r7_2 = (s16) temp_f1_4;

@@ -79,8 +79,8 @@ u32 fn_8015E050(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, 4) = (s32) saved_reg_lr;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -4) = (s32) saved_reg_r31;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -8) = (s32) saved_reg_r30;
-    temp_ret = fn_8015E350((u32) &sp20, (u32) &sp10, M2C_BITWISE(f32, fn_8015D25C(farg0)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
-    var_r3 = temp_ret;
+  var_r3 = temp_ret;
+     temp_ret = fn_8015E350((u32) &sp20, (u32) &sp10, M2C_BITWISE(f32, fn_8015D25C(farg0)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
     if (lbl_8038AB5C != M2C_BITWISE(f32, temp_ret)) {
         *((s32 *) &sp60) = lbl_8038AB5C;
         var_r3_2 = &sp60;
@@ -110,11 +110,11 @@ loop_3:
             var_f8 = (f32) (temp_r31 == var_r4);
             if (var_r12 > 0) {
                 temp_r6 = (int) ((unsigned char *) (var_r12 - 8));
-                if (var_r12 > 8) {
+                if (!(var_r12 <= 8)) {
                     var_r7 = var_r3_2;
                     var_r9 = (unsigned char *) (&sp20 + (temp_r31 * 0x10));
                     var_ctr = (u32) (temp_r6 + 7) >> 3U;
-                    if (temp_r6 > 0) {
+                    if (!(temp_r6 <= 0)) {
                         do {
                             var_r30 += 8;
                             temp_f6 = M2C_FIELD(var_r9, f32 *, 0x10);
@@ -151,7 +151,7 @@ loop_3:
             *var_r11 = var_f8;
             var_r10 += 4;
             var_r11 += 0x10;
-            if ((var_r12 < 4) != 0) {
+            if (var_r12 < 4) {
                 goto loop_3;
             }
             var_r9_3 = &sp1C;
@@ -201,7 +201,7 @@ block_15:
             var_r11_2 -= 4;
             *var_r10_2 = var_f2 / temp_f0_5;
             var_r10_2 -= 0x10;
-            if (var_r31 >= 0) {
+            if ((var_r31 >= 0) != 0) {
                 goto loop_11;
             }
             var_r4 += 1;

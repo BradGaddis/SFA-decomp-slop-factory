@@ -58,9 +58,9 @@ extern const f32 lbl_803892E4;
     extern M2C_UNK arg_spC0;
 u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, void *arg_sp0, f32 arg_sp10, f32 arg_sp60, f32 arg_spA0, f32 arg_spA4, s32 arg_spCE0, s32 arg_spCE8) {
     f32 *var_r5;
-    f32 *var_r5_3;
-    s32 var_r4_6;
     f32 *var_r5_6;
+    s32 var_r4_6;
+    f32 *var_r5_3;
     f32 *var_r5_7;
     f32 *var_r5_8;
     f32 *var_r5_9;
@@ -126,8 +126,8 @@ u32 fn_800C7DC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 var_r6_2;
     s32 var_r6_3;
     s32 var_r7_3;
-    u8 *temp_r28;
     u8 *temp_r27;
+    u8 *temp_r28;
 
     u8 *sp;
     u32 saved_reg_lr;

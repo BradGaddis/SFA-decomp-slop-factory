@@ -1,11 +1,15 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_80215148;
-extern const f32 lbl_80389800;
-extern s32 lbl_8038B6D0;
-extern u16 lbl_8038B6D4;
 
-u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+__declspec(section ".data") extern M2C_UNK lbl_80215148;
+ f32 lbl_80389800;
+ s32 lbl_8038B6D0;
+ u16 lbl_8038B6D4;
+
+ u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0) {
     s32 sp18;
     s32 sp14;
     f32 sp10;
@@ -19,8 +23,8 @@ u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     u8 temp_r4_2;
     u8 temp_r4_3;
     u8 temp_r4_4;
-    u8 temp_r4_5;
     u8 temp_r4_7;
+    u8 temp_r4_5;
     void *temp_r10_2;
     void *temp_r11_2;
     void *temp_r4_6;
@@ -47,8 +51,8 @@ u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     u32 phi_r0_6;
     s32 phi_r4_7;
     s32 phi_r5_3;
-    s32 phi_r3;
     u32 phi_r0_7;
+    s32 phi_r3;
 
     temp_r0 = M2C_FIELD(arg0, u8 *, 0x48);
     phi_r4 = (f32 *) arg1;
@@ -56,7 +60,7 @@ u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
     if (temp_r0 != 0) {
         phi_r10 = (unsigned char *) (arg0 + ((temp_r0 * 4) & 0x3FC));
     } else {
-        phi_r10 = NULL;
+        phi_r10 = (u8 *) 0;
     }
     temp_r11 = M2C_FIELD(arg0, u8 *, 0x3B);
     phi_r9 = 0;
@@ -206,7 +210,7 @@ loop_5:
         } else {
             phi_r5_3 = -1;
         }
-        if (temp_r4_5 != 0) {
+        if (temp_r4_5) {
             phi_r4_7 = arg0 + ((temp_r4_5 * 4) & 0x3FC);
         } else {
             phi_r4_7 = 0;

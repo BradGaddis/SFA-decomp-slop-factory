@@ -38,9 +38,9 @@ u32 fn_13_6D34(s32 arg0, s32 arg1) {
 #define arg_sp128 (*(M2C_UNK *)(sp_frame + 0x108))
 
     s32 temp_r3_2;
-    s32 temp_r11;
-    s32 temp_r10;
     u32 temp_r3;
+    s32 temp_r10;
+    s32 temp_r11;
     u32 temp_r3_3;
     u32 temp_ret;
     u32 temp_ret_2;

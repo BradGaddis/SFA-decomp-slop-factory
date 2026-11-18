@@ -98,11 +98,11 @@ block_14:
             var_r4 = 0;
         }
     }
-    if (var_r4 < 0) {
+    if (!(var_r4 >= 0)) {
         var_r3 = -1;
     } else {
 block_18:
-        if (!(var_r4 <= 0)) {
+        if (var_r4 > 0) {
             fn_801CDE00((void *) arg0, var_r4);
             M2C_FIELD(temp_r31, s32 *, 0x88) = (s32) (M2C_FIELD(temp_r31, s32 *, 0x88) + 1);
         }

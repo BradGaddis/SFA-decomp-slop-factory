@@ -82,7 +82,7 @@ loop_10:
     temp_r4 = var_r7 + 1;
     var_r4_2 = 8 - temp_r4;
     var_r5_2 = (unsigned char *) (arg0 + (temp_r4 * 0x50));
-    if (temp_r4 >= 8) {
+    if (8 <= temp_r4) {
         goto block_18;
     }
     temp_r0 = var_r4_2 >> 3U;
@@ -113,7 +113,7 @@ loop_14:
         goto loop_14;
     }
     var_r4_2 &= 7;
-    if (var_r4_2 == 0) {
+    if (!var_r4_2) {
         goto block_18;
     }
 block_16:

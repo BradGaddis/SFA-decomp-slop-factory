@@ -7,7 +7,7 @@ extern const f32 lbl_80388178;
 extern f32 lbl_80388190;
 extern const f32 lbl_803881A0;
 extern const f32 lbl_803881C0;
-extern f32 lbl_803881C8;
+extern const f32 lbl_803881C8;
 
 u32 fn_80078B9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_UNK sp14;
@@ -31,7 +31,7 @@ u32 fn_80078B9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     if ((u32) (M2C_FIELD(arg0, s32 *, 0) + 0x10000) == 0xFFFF) {
         return -1U;
     }
-    if (arg1) {
+    if (arg1 != 0) {
         M2C_FIELD(arg0, f32 *, 0x13C) = (f32) M2C_FIELD(arg1, f32 *, 0);
         M2C_FIELD(arg0, f32 *, 0x140) = (f32) M2C_FIELD(arg1, f32 *, 4);
         M2C_FIELD(arg0, f32 *, 0x144) = (f32) M2C_FIELD(arg1, f32 *, 8);
@@ -40,7 +40,7 @@ u32 fn_80078B9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(arg0, f32 *, 0x150) = (f32) lbl_80388178;
     }
     if (arg2) {
-        M2C_FIELD(arg0, s16 *, 0x154) = (s16) M2C_FIELD(arg2, s16 *, 0);
+        M2C_FIELD(arg0, s16 *, 0x154) = M2C_FIELD(arg2, s16 *, 0);
         M2C_FIELD(arg0, s16 *, 0x156) = (s16) M2C_FIELD(arg2, s16 *, 2);
         M2C_FIELD(arg0, s16 *, 0x158) = (s16) M2C_FIELD(arg2, s16 *, 4);
         M2C_FIELD(arg0, s16 *, 0x158) = 0;
@@ -125,12 +125,12 @@ u32 fn_80078B9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(arg0, s16 *, 0x360) = 0x10;
         M2C_FIELD(arg0, s16 *, 0x362) = 0x10;
         fn_80040EFC((s32) (s8) M2C_FIELD(arg0, u8 *, 0x1FA), (s32) arg0);
-        M2C_FIELD(arg0, u8 *, 0x3A1) = (u8) M2C_FIELD(arg0, u8 *, 0x3A0);
+        M2C_FIELD(arg0, u8 *, 0x3A1) = (M2C_FIELD & 0xFF)(arg0, u8 *, 0x3A0);
         fn_8003E69C((u32) (s8) M2C_FIELD(arg0, u8 *, 0x1FA), 2U, lbl_80388178);
         M2C_FIELD(arg0, u8 *, 0x3A0) = 2U;
         M2C_FIELD(arg0, f32 *, 0x250) = (f32) lbl_803881A0;
     } else {
-        if (((M2C_FIELD & 0xFF)(&lbl_802A2B60, u8 *, 0x13D) == 0) && ((s8) M2C_FIELD(arg0, u8 *, 0x1FA) == 0)) {
+        if (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) == 0) && ((s8) M2C_FIELD(arg0, u8 *, 0x1FA) == 0)) {
             fn_8001D100((s32) &lbl_802A2B60);
         }
         M2C_FIELD(arg0, s16 *, 0xDE) = 0;

@@ -108,9 +108,9 @@ void fn_8007323C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
         var_r6 = (signed char *) ((u8 *)&lbl_802C0328 + 0x2A);
         M2C_FIELD(&lbl_802C0328, s8 *, 1) = 0;
         M2C_FIELD(&lbl_802C0328, s8 *, 2) = 0;
-        M2C_FIELD(&lbl_802C0328, s8 *, 3) = 0;
+        if (M2C_FIELD(&lbl_802C0328, s8 *, 2)) M2C_FIELD(&lbl_802C0328, s8 *, 3) = 0;
         M2C_FIELD(&lbl_802C0328, s8 *, 4) = 0;
-        if (M2C_FIELD(&lbl_802C0328, s8 *, 4)) M2C_FIELD(&lbl_802C0328, s8 *, 5) = 0;
+        M2C_FIELD(&lbl_802C0328, s8 *, 5) = 0;
         M2C_FIELD(&lbl_802C0328, s8 *, 6) = 0;
         M2C_FIELD(&lbl_802C0328, s8 *, 7) = 0;
         M2C_FIELD(&lbl_802C0328, s8 *, 8) = 0;

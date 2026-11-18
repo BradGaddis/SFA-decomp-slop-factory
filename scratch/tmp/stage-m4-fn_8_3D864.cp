@@ -4,15 +4,23 @@
 
 
 
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
-extern "C" M2C_UNK abort();
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
-extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+ M2C_UNK abort();
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_801F7510(M2C_UNK, M2C_UNK, f32, f32, f32, f32, f32, f32, f32, f32);
+ extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 
 typedef struct {
     void * f00;
@@ -30,15 +38,15 @@ typedef struct {
     u32 f2C;
 } CObj;
 
-extern "C" M2C_UNK __files;
+ M2C_UNK __files;
 __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
 __declspec(section ".data") extern u32 lbl_8_bss_18;
 __declspec(section ".data") extern u32 lbl_8_bss_1C;
 __declspec(section ".data") extern u32 lbl_8_bss_20;
-extern "C" M2C_UNK **lbl_8_bss_24;
-extern "C" M2C_UNK *lbl_8_bss_28;
-extern "C" M2C_UNK *lbl_8_bss_2C;
+ M2C_UNK **lbl_8_bss_24;
+ M2C_UNK *lbl_8_bss_28;
+ M2C_UNK *lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
 __declspec(section ".data") extern u32 lbl_8_bss_34;
 __declspec(section ".data") extern M2C_UNK lbl_8_data_994;
@@ -51,7 +59,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_330;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_B70;
 
-extern "C" void fn_8_3D864(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+ void fn_8_3D864(void *arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     M2C_UNK *sp10;
     s32 spC;
     u32 sp8;
@@ -177,7 +185,7 @@ loop_35:
                             }
                             var_r4 = (M2C_UNK *) var_r8_2;
                         } else if (temp_r6 > 0x10U) {
-                            var_r4 = temp_r6 + var_r8_2;
+                            var_r4 = var_r8_2 + temp_r6;
                             M2C_FIELD(var_r8_2, s32 *, 8) = (s32) (temp_r7 - temp_r11);
                         } else {
                             var_r8_2 = M2C_FIELD(var_r8_2, M2C_UNK **, 0);
@@ -288,8 +296,8 @@ loop_54:
                     if ((M2C_UNK *) lbl_8_bss_2C == temp_r3_5) {
                         lbl_8_bss_2C = (M2C_UNK *) M2C_FIELD(temp_r3_5, M2C_UNK **, 0);
                     }
-                    temp_r7_3 = M2C_FIELD(temp_r3_5, u32 *, 8);
-                    var_r6_3 = (1 << (temp_r7_3 + (lbl_8_bss_30 + 1))) + 0x10;
+  var_r6_3 = (1 << (temp_r7_3 + (lbl_8_bss_30 + 1))) + 0x10;
+                     temp_r7_3 = M2C_FIELD(temp_r3_5, u32 *, 8);
                     if (temp_r7_3 >= (u32) lbl_8_bss_34) {
                         var_r6_3 = ((temp_r7_3 + 0xF) & 0xFFFFFFF0) + 0x10;
                     }

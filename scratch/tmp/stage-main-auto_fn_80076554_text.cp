@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -23,7 +24,7 @@ typedef struct {
     s16 h432;
     u8 pad434[0x480 - 0x434];
     f32 f480;
-    GObj *g;
+    f32 f484;
 } GObj;
 
 extern "C" u8 lbl_802A2B60[];
@@ -35,7 +36,7 @@ extern "C" const f32 lbl_80388114;
 extern "C" const f32 lbl_80388150;
 extern "C" const f64 lbl_80388100;
 
-extern "C" u32 fn_8015F1BC(f32, f32);
+extern "C" void fn_8015F1BC(f32, f32);
 extern "C" f32 fn_80074BDC(void *, f32);
 extern "C" void fn_8001295C(void *, void *, u32);
 extern "C" void fn_800131C4(void *, void *, void *);
@@ -46,7 +47,7 @@ extern "C" f32 fn_80076554(u32 arg0, f32 x, f32 y) {
     s16 sp8;
     Vec3 sp10;
     Vec3 sp1C;
-    f32 f484;
+    GObj *g;
     f32 d2;
     f32 len;
     f32 t;

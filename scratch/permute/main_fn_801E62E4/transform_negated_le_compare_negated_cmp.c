@@ -121,7 +121,7 @@ void fn_801E62E4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32
             var_f0_2 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x40);
         } else {
             var_f0_2 = M2C_FIELD(&lbl_8021BF78, f32 *, 0x50);
-            if (temp_f7_2 > var_f0_2) {
+            if (!(temp_f7_2 <= var_f0_2)) {
 
             } else {
                 var_f0_2 = temp_f7_2;

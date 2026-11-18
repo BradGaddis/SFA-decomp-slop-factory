@@ -12,8 +12,8 @@ extern const f32 lbl_80387344;
 extern const f32 lbl_80387348;
 
 u32 fn_80030E34(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
-    f32 __m2c_bw1;
     f32 __m2c_bw2;
+    f32 __m2c_bw1;
     u8 sp_frame[16] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -143,7 +143,7 @@ block_26:
     if (temp_r3_2 == 0x7F800000) {
         goto block_30;
     }
-    if (temp_r3_2 >= 0x7F800000) {
+    if ((temp_r3_2 >= 0x7F800000) != 0) {
         goto block_36;
     }
     if (temp_r3_2 == 0) {

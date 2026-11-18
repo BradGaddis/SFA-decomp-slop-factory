@@ -27,9 +27,9 @@ extern const f32 lbl_803890D0;
 s32 fn_800B624C(void) {
     M2C_UNK *var_r31;
     f32 temp_f1;
-    f32 temp_f1_10;
+    f32 __attribute__((aligned(16))) temp_f1_10;
     f32 temp_f1_11;
-    f32 __attribute__((aligned(16))) temp_f1_12;
+    f32 temp_f1_12;
     f32 temp_f1_13;
     f32 temp_f1_14;
     f32 temp_f1_15;
@@ -185,7 +185,7 @@ loop_455:
                     temp_f1 = M2C_FIELD(var_r31, f32 *, 0x1C);
                     if (temp_f1 < lbl_80388FE8) {
                         M2C_FIELD(var_r31, f32 *, 0x1C) = (f32) lbl_80388FE8;
-                    } else if (temp_f1 > lbl_80388FF0) {
+                    } else if ((temp_f1 > lbl_80388FF0) != 0) {
                         fn_800C25B8(0x4A2);
                     }
                 }

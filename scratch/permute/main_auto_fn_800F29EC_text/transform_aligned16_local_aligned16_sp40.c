@@ -64,12 +64,12 @@ u32 fn_800F29EC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s32 var_r26;
     s32 var_r30;
     s32 var_r8;
-    u32 temp_r3;
+    u32 var_r3_2;
     u32 temp_r3_3;
     u32 temp_r3_4;
     u32 temp_r3_5;
     u32 var_r3;
-    u32 var_r3_2;
+    u32 temp_r3;
     u32 var_r4;
     u32 var_r9;
     void *temp_r3_2;

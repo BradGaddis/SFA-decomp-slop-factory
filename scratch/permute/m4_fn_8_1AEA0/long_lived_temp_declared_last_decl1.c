@@ -26,8 +26,8 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 void fn_8_1AEA0(u8 *arg0, s32 arg1) {
     s32 sp3C;
     s32 sp38;
-    s32 sp34;
     s32 sp30;
+    s32 sp34;
     M2C_UNK *sp2C;
     void **sp28;
     M2C_UNK *sp24;
@@ -57,8 +57,8 @@ void fn_8_1AEA0(u8 *arg0, s32 arg1) {
     s8 var_r27;
     u32 temp_r7;
     u32 temp_r7_2;
-    u8 *temp_r3_2;
     void *temp_r3;
+    u8 *temp_r3_2;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);

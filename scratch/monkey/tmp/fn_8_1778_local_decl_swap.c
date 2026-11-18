@@ -116,7 +116,7 @@ typedef struct {
     u32 f180;
     u32 f184;
     u32 f188;
-    u32 f18C;
+    s32 sp28;
     u32 f190;
     u32 f194;
     u32 f198;
@@ -145,7 +145,7 @@ typedef struct {
     u32 f1F4;
     u32 f1F8;
     u32 f1FC;
-    s32 sp1AC;
+    u32 f200;
     u32 f204;
     u32 f208;
     u32 f20C;
@@ -362,7 +362,7 @@ extern "C" void fn_8_1778(S_fn_8_1778_0 *arg0, S_fn_8_1778_1 *arg1) {
     s32 sp1B8;
     s32 sp1B4;
     s32 sp1B0;
-    u32 f200;
+    s32 sp1AC;
     s32 sp1A8;
     s32 sp1A4;
     s32 sp1A0;
@@ -459,7 +459,7 @@ extern "C" void fn_8_1778(S_fn_8_1778_0 *arg0, S_fn_8_1778_1 *arg1) {
     s32 sp34;
     s32 sp30;
     s32 sp2C;
-    s32 sp28;
+    u32 f18C;
     s32 sp24;
     s32 sp20;
     s32 sp1C;

@@ -137,9 +137,9 @@ u32 fn_800D3FD4(u32 arg0) {
 #define arg_sp1E8 (*(u32 *)(sp_frame + 0x1C8))
 #define arg_sp1EC (*(s32 *)(sp_frame + 0x1CC))
 
-    f32 temp_f0;
+    f32 __attribute__((aligned(16))) temp_f0;
     f32 temp_f1;
-    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 temp_f1_2;
     f32 temp_f1_3;
     f32 temp_f1_4;
     f32 temp_f1_5;

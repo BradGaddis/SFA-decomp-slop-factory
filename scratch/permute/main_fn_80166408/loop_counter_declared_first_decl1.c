@@ -31,12 +31,12 @@ u32 fn_80166408(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 var_r4;
     u8 temp_r0_5;
     u8 temp_r0_6;
-    u8 temp_r11;
     u8 temp_r5;
+    u8 temp_r11;
     void *temp_r29;
     void *temp_r4;
-    u8 *var_r8;
     u8 *var_r28;
+    u8 *var_r8;
 
     u32 saved_reg_r31;
     var_r31 = saved_reg_r31;

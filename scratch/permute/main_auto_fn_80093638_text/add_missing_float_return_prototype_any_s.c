@@ -20,7 +20,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_ctr;
     s16 temp_r0;
     s16 temp_r0_2;
-    s16 temp_r0_3;
+    s32 temp_r0_3;
     s16 temp_r21;
     s16 temp_r25;
     s16 temp_r26;
@@ -76,6 +76,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         temp_r28 = (u8 *)&lbl_802CC4F0 + 0x500;
         temp_r4_3 = M2C_FIELD(arg0, s16 *, 6);
         phi_r28 = temp_r28;
+        /* add `extern f32 fn_80092630(s32);` at file scope if retail shows a bare `bl` with no conversion */
         phi_r3 = fn_80092630((u32) temp_r28, (u32) M2C_FIELD(arg0, s16 *, 0xC), (u32) M2C_FIELD(arg0, s16 *, 4), M2C_FIELD(arg0, f32 *, 0x1C), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
         if (0 <= temp_r4_3) {
             if (!(M2C_FIELD((M2C_FIELD(arg0, s32 *, 0) + (temp_r4_3 * 0xC)), s16 *, 0xA) & 1)) {
@@ -160,7 +161,6 @@ loop_31:
         if ((s8) M2C_FIELD(arg0 + (phi_r23 + 0x24), M2C_UNK *, 0) >= 0) {
             phi_r3 = fn_800134B4(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
         } else {
-            /* add `extern f32 fn_8001475C(s32);` at file scope if retail shows a bare `bl` with no conversion */
             phi_r3 = fn_8001475C(phi_r22 + 0x708, phi_r22 + 0xDC8);
         }
         phi_r23 += 1;

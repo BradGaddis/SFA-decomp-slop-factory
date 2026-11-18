@@ -49,8 +49,8 @@ block_4:
     arg_sp20 = (f32) arg1;
     arg_sp24 = (f32) arg2;
     arg_sp30 = farg4;
-    arg_sp34 = farg5;
-    arg_sp38 = (f32) arg_sp14;
+  arg_sp38 = (f32) arg_sp14;
+     arg_sp34 = farg5;
     arg_sp3C = (f32) arg_sp10;
     arg_sp40 = farg2;
     arg_sp44 = farg3;

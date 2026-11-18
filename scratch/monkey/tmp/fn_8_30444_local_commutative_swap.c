@@ -3,7 +3,7 @@
 f32 fn_8_3B174(void **, s32);                       /* extern */
 __declspec(section ".data") extern u32 lbl_8_bss_10;
 __declspec(section ".data") extern s32 lbl_8_bss_14;
-extern lbl_8_bss_18 * M2C_UNK;
+extern M2C_UNK *lbl_8_bss_18;
 __declspec(section ".data") extern s32 lbl_8_bss_1C;
 __declspec(section ".data") extern u8 lbl_8_bss_24[];
 extern M2C_UNK *lbl_8_bss_28;
@@ -57,7 +57,7 @@ s32 fn_8_30444(u8 * __restrict arg0, s32 arg1, s32 arg3) {
                         fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                     } else if ((s32) M2C_FIELD(temp_r3, s32 *, 0xC) != 0) {
                         fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-                    } else if (((unsigned int) sp10 < (u32) lbl_8_bss_10) || ((unsigned int) sp10 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
+                    } else if (((unsigned int) sp10 < (u32) lbl_8_bss_10) || ((unsigned int) sp10 >= (u32) (lbl_8_bss_14 + lbl_8_bss_10))) {
                         fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
                     } else {
                         temp_r4 = M2C_FIELD(temp_r3, M2C_UNK ***, 4);

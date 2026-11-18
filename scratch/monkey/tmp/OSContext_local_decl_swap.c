@@ -2,6 +2,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -28,14 +32,14 @@ extern "C" u32 OSDumpContext(u32 arg0) {
     u32 temp_r3;
     u32 temp_ret;
     u32 temp_ret_2;
-    u32 temp_r30;
-    u32 var_r25;
     u32 temp_ret_3;
+    u32 var_r25;
+    u32 temp_r30;
     u32 var_r25_3;
     u32 var_r25_4;
-    u32 var_r26;
-    u32 var_r26_2;
     u32 var_r26_3;
+    u32 var_r26_2;
+    u32 var_r26;
     u32 var_r3;
     u8 *var_r25_5;
 

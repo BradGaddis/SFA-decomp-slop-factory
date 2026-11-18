@@ -5,6 +5,7 @@ extern s32 fn_11_34BCC();                               /* extern */
 extern M2C_UNK fn_11_3E684();        /* extern */
 
 s32 fn_11_34CD4(void *arg0, s32 arg1) {
+    u16 s0;
     s32 spC;
     s32 sp8;
     s16 *var_r3;
@@ -56,6 +57,7 @@ block_4:
     }
     sp8 = 0;
 block_6:
+    /* add `extern f32 fn_11_3438C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_2 = fn_11_3438C(M2C_FIELD(arg0, u8 *, 0xE));
     if (temp_r3_2 != NULL) {
         goto block_8;
@@ -133,7 +135,7 @@ block_27:
     return -1;
 block_29:
     var_r26 = var_r30;
-    if (var_r30 >= 0) {
+    if ((var_r30 >= 0) != 0) {
         goto block_44;
     }
     temp_r25 = M2C_FIELD(arg0, s16 *, 0xA);
@@ -189,7 +191,6 @@ block_42:
     var_r7 = -1;
     goto block_53;
 block_44:
-    /* add `extern f32 fn_11_3438C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_6 = fn_11_3438C(M2C_FIELD(arg0, u8 *, 0xE));
     if (temp_r3_6 != NULL) {
         goto block_46;

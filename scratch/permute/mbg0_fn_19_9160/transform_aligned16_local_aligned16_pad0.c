@@ -1,9 +1,9 @@
 #include "types.h"
 
 typedef struct {
-    u8 pad00[0x04];
+    u8 __attribute__((aligned(16))) pad00[0x04];
     u32 f04;
-    u8 __attribute__((aligned(16))) pad08[0x05];
+    u8 pad08[0x05];
     u8 f0D;
     u16 f0E;
     u8 pad10[0x2C];

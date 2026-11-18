@@ -31,6 +31,7 @@ void fn_11_1A958(void *arg0) {
     s32 phi_r27;
     u8 *phi_r29;
     f32 phi_f1;
+    u32 b0;
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, M2C_FIELD(arg0, s32 *, 0x10), -1, 0x400);
     if (temp_r3) {

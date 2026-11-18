@@ -29,8 +29,8 @@ u32 fn_801B3474(u32 arg0, u32 arg1) {
     s32 temp_r4;
     s32 temp_r4_2;
     s32 temp_r6_2;
-    s32 var_r27;
     s32 var_r31;
+    s32 var_r27;
     u32 *var_r28;
     u32 temp_r3_6;
     u32 var_r0;
@@ -44,10 +44,10 @@ u32 fn_801B3474(u32 arg0, u32 arg1) {
     void *temp_r3_7;
     void *temp_r3_8;
     void *temp_r6;
-    void *temp_r6_5;
-    u32 b0;
     void *temp_r6_3;
     void *temp_r6_4;
+    u32 b0;
+    void *temp_r6_5;
 
     var_r27 = 1;
     M2C_FIELD(M2C_FIELD(arg1, M2C_UNK *, 0), M2C_UNK (**)(u32, M2C_UNK, M2C_UNK, s32), 0x18)(arg1, 1, 0x7FFFFFFF, arg0 + 0x1308);
@@ -96,7 +96,7 @@ block_11:
 block_12:
     temp_r3_2 = var_r5_2 & 0xF;
     var_r31 += temp_r3_2;
-    if (var_r31 < 0x20) {
+    if ((var_r31 < 0x20) != 0) {
         goto block_14;
     }
     var_r31 -= 0x20;
@@ -191,8 +191,8 @@ block_35:
     if (var_r31 == 0) {
         goto block_39;
     }
-    var_r0 = (u32) (var_r30 | (var_r29 >> (5 - var_r31))) >> 0x1BU;
-    var_r30 = var_r29 << var_r31;
+  var_r30 = var_r29 << var_r31;
+     var_r0 = (u32) (var_r30 | (var_r29 >> (5 - var_r31))) >> 0x1BU;
     goto block_40;
 block_39:
     var_r0 = var_r30 >> 0x1BU;

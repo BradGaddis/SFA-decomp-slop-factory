@@ -1,22 +1,39 @@
 #include "types.h"
 
+
+
+
+ M2C_UNK OSEnableInterrupts();
+
+ M2C_UNK OSDisableInterrupts();
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8012FE48(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015FFD4(M2C_UNK);
+ M2C_UNK fn_80160030(M2C_UNK);
+ M2C_UNK fn_801776B8();
+ M2C_UNK fn_80194930(M2C_UNK);
+ M2C_UNK fn_80194EF4(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80195170(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
 __declspec(section ".data") extern M2C_UNK lbl_802119F8;
 __declspec(section ".data") extern M2C_UNK lbl_80211A04;
 __declspec(section ".data") extern M2C_UNK lbl_8029C640;
 __declspec(section ".data") extern s32 lbl_802D26E0;
-extern f32 lbl_80385B00;
-extern void *lbl_8038614C;
-extern const f32 lbl_803891B4;
+ f32 lbl_80385B00;
+ void *lbl_8038614C;
+ const f32 lbl_803891B4;
 
     extern M2C_UNK fn_800C50DC;
-void fn_800C4C74(u32 arg0) {
-    f32 temp_f1;
+ void fn_800C4C74(u32 arg0) {
+    f32 __attribute__((aligned(16))) temp_f1;
     s32 (*temp_r12)();
-    s32 temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0_2;
     s32 var_r5;
-    u32 temp_r0;
-    u32 temp_r3;
     u32 temp_r3_2;
+    u32 __attribute__((aligned(16))) temp_r3;
+    u32 temp_r0;
     u32 temp_r3_3;
     u32 temp_r3_4;
     void *temp_r4;
@@ -54,17 +71,17 @@ void fn_800C4C74(u32 arg0) {
                         return;
                     }
                     M2C_FIELD(arg0, u8 *, 0x74) = 0U;
-                    M2C_FIELD(arg0, u32 *, 0x34) = 4U;
+                    if (M2C_FIELD(arg0, u8 *, 0x74)) M2C_FIELD(arg0, u32 *, 0x34) = 4U;
                     fn_80195170(M2C_FIELD(arg0, u32 *, 0x38), 0U, 0U, (u32) fn_800C50DC, arg0);
                 case 4:
                     if ((s8) M2C_FIELD(arg0, u8 *, 0x74) != 0) {
                         M2C_FIELD(arg0, u8 *, 0x74) = 0U;
-                        M2C_FIELD(arg0, u32 *, 0x34) = 5U;
+                        if (M2C_FIELD(arg0, u8 *, 0x74)) M2C_FIELD(arg0, u32 *, 0x34) = 5U;
                         fn_80194EF4(M2C_FIELD(arg0, u32 *, 0x38), M2C_FIELD(arg0, u32 *, 0x64), (u32) M2C_FIELD(arg0, s32 *, 0x54));
                     case 5:
                         if ((s8) M2C_FIELD(arg0, u8 *, 0x74) != 0) {
                             M2C_FIELD(arg0, s8 *, 0x75) = 1;
-                            M2C_FIELD(arg0, u32 *, 0x34) = 0U;
+                            if (M2C_FIELD(arg0, s8 *, 0x75)) M2C_FIELD(arg0, u32 *, 0x34) = 0U;
                             return;
                         }
                     }
@@ -73,7 +90,7 @@ void fn_800C4C74(u32 arg0) {
                     M2C_FIELD(arg0, u32 *, 0x38) = -1U;
                     fn_80160030(M2C_FIELD(arg0, s32 *, 0x78));
                     M2C_FIELD(arg0, s32 *, 0x78) = 0;
-                    M2C_FIELD(arg0, u32 *, 0x34) = 0U;
+                    if (M2C_FIELD(arg0, s32 *, 0x78)) M2C_FIELD(arg0, u32 *, 0x34) = 0U;
                     return;
                 }
             }
@@ -91,7 +108,7 @@ void fn_800C4C74(u32 arg0) {
         var_r5 = 0x19000;
         temp_r0_2 = M2C_FIELD(arg0, s32 *, 0x50);
         if (temp_r0_2 <= 0x19000) {
-            var_r5 = temp_r0_2;
+            *((s32 *) &var_r5) = temp_r0_2;
         }
         fn_80194EF4(M2C_FIELD(arg0, u32 *, 0x38), (u32) M2C_FIELD(arg0, s32 *, 0x78), (u32) var_r5);
         /* fallthrough */

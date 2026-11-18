@@ -26,8 +26,8 @@ extern "C" u32 fn_80012534(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) 
     s16 __attribute__((aligned(16))) temp_r5;
     s16 __attribute__((aligned(16))) temp_r5_2;
     s16 __attribute__((aligned(16))) temp_r6;
-    s16 temp_r6_2;
-    s16 temp_r7;
+    s16 __attribute__((aligned(16))) temp_r6_2;
+    s16 __attribute__((aligned(16))) temp_r7;
     s16 temp_r7_2;
     s16 temp_r8;
     s16 temp_r9;
@@ -37,7 +37,7 @@ extern "C" u32 fn_80012534(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) 
         temp_f1 = M2C_FIELD(arg0, f32 *, 4);
         /* add `extern f32 fn_8015F1BC(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r30 = fn_8015F1BC(-M2C_FIELD(arg0, f32 *, 8), M2C_FIELD(arg0, f32 *, 0), (f32)(M2C_ERROR(/* Read from unset register $f3 */)) );
-        temp_f3 = -((temp_f1 * temp_f1) - lbl_80386CC8);
+        temp_f3 = (lbl_80386CC8 - (temp_f1 * temp_f1));
         if (lbl_80386CB8 == temp_f3) {
             var_f0 = lbl_80386CC0;
         } else {

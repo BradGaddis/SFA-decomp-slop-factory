@@ -13,14 +13,14 @@ extern M2C_UNK lbl_80385418;
     extern M2C_UNK fn_8003D75C;
 void fn_17_6910(s32 arg0, s32 arg1) {
     u16 s0;
-    u32 temp_r3;
-    u32 temp_r3_2;
     u32 temp_ret;
+    u32 temp_r3_2;
+    u32 temp_r3;
     u32 b0;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x2E0);
     temp_r3 = temp_ret;
-    if (temp_r3 == 0) {
+    if (!temp_r3) {
         goto block_7;
     }
     fn_8002010C(temp_r3, 4U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
@@ -54,11 +54,11 @@ block_4:
 block_6:
     M2C_FIELD(temp_r3, s8 *, 0xCC) = 7;
 block_7:
-    if (temp_r3 == NULL) {
+    if (!temp_r3) {
         goto block_11;
     }
     temp_r3_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x1B8);
-    if (!temp_r3_2) {
+    if (temp_r3_2 == 0) {
         goto block_10;
     }
     M2C_FIELD(temp_r3, void **, 0x100) = (void *) M2C_FIELD(M2C_FIELD(arg0, void **, 0x10), void **, 0x10);

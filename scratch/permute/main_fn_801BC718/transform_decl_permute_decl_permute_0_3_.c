@@ -31,8 +31,8 @@ u32 fn_801BC718(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     u8 *var_r7;
 
     *((s32 *) &var_r5) = arg2;
-    var_r6 = M2C_FIELD(arg0, void **, 4);
-    var_r7 = (unsigned char *) (arg1 + 4);
+  var_r6 = M2C_FIELD(arg0, void **, 4);
+   var_r7 = (unsigned char *) (arg1 + 4);
     var_r3 = M2C_FIELD(arg0, void **, 8);
     var_r9 = 0;
 loop_1:
@@ -92,7 +92,7 @@ block_5:
     var_r3 += 0x40;
     goto block_12;
 block_6:
-    if (var_r4 & ~0xFFFFFFE0) {
+    if (var_r4 & 0x1F) {
         goto block_10;
     }
     var_ctr = 4;

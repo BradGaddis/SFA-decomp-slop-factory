@@ -130,9 +130,9 @@ block_10:
 block_12:
     M2C_FIELD(arg0, f32 *, 0x130) = arg_sp30;
     M2C_FIELD(arg0, f32 *, 0x134) = arg_sp34;
-    M2C_FIELD(arg0, f32 *, 0x138) = arg_sp38;
+    if (M2C_FIELD(arg0, f32 *, 0x134)) M2C_FIELD(arg0, f32 *, 0x138) = arg_sp38;
     M2C_FIELD(arg0, s32 *, 0x140) = (s32) arg_sp18;
-    if (M2C_FIELD(arg0, s32 *, 0x140)) M2C_FIELD(arg0, s32 *, 0x144) = (s32) arg_sp18;
+    M2C_FIELD(arg0, s32 *, 0x144) = (s32) arg_sp18;
     M2C_FIELD(arg0, s32 *, 0x148) = (s32) arg_sp1C;
     M2C_FIELD(arg0, s16 *, 0x14C) = (s16) arg_sp10C;
     M2C_FIELD(arg0, f32 *, 0x154) = arg_sp110;

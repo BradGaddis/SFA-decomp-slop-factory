@@ -2,8 +2,6 @@
 
 
 
-extern f32 fn_8015EFD0();
-extern f32 fn_8015F068();
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -13,31 +11,31 @@ extern f32 fn_8015F068();
 __declspec(section ".data") extern M2C_UNK lbl_802D2D40;
 __declspec(section ".data") extern M2C_UNK lbl_802D3010;
 __declspec(section ".data") extern M2C_UNK lbl_802FA0B0;
-extern "C" f32 lbl_80385600;
-extern "C" void *lbl_80386AF0;
-extern "C" const s32 lbl_80389858;
-extern "C" f32 lbl_80389864;
-extern "C" const f32 lbl_80389868;
-extern "C" const f32 lbl_80389890;
-extern "C" f32 lbl_80389894;
-extern "C" const f32 lbl_80389898;
-extern "C" const f32 lbl_8038989C;
-extern "C" f32 lbl_803898A0;
-extern "C" f32 lbl_803898A4;
-extern "C" const f32 lbl_803898A8;
-extern "C" f32 lbl_803898AC;
-extern "C" const f32 lbl_803898B0;
-extern "C" const f32 lbl_803898B4;
-extern "C" const f32 lbl_803898B8;
-extern "C" const f32 lbl_803898BC;
+ f32 lbl_80385600;
+ void *lbl_80386AF0;
+ const s32 lbl_80389858;
+ f32 lbl_80389864;
+ const f32 lbl_80389868;
+ const f32 lbl_80389890;
+ f32 lbl_80389894;
+ const f32 lbl_80389898;
+ const f32 lbl_8038989C;
+ f32 lbl_803898A0;
+ f32 lbl_803898A4;
+ const f32 lbl_803898A8;
+ f32 lbl_803898AC;
+ const f32 lbl_803898B0;
+ const f32 lbl_803898B4;
+ const f32 lbl_803898B8;
+ const f32 lbl_803898BC;
 
-extern "C" M2C_UNK fn_8018898C(...);
-extern "C" M2C_UNK fn_800D7534(...);
-extern "C" M2C_UNK fn_8015D8DC(...);
-extern "C" M2C_UNK fn_8015F068(...);
-extern "C" M2C_UNK fn_8015EFD0(...);
+ M2C_UNK fn_8018898C(...);
+ extern "C" M2C_UNK fn_800D7534(...);
+ M2C_UNK fn_8015D8DC(...);
+ M2C_UNK fn_8015F068(...);
+ M2C_UNK fn_8015EFD0(...);
     extern M2C_UNK fn_8015D1C4();
-extern "C" u32 fn_800ED308(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2) {
+ u32 fn_800ED308(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2) {
     s32 sp30;
     f32 sp2C;
     f32 sp28;

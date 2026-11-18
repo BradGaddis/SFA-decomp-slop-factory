@@ -75,7 +75,7 @@ extern void fn_800D335C();
 extern void fn_8015E874();
 extern void fn_8015E8DC();
 extern const f32 lbl_803870B8;
-extern const f32 lbl_803870C8;
+extern f32 lbl_803870C8;
 extern const f32 lbl_803870D8;
 extern const f32 lbl_803870E4;
 extern const f32 lbl_803870F0;
@@ -187,15 +187,15 @@ s32 fn_8002731C(S_auto_fn_8002731C_text_0 * __restrict arg0, S_auto_fn_8002731C_
     u8 *temp_r3_2;
     u8 *temp_r3_4;
 
-    var_r31 = 0;
-    var_r29 = 0;
+  var_r31 = 0;
+   var_r29 = 0;
     var_f31 = self->f_01C * lbl_80385B08;
     fn_8015E8DC(&arg_sp30, &self->pad_00C[4], var_f31);
     fn_8015E874(&arg_sp30, &arg_sp30, self);
     if (var_f31 <= lbl_803870F0) {
         self->f_000 = arg_sp30;
         self->f_004 = arg_sp34;
-        self->f_008 = arg_sp38;
+        (*self).f_008 = arg_sp38;
         temp_f1 = self->f_020 - lbl_80385B08;
         self->f_020 = temp_f1;
         if (temp_f1 == lbl_803870B8) {

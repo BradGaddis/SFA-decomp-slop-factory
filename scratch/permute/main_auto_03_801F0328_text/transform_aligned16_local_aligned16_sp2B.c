@@ -4,8 +4,9 @@ extern u32 sp74;
 extern u32 sp70;
 extern u32 sp80;
 
-extern M2C_UNK arg_sp0;
+
 u32 fn_801F0328(u32 arg0, u32 arg1, u32 arg2) {
+    M2C_UNK arg_sp0;
     u32 temp_r3;
 
     M2C_ERROR(/* unknown instruction: mtcrf 0xff, $r0 */);

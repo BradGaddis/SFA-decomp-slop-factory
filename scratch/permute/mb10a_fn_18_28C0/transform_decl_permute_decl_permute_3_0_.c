@@ -19,7 +19,7 @@ void fn_18_28C0(s32 arg0) {
     temp_ret = fn_8003D1D4((u32) lbl_802B2900, (u32) arg0, -1U, 0x170U);
     temp_r3 = temp_ret;
     if (temp_r3 != 0) {
-        fn_8002010C(temp_r3, 4U, M2C_BITWISE(f32, temp_ret));
+        fn_8002010C(temp_r3, 4U, (temp_ret));
         M2C_FIELD(temp_r3, void (**)(void *), 0x24) = (void (*)(void *)) (fn_8003D75C);
         M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = &fn_18_5DA8;
         if ((s32) M2C_FIELD(lbl_18_data_14, s32 *, 0) >= 0) {
@@ -83,7 +83,7 @@ void fn_18_28C0(s32 arg0) {
         temp_ret_2 = fn_8003D1D4((u32) lbl_802B2900, temp_r3, -1U, 0x100U);
         temp_r3_2 = temp_ret_2;
         if (temp_r3_2 != 0) {
-            fn_8002010C(temp_r3_2, 4U, M2C_BITWISE(f32, temp_ret_2));
+            fn_8002010C(temp_r3_2, 4U, (temp_ret_2));
             M2C_FIELD(temp_r3_2, void (**)(void *), 0x24) = (void (*)(void *)) (fn_8003D75C);
             M2C_FIELD(temp_r3_2, M2C_UNK **, 0x2C) = &fn_18_5DA8;
             if ((s32) M2C_FIELD(lbl_18_data_14, s32 *, 0xA0) >= 0) {

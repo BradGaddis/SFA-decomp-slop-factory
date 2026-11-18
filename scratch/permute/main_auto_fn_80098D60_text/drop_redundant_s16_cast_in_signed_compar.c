@@ -51,6 +51,9 @@ extern const f32 lbl_8038885C;
 extern const f32 lbl_80388860;
 extern f32 lbl_80388864;
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 u32 fn_80098D60(u32 arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
@@ -421,7 +424,7 @@ case 7:
     if ((s32) M2C_FIELD(arg0, s32 *, 0x16C) <= 0) {
         goto block_49;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x17E) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x17E) <= 0) {
         goto block_49;
     }
     if ((s16) lbl_80385F96 >= 0x32) {
@@ -499,7 +502,7 @@ block_62:
     if (var_r29_2 <= 0) {
         goto block_72;
     }
-    fn_80022D38(arg0 + 0x80, (s32) (u8) var_r29_2);
+    fn_80022D38(arg0 + 0x80, (s32) (var_r29_2 & 0xFF));
     lbl_80385F94 = 0;
     goto block_72;
 block_64:
@@ -700,7 +703,7 @@ block_105:
         goto block_108;
     }
     M2C_FIELD(arg0, s16 *, 0x17C) = (s16) (temp_r3_5 - lbl_80385AFC);
-    if (M2C_FIELD(arg0, s16 *, 0x17C) > 0) {
+    if ((s16) M2C_FIELD(arg0, s16 *, 0x17C) > 0) {
         goto block_108;
     }
     M2C_FIELD(arg0, s16 *, 0x17C) = 0;

@@ -39,12 +39,12 @@ extern M2C_UNK lbl_802A2D0C;
 void fn_6_DC70(void *arg0) {
     M2C_UNK sp14;
     M2C_UNK sp8;
-    f32 temp_f29;
+    f32 *var_r3;
     f32 temp_f26;
     f32 temp_f26_2;
-    f32 temp_f27;
+    s32 temp_r18_2;
     f32 temp_f28;
-    f32 *var_r3;
+    f32 temp_f29;
     f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f2_3;
@@ -52,7 +52,7 @@ void fn_6_DC70(void *arg0) {
     f32 temp_f31;
     f32 var_f1;
     s32 temp_r18;
-    s32 temp_r18_2;
+    f32 temp_f27;
     s32 temp_r21;
     s32 temp_r21_2;
     s32 temp_r22;

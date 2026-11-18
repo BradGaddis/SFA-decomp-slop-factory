@@ -59,9 +59,9 @@ extern "C" void fn_80125804(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
                 do {
                     M2C_FIELD(phi_r6, f32 *, 0) = (f32) M2C_FIELD(phi_r7, f32 *, 0);
                     M2C_FIELD(phi_r6, f32 *, 4) = (f32) M2C_FIELD(phi_r7, f32 *, 4);
-                    M2C_FIELD(phi_r6, f32 *, 8) = (f32) M2C_FIELD(phi_r7, f32 *, 8);
+                    if (M2C_FIELD(phi_r6, f32 *, 4)) M2C_FIELD(phi_r6, f32 *, 8) = (f32) M2C_FIELD(phi_r7, f32 *, 8);
                     M2C_FIELD(phi_r6, f32 *, 0x10) = (f32) ((f32) M2C_FIELD(arg0, u8 *, 0x40) / lbl_8038A8B4);
-                    if (M2C_FIELD(phi_r6, f32 *, 0x10)) M2C_FIELD(phi_r6, f32 *, 0x14) = (f32) ((f32) M2C_FIELD(arg0, u8 *, 0x41) / lbl_8038A8B4);
+                    M2C_FIELD(phi_r6, f32 *, 0x14) = (f32) ((f32) M2C_FIELD(arg0, u8 *, 0x41) / lbl_8038A8B4);
                     M2C_FIELD(phi_r6, f32 *, 0x18) = (f32) ((f32) M2C_FIELD(arg0, u8 *, 0x42) / lbl_8038A8B4);
                     if (phi_r5 == 1) {
                         phi_f0 = ((f32) M2C_FIELD(arg0, u8 *, 0x43) / lbl_8038A8B4) * (temp_f1 / M2C_FIELD(arg0, f32 *, 0x38));

@@ -38,9 +38,9 @@ u32 fn_8011EC7C(u32 arg0) {
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 
     f32 temp_f28;
-    f32 temp_f29;
-    f32 temp_f31;
     f32 temp_f30;
+    f32 temp_f31;
+    f32 temp_f29;
     s32 *var_r24;
     s32 *var_r28;
     s32 *var_r30;

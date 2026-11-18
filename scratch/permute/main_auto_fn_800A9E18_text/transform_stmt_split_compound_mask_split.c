@@ -10,7 +10,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern u32 lbl_80386040;
 extern s8 lbl_8038604D;
-extern void lbl_80386068[];
+extern void *lbl_80386068;
 extern const f32 lbl_80388E88;
 extern const f32 lbl_80388E8C;
 extern const f32 lbl_80388EAC;
@@ -113,7 +113,7 @@ loop_4:
         fn_800B0EB0((s32) fn_800AA8A4);
         fn_800AC958(M2C_FIELD(temp_r3, s32 *, 0x50));
         M2C_FIELD(temp_r3, s32 *, 0x50) = (s32) M2C_FIELD(lbl_80386068, s32 *, 0x3C);
-        fn_800C3E30((void *) M2C_FIELD(temp_r3, s32 *, 0x50), M2C_ERROR(/* Read from unset register $r4 */));
+        fn_800C3E30((void *) M2C_FIELD(temp_r3, s32 *, 0x50));
         fn_8008FD50(3, (s32) (s8) M2C_FIELD(((u8 *)&lbl_8024923C + ((s8) M2C_FIELD(lbl_80386040, u8 *, 0x8A) * 0xC)), u8 *, 1));
 block_17:
         M2C_FIELD(&lbl_802A2B60, s8 *, 0x1A8) = 1;

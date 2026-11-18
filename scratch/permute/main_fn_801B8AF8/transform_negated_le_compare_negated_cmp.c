@@ -96,7 +96,7 @@ void fn_801B8AF8(void) {
          temp_r3_2 = temp_r3 + 0x40;
         phi_r3_2 = temp_r3_2;
     }
-    if (0 < 0x10) {
+    if (!(0 >= 0x10)) {
         M2C_FIELD(phi_r3, s32 *, 0) = 0x50102;
         M2C_FIELD(phi_r3, s32 *, 4) = 0x50102;
         M2C_FIELD(phi_r3, s32 *, 8) = 0x50102;
@@ -115,7 +115,7 @@ void fn_801B8AF8(void) {
         M2C_FIELD(phi_r3, s32 *, 0x3C) = 0x50102;
         phi_r3_2 = phi_r3 + 0x40;
     }
-    if (!(0 >= 0x20)) {
+    if (0 < 0x20) {
         M2C_FIELD(phi_r3_2, s32 *, 0) = 0x40101;
         M2C_FIELD(phi_r3_2, s32 *, 4) = 0x40101;
         M2C_FIELD(phi_r3_2, s32 *, 8) = 0x40101;

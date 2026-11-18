@@ -60,7 +60,7 @@ block_4:
     }
     var_r0 = 0x100;
 block_6:
-    var_r7 = var_r0;
+    *((s32 *) &var_r7) = var_r0;
     if ((s32) M2C_FIELD(&lbl_802A2B60, u8 *, 0x153) < var_r5) {
         goto block_8;
     }

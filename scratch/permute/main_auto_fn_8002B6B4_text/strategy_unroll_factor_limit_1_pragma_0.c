@@ -34,20 +34,20 @@ u32 fn_8002B6B4(u32 arg0, u32 arg1) {
 
     temp_r3 = fn_8002B934(arg0);
     phi_r3 = temp_r3;
-    if (temp_r3 != 0) {
+    if (temp_r3) {
         M2C_FIELD(arg0, u32 *, 0x90) = fn_80031934(M2C_FIELD(arg0, u32 *, 0x90), (u32) -M2C_FIELD(temp_r3, s32 *, 0x2F4), 0x2F8U, 1U);
         if ((s8) M2C_FIELD(temp_r3, u8 *, 0x313) != 0) {
             fn_800CF3D0(arg0, (u32) (s8) M2C_FIELD(temp_r3, u8 *, 0x30A), arg0 + 0x40, (u32) &lbl_8020A208, 1U, lbl_80387200);
         }
-        if (((s8) M2C_FIELD(temp_r3, u8 *, 0x312) != 0) && (temp_r3_2 = M2C_FIELD(temp_r3, u8 *, 0xE6), ((temp_r3_2 < 4U) != 0))) {
-            if ((s32) M2C_FIELD(arg0, s32 *, 0x13C) == -1) {
-                M2C_FIELD(arg0, s32 *, 0x13C) = fn_80091A44((u32) temp_r3_2, 5U, 0U, 0U, 0U, lbl_80387200, lbl_803871EC, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
-            }
-        } else {
+        if (!(((s8) M2C_FIELD(temp_r3, u8 *, 0x312) != 0) && (temp_r3_2 = M2C_FIELD(temp_r3, u8 *, 0xE6), ((temp_r3_2 < 4U) != 0)))) {
             temp_r3_3 = M2C_FIELD(arg0, s32 *, 0x13C);
             if (temp_r3_3 != -1) {
                 fn_80091020((u32) temp_r3_3, lbl_803871EC);
                 M2C_FIELD(arg0, s32 *, 0x13C) = -1;
+            }
+        } else {
+            if ((s32) M2C_FIELD(arg0, s32 *, 0x13C) == -1) {
+                M2C_FIELD(arg0, s32 *, 0x13C) = fn_80091A44((u32) temp_r3_2, 5U, 0U, 0U, 0U, lbl_80387200, lbl_803871EC, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
             }
         }
         if ((s8) M2C_FIELD(temp_r3, u8 *, 0x311) != 0) {
@@ -61,7 +61,7 @@ u32 fn_8002B6B4(u32 arg0, u32 arg1) {
                     phi_r4 = 1U;
                 }
             }
-            if (phi_r4 == 0) {
+            if (!phi_r4) {
                 fn_800D335C((u32) &sp30, arg0 + 0x134, arg0, 0x48U, 0U, 0U, 0U, 1U, lbl_80387240);
                 sp28 = M2C_FIELD(arg0, u32 **, 0x134);
                 sp2C = M2C_FIELD(arg0, u32 *, 0x138);

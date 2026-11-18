@@ -1,7 +1,7 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_80227558;
 __declspec(section ".data") extern M2C_UNK lbl_80227618;
+__declspec(section ".data") extern M2C_UNK lbl_80227558;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern const f32 lbl_8038775C;
 extern const f32 lbl_80387770;
@@ -43,8 +43,8 @@ u32 fn_800483B8(u32 arg0, u32 arg1) {
     s32 phi_r9_2;
     s32 phi_ctr_4;
 
-    M2C_FIELD(arg0, s8 *, 0x154) = (s8) arg1;
-    if ((s32) arg1 == 2) {
+    M2C_FIELD(arg0, s8 *, 0) = (s8) arg1;
+    if (!(!((s32) arg1 == 2))) {
         M2C_FIELD(arg0, s8 *, 0x155) = 1;
     } else {
         M2C_FIELD(arg0, s8 *, 0x155) = 0;
@@ -66,7 +66,7 @@ u32 fn_800483B8(u32 arg0, u32 arg1) {
     M2C_FIELD(arg0, f32 *, 0x1A0) = (f32) lbl_8038775C;
     M2C_FIELD(arg0, s32 **, 0x1A8) = NULL;
     temp_r3 = M2C_FIELD(arg0, s32 **, 0x1A8);
-    if (temp_r3 != NULL) {
+    if (temp_r3 == NULL) {
         phi_r0 = *temp_r3;
     } else {
         phi_r0 = -1;
@@ -107,10 +107,10 @@ u32 fn_800483B8(u32 arg0, u32 arg1) {
     M2C_FIELD(arg0, s32 *, 0x18C) = 0;
     M2C_FIELD(arg0, s32 *, 0x190) = 0;
     M2C_FIELD(arg0, s32 *, 0x194) = 0;
-    temp_r3_3 = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x3A0);
+    temp_r3_3 = fn_8003D1D4((u32) &lbl_802B2900, (s32) arg0, -1, 0x3A0);
     phi_r3 = (void *) temp_r3_3;
     phi_r3_2 = (void *) temp_r3_3;
-    if (temp_r3_3 != 0) {
+    if (temp_r3_3 == 0) {
         M2C_FIELD(temp_r3_3, u32 (**)(u32), 0x20) = (unsigned int (*)(unsigned int)) (fn_800490CC);
         M2C_FIELD(temp_r3_3, void (**)(s32), 0x28) = (void (*)(int)) (fn_800490A0);
         if ((s32) arg1 == 2) {
@@ -159,7 +159,7 @@ u32 fn_800483B8(u32 arg0, u32 arg1) {
                 phi_r3 += 0x180;
                 phi_r5 += 0xC;
                 phi_ctr = temp_ctr;
-            } while (temp_ctr);
+            } while (temp_ctr != 0);
         } else {
             phi_r4_2 = (u8 *)(&lbl_80227558);
             phi_r5_2 = (void *) arg0;
@@ -206,7 +206,7 @@ u32 fn_800483B8(u32 arg0, u32 arg1) {
                 phi_r3_2 += 0x180;
                 phi_r5_2 += 0xC;
                 phi_ctr_2 = temp_ctr_2;
-            } while (temp_ctr_2 != 0);
+            } while (temp_ctr_2);
         }
     }
     temp_r3_4 = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x380);

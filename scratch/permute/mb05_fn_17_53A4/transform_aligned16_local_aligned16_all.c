@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 lbl_17_rodata_1AC;
@@ -15,8 +16,8 @@ extern void fn_800D335C(void *, void *, u32, u32, void *, u32, u32, u32, f32);
 extern void fn_800D32DC(void *, u32, f32, f32);
 
 void fn_17_53A4(u8 *self) {
-u32 a = 0;
- u32 b = (u32)-1;
+u32 b = (u32)-1;
+ u32 a = 0;
     u8 __attribute__((aligned(16))) t0[8];
     u8 __attribute__((aligned(16))) pair[8];
 

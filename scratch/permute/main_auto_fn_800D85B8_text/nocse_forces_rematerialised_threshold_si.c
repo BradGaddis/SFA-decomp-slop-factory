@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 M2C_UNK fn_800D6E3C(u32);                           /* extern */
@@ -153,7 +155,7 @@ loop_31:
         if (var_r3 != NULL) {
             if (lbl_803894D0 == M2C_FIELD(M2C_FIELD(arg0, void **, 0x10), f32 *, 0)) {
                 var_f2 = M2C_FIELD(arg1, f32 *, 0);
-            } else if (var_f26 >= lbl_803894D0) {
+            } else keep the source, add -opt nocse so lbl_803894D0 is reloaded per chain {
                 temp_f2_2 = -((temp_f30 * M2C_FIELD(arg1, f32 *, 4)) - (var_f27 * var_f27));
                 M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
                 if (temp_f2_2 == lbl_803894D0) {
@@ -167,7 +169,7 @@ loop_31:
                     var_f0_2 = lbl_803894E0;
                 }
                 var_f2 = (f32) var_f0_2;
-            } else keep the source, add -opt nocse so lbl_803894D0 is reloaded per chain {
+            } else if ((var_f27 >= lbl_803894D0) != 0) {
                 var_f2 = M2C_FIELD(arg1, f32 *, 4) / var_f27;
             } else {
                 var_f2 = lbl_803894D0;

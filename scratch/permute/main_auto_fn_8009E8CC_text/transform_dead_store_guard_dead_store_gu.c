@@ -12,7 +12,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8020B8D0;
 __declspec(section ".data") extern M2C_UNK lbl_80234F00;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern u32 lbl_80385FB8;
-extern f32 lbl_803889DC;
+extern const f32 lbl_803889DC;
 extern const M2C_UNK lbl_80388A3C;
 extern const M2C_UNK lbl_80388A44;
 
@@ -44,13 +44,13 @@ extern u32 fn_8009E8C8();
     if (temp_r3 != 0) {
         M2C_FIELD(temp_r3, s16 *, 0xE) = 0x38;
         M2C_FIELD(temp_r3, M2C_UNK **, 0x1C) = &lbl_8020B8D0;
-        M2C_FIELD(temp_r3, u32 *, 0x20) = (u32) fn_8009E8C8;
+        if (M2C_FIELD(temp_r3, M2C_UNK **, 0x1C)) M2C_FIELD(temp_r3, u32 *, 0x20) = (u32) fn_8009E8C8;
         M2C_FIELD(temp_r3, u32 *, 0x24) = (u32) fn_8009E8C4;
         var_r23 = &lbl_80234F00;
         temp_r22 = (u8 *)&lbl_80234F00 + 0x140;
         var_r20 = 0U;
         M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
-        if (M2C_FIELD(temp_r3, u16 *, 6)) M2C_FIELD(temp_r3, u32 *, 0x2C) = (u32) fn_8009E8C0;
+        M2C_FIELD(temp_r3, u32 *, 0x2C) = (u32) fn_8009E8C0;
         M2C_FIELD(temp_r3, u32 *, 0x28) = (u32) fn_8009E8B4;
         do {
             var_r19 = 0;

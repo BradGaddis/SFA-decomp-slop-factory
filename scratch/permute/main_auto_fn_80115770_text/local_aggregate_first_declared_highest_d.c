@@ -24,16 +24,15 @@ extern const f32 lbl_8038A590;
 extern const f64 lbl_8038A598;
 
 void fn_80115770(S_auto_fn_80115770_text_0 *arg0, S_auto_fn_80115770_text_1 *arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 farg8, f32 farg9, f32 farg10, f32 farg11, f32 farg12, f32 arg_sp0, f32 arg_sp4, f32 arg_sp8, f32 arg_spC, f32 arg_sp10, f32 arg_sp14, f32 arg_sp18, f32 arg_sp1C, f32 arg_sp20, f32 arg_sp24, f32 arg_sp28, f32 arg_sp2C, f32 arg_sp30, f32 arg_sp34, f32 arg_sp38, f32 arg_sp3C, f32 arg_sp40, f32 arg_sp44) {
-    u16 s0;
     f32 var_f1;
     f32 var_f2;
-    s32 temp_r30;
     s32 temp_r30_2;
+    s32 temp_r30;
 
     if (farg0 <= lbl_8038A580) {
         arg0->f_000 = arg1->f_000;
         arg0->f_004 = arg1->f_004;
-        arg0->f_008 = arg1->f_008;
+        (*arg0).f_008 = arg1->f_008;
         return;
     }
     var_f2 = (f32) (fn_8015F430() >> 0xC);

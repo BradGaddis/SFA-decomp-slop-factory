@@ -21,9 +21,9 @@ extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
 void fn_12_13C50(u32 arg0) {
-    f32 __m2c_bw2;
     f32 __m2c_bw1;
-    f32 __attribute__((aligned(16))) __m2c_bw3;
+    f32 __attribute__((aligned(16))) __m2c_bw2;
+    f32 __m2c_bw3;
     u8 sp_frame[32] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))

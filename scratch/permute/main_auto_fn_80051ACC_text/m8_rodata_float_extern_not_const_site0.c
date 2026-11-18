@@ -69,7 +69,7 @@ u32 fn_80051ACC(u32 arg0) {
                 M2C_FIELD(arg0, s8 *, 0x157) = 0;
                 temp_f2 = M2C_FIELD(arg0, f32 *, 0x110);
                 var_f0 = lbl_8038794C * M2C_FIELD(arg0, f32 *, 0x118);
-                if (var_f0 < temp_f2) {
+                if (temp_f2 > var_f0) {
 
                 } else {
                     var_f0 = temp_f2;

@@ -38,8 +38,8 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     f32 sp64;
     f32 sp60;
     f32 sp5C;
-    f32 sp58;
     u32 sp54;
+    f32 sp58;
     u32 *sp50;
     s16 sp4C;
     s16 sp4A;
@@ -95,8 +95,8 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     u8 var_r5;
     u8 var_r5_2;
     u8 *temp_r3;
-    void *var_r4_2;
     void *var_r4;
+    void *var_r4_2;
 
     u8 *sp78;
     sp50 = NULL;
@@ -201,7 +201,7 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     } while (var_r30 < 5);
     M2C_FIELD(arg0, f32 *, 0x64) = (f32) (M2C_FIELD(arg0, f32 *, 0x64) - lbl_80385B08);
     var_f1 = M2C_FIELD(arg0, f32 *, 0x64);
-    if (lbl_803895A8 > var_f1) {
+    if (var_f1 < lbl_803895A8) {
         var_r28 = 0;
         M2C_FIELD(arg0, f32 *, 0x64) = (f32) (M2C_FIELD(arg0, f32 *, 0x64) + (lbl_80389618 + ((lbl_8038961C * (f32) fn_801F9500()) / lbl_803895B4)));
         temp_ret = fn_801F9500();

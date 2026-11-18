@@ -102,7 +102,7 @@ void fn_11_190BC(u8 *arg0) {
     }
     temp_f2 = M2C_FIELD(arg0, f32 *, 0x1A8);
     if ((temp_f2 > lbl_11_rodata_E98) != 0) {
-        if (temp_f2 <= lbl_11_rodata_EB0) {
+        if ((temp_f2 <= lbl_11_rodata_EB0) != 0) {
             fn_8015F068((s32) (lbl_11_rodata_EEC * (lbl_11_rodata_EA4 * temp_f2)));
         }
         fn_8015D214((s32) (arg0 + 0x40));

@@ -66,7 +66,7 @@ void fn_6_ED38(void *__restrict arg0) {
             temp_r29 = (s32) lbl_6_rodata_874;
             fn_800A719C(temp_r29, (s32) lbl_6_rodata_8E0);
             temp_r28 = (s32) lbl_6_rodata_8E4;
-            fn_800A70F4((s32) &lbl_6_rodata_79C, (s32) (u32) (u64) fn_800A6CF4((u32) temp_r28, M2C_BITWISE(f32, fn_8001C924((u32) (s8) M2C_FIELD(arg0, u8 *, 0x2FD))), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */)));
+            fn_800A70F4((s32) &lbl_6_rodata_79C, (s32) (u32) (u64) fn_800A6CF4((u32) temp_r28, (fn_8001C924((u32) (s8) M2C_FIELD(arg0, u8 *, 0x2FD))), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */)));
             temp_r3 = (void *)(fn_8001CAB4((s32) (s8) M2C_FIELD(arg0, u8 *, 0x2FD)));
             temp_r0 = M2C_FIELD(temp_r3, u8 *, 0x14);
             if ((s8) temp_r0 >= 0xA) {

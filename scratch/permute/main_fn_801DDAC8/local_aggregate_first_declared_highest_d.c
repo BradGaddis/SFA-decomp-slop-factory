@@ -9,9 +9,8 @@ u32 fn_801DDAC8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 var_r0_2;
     s32 var_r6;
     u16 temp_r0_2;
-    u16 temp_r3_2;
-    u32 b0;
     u32 var_r0_3;
+    u16 temp_r3_2;
     void *var_r3;
     u8 *var_r8;
 

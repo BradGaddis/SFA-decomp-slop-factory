@@ -1,0 +1,167 @@
+#include "types.h"
+
+typedef struct {
+    s8  star;      /* 0x0 */
+    u8  width_set; /* 0x1 */
+    u8  size;      /* 0x2 */
+    u8  conv;      /* 0x3 */
+    s32 width;     /* 0x4 */
+    u8  set[32];   /* 0x8 */
+} Format;
+
+extern Format lbl_8021CB40;
+extern u8 lbl_80298858[];
+
+#define SETBIT(c) (fmt.set[((c) & 0xFF) >> 3] |= 1 << ((c) & 7))
+
+char* fn_801FA020(char* s, Format* f)
+{
+    Format fmt = lbl_8021CB40;
+    s8 c = *++s;
+    s8 __attribute__((aligned(16))) end;
+    s32 negate;
+    s32 i;
+    s32 adv;
+
+    if (c == '%') {
+        fmt.conv = c;
+        *f = fmt;
+        return ++s;
+    }
+    if (c == '*') {
+        c = *++s;
+        fmt.star = 1;
+    }
+    if (lbl_80298858[(u8)c] & 0x10) {
+        fmt.width = 0;
+        do {
+            fmt.width = fmt.width * 10 + c - '0';
+            c = *++s;
+        } while (lbl_80298858[(u8)c] & 0x10);
+        if (fmt.width == 0) {
+            fmt.conv = 0xff;
+            *f = fmt;
+            return ++s;
+        }
+        fmt.width_set = 1;
+    }
+    adv = 1;
+    switch (c) {
+    case 'h':
+        fmt.size = 2;
+        if ((c = s[1]) == 'h') {
+            fmt.size = 1;
+            s++;
+        }
+        break;
+    case 'l':
+        fmt.size = 3;
+        if ((c = s[1]) == 'l') {
+            fmt.size = 4;
+            s++;
+        }
+        break;
+    case 'L':
+        fmt.size = 6;
+        break;
+    case 0:
+    default:
+        adv = 0;
+        break;
+    }
+    if (adv)
+        c = *++s;
+    fmt.conv = c;
+    switch (c) {
+    case 'X':
+    case 'd':
+    case 'i':
+    case 'o':
+    case 'u':
+    case 'x':
+        if (fmt.size == 6)
+            fmt.conv = 0xff;
+        break;
+    case 'a':
+    case 'e':
+    case 'f':
+    case 'g':
+    case 'E':
+    case 'G':
+        if (fmt.size == 1 || fmt.size == 2 || fmt.size == 4)
+            fmt.conv = 0xff;
+        else if (fmt.size == 3)
+            fmt.size = 5;
+        break;
+    case 'p':
+        fmt.size = 3;
+        fmt.conv = 'x';
+        break;
+    case 'c':
+        if (fmt.size == 3)
+            fmt.size = 7;
+        else if (fmt.size != 0)
+            fmt.conv = 0xff;
+        break;
+    case 's':
+        if (fmt.size == 3)
+            fmt.size = 7;
+        else if (fmt.size != 0)
+            fmt.conv = 0xff;
+        {
+            u8* p = fmt.set;
+            s32 n = 32;
+            while (n--)
+                *p++ = 0xff;
+        }
+        fmt.set[1] = 0xc1;
+        fmt.set[4] = 0xfe;
+        break;
+    case '[':
+        if (fmt.size == 3)
+            fmt.size = 7;
+        else if (fmt.size != 0)
+            fmt.conv = 0xff;
+        c = *++s;
+        negate = 0;
+        if (c == '^') {
+            c = *++s;
+            negate = 1;
+        }
+        if (c == ']') {
+            SETBIT(c);
+            c = *++s;
+        }
+        while (c != 0 && c != ']') {
+            SETBIT(c);
+            end = s[2];
+            if (s[1] == '-' && end != 0 && end != ']') {
+                while (++c <= end)
+                    SETBIT(c);
+                c = *(s += 3);
+            } else {
+                c = *++s;
+            }
+        }
+        if (c == 0) {
+            fmt.conv = 0xff;
+        } else if (negate) {
+            {
+                u8* p = fmt.set;
+                s32 n = 32;
+                while (n--) {
+                    *p = ~*p;
+                    p++;
+                }
+            }
+        }
+        break;
+    case 'n':
+        break;
+    default:
+        fmt.conv = 0xff;
+        break;
+    }
+    *f = fmt;
+    return ++s;
+}

@@ -10,8 +10,8 @@ extern const f32 lbl_80387798;
 
 extern M2C_UNK unkspF;
 u32 fn_800490CC(u32 arg0) {
-    u32 sp24;
     M2C_UNK sp28;
+    u32 sp24;
     u32 *sp20;
     void *var_r6;
     s32 var_ctr_2;
@@ -90,7 +90,7 @@ u32 fn_800490CC(u32 arg0) {
                     M2C_FIELD(var_r8, f32 *, 0x34C) = (f32) M2C_FIELD(var_r7, f32 *, 4);
                     M2C_FIELD(var_r8, f32 *, 0x350) = (f32) M2C_FIELD(var_r7, f32 *, 8);
                     M2C_FIELD(var_r10, s16 *, 0x378) = (s16) M2C_FIELD(var_r9, s16 *, 0);
-                    M2C_FIELD(var_r10, s16 *, 0x37A) = (s16) M2C_FIELD(var_r9, s16 *, 2);
+                    M2C_FIELD(var_r10, s16 *, 0x37A) = M2C_FIELD(var_r9, s16 *, 2);
                     M2C_FIELD(var_r10, s16 *, 0x37C) = (s16) M2C_FIELD(var_r9, s16 *, 4);
                     M2C_FIELD(var_r12, s32 *, 0x390) = (s32) (var_r11 + 0x40);
                     temp_r0_2 = var_r11 + 0xC0;

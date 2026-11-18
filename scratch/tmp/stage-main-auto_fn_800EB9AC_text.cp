@@ -5,11 +5,11 @@
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
 __declspec(section ".data") extern M2C_UNK lbl_80215148;
-extern "C" f32 lbl_80389800;
-extern "C" s32 lbl_8038B6D0;
-extern "C" u16 lbl_8038B6D4;
+ f32 lbl_80389800;
+ s32 lbl_8038B6D0;
+ u16 lbl_8038B6D4;
 
-extern "C" u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0) {
+ extern "C" u32 fn_800EB9AC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0) {
     s32 sp18;
     s32 sp14;
     f32 sp10;
@@ -210,12 +210,12 @@ loop_5:
         } else {
             phi_r5_3 = -1;
         }
-        if (temp_r4_5 != 0) {
+        if (temp_r4_5) {
             phi_r4_7 = arg0 + ((temp_r4_5 * 4) & 0x3FC);
         } else {
             phi_r4_7 = 0;
         }
-        temp_r4_6 = (void *) (phi_r4_7 + (8 * phi_r9));
+        temp_r4_6 = (void *) (phi_r4_7 + (phi_r9 * 8));
         M2C_FIELD(temp_r4_6, u32 *, 0) = arg5;
         M2C_FIELD(temp_r4_6, s32 *, 4) = phi_r5_3;
     }

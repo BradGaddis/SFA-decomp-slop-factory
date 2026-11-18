@@ -142,8 +142,8 @@ block_18:
     }
     arg_sp40 = 0;
     arg_sp44 = -1;
-  arg_sp48 = M2C_FIELD(&lbl_13_rodata_56C, s32 *, 0);
-   arg_sp4C = M2C_FIELD(&lbl_13_rodata_56C, s32 *, 4);
+  arg_sp4C = M2C_FIELD(&lbl_13_rodata_56C, s32 *, 4);
+   arg_sp48 = M2C_FIELD(&lbl_13_rodata_56C, s32 *, 0);
     arg_sp50 = M2C_FIELD(&lbl_13_rodata_56C, s32 *, 8);
     arg_sp38 = M2C_FIELD(&lbl_13_rodata_578, s32 *, 0);
     arg_sp3C = M2C_FIELD(&lbl_13_rodata_578, u16 *, 4);

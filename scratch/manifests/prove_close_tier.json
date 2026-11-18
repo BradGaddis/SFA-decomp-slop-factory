@@ -1,0 +1,24 @@
+[
+  {
+    "unit": "main:__OSUnhandledException",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close12/main/01916317dd71.c",
+    "compiler": "GC/1.0",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "off"
+    ],
+    "post": "$python tools/post_step.py --object build/GF7E01/src/__OSUnhandledException.o --name savereg_extab -- $python tools/w_extab_savereg.py build/GF7E01/src/__OSUnhandledException.o build/GF7E01/obj/__OSUnhandledException.o && $python tools/post_step.py --object build/GF7E01/src/__OSUnhandledException.o --name extab_fpstate -- $python tools/extab_fpstate.py build/GF7E01/src/__OSUnhandledException.o build/GF7E01/obj/__OSUnhandledException.o && $python tools/post_step.py --object build/GF7E01/src/__OSUnhandledException.o --name extab_len -- $python tools/w_extab_len_fix.py build/GF7E01/src/__OSUnhandledException.o build/GF7E01/obj/__OSUnhandledException.o && $python tools/post_step.py --object build/GF7E01/src/__OSUnhandledException.o --name surplus_section -- $python tools/surplus_section.py build/GF7E01/src/__OSUnhandledException.o build/GF7E01/obj/__OSUnhandledException.o && $python tools/post_step.py --object build/GF7E01/src/__OSUnhandledException.o --name local_sym_alias -- $python tools/local_sym_alias.py build/GF7E01/src/__OSUnhandledException.o build/GF7E01/obj/__OSUnhandledException.o && $python tools/post_step.py --object build/GF7E01/src/__OSUnhandledException.o --name reloc_canon -- $python tools/reloc_canon.py build/GF7E01/src/__OSUnhandledException.o build/GF7E01/obj/__OSUnhandledException.o"
+  },
+  {
+    "unit": "main:auto_fn_8003B000_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close13/main/3e8329a8a84d.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ],
+    "post": "$python tools/post_step.py --object build/GF7E01/src/auto_fn_8003B000_text.o --name addr_form_mixed -- $python tools/w_addr_form_fix.py build/GF7E01/src/auto_fn_8003B000_text.o build/GF7E01/obj/auto_fn_8003B000_text.o --allow-reorder --mixed && $python tools/post_step.py --object build/GF7E01/src/auto_fn_8003B000_text.o --name savereg_extab -- $python tools/w_extab_savereg.py build/GF7E01/src/auto_fn_8003B000_text.o build/GF7E01/obj/auto_fn_8003B000_text.o && $python tools/post_step.py --object build/GF7E01/src/auto_fn_8003B000_text.o --name extab_fpstate -- $python tools/extab_fpstate.py build/GF7E01/src/auto_fn_8003B000_text.o build/GF7E01/obj/auto_fn_8003B000_text.o && $python tools/post_step.py --object build/GF7E01/src/auto_fn_8003B000_text.o --name extab_len -- $python tools/w_extab_len_fix.py build/GF7E01/src/auto_fn_8003B000_text.o build/GF7E01/obj/auto_fn_8003B000_text.o && $python tools/post_step.py --object build/GF7E01/src/auto_fn_8003B000_text.o --name surplus_section -- $python tools/surplus_section.py build/GF7E01/src/auto_fn_8003B000_text.o build/GF7E01/obj/auto_fn_8003B000_text.o && $python tools/post_step.py --object build/GF7E01/src/auto_fn_8003B000_text.o --name local_sym_alias -- $python tools/local_sym_alias.py build/GF7E01/src/auto_fn_8003B000_text.o build/GF7E01/obj/auto_fn_8003B000_text.o && $python tools/post_step.py --object build/GF7E01/src/auto_fn_8003B000_text.o --name reloc_canon -- $python tools/reloc_canon.py build/GF7E01/src/auto_fn_8003B000_text.o build/GF7E01/obj/auto_fn_8003B000_text.o"
+  }
+]

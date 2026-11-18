@@ -25,9 +25,9 @@ void fn_80018EEC(u32 arg0) {
     u32 temp_r30;
     u32 var_ctr;
     void *temp_r8;
-    void *temp_r8_2;
     void *temp_r8_3;
     u8 *var_r9;
+    void *temp_r8_2;
 
     u8 *sp20;
     u8 *sp44;

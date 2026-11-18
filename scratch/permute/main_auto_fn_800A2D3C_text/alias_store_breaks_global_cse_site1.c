@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
@@ -39,8 +41,8 @@ block_2:
     *((s32 *) &var_r7) = arg2;
     goto block_11;
 block_4:
-  var_r4 = M2C_FIELD(&lbl_802A2B60, u8 *, 0x153);
-   var_r3 = lbl_80386018 + (var_r4 * 4);
+  var_r3 = lbl_80386018 + (var_r4 * 4);
+   var_r4 = M2C_FIELD(&lbl_802A2B60, u8 *, 0x153);
     var_ctr = 4 - var_r4;
     if ((s32) var_r4 >= 4) {
         goto block_9;

@@ -2,6 +2,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -35,9 +39,9 @@ extern "C" u32 OSDumpContext(u32 arg0) {
     u32 var_r25_4;
     u32 var_r26;
     u32 var_r26_2;
+    u32 var_r3;
     u32 var_r26_3;
     u8 *var_r25_5;
-    u32 var_r3;
 
     var_f1 = M2C_BITWISE(f32, OSReport(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
     var_r25 = 0U;

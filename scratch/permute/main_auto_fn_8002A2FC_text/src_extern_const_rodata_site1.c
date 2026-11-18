@@ -6,7 +6,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802A3050;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern s32 lbl_80385AE4;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern const s32 lbl_80387184;
 extern const f32 lbl_80387188;
 extern const f32 lbl_80387190;
@@ -16,13 +16,13 @@ extern const f32 lbl_803871A8;
 extern const f32 lbl_803871AC;
 extern const f32 lbl_803871B0;
 extern const f32 lbl_803871B4;
-extern const f32 lbl_803871B8;
-extern f32 lbl_803871BC;
+extern f32 lbl_803871B8;
+extern const f32 lbl_803871BC;
 extern const f32 lbl_803871C0;
 extern const f32 lbl_803871C4;
 
 void fn_8002A2FC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
-    u8 sp_frame[184] __attribute__((aligned(16)));
+    u8 sp_frame[188] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))

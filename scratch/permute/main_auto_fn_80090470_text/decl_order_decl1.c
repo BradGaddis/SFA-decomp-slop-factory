@@ -16,8 +16,8 @@ extern f32 lbl_80388604;
 
 u32 fn_80090470(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp10;
-    f32 spC;
     f32 sp8;
+    f32 spC;
     M2C_UNK *var_r29;
     M2C_UNK *var_r31_2;
     M2C_UNK *var_r3_2;
@@ -45,8 +45,8 @@ u32 fn_80090470(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     s32 var_r31;
     s32 var_r3;
     u32 temp_ret_3;
-    u8 temp_r0;
     u32 var_r4;
+    u8 temp_r0;
 
     var_f1 = farg0;
     var_f2 = farg1;
@@ -172,7 +172,7 @@ u32 fn_80090470(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
                     }
                     temp_ret_2 = fn_8018AF44(var_r31_2);
                     var_r4 = (u32) (u64) temp_ret_2;
-                    if (temp_ret_2 == 0) {
+                    if ((temp_ret_2 == 0)) {
                         M2C_FIELD(var_r31_2, s16 *, 0x24) = 2;
                     } else if ((s8) M2C_FIELD(var_r31_2, u8 *, 0x28) == 0) {
                         M2C_FIELD(var_r31_2, s16 *, 0x24) = 0;

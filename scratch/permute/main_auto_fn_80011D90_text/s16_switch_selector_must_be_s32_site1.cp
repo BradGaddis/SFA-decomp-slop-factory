@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -27,9 +28,9 @@ extern "C" u32 fn_80011D90(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) 
     s16 __attribute__((aligned(16))) temp_r5_2;
     s16 __attribute__((aligned(16))) temp_r6;
     s16 __attribute__((aligned(16))) temp_r6_2;
-    s16 temp_r7;
-    s32 temp_r7_2;
-    s16 temp_r8;
+    s16 __attribute__((aligned(16))) temp_r7;
+    s16 temp_r7_2;
+    s32 temp_r8;
     s32 temp_r31;
 
     if ((lbl_80386CB8 != M2C_FIELD(arg0, f32 *, 0)) || (lbl_80386CB8 != M2C_FIELD(arg0, f32 *, 0xC))) {

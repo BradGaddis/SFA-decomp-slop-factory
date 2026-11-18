@@ -29,9 +29,9 @@ extern f32 lbl_8038AD90;
 
 u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u16 s0;
-    s32 sp44;
-    s32 sp40;
     s32 __attribute__((aligned(16))) sp3C;
+    s32 sp40;
+    s32 sp44;
     M2C_UNK *sp38;
     u8 sp34;
     M2C_UNK sp30;
@@ -68,9 +68,9 @@ u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     var_r29 = arg0;
     sp40 = fn_8017528C();
+        sp14 = lbl_80386954;
     if (arg3 & 0x10000) {
         var_r3 = 0;
-        sp14 = lbl_80386954;
         if ((s32) M2C_FIELD(&lbl_802FA090, s32 *, 4) != 0) {
             var_r3 = lbl_80386950;
         }

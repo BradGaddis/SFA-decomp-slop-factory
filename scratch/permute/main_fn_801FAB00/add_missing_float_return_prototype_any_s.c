@@ -905,7 +905,7 @@ block_232:
     return (*( u32 *)(void *)&(lbl_8038B118));
 block_235:
     if (var_r14 == 0) {
-        goto block_237;
+    goto loop_251;
     }
     __m2c_bw1 = (-lbl_80385AC0);
     return (*( u32 *)(void *)&__m2c_bw1);
@@ -948,7 +948,7 @@ block_247:
         goto loop_251;
     }
     var_r22 = -var_r22;
-    goto loop_251;
+        goto block_237;
 block_250:
     temp_r4_3 = (*( u32 *)(void *)&(sp18));
     var_r22 += 1;

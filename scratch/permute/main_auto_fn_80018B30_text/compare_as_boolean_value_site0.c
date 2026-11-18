@@ -82,7 +82,7 @@ block_7:
     temp_r4 = lbl_80385C18 - 1;
     var_r10 = &lbl_8029BD9C;
     var_r3 = temp_r4;
-    if ((temp_r4 <= 0) != 0) {
+    if (temp_r4 <= 0) {
         goto block_15;
     }
     temp_r0_2 = (u32) temp_r4 >> 1U;

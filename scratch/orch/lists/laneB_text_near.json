@@ -1,0 +1,12 @@
+[
+ {
+  "unit": "main:fn_8019F850",
+  "bytes": 1716,
+  "wall": "instruction-placement",
+  "best_pct": 39.39,
+  "words_off": 262,
+  "best_src": "/var/tmp/w_scaffold/fixed2/main__fn_8019F850.c",
+  "blocker": "text",
+  "best_seq": 96.04
+ }
+]

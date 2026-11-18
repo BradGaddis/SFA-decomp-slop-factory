@@ -7,14 +7,15 @@ __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern const f32 lbl_803870B8;
 extern const f64 lbl_803870C0;
 extern f32 lbl_803870C8;
-extern volatile $f32 $lbl_803870D8;
+extern volatile f32 lbl_803870D8;
 
 extern M2C_UNK fn_800264B8;
 u32 fn_80027C58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    s8 sp3A;
-    s16 sp38;
+    u16 s0;
+    u8 sp3A;
     s32 sp34;
-    s8 sp30;
+    s16 sp38;
+    u8 sp30;
     f32 sp20;
     f32 sp1C;
     f32 sp18;
@@ -30,7 +31,7 @@ u32 fn_80027C58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 b0;
 
     var_r3 = arg0;
-    temp_r26 = var_r3;
+    *((s32 *) &temp_r26) = var_r3;
     if ((arg2 >= 0) != 0) {
         if ((s32) arg2 >= 0xA8) {
             return var_r3;

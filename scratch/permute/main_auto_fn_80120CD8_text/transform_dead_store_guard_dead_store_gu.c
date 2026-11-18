@@ -67,9 +67,9 @@ u32 fn_80120CD8(u32 arg0) {
     fn_8002010C(var_r3, 1U);
     M2C_FIELD(var_r3, u32 (**)(u32), 0x20) = fn_801211D0;
     M2C_FIELD(var_r3, u32 (**)(f32, f32, f32), 0x2C) = (unsigned int (*)(float, float, float))(fn_801214A0);
-    M2C_FIELD(var_r3, void (**)(void *), 0x24) = (void (*)(void *))(fn_801216F8);
+    if (M2C_FIELD(var_r3, u32 (**)(f32, f32, f32), 0x2C)) M2C_FIELD(var_r3, void (**)(void *), 0x24) = (void (*)(void *))(fn_801216F8);
     M2C_FIELD(var_r3, void (**)(void *), 0x28) = (void (*)(void *))(fn_80121664);
-    if (M2C_FIELD(var_r3, void (**)(void *), 0x28)) M2C_FIELD(var_r3, u16 *, 6) = (u16) (M2C_FIELD(var_r3, u16 *, 6) | 1);
+    M2C_FIELD(var_r3, u16 *, 6) = (u16) (M2C_FIELD(var_r3, u16 *, 6) | 1);
     M2C_FIELD(var_r3, u8 *, 0xC4) = 0xDU;
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) == 1) {
         goto block_3;

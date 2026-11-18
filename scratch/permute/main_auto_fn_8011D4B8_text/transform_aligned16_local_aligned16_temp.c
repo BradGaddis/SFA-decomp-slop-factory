@@ -1,6 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
 #pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_8025FB34;
@@ -25,9 +24,9 @@ u32 fn_8011D4B8(u32 arg0) {
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))
 #define arg_spAC (*(s32 *)(sp_frame + 0x8C))
 
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f1_2;
-    f32 __attribute__((aligned(16))) temp_f1_3;
+    f32 temp_f1_3;
     f32 temp_f1_4;
     s32 temp_r19;
     s32 temp_r6;

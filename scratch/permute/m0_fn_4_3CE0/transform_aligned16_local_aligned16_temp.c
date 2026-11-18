@@ -20,9 +20,9 @@ s32 fn_4_3CE0(s32 arg0, void *arg1, void *arg2, s32 *arg3) {
 
     M2C_UNK *var_r19_2;
     M2C_UNK *var_r20;
-    f32 temp_f0;
+    f32 __attribute__((aligned(16))) temp_f0;
     f32 temp_f31;
-    s32 __attribute__((aligned(16))) temp_r0;
+    s32 temp_r0;
     s32 temp_r0_4;
     s32 temp_r0_5;
     s32 temp_r0_6;
@@ -106,9 +106,9 @@ block_16:
 block_17:
     var_r4 = 1;
 block_18:
-    temp_r3 = (unsigned char *)(lbl_4_bss_270 + (var_r4 * 4));
+    temp_r3 = (unsigned char *) (lbl_4_bss_270 + (var_r4 * 4));
     temp_r26 = M2C_FIELD(temp_r3, s32 *, 0x34);
-    temp_r27 = (unsigned char *)(lbl_4_bss_270 + M2C_FIELD(temp_r3, s32 *, 4));
+    temp_r27 = (unsigned char *) (lbl_4_bss_270 + M2C_FIELD(temp_r3, s32 *, 4));
     if (temp_r26 > 0) {
         goto block_20;
     }
@@ -222,7 +222,7 @@ block_46:
     }
 block_47:
     temp_r0_4 = var_r6 * 0x10;
-    temp_r5 = temp_r27 + temp_r0_4;
+    temp_r5 = temp_r0_4 + temp_r27;
     M2C_FIELD(arg1, f32 *, 0) = (f32) *(temp_r27 + temp_r0_4);
     M2C_FIELD(arg1, f32 *, 4) = (f32) M2C_FIELD(temp_r5, f32 *, 4);
     M2C_FIELD(arg1, f32 *, 8) = (f32) M2C_FIELD(temp_r5, f32 *, 8);

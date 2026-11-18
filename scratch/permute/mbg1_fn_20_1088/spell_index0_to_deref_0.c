@@ -119,9 +119,9 @@ u32 fn_20_1088(u8 *arg0, u8 *arg1, u32 arg2, u32 arg3, u32 arg4) {
     if (((u32)arg0 & 0x1F) || ((u32)arg1 & 0x1F) || (((u32)arg0 + 0x60) & 0x1F) || (((u32)arg0 + 0xAA0) & 0x1F) || (((u32)arg1 + 0x13A4) & 3) || (((u32)arg0 + 0x29A0) & 0x1F)) {
         return 0x5E6U;
     }
-    temp_r0 = arg2 & 0x40;
-    sp8 = temp_r0;
-    if (!temp_r0) {
+  sp8 = temp_r0;
+     temp_r0 = arg2 & 0x40;
+    if (temp_r0 == 0) {
         fn_20_94C0(arg1);
         fn_20_94E0(arg1);
         var_r19 = 0;
@@ -308,7 +308,7 @@ loop_41:
                 var_r6 = temp_r28[7 - temp_r0_4] | (temp_r28[0xF - temp_r0_4] << 8);
             } else {
                 temp_r3_3 = &temp_r28[var_r29 >> 1U];
-                var_r6 = *temp_r3_3 | (temp_r3_3[12] << 8);
+                var_r6 = *temp_r3_3 | (temp_r3_3[8] << 8);
             }
             var_r5_2 = 0x8080;
             var_r7_2 = 0;

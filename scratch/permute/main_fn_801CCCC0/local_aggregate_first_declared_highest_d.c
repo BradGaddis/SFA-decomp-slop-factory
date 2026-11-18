@@ -3,10 +3,10 @@
 
 void fn_801CCCC0(u32 arg0, u32 arg1, u32 arg2) {
     M2C_UNK sp20;
-    M2C_UNK sp18;
-    s32 sp14;
     u32 sp10;
+    s32 sp14;
     u32 sp8;
+    M2C_UNK sp18;
     M2C_UNK **temp_r26;
     M2C_UNK *temp_r25;
     M2C_UNK *temp_r6;
@@ -17,10 +17,10 @@ void fn_801CCCC0(u32 arg0, u32 arg1, u32 arg2) {
     u32 temp_r4;
     void **temp_r26_2;
     void *temp_r31;
-    void *temp_r6_4;
-    void *temp_r6_3;
     u8 *temp_r3;
     void *temp_r5;
+    void *temp_r6_3;
+    void *temp_r6_4;
 
     u8 *spC;
     u8 *sp1C;

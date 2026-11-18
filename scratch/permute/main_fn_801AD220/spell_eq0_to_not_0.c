@@ -68,7 +68,8 @@ void fn_801AD220(void)
                 p += 0x18;
             }
             if ((uVar2 & 7) != 0) {
-                n = uVar2 & 7;
+                n = uVar2;
+                n = n & 7;
                 do {
                     p[1] = (iVar1 + iVar3) >> 1;
                     iVar3 += 0x2000;

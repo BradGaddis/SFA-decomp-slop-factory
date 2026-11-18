@@ -58,8 +58,8 @@ u32 fn_80197458(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     if (((s32) arg0 < 0) || ((s32) arg0 >= 0x10)) {
         return 0xFEFFFFFCU;
     }
-    temp_r30 = arg0 * 0x14;
-    temp_r31 = (int *) ((u8 *)&lbl_80336BC0 + temp_r30);
+  temp_r31 = (int *) ((u8 *)&lbl_80336BC0 + temp_r30);
+     temp_r30 = arg0 * 0x14;
     temp_r23_2 = (u8 *)&lbl_80336E20 + (*temp_r31 * 0xA040);
     M2C_FIELD(temp_r23_2, u32 *, 0x10) = fn_8014FA7C(M2C_FIELD(temp_r23_2, s32 *, 0), 0xA040);
     if ((s32) M2C_FIELD(temp_r23_2, u32 *, 0x10) != 0) {

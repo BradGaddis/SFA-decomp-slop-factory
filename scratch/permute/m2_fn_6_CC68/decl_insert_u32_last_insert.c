@@ -21,6 +21,7 @@ void fn_6_CC68(u8 *arg0) {
     u8 temp_r0_6;
     u8 temp_r0_7;
     u8 temp_r0_8;
+    u32 b0;
     u8 *temp_r3;
     u8 *temp_r3_2;
     u8 *temp_r3_3;
@@ -39,7 +40,6 @@ void fn_6_CC68(u8 *arg0) {
     s32 phi_ctr_2;
     u8 *phi_r26;
     s32 phi_r27;
-    u32 b0;
     u32 b0;
 
     fn_80177900(0x80000001U);

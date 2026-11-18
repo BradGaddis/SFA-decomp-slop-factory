@@ -3,14 +3,6 @@
 
 
 
-
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -117,7 +109,7 @@ extern "C" u32 OSInit(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(&__OSStartTime, u32 *, 4) = (u32) (u64) temp_ret;
         M2C_FIELD(&__OSStartTime, u32 *, 0) = temp_r3;
         OSDisableInterrupts(temp_r3);
-        __OSGetExecParams((void *)((void *)((void *)((void *)((void *)(&DriveInfo_802DD500 + 0x50))))));
+        __OSGetExecParams((void *)((void *)((void *)(&DriveInfo_802DD500 + 0x50))));
         PPCMtmmcr0(0U);
         PPCMtmmcr1(0U);
         PPCMtpmc1(0U);

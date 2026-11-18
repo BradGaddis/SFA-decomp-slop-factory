@@ -23,10 +23,10 @@ u32 fn_80088B00(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 temp_f26_2;
     u32 saved_reg_f29;
     u32 saved_reg_f28;
-    u32 saved_reg_lr;
-    u32 saved_reg_f25;
     u32 saved_reg_f27;
     u32 saved_reg_f26;
+    u32 saved_reg_lr;
+    u32 saved_reg_f25;
     s32 sp1BC;                                      /* compiler-managed */
     s32 sp1B8;
     M2C_UNK spF0;
@@ -269,8 +269,8 @@ loop_14:
             temp_f10_2 = M2C_FIELD(temp_r15, f32 *, 4);
             temp_f11 = M2C_FIELD(temp_r15, f32 *, 8);
             temp_f3_3 = __fres(temp_f9);
-  sp1C = M2C_FIELD(lbl_80385190, s16 *, 0xC);
-             temp_f7_3 = ((M2C_FIELD(temp_r15, f32 *, 0x1C) * lbl_80385DD4) + var_f28) / temp_f9;
+            temp_f7_3 = ((M2C_FIELD(temp_r15, f32 *, 0x1C) * lbl_80385DD4) + var_f28) / temp_f9;
+            sp1C = M2C_FIELD(lbl_80385190, s16 *, 0xC);
             temp_r4 = M2C_FIELD(lbl_80385190, s16 *, 0xE);
             sp20 = 0;
             sp1E = temp_r4;

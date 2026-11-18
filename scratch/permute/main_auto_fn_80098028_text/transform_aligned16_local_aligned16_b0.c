@@ -9,7 +9,7 @@ void fn_800679D4(s32);
 void fn_80067A14(s32);
 __declspec(section ".data") extern M2C_UNK lbl_80234558;
 extern f32 lbl_80385B00;
-extern f32 lbl_80388780;
+extern const f32 lbl_80388780;
 extern const f32 lbl_80388788;
 extern f32 lbl_8038878C;
 

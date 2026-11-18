@@ -15,7 +15,7 @@ u32 fn_8011622C(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     u32 temp_ret;
     f32 __attribute__((aligned(16))) temp_f4;
     f32 __attribute__((aligned(16))) temp_f5;
-    u32 __attribute__((aligned(16))) temp_r3;
+    u32 temp_r3;
     f32 temp_f3;
 
     temp_ret = fn_8003D1D4((u32) &lbl_802B2900, M2C_FIELD(&lbl_802A2B60, u32 *, 0x18C), -1U, 0x1C0U);

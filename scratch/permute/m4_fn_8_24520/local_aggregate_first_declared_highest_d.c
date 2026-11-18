@@ -39,8 +39,8 @@ void fn_8_24520(u8 *arg0) {
     s32 var_r6;
     s32 var_r6_2;
     u32 temp_r7;
-    void *temp_r3;
     u32 temp_r7_2;
+    void *temp_r3;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);

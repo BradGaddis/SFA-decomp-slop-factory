@@ -20,7 +20,7 @@ u32 fn_800A9E18(u32 arg0, u32 arg1) {
     M2C_UNK *var_r3;
     u8 *temp_r3_7;
     u32 temp_r3;
-    u8 var_r4;
+    u8 __attribute__((aligned(16))) var_r4;
     u8 *temp_r3_2;
     u8 *temp_r3_3;
     u8 *temp_r3_4;

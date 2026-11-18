@@ -59,12 +59,12 @@ block_9:
     if (temp_r0 >= 1) {
         goto block_13;
     }
-    if (temp_r0 >= 0) {
+    if (!(temp_r0 < 0)) {
         goto block_15;
     }
     return;
 block_13:
-    if (!(temp_r0 < 3)) {
+    if (temp_r0 >= 3) {
         goto block_32;
     }
     goto block_20;

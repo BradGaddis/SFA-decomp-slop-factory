@@ -16,7 +16,7 @@ extern M2C_UNK lbl_80386170;
 
 void fn_18_22AC(u8 *arg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 __m2c_bw1;
-    u8 sp_frame[112] __attribute__((aligned(16)));
+    u8 sp_frame[108] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(s32 *)(sp_frame - 0xC))
@@ -161,7 +161,7 @@ loop_18:
     M2C_FIELD(var_r27, f32 *, 0xC0) = (f32) (arg_sp84 + arg_sp44);
     M2C_FIELD(var_r27, f32 *, 0xC4) = (f32) (arg_sp88 + arg_sp48);
     var_r27 += 0xC;
-    if (var_r26 < 8) {
+    if (!(var_r26 >= 8)) {
         goto loop_18;
     }
     temp_r0_2 = M2C_FIELD(arg0, s32 *, 0x34);

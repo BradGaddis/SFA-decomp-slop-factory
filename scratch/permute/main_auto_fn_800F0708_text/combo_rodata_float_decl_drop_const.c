@@ -69,7 +69,7 @@ u32 fn_800F0708(u32 arg0, u32 arg1) {
         fn_80182604(1U, 1U, 1U, 0U, 0U, M2C_ERROR(/* Read from unset register $r8 */));
         fn_80182218(0U, 1U, 4U, 0U, 0x7DU);
         fn_801862C0(0U, 0U, 0U, 4U, 0U, 0U, 5U);
-        fn_801849A4(4U, 0U, 0U, 1U, 0U, 0U, 2U, M2C_ERROR(/* Read from unset register $r10 */));
+        fn_801849A4(4U, 0U, 0U, 1U, 0U, 0U, 2U);
         sp8 = 1;
         spC = 0;
         fn_80185370(0U, 0xFU, 9U, 0xDU, 0xAU, 0U, 2U, 1U);
@@ -77,7 +77,7 @@ u32 fn_800F0708(u32 arg0, u32 arg1) {
         spC = 0;
         sp10 = 0;
         sp14 = 0;
-        fn_801855BC(0U, 7U, 4U, 5U, 7U, 0U, 0U, 0U);
+        fn_801855BC(0U, 7U, 4U, 5U, 7U, 0U, 0U);
         fn_801861BC(7U, 0U, 0U, 7U, 0U);
         fn_80184F1C(1U, 4U, 1U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */));
         fn_8018507C(1U, 3U, 0U);

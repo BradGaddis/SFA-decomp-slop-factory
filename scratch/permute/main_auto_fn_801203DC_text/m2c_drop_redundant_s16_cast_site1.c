@@ -155,7 +155,7 @@ block_26:
     fn_800D32DC(&sp8, 1, (s32) temp_r5_3);
 block_31:
     M2C_FIELD(arg0, f32 *, 0x104) = (f32) lbl_8038A6D8;
-    M2C_FIELD(arg0, u8 *, 0x115) = (u8) (M2C_FIELD(arg0, u8 *, 0x115) + 1);
+    if (M2C_FIELD(arg0, f32 *, 0x104)) M2C_FIELD(arg0, u8 *, 0x115) = (u8) (M2C_FIELD(arg0, u8 *, 0x115) + 1);
     return;
 block_32:
     temp_f2_2 = M2C_FIELD(arg0, f32 *, 0x104);

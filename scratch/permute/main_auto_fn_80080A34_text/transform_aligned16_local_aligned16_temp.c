@@ -34,10 +34,10 @@ void fn_80080A34(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
 #define arg_sp78 (*(f32 *)(sp_frame + 0x58))
 #define arg_sp7C (*(f32 *)(sp_frame + 0x5C))
 
-    f32 temp_f2;
+    f32 __attribute__((aligned(16))) temp_f2;
     s32 var_r4;
     s32 var_r5;
-    u16 __attribute__((aligned(16))) temp_r3_4;
+    u16 temp_r3_4;
     u32 *temp_r3_2;
     u32 *temp_r3_5;
     u32 *temp_r4_2;

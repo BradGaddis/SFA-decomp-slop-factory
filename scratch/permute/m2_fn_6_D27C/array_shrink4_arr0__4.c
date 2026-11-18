@@ -7,8 +7,8 @@ __declspec(section ".data") extern f32 lbl_6_rodata_510;
 __declspec(section ".data") extern f32 lbl_6_rodata_514;
 __declspec(section ".data") extern f64 lbl_6_rodata_570;
 
-void fn_6_D27C(s32 arg0, void *arg1) {
-    u8 sp_frame[88] __attribute__((aligned(16)));
+void fn_6_D27C(s32 arg0, void const *arg1) {
+    u8 sp_frame[84] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(f32 *)(sp_frame - 0xC))

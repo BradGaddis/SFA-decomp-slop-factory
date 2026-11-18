@@ -50,8 +50,8 @@ u32 fn_800AF724(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     void *temp_r3_3;
     void *temp_r3_4;
     void *temp_r3_6;
-    void *var_r24;
     void *temp_r3_7;
+    void *var_r24;
 
     if ((s8) lbl_80386090 == 0) {
         lbl_8038608C = 0xA;

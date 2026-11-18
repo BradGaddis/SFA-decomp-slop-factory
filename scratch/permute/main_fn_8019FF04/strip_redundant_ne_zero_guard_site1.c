@@ -7,12 +7,12 @@ M2C_UNK memcpy(s16 *, s8 *, M2C_UNK);               /* extern */
 
 s32 fn_8019FF04(void *__restrict arg0) {
     u16 s0;
-    s16 *sp14;
     s16 *sp1C;
+    s16 *sp14;
     s16 *spC;
     s16 spA;
     s8 sp8;
-    s32 temp_r31;
+    s16 temp_r31;
     s32 temp_r4;
     s32 var_r28;
     s32 var_r30;
@@ -40,7 +40,7 @@ s32 fn_8019FF04(void *__restrict arg0) {
     }
     spA = 0x8001;
     M2C_FIELD(*temp_r29, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK, s16 **), 0x18)(temp_r29, 0, 2, &sp1C);
-    if ((sp20 < 2) != 0) {
+    if (sp20 < 2) {
         temp_r6 = *temp_r29;
         M2C_FIELD(temp_r6, M2C_UNK (**)(void **, M2C_UNK, s16 **, void *), 0x1C)(temp_r29, 0, &sp1C, temp_r6);
     } else {
@@ -50,7 +50,7 @@ s32 fn_8019FF04(void *__restrict arg0) {
     }
     *((s32 *) &spA) = temp_r31;
     M2C_FIELD(*temp_r29, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK, s16 **), 0x18)(temp_r29, 0, 2, &sp14);
-    if (sp18 < 2) {
+    if ((sp18 < 2) != 0) {
         temp_r6_3 = *temp_r29;
         M2C_FIELD(temp_r6_3, M2C_UNK (**)(void **, M2C_UNK, s16 **, void *), 0x1C)(temp_r29, 0, &sp14, temp_r6_3);
     } else {
@@ -61,7 +61,7 @@ s32 fn_8019FF04(void *__restrict arg0) {
     var_r28 = 0;
     sp8 = 0;
 loop_16:
-    if ((var_r28 < temp_r31) != 0) {
+    if (var_r28 < temp_r31) {
         M2C_FIELD(*temp_r29, M2C_UNK (**)(void **, M2C_UNK, M2C_UNK, s16 **), 0x18)(temp_r29, 0, 1, &spC);
         if ((sp10 < 1) != 0) {
             temp_r6_5 = *temp_r29;

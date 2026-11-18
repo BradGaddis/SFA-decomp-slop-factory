@@ -10,9 +10,9 @@ extern const f32 lbl_80387798;
 
 extern M2C_UNK unkspF;
 u32 fn_800490CC(u32 arg0) {
-    u32 sp24;
-    void *var_r6;
     M2C_UNK sp28;
+    void *var_r6;
+    u32 sp24;
     u32 *sp20;
     s32 var_ctr_2;
     u32 sp14;

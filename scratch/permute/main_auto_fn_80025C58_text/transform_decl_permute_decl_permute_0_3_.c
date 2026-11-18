@@ -57,7 +57,7 @@ block_11:
         goto block_22;
     }
     var_r4 = (s32) M2C_FIELD(&lbl_802A65A0, s16 *, 0xA);
-    if ((var_r4 >= 0) != 0) {
+    if (var_r4 >= 0) {
         goto block_14;
     }
     var_r4 = 0;

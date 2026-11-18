@@ -15,6 +15,7 @@ extern const f32 lbl_80387A30;
 extern f32 lbl_80387A38;
 
 u32 fn_80056C4C(u32 arg0) {
+    u16 s0;
     s32 sp3C;
     s32 sp38;
     M2C_UNK sp30;
@@ -33,8 +34,8 @@ u32 fn_80056C4C(u32 arg0) {
     f32 temp_f2;
     f32 temp_f3;
     s16 temp_r3_3;
-    s32 temp_r0;
     s32 temp_r0_2;
+    s32 temp_r0;
     u32 *temp_r29;
     u32 temp_r3;
     u8 temp_r30;
@@ -47,8 +48,8 @@ u32 fn_80056C4C(u32 arg0) {
     s32 phi_r4;
     s16 phi_r30;
     f32 phi_f3;
-    u32 phi_r3;
     u32 phi_r29;
+    u32 phi_r3;
 
     temp_r31 = M2C_FIELD(arg0, void **, 0x338);
     if ((s32) M2C_FIELD(&lbl_802B2BE0, s32 *, 0x6C) < (s32) (M2C_FIELD(temp_r31, s32 *, 0x44) - 1)) {

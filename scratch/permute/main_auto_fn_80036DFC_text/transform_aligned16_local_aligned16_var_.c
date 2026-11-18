@@ -31,9 +31,9 @@ void fn_80036DFC(f32 farg0, f32 farg1, f32 farg2) {
 #define arg_sp34 (*(f32 *)(sp_frame + 0x2C))
 #define arg_sp4C (*(f32 *)(sp_frame + 0x44))
 
-    f32 __attribute__((aligned(16))) var_f3;
+    f32 var_f3;
     f32 __attribute__((aligned(16))) var_f2;
-    f32 __attribute__((aligned(16))) var_f1;
+    f32 var_f1;
 
     if ((s8) lbl_80385D0C == 0) {
         lbl_80385D0C = 1;

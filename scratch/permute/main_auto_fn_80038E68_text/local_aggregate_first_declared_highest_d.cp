@@ -39,10 +39,10 @@ extern "C" u32 fn_80038E68(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
 #define arg_sp54 (*(s32 *)(sp_frame + 0x34))
 
     f32 temp_f0;
-    f32 temp_f30;
+    f32 temp_f28;
     f32 temp_f0_2;
-    f32 __attribute__((aligned(16))) temp_f28;
     f32 temp_f1;
+    f32 temp_f30;
     f32 temp_f31;
     f32 var_f2;
     s16 temp_r5;
@@ -106,8 +106,8 @@ block_7:
     arg_sp38 = arg3;
     arg_sp18 -= lbl_8038741C + farg0;
 loop_8:
-    temp_f28 = fn_8015F068((s32) arg_sp38);
-    temp_f1 = fn_8015EFD0((s32) arg_sp38);
+  temp_f28 = fn_8015F068((s32) arg_sp38);
+   temp_f1 = fn_8015EFD0((s32) arg_sp38);
     arg_sp10 = -((temp_f28 * temp_f30) - ((temp_f1 * temp_f31) + (f32) (s16) arg0));
     arg_sp14 = (temp_f1 * temp_f30) + ((temp_f28 * temp_f31) + (f32) (s16) arg1);
     fn_8016F89C((u32) &arg_sp10);

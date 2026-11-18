@@ -1,0 +1,13 @@
+[
+ {
+  "unit": "main:auto_03_8001C51C_text",
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/recovered/a2dbf325ac6b.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ }
+]

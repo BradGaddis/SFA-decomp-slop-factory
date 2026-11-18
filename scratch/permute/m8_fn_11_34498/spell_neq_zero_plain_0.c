@@ -18,14 +18,14 @@ void fn_11_34498(void) {
     u32 temp_r5_2;
     u8 *temp_r11;
     void *temp_r4;
+    u8 *var_r8;
     u8 *var_r12;
     u8 *var_r7;
-    u8 *var_r8;
 
     var_r3 = 0;
     var_r10 = 0;
 loop_1:
-    temp_r5 = (unsigned int *) (lbl_80386450 + var_r10);
+    temp_r5 = (unsigned int *) (var_r10 + lbl_80386450);
     if (temp_r5 == NULL) {
         goto block_40;
     }
@@ -79,7 +79,7 @@ block_16:
     }
     var_r7 = M2C_FIELD(temp_r4, void **, 0x7C);
 block_18:
-    if (var_r7 == NULL) {
+    if (!var_r7) {
         goto block_39;
     }
     if ((s32) M2C_FIELD(var_r7, s32 *, 4) == 0) {
@@ -102,31 +102,31 @@ block_22:
     var_r29 = 0;
     var_ctr = 2;
 loop_24:
-    if ((s16) M2C_FIELD(var_r8, s16 *, 4) != 0) {
+    if (M2C_FIELD(var_r8, s16 *, 4) != 0) {
         goto block_26;
     }
     M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << var_r29));
 block_26:
     temp_r29 = var_r29 + 1;
-    if ((s16) M2C_FIELD(var_r8, s16 *, 6) != 0) {
+    if (M2C_FIELD(var_r8, s16 *, 6) != 0) {
         goto block_28;
     }
     M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << temp_r29));
 block_28:
     temp_r29_2 = temp_r29 + 1;
-    if ((s16) M2C_FIELD(var_r8, s16 *, 8) != 0) {
+    if (M2C_FIELD(var_r8, s16 *, 8) != 0) {
         goto block_30;
     }
     M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << temp_r29_2));
 block_30:
     temp_r29_3 = temp_r29_2 + 1;
-    if ((s16) M2C_FIELD(var_r8, s16 *, 0xA) != 0) {
+    if (M2C_FIELD(var_r8, s16 *, 0xA) != 0) {
         goto block_32;
     }
     M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << temp_r29_3));
 block_32:
     temp_r29_4 = temp_r29_3 + 1;
-    if ((s16) M2C_FIELD(var_r8, s16 *, 0xC) != 0) {
+    if (M2C_FIELD(var_r8, s16 *, 0xC) != 0) {
         goto block_34;
     }
     M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << temp_r29_4));
@@ -141,7 +141,7 @@ block_35:
     var_r30 += 1;
     var_r12 += 0x20;
 loop_36:
-    if (var_r30 < (s16) M2C_FIELD(temp_r11, s16 *, 2)) {
+    if (var_r30 < M2C_FIELD(temp_r11, s16 *, 2)) {
         goto block_22;
     }
     var_r9 += 4;
@@ -153,7 +153,7 @@ loop_38:
 block_39:
     var_r3 += 1;
     var_r10 += 0x18;
-    if (var_r3 < 8) {
+    if (8 > var_r3) {
         goto loop_1;
     }
 block_40:

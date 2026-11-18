@@ -118,8 +118,8 @@ block_22:
     ((s32)0);
     ((s32)0);
     ((s32)0);
-    temp_r3 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x50) + (arg3 * 0x10) + (arg5 * 2));
-    temp_r4 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x4C) + (M2C_FIELD(temp_r3, s16 *, 0xA) * 0xC));
+  temp_r4 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x4C) + (M2C_FIELD(temp_r3, s16 *, 0xA) * 0xC));
+     temp_r3 = (void *) (M2C_FIELD(temp_r7_2, s32 *, 0x50) + (arg3 * 0x10) + (arg5 * 2));
     if (M2C_FIELD(temp_r3, s16 *, 2) <= 0) {
         goto block_24;
     }

@@ -151,7 +151,7 @@ block_25:
     }
 block_27:
     temp_r6 = M2C_FIELD(self, void **, 0x100);
-    M2C_FIELD(temp_r6, s32 *, 0x110) = (s32) (M2C_FIELD(temp_r6, s32 *, 0x110) | (1 << M2C_FIELD(self, u8 *, 0x108)));
+    M2C_FIELD(temp_r6, s32 *, 0x110) = (s32) (M2C_FIELD(1 << M2C_FIELD(self, u8 *, 0x108)) | (temp_r6, s32 *, 0x110));
     temp_r4 = M2C_FIELD(self, void **, 0x100);
     M2C_FIELD(temp_r4, s32 *, 0x10C) = (s32) (M2C_FIELD(temp_r4, s32 *, 0x10C) | (1 << M2C_FIELD(self, u8 *, 0x108)));
     M2C_FIELD(self, f32 *, 0x110) = (f32) lbl_18_rodata_74;
@@ -220,7 +220,7 @@ block_37:
     temp_r6_2 = M2C_FIELD(self, void **, 0x100);
     M2C_FIELD(temp_r6_2, s32 *, 0x110) = (s32) (M2C_FIELD(temp_r6_2, s32 *, 0x110) & ~(1 << M2C_FIELD(self, u8 *, 0x108)));
     temp_r6_3 = M2C_FIELD(self, void **, 0x100);
-    M2C_FIELD(temp_r6_3, s32 *, 0x114) = (s32) (M2C_FIELD(1 << M2C_FIELD(self, u8 *, 0x108)) | (temp_r6_3, s32 *, 0x114));
+    M2C_FIELD(temp_r6_3, s32 *, 0x114) = (s32) (M2C_FIELD(temp_r6_3, s32 *, 0x114) | (1 << M2C_FIELD(self, u8 *, 0x108)));
     fn_8003CFD0((u32) &lbl_802B2900, (u32) self);
 block_39:
     return;

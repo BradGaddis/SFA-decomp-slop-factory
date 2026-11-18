@@ -14,7 +14,7 @@ extern const f32 lbl_8038858C;
 extern const f32 lbl_80388590;
 extern const f32 lbl_80388594;
 extern const f32 lbl_80388598;
-extern f32 lbl_8038859C;
+extern const f32 lbl_8038859C;
 extern f32 lbl_803885A0;
 extern f32 lbl_803885A4;
 extern const f32 lbl_803885A8;
@@ -58,7 +58,7 @@ u32 fn_8008E670(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     var_f2 = farg1;
     var_f5 = farg4;
     var_f6 = farg5;
-    if (arg0) {
+    if (arg0 != 0) {
         goto block_2;
     }
     return -1U;

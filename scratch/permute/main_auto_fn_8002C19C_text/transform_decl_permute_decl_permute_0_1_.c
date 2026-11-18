@@ -11,7 +11,7 @@ extern f32 lbl_8038725C;
 u32 fn_8002C19C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, void *arg_sp0, M2C_UNK arg_sp10) {
     u16 temp_r0_2;
     s32 temp_r0_3;
-    s16 temp_r3_2;
+    s32 temp_r3_2;
     u16 temp_r0;
     u16 temp_r0_4;
     u16 var_r31;

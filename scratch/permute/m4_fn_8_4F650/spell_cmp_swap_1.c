@@ -165,7 +165,7 @@ void fn_8_4F650(u8 * __restrict arg0, void * __restrict arg1, void * __restrict 
             M2C_FIELD(self, s32 *, 0x9C) = 0;
         }
         temp_r3_3 = M2C_FIELD(self, void ***, 0x10);
-        M2C_FIELD(*temp_r3_3, M2C_UNK (**)(void **), 0xC)(temp_r3_3);
+        M2C_FIELD(temp_r3_3[0], M2C_UNK (**)(void **), 0xC)(temp_r3_3);
         M2C_FIELD(self, void **, 0xA8) = NULL;
         M2C_FIELD(self, s32 *, 0xB0) = 0;
         M2C_FIELD(self, s32 *, 0xAC) = 0;

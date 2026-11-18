@@ -4,7 +4,7 @@ extern u32 fn_801239BC();
 extern M2C_UNK fn_80169320(...);
 u32 fn_8016625C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 temp_r31;
-    s32 temp_r5;
+    s32 __attribute__((aligned(16))) temp_r5;
     s32 temp_r5_2;
     s32 temp_r9;
     u16 temp_r0_2;
@@ -15,8 +15,8 @@ u32 fn_8016625C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 temp_r0_3;
     u32 var_ctr;
     u32 var_r31;
-    u8 temp_r11;
     u32 var_r3;
+    u8 temp_r11;
     u8 *var_r30;
 
     var_r3 = fn_80169320((s32) arg0);

@@ -1,0 +1,15 @@
+[
+ {
+  "unit": "main:auto_fn_80128868_text",
+  "src": "scratch/cand/auto_lane_203133/main/b9e4df80612d.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nocse",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "all"
+ }
+]

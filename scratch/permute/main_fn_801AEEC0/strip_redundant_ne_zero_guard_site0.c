@@ -117,9 +117,9 @@ void fn_801AEEC0(undefined4 param_1,int param_2,int param_3,undefined4 *param_4)
       piVar2[0x25] = param_2;
       piVar2[0x26] = param_2;
       piVar2[0x27] = param_2;
-  piVar2 = piVar2 + 0x28;
-   iVar11 = iVar11 + -1;
-    } while (iVar11 != 0);
+      piVar2 = piVar2 + 0x28;
+      iVar11 = iVar11 + -1;
+    } while (iVar11);
     iVar11 = 0xe0 - iVar3;
     piVar2 = (int *) (param_4 + iVar3);
     if (iVar3 < 0xe0) {

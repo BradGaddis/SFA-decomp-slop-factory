@@ -19,7 +19,7 @@ __declspec(section ".data") extern s32 lbl_9_bss_2E8;
 __declspec(section ".data") extern const f64 lbl_9_rodata_128;
 __declspec(section ".data") extern const f32 lbl_9_rodata_160;
 __declspec(section ".data") extern f32 lbl_9_rodata_170;
-__declspec(section ".data") extern f32 lbl_9_rodata_CC;
+__declspec(section ".data") extern const f32 lbl_9_rodata_CC;
 __declspec(section ".data") extern f32 lbl_9_rodata_D0;
 
 void fn_9_19B0(void *arg0) {
@@ -53,8 +53,8 @@ void fn_9_19B0(void *arg0) {
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x34);
     if (temp_r0 != 1) {
-        if (temp_r0 < 1) {
-            if (temp_r0 < 0) {
+        if ((temp_r0 < 1) != 0) {
+            if ((temp_r0 < 0) != 0) {
                 goto block_27;
             }
             if (fn_8001AF34() == 0) {

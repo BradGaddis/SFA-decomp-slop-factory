@@ -112,7 +112,7 @@ case 24:
     }
     goto block_47;
 block_23:
-    if (temp_r3_2 >= -5) {
+    if (!(temp_r3_2 < -5)) {
         goto block_33;
     }
     goto block_47;
@@ -120,15 +120,15 @@ block_25:
     if (temp_r3_2 == -1) {
         goto block_31;
     }
-    if (temp_r3_2 >= -1) {
+    if (!(temp_r3_2 < -1)) {
         goto block_29;
     }
-    if (temp_r3_2 >= -2) {
+    if (!(temp_r3_2 < -2)) {
         goto block_47;
     }
     goto block_33;
 block_29:
-    if (temp_r3_2 >= 1) {
+    if (!(temp_r3_2 < 1)) {
         goto block_47;
     }
     goto block_32;

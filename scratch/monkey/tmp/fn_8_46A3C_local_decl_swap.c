@@ -49,7 +49,7 @@ M2C_UNK *fn_8_46A3C(void) {
     s32 sp160;
     s32 sp15C;
     s32 sp154;
-    s32 sp4C;
+    s32 sp150;
     s32 sp14C;
     s32 sp144;
     s32 sp140;
@@ -70,7 +70,7 @@ M2C_UNK *fn_8_46A3C(void) {
     s32 spF0;
     s32 spEC;
     s32 spE4;
-    s32 spE0;
+    s32 sp80;
     s32 spDC;
     s32 spD4;
     s32 spD0;
@@ -88,7 +88,7 @@ M2C_UNK *fn_8_46A3C(void) {
     s32 sp90;
     s32 sp8C;
     s32 sp84;
-    s32 sp80;
+    s32 spE0;
     s32 sp7C;
     s32 sp74;
     s32 sp70;
@@ -98,7 +98,7 @@ M2C_UNK *fn_8_46A3C(void) {
     s32 sp5C;
     s32 sp54;
     s32 sp50;
-    s32 sp150;
+    s32 sp4C;
     s32 sp44;
     s32 sp40;
     s32 sp3C;

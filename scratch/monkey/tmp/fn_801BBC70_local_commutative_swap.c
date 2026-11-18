@@ -78,7 +78,7 @@ u32 fn_801BBC70(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 *temp_r3_7;
     u8 *temp_r3_8;
     u8 *temp_r3_9;
-    u8 *temp_r4;
+    temp_r4 * u8;
     u8 *temp_r4_10;
     u8 *temp_r4_11;
     u8 *temp_r4_12;
@@ -101,7 +101,7 @@ u32 fn_801BBC70(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u8 *temp_r5_13;
     u8 *temp_r5_14;
     u8 *temp_r5_15;
-    temp_r5_16 * void;
+    void *temp_r5_16;
     u8 *temp_r5_2;
     u8 *temp_r5_3;
     u8 *temp_r5_4;

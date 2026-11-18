@@ -14,19 +14,19 @@ extern "C" f32 lbl_803897B8;
 extern "C" const f32 lbl_803897DC;
 
 extern "C" u32 fn_800EB2E4(u32 arg0) {
-    u8 var_r7;
-    var_r4 * u32;
+    s32 var_ctr;
+    u32 *var_r4;
     u32 temp_r3;
     u32 var_r0;
     u32 var_r9;
     u8 temp_r0;
     u8 temp_r0_2;
     u8 var_r6;
-    s32 var_ctr;
+    u8 var_r7;
     u32 b0;
 
     var_r6 = 0;
-    var_r4 = M2C_FIELD(&lbl_80386220, u32 **, 0);
+    var_r4 = M2C_FIELD(&lbl_80386220, u32 **, 6);
     if ((var_r4 != NULL) && ((u32) *var_r4 == (u32) M2C_FIELD(&lbl_80386220, u32 *, 4))) {
         var_r6 = 1;
     }
@@ -48,7 +48,8 @@ extern "C" u32 fn_800EB2E4(u32 arg0) {
         M2C_FIELD(temp_r3, u32 (**)(u32, f32, f32, f32, f32, f32, f32), 0x20) = (unsigned int (*)(unsigned int, float, float, float, float, float, float))(fn_800EA548);
         M2C_FIELD(temp_r3, u32 (**)(u32, u32, u32, f32), 0x2C) = (unsigned int (*)(unsigned int, unsigned int, unsigned int, float))(fn_800EA3F4);
         M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 1);
-        for (var_ctr = 0; var_ctr < 5; var_ctr++) {
+        var_ctr = 5;
+        do {
             M2C_FIELD(var_r9, f32 *, 0x44) = (f32) lbl_803897B8;
             M2C_FIELD(var_r9, s8 *, 0x54) = 0;
             M2C_FIELD(var_r9, s8 *, 0x55) = 0;
@@ -73,8 +74,9 @@ extern "C" u32 fn_800EB2E4(u32 arg0) {
             } else {
                 M2C_FIELD(var_r9, f32 *, 0x90) = (f32) lbl_803897DC;
             }
+            var_ctr -= 1;
             var_r9 += 0xA0;
-        }
+        } while (var_ctr != 0);
         M2C_FIELD(&lbl_80386220, u32 **, 0) = (u32 *) temp_r3;
         if (temp_r3 != 0) {
             var_r0 = M2C_FIELD(temp_r3, u32 *, 0);

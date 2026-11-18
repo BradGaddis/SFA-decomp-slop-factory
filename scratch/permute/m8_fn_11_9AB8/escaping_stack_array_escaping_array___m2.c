@@ -2,7 +2,7 @@
 
 extern M2C_UNK fn_11_3A150();                   /* extern */
 extern M2C_UNK fn_11_3A2A8();    /* extern */
-extern void fn_11_A39C();
+extern void fn_11_A39C(...);
 __declspec(section ".data") extern f32 lbl_11_rodata_8B4;
 __declspec(section ".data") extern f32 lbl_11_rodata_8C8;
 __declspec(section ".data") extern const f32 lbl_11_rodata_8E0;
@@ -12,7 +12,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_8EC;
 __declspec(section ".data") extern f32 lbl_11_rodata_8F0;
 __declspec(section ".data") extern f32 lbl_11_rodata_8F4;
 __declspec(section ".data") extern f32 lbl_11_rodata_8F8;
-__declspec(section ".data") extern f32 lbl_11_rodata_8FC;
+__declspec(section ".data") extern const f32 lbl_11_rodata_8FC;
 extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
@@ -20,7 +20,7 @@ extern M2C_UNK lbl_80386170;
 
 void fn_11_9AB8(u8 *arg0) {
     f32 __m2c_bw1Arr[3];2 __m2c_bw1Arr[2];
-    u8 sp_frame[52] __attribute__((aligned(16)));
+    u8 sp_frame[60] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
@@ -102,8 +102,8 @@ void fn_11_9AB8(u8 *arg0) {
                 fn_8015E8A8(&arg_sp50, &arg_sp40, temp_r30 + 0x80);
                 fn_8015E904(arg0 + 0x70, &arg_sp50);
                 fn_8015E8DC(arg0 + 0x90, arg0 + 0x70, (s32) &lbl_11_rodata_8F0);
-                __m2c_bw1Arr[2] = (fn_8015ECE4());
-                temp_f31 = (*( f32 *)(void *)&__m2c_bw1Arr[2]);
+                __m2c_bw1Arr[1] = (fn_8015ECE4());
+                temp_f31 = (*( f32 *)(void *)&__m2c_bw1Arr[1]);
                 fn_8015E904(arg0 + 0x70, arg0 + 0x90);
                 M2C_FIELD(arg0, f32 *, 0xC0) = (f32) lbl_11_rodata_8F8;
                 fn_8015E8DC(arg0 + 0xA0, arg0 + 0x70, (s32) &lbl_80385B08);
@@ -190,8 +190,8 @@ void fn_11_9AB8(u8 *arg0) {
         if (M2C_FIELD(arg0, f32 *, 0xBC) < lbl_11_rodata_8F4) {
             M2C_FIELD(arg0, f32 *, 0xBC) = (f32) lbl_11_rodata_8F4;
             fn_8015E8A8(&arg_sp50, arg0 + 0x80, arg0 + 0x90);
-            __m2c_bw1Arr[1] = (fn_8015ECE4());
-            temp_f31_2 = (*( f32 *)(void *)&__m2c_bw1Arr[1]);
+            __m2c_bw1Arr[2] = (fn_8015ECE4());
+            temp_f31_2 = (*( f32 *)(void *)&__m2c_bw1Arr[2]);
             fn_8015E904(arg0 + 0x70, &arg_sp50);
             M2C_FIELD(arg0, f32 *, 0xC0) = (f32) lbl_11_rodata_8B4;
             fn_8015E8DC(arg0 + 0xA0, arg0 + 0x70, (s32) &lbl_80385B08);

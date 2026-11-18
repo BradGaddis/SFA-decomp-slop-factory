@@ -1,7 +1,15 @@
 #include "types.h"
 
 
-u32 fn_80014340(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, void *arg0, void *arg1, void *arg2) {
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+ u32 fn_80014340(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, void *arg0, void *arg1, void *arg2) {
     f32 __attribute__((aligned(16))) sp34;
     f32 sp30;
     f32 sp2C;

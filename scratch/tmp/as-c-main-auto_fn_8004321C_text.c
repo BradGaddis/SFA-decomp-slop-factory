@@ -42,7 +42,7 @@ u32 fn_8004321C(u32 arg0) {
         M2C_FIELD(arg0, f32 *, 0x2C4) = (f32) (M2C_FIELD(arg0, f32 *, 0x2B8) + sp1C);
         M2C_FIELD(arg0, f32 *, 0x2C8) = (f32) (M2C_FIELD(arg0, f32 *, 0x2BC) + (u32) sp20);
         M2C_FIELD(arg0, f32 *, 0x2CC) = (f32) (M2C_FIELD(arg0, f32 *, 0x2C0) + (u32) sp24);
-        sp10 = M2C_FIELD + spA(arg0, s32 *, 0x11C);
+        sp10 = spA + M2C_FIELD(arg0, s32 *, 0x11C);
         sp14 = M2C_FIELD(M2C_FIELD(arg0, void **, 0x88), s32 *, 0) + M2C_FIELD(arg0, s32 *, 0x120);
         sp18 = M2C_FIELD(arg0, f32 *, 0x124);
         fn_8003C754(&sp1C, &sp10);

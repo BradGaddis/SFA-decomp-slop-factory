@@ -5,7 +5,7 @@ extern M2C_UNK (*lbl_8034C560)(u32, s16, s16 *, s32);
 u32 fn_8019BCD8(u32 arg0) {
     s16 *temp_r5;
     s32 var_r3_3;
-    u32 temp_r0;
+    s16 *var_r4_2;
     s16 *var_r4_3;
     s16 *var_r4_4;
     s16 *var_r5;
@@ -39,7 +39,7 @@ u32 fn_8019BCD8(u32 arg0) {
     s16 *var_r28;
     s32 var_r3_4;
     s32 var_r4;
-    s16 *var_r4_2;
+    u32 temp_r0;
     u32 temp_r0_4;
     u32 temp_r0_7;
     u32 temp_r27;
@@ -64,8 +64,8 @@ u32 fn_8019BCD8(u32 arg0) {
             if ((u32) M2C_FIELD(temp_r27, u32 *, 0xDC) != 0U) {
                 temp_r25 = M2C_FIELD(temp_r27, s32 *, 8);
                 fn_8019DBD0();
-  var_r24 = 0;
-   var_r23 = 0;
+                var_r23 = 0;
+                var_r24 = 0;
 loop_8:
                 if (var_r23 < (s32) (M2C_FIELD(temp_r25, s32 *, 0x10) << 5)) {
                     temp_r5 = (short *) (M2C_FIELD(temp_r25, s32 *, 0x20) + var_r24);
@@ -96,8 +96,7 @@ loop_8:
             temp_r29_2 = temp_r29 + var_r4;
             M2C_FIELD(temp_r27, s32 *, 0x94) = (s32) (temp_r3_2 * temp_r25_2);
             if (!(temp_r29_2 >= temp_r30)) {
-        return var_r3;
-    }
+        }
         temp_r29_3 = temp_r29_2 - temp_r30;
         if (((s32) M2C_FIELD(temp_r27, s32 *, 0x50) == 2) || ((u32) M2C_FIELD(temp_r27, u32 *, 0xDC) != 0U)) {
         var_r4_2 = var_r28;
@@ -140,7 +139,7 @@ loop_8:
         var_r3_3 = temp_r29_3;
         var_r5_2 = var_r28 + ((temp_r31 + temp_r30) * 2);
         var_r4_3 = var_r28 + (temp_r31 * 2);
-        if (temp_r29_3 > 0) {
+        if (!(temp_r29_3 <= 0)) {
         temp_r0_4 = (u32) temp_r29_3 >> 3U;
         var_ctr_3 = temp_r0_4;
         if (temp_r0_4 != 0) {
@@ -177,7 +176,7 @@ loop_8:
         } else {
         var_r3_4 = temp_r29_3;
         var_r4_4 = var_r28 + (temp_r30 * 2);
-        if (!(temp_r29_3 <= 0)) {
+        if (temp_r29_3 > 0) {
         temp_r0_7 = (u32) temp_r29_3 >> 3U;
         var_ctr_5 = temp_r0_7;
         if (temp_r0_7 != 0) {

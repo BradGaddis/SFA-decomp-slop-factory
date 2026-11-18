@@ -15,7 +15,7 @@ extern f32 lbl_80385B08;
 
 void fn_11_E978(u8 * __restrict arg0) {
     u8 *self = arg0;
-    u8 sp_frame[72] __attribute__((aligned(16)));
+    u8 sp_frame[68] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp18 (*(s32 *)(sp_frame - 0x8))
@@ -69,10 +69,10 @@ block_8:
     if (temp_r3 == 0xB) {
         goto block_50;
     }
-    if (!(temp_r3 < 0xB)) {
+    if (temp_r3 >= 0xB) {
         goto block_52;
     }
-    if (temp_r3 >= 0xA) {
+    if (0xA <= temp_r3) {
         goto block_46;
     }
     return;
@@ -118,7 +118,7 @@ block_20:
     if (temp_r0 == 2) {
         goto block_25;
     }
-    if (2 <= temp_r0) {
+    if (temp_r0 >= 2) {
         goto block_26;
     }
     if (temp_r0 >= 1) {

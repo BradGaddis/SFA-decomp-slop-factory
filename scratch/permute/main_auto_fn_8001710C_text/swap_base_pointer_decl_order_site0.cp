@@ -2,10 +2,6 @@
 
 
 
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
 extern "C" M2C_UNK DCFlushRange(void *, void *);
 
 #undef M2C_FIELD
@@ -60,13 +56,13 @@ extern "C" s32 fn_8001710C(s32 arg0) {
     return -1;
 block_2:
     var_r29 = 0;
-    fn_8001A598(arg0,(void *)(&sp18));
+    fn_8001A598(arg0, &sp18);
     if ((u32) sp50 != 3) {
         goto block_39;
     }
   temp_r27 = (void *) (lbl_80385BDC + lbl_80385BE4);
    var_r26 = (short *) (*((u8 *)&lbl_80221C7C + (M2C_FIELD(&lbl_8029AB30, s32 *, 0x4D8) * 4)));
-    DCFlushRange((void *)((void *)(M2C_UNK)(temp_r27)),(void *)((void *)(M2C_UNK)(sp2C)));
+    DCFlushRange( (void *)(M2C_UNK)(temp_r27) , (void *)(M2C_UNK)(sp2C) );
     var_r25 = (unsigned char *) (temp_r27);
     goto loop_36;
 block_4:
@@ -151,7 +147,7 @@ block_31:
         goto block_33;
     }
     sp14 *= lbl_80386D38;
-    fn_80160D38((s32) temp_r27_2,-1,(void *)(&sp8));
+    fn_80160D38((s32) temp_r27_2, -1, &sp8);
 block_33:
     var_r25 += M2C_FIELD(var_r25, s32 *, 4);
     goto block_35;

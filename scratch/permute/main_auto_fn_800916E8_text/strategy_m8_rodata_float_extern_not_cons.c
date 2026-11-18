@@ -7,9 +7,9 @@ extern volatile f32 lbl_80385F24;
 extern u32 lbl_80385F2C;
 extern s32 lbl_80385F34;
 extern s16 lbl_80385F3C;
-extern const f32 lbl_803885C8;
+extern f32 lbl_803885C8;
 extern const f32 lbl_803885E8;
-extern f32 lbl_80388600;
+extern const f32 lbl_80388600;
 extern f32 lbl_80388604;
 
 u32 fn_800916E8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1) {
@@ -25,9 +25,9 @@ u32 fn_800916E8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     s32 var_r3;
     s32 var_r6;
     u8 var_r7;
-    u32 var_r24;
-    void *var_r31;
     void *temp_r30;
+    void *var_r31;
+    u32 var_r24;
 
     u32 saved_reg_r31;
     var_r31 = (void *) (saved_reg_r31);

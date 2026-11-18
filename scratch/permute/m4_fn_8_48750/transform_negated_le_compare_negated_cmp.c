@@ -701,13 +701,13 @@ block_167:
     temp_r5_2 = var_r29 + 1;
     sp8 = 0;
     temp_r6_2 = M2C_FIELD(temp_r3_2, u32 *, 0x24);
-    if (temp_r5_2 <= temp_r6_2) {
+    if (!(temp_r5_2 > temp_r6_2)) {
         goto block_170;
     }
     var_f1_2 = fn_8_3B7DC(temp_r3_2 + 0x20, M2C_FIELD(temp_r3_2, s32 *, 0x28) + (temp_r6_2 * 4), temp_r5_2 - temp_r6_2, &sp8);
     goto block_172;
 block_170:
-    if (!(temp_r5_2 < temp_r6_2)) {
+    if (temp_r5_2 >= temp_r6_2) {
         goto block_172;
     }
     temp_r7_7 = M2C_FIELD(temp_r3_2, s32 *, 0x28);

@@ -175,7 +175,7 @@ void fn_800E385C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
                     temp_f2 = M2C_FIELD(var_r27, f32 *, 8) - M2C_FIELD(temp_r3_2, f32 *, 0x88);
                     if (!(((temp_f2 * temp_f2) + ((temp_f3 * temp_f3) + (temp_f1 * temp_f1))) > lbl_803895D8)) {
                         temp_r3_4 = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0xAC);
-                        if (temp_r3_4 != 0) {
+                        if (temp_r3_4) {
                             fn_800E8EEC((s32) temp_r3_4, var_r26, var_r27, (s32) (var_r27 + 0xC));
                             M2C_FIELD(var_r28, u32 **, 0x40) = (u32 *) temp_r3_4;
                             temp_r3_5 = M2C_FIELD(var_r28, u32 **, 0x40);

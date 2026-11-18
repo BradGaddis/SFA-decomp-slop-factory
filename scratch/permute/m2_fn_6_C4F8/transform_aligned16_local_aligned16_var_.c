@@ -14,8 +14,8 @@ void fn_6_C4F8(void) {
     M2C_UNK *var_r8;
     s32 var_ctr;
     s32 __attribute__((aligned(16))) var_ctr_2;
-    s32 __attribute__((aligned(16))) var_ctr_3;
-    s32 __attribute__((aligned(16))) var_r28;
+    s32 var_ctr_3;
+    s32 var_r28;
     u32 temp_r0;
     u32 temp_r0_2;
     u32 temp_r3_10;

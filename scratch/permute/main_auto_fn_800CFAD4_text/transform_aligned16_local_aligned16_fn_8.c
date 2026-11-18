@@ -727,7 +727,7 @@ loop_141:
                 }
                 fn_800D5B5C(var_r3_14, (s32) var_r4_9);
             }
-            if (!(var_f28 <= lbl_803893D4)) {
+            if (var_f28 > lbl_803893D4) {
                 var_r3_15 = 0;
                 sp80 = (u32 *) spC0;
                 sp84 = spC4;

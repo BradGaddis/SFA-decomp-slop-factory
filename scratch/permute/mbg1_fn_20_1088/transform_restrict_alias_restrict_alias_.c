@@ -26,7 +26,7 @@ u32 fn_20_1088(u8 * __restrict arg0, u8 * __restrict arg1, u32 arg2, u32 arg3, u
     u8 *base = (u8 *)&lbl_20_data_0;
     u32 sp8;
     u8 *temp_r0_2;
-    s32 __attribute__((aligned(16))) temp_r0_5;
+    s32 temp_r0_5;
     s32 temp_r0_6;
     s32 temp_r0_7;
     s32 temp_r10_3;

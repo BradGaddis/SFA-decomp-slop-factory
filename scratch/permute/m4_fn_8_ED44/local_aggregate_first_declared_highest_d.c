@@ -46,8 +46,8 @@ void fn_8_ED44(u8 *arg0) {
     s8 var_r29;
     u32 temp_r7;
     u32 temp_r7_2;
-    void *temp_r3_2;
     void *temp_r3;
+    void *temp_r3_2;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);

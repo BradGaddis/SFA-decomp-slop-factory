@@ -8,7 +8,6 @@ u32 fn_801F2518(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     s32 temp_r7;
     s32 temp_r9_2;
     s32 temp_r8;
-    u32 b0;
     u32 *temp_r5;
     u32 *temp_r5_2;
     u32 *var_r6;
@@ -29,8 +28,8 @@ u32 fn_801F2518(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 loop_7:
     if (var_r0 >= arg1) {
         if ((u32) (var_r0 - arg1) >= 0x50U) {
-            temp_r5_2 = var_r6 + arg1;
-            temp_r9 = M2C_FIELD(var_r6, u32 *, 0);
+  temp_r9 = M2C_FIELD(var_r6, u32 *, 0);
+             temp_r5_2 = var_r6 + arg1;
             temp_r10 = (M2C_FIELD(var_r6, s32 *, 4) & 0xFFFFFFFE) | 1;
             temp_cr0_eq = (temp_r9 & 4) == 0;
             M2C_FIELD(var_r6, s32 *, 4) = temp_r10;

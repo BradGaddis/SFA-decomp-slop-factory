@@ -21,6 +21,7 @@ u32 fn_801D1914(u32 arg0, u32 arg1, u32 arg2) {
     u32 var_r31;
     u32 var_r3;
     s32 temp_r3;
+    u32 b0;
 
     if (fn_801CD020(arg0, M2C_FIELD(arg0, u32 *, 0x1FC0), (u32) &sp10) != 0) {
         return 0U;
@@ -35,7 +36,7 @@ u32 fn_801D1914(u32 arg0, u32 arg1, u32 arg2) {
         var_r27 = 0;
     } else {
         var_r29 = sp14;
-        if (var_r29 < 3) {
+        if (3 > var_r29) {
 
         } else {
             var_r29 = 3;
@@ -65,7 +66,7 @@ loop_18:
             goto loop_18;
         }
     }
-    if (var_r27 == 0) {
+    if (!var_r27) {
         temp_r3 = sp14 + (sp1C - 3);
         var_r31 = temp_r3 & ((s32) (-temp_r3 & ~temp_r3) >> 0x1F);
     } else if ((sp10 <= var_r27) && (var_r27 < (u32) (sp10 + sp14))) {

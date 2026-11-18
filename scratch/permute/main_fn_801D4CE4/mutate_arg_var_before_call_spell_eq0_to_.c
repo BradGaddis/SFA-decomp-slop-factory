@@ -10,7 +10,7 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_UNK sp18;
     M2C_UNK sp10;
     u8 *sp3C;
-    s32 var_r24_4;
+    u8 *sp34;
     u8 *sp38;
     s32 spC;                                        /* compiler-managed */
     u32 sp8;
@@ -27,7 +27,7 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r24;
     s32 var_r24_2;
     s32 var_r24_3;
-    u8 *sp34;
+    s32 var_r24_4;
     s32 var_r25;
     s32 var_r25_2;
     s32 var_r25_3;
@@ -67,7 +67,7 @@ block_2:
 block_4:
     var_r30 = 0;
     var_r22 = fn_801B46BC(sp30, (u32) sp34, 0xCEU);
-    if (var_r22 == 0) {
+    if (!var_r22) {
         goto block_6;
     }
     var_r30 = fn_801B48A8();
@@ -413,7 +413,7 @@ loop_112:
 block_115:
     var_r22_6 = 0;
 block_116:
-    if (!var_r22_6) {
+    if (var_r22_6 == 0) {
         goto block_118;
     }
     if (var_r22_6 != spC) {

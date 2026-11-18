@@ -1,74 +1,601 @@
-{"priors": {"units_with_wall": 5, "fixers_measured": 30}}
-{"wave": "auto_135619", "selected": 5, "workers": 12, "jobs": 1, "concurrent_compiles": 12, "cores": 16, "order": "value"}
-Process ForkServerProcess-4:
-Process ForkServerProcess-5:
-Process ForkServerProcess-1:
-Process ForkServerProcess-2:
-Traceback (most recent call last):
-Traceback (most recent call last):
-Traceback (most recent call last):
-Traceback (most recent call last):
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
-    self.run()
-    ~~~~~~~~^^
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
-    self.run()
-    ~~~~~~~~^^
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
-    self._target(*self._args, **self._kwargs)
-    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
-    self._target(*self._args, **self._kwargs)
-    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
-    call_item = call_queue.get(block=True)
-  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
-    call_item = call_queue.get(block=True)
-  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 100, in get
-    with self._rlock:
-         ^^^^^^^^^^^
-  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 100, in get
-    with self._rlock:
-         ^^^^^^^^^^^
-  File "/usr/lib64/python3.15/multiprocessing/synchronize.py", line 97, in __enter__
-    return self._semlock.__enter__()
-           ~~~~~~~~~~~~~~~~~~~~~~~^^
-  File "/usr/lib64/python3.15/multiprocessing/synchronize.py", line 97, in __enter__
-    return self._semlock.__enter__()
-           ~~~~~~~~~~~~~~~~~~~~~~~^^
-KeyboardInterrupt
-KeyboardInterrupt
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
-    self.run()
-    ~~~~~~~~^^
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
-    self._target(*self._args, **self._kwargs)
-    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
-    call_item = call_queue.get(block=True)
-  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 100, in get
-    with self._rlock:
-         ^^^^^^^^^^^
-  File "/usr/lib64/python3.15/multiprocessing/synchronize.py", line 97, in __enter__
-    return self._semlock.__enter__()
-           ~~~~~~~~~~~~~~~~~~~~~~~^^
-KeyboardInterrupt
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 320, in _bootstrap
-    self.run()
-    ~~~~~~~~^^
-  File "/usr/lib64/python3.15/multiprocessing/process.py", line 108, in run
-    self._target(*self._args, **self._kwargs)
-    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib64/python3.15/concurrent/futures/process.py", line 243, in _process_worker
-    call_item = call_queue.get(block=True)
-  File "/usr/lib64/python3.15/multiprocessing/queues.py", line 101, in get
-    res = self._recv_bytes()
-  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 226, in recv_bytes
-    buf = self._recv_bytes(maxlength)
-  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 451, in _recv_bytes
-    buf = self._recv(4)
-  File "/usr/lib64/python3.15/multiprocessing/connection.py", line 416, in _recv
-    chunk = read(handle, to_read)
-KeyboardInterrupt
-/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-go6xtnij', '/mp-b07u0kte', '/mp-sdz3s4ox', '/mp-r_90khxi', '/mp-6ooewox_'}
-  warnings.warn(
+{"priors": {"units_with_wall": 6, "fixers_measured": 30}}
+{"wave": "auto_164810", "selected": 10, "workers": 12, "jobs": 1, "concurrent_compiles": 12, "cores": 16, "order": "best"}
+{"done": 10, "of": 10, "installable": 0, "new_installable": 0, "failed": 6, "elapsed_s": 23.0}
+{"tu_profile": {"clusters": 208, "complete": 33}}
+{
+ "wave": "auto_164810",
+ "selected": 10,
+ "done": 10,
+ "built": 4,
+ "installable": 0,
+ "new_installable": 0,
+ "failed": 6,
+ "cost_s": 106.07,
+ "compiles": 35,
+ "skipped_claimed": 0,
+ "skipped_repeat": 14,
+ "memo_hits": 32,
+ "cache_hits": 0,
+ "elapsed_s": 28.2,
+ "report": {
+  "wave": {
+   "wave": "auto_164810",
+   "started": 1794692891.9055068,
+   "finished": 1794692919.352798,
+   "units": 10,
+   "exact": 0,
+   "installable": 0,
+   "frontier": 10,
+   "compiles": 35,
+   "cpu_s": 106.07,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 300.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 12, \"jobs\": 1, \"concurrent_compiles\": 12, \"order\": \"best\", \"rounds\": 100, \"include_claimed\": true}",
+   "new_installable": 0,
+   "memo_hits": 32,
+   "skipped_repeat": 14,
+   "cache_hits": 0
+  },
+  "improved": {
+   "seq": 0,
+   "folded": 0,
+   "size": 0,
+   "seq_gain": 0.0
+  },
+  "units": {
+   "n": 10,
+   "built": 4,
+   "size_equal": 0,
+   "installable": 0,
+   "avg_seq": 0.0,
+   "avg_cost": 10.607,
+   "cost": 106.07,
+   "trials": 97
+  },
+  "new_installable": 0,
+  "cpp": {
+   "suffixes": [
+    {
+     "suffix": ".c",
+     "n": 6,
+     "installable": 0
+    },
+    {
+     "suffix": ".cp",
+     "n": 4,
+     "installable": 0
+    }
+   ],
+   "stage": [
+    {
+     "stage": "cpp",
+     "trials": 4,
+     "built": 4,
+     "improved": 4,
+     "installable": 0,
+     "cost_s": 8.4,
+     "sec_per_trial": 2.103,
+     "sec_per_install": null,
+     "installs_per_1000s": 0.0
+    }
+   ],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "no-build",
+    "n": 6,
+    "avg_seq": null
+   },
+   {
+    "bucket": "seq 0",
+    "n": 4,
+    "avg_seq": 0.0
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "acquire",
+    "trials": 59,
+    "built": 24,
+    "improved": 10,
+    "installable": 0,
+    "cost_s": 13.7,
+    "sec_per_trial": 0.233,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "post",
+    "trials": 14,
+    "built": 14,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 75.3,
+    "sec_per_trial": 5.376,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "lift",
+    "trials": 10,
+    "built": 0,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape1",
+    "trials": 6,
+    "built": 0,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "classlever",
+    "trials": 4,
+    "built": 0,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "cpp",
+    "trials": 4,
+    "built": 4,
+    "improved": 4,
+    "installable": 0,
+    "cost_s": 8.4,
+    "sec_per_trial": 2.103,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   }
+  ],
+  "stage_yield_alltime": [
+   {
+    "stage": "experiment",
+    "trials": 474,
+    "built": 450,
+    "improved": 148,
+    "installable": 6,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": 0.0,
+    "installs_per_1000s": 1000000000.0
+   },
+   {
+    "stage": "acquire",
+    "trials": 380331,
+    "built": 352526,
+    "improved": 93422,
+    "installable": 220,
+    "cost_s": 240202.3,
+    "sec_per_trial": 0.632,
+    "sec_per_install": 1091.8,
+    "installs_per_1000s": 0.9159
+   },
+   {
+    "stage": "cxx",
+    "trials": 2183,
+    "built": 672,
+    "improved": 12,
+    "installable": 1,
+    "cost_s": 1139.0,
+    "sec_per_trial": 0.522,
+    "sec_per_install": 1139.0,
+    "installs_per_1000s": 0.8779
+   },
+   {
+    "stage": "post",
+    "trials": 74786,
+    "built": 74786,
+    "improved": 339,
+    "installable": 142,
+    "cost_s": 287630.1,
+    "sec_per_trial": 3.846,
+    "sec_per_install": 2025.6,
+    "installs_per_1000s": 0.4937
+   },
+   {
+    "stage": "post-repair",
+    "trials": 276,
+    "built": 276,
+    "improved": 276,
+    "installable": 2,
+    "cost_s": 5866.7,
+    "sec_per_trial": 21.256,
+    "sec_per_install": 2933.3,
+    "installs_per_1000s": 0.3409
+   },
+   {
+    "stage": "flags",
+    "trials": 215151,
+    "built": 201406,
+    "improved": 6791,
+    "installable": 24,
+    "cost_s": 142499.4,
+    "sec_per_trial": 0.662,
+    "sec_per_install": 5937.5,
+    "installs_per_1000s": 0.1684
+   },
+   {
+    "stage": "recipe",
+    "trials": 226406,
+    "built": 210619,
+    "improved": 4672,
+    "installable": 18,
+    "cost_s": 171049.4,
+    "sec_per_trial": 0.755,
+    "sec_per_install": 9502.7,
+    "installs_per_1000s": 0.1052
+   },
+   {
+    "stage": "spell1",
+    "trials": 295229,
+    "built": 288973,
+    "improved": 1912,
+    "installable": 4,
+    "cost_s": 147588.1,
+    "sec_per_trial": 0.5,
+    "sec_per_install": 36897.0,
+    "installs_per_1000s": 0.0271
+   },
+   {
+    "stage": "shape1",
+    "trials": 224600,
+    "built": 213107,
+    "improved": 4285,
+    "installable": 2,
+    "cost_s": 112138.3,
+    "sec_per_trial": 0.499,
+    "sec_per_install": 56069.1,
+    "installs_per_1000s": 0.0178
+   },
+   {
+    "stage": "lift",
+    "trials": 154021,
+    "built": 147096,
+    "improved": 4684,
+    "installable": 0,
+    "cost_s": 144988.2,
+    "sec_per_trial": 0.941,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "walllever",
+    "trials": 37969,
+    "built": 19194,
+    "improved": 468,
+    "installable": 0,
+    "cost_s": 5141.6,
+    "sec_per_trial": 0.135,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "classlever",
+    "trials": 26698,
+    "built": 21621,
+    "improved": 278,
+    "installable": 0,
+    "cost_s": 2403.1,
+    "sec_per_trial": 0.09,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape2",
+    "trials": 19340,
+    "built": 18756,
+    "improved": 345,
+    "installable": 0,
+    "cost_s": 7894.5,
+    "sec_per_trial": 0.408,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "cpp",
+    "trials": 6671,
+    "built": 6671,
+    "improved": 302,
+    "installable": 0,
+    "cost_s": 3869.9,
+    "sec_per_trial": 0.58,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "recombine",
+    "trials": 5632,
+    "built": 5395,
+    "improved": 30,
+    "installable": 0,
+    "cost_s": 64699.8,
+    "sec_per_trial": 11.488,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape3",
+    "trials": 4656,
+    "built": 4565,
+    "improved": 104,
+    "installable": 0,
+    "cost_s": 1884.7,
+    "sec_per_trial": 0.405,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape4",
+    "trials": 1446,
+    "built": 1412,
+    "improved": 32,
+    "installable": 0,
+    "cost_s": 412.0,
+    "sec_per_trial": 0.285,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape",
+    "trials": 732,
+    "built": 732,
+    "improved": 11,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape5",
+    "trials": 617,
+    "built": 596,
+    "improved": 21,
+    "installable": 0,
+    "cost_s": 78.8,
+    "sec_per_trial": 0.128,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape6",
+    "trials": 422,
+    "built": 405,
+    "improved": 7,
+    "installable": 0,
+    "cost_s": 31.1,
+    "sec_per_trial": 0.074,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "spell",
+    "trials": 359,
+    "built": 359,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "extablever",
+    "trials": 307,
+    "built": 229,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 14.0,
+    "sec_per_trial": 0.046,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape7",
+    "trials": 169,
+    "built": 162,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 4.9,
+    "sec_per_trial": 0.029,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape8",
+    "trials": 119,
+    "built": 114,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 4.9,
+    "sec_per_trial": 0.041,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape9",
+    "trials": 119,
+    "built": 114,
+    "improved": 4,
+    "installable": 0,
+    "cost_s": 5.9,
+    "sec_per_trial": 0.049,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape10",
+    "trials": 91,
+    "built": 87,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 6.0,
+    "sec_per_trial": 0.066,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape11",
+    "trials": 68,
+    "built": 65,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.071,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape12",
+    "trials": 68,
+    "built": 65,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.7,
+    "sec_per_trial": 0.069,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "repair",
+    "trials": 36,
+    "built": 11,
+    "improved": 11,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape13",
+    "trials": 19,
+    "built": 18,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.252,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape14",
+    "trials": 19,
+    "built": 18,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.252,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape15",
+    "trials": 19,
+    "built": 18,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.255,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape16",
+    "trials": 1,
+    "built": 0,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   }
+  ],
+  "post_bodies": [
+   {
+    "body": "best-body",
+    "chains": 22413,
+    "installable": 104,
+    "cost_s": 127313.5,
+    "sec_per_install": 1224.2
+   },
+   {
+    "body": "alternate-body",
+    "chains": 16234,
+    "installable": 20,
+    "cost_s": 160316.5,
+    "sec_per_install": 8015.8
+   }
+  ],
+  "budget_advice": [
+   "fund `acquire`: 220 installs from 380331 trials at 0.632 s/trial (1091.8 s per install) - the best measured rate of any stage with >= 1000 trials",
+   "cut `lift`: 154021 trials, 144988.2 s of stage cost, 4684 improvements and ZERO installs ever",
+   "cut `walllever`: 37969 trials, 5141.6 s of stage cost, 468 improvements and ZERO installs ever",
+   "cut `shape2`: 19340 trials, 7894.5 s of stage cost, 345 improvements and ZERO installs ever",
+   "cut `recombine`: 5632 trials, 64699.8 s of stage cost, 30 improvements and ZERO installs ever",
+   "post-on-alternate-bodies: 20 installs from 16234 chains at 160316.5 s; best-body chains install 104/22413"
+  ],
+  "blockers": [
+   {
+    "blocker": "compile",
+    "n": 6,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "text",
+    "n": 4,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [],
+  "next_levers": [
+   {
+    "next_lever": "ARTEFACT SCORE: this body compiles only under GC/2.6, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. repair compile diagnostics",
+    "n": 3
+   },
+   {
+    "next_lever": "ARTEFACT SCORE: this body compiles only under GC/3.0a3, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. repair compile diagnostics",
+    "n": 2
+   },
+   {
+    "next_lever": "repair compile diagnostics",
+    "n": 1
+   },
+   {
+    "next_lever": ".init: missing (retail 8 B) .text: candidate 8 B, not in retail relocations differ from retail",
+    "n": 1
+   },
+   {
+    "next_lever": ".init: missing (retail 64 B) .text: candidate 8 B, not in retail relocations differ from retail",
+    "n": 1
+   },
+   {
+    "next_lever": ".init: missing (retail 192 B) .text: candidate 8 B, not in retail relocations differ from retail",
+    "n": 1
+   },
+   {
+    "next_lever": ".init: missing (retail 12 B) .text: candidate 8 B, not in retail relocations differ from retail",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "residual_cells": [],
+  "tu_progress": [],
+  "tu_complete": []
+ }
+}

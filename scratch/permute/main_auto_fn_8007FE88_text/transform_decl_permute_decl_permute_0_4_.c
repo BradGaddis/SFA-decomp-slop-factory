@@ -6,6 +6,8 @@ extern u32 saved_reg_lr;
 extern u32 sp18;
 extern u32 sp14;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 f32 fn_80011C68(M2C_UNK *, void *);                 /* extern */
 f32 fn_8001475C(s32, M2C_UNK *);                    /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8022BFD8;

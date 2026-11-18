@@ -159,7 +159,7 @@ block_18:
 block_20:
     var_r0_3 = temp_r29 >> 0x1F;
 block_21:
-    var_r4 = var_r0_3 + var_r26 + 8;
+    var_r4 = var_r26 + var_r0_3 + 8;
     temp_r3_2 = var_r4 >> 0x1FU;
     temp_r0_4 = (var_r4 << 0x1D) - temp_r3_2;
     var_r26 = ((temp_r0_4 << 3) | (temp_r0_4 >> 0x1DU)) + temp_r3_2;
@@ -266,7 +266,7 @@ block_45:
 block_47:
     var_r0_8 = var_r31 >> 0x1F;
 block_48:
-    temp_r3_9 = var_r26_2 + var_r0_8 + 8;
+    temp_r3_9 = var_r0_8 + var_r26_2 + 8;
     temp_r3_10 = temp_r3_9 >> 0x1FU;
     temp_r0_7 = (temp_r3_9 << 0x1D) - temp_r3_10;
     var_r26_2 = ((temp_r0_7 << 3) | (temp_r0_7 >> 0x1DU)) + temp_r3_10;
@@ -373,7 +373,7 @@ block_74:
 block_76:
     var_r0_13 = var_r31 >> 0x1F;
 block_77:
-    temp_r3_17 = var_r0_13 + var_r26_4 + 8;
+    temp_r3_17 = var_r26_4 + var_r0_13 + 8;
     temp_r3_18 = temp_r3_17 >> 0x1FU;
     temp_r0_12 = (temp_r3_17 << 0x1D) - temp_r3_18;
     var_r26_4 = ((temp_r0_12 << 3) | (temp_r0_12 >> 0x1DU)) + temp_r3_18;

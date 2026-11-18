@@ -38,9 +38,9 @@ u32 fn_8003E968(u32 arg0, u32 arg1) {
     lbl_80385B14 = 0;
     M2C_FIELD(&lbl_802B2B00, u32 *, 0) = 0;
     M2C_FIELD(&lbl_802B2B00, s32 *, 4) = 0;
-    M2C_FIELD(&lbl_802B2B00, s32 *, 8) = 0;
+    if (M2C_FIELD(&lbl_802B2B00, s32 *, 4)) M2C_FIELD(&lbl_802B2B00, s32 *, 8) = 0;
     M2C_FIELD(&lbl_802B2B00, s32 *, 0xC) = 0;
-    if (M2C_FIELD(&lbl_802B2B00, s32 *, 0xC)) M2C_FIELD(&lbl_802B2B00, s32 *, 0x10) = 0;
+    M2C_FIELD(&lbl_802B2B00, s32 *, 0x10) = 0;
     temp_r3_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x38);
     if (temp_r3_2 == 0) {
         goto block_16;

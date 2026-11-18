@@ -15,9 +15,9 @@ extern f32 lbl_80385B08;
 
 void fn_15_43A4(u8 *arg0) {
     u32 sp2C;
-    u32 *sp28;
-    u32 sp24;
     u32 *sp20;
+    u32 sp24;
+    u32 *sp28;
     u32 sp1C;
     u32 *sp18;
     u32 sp14;

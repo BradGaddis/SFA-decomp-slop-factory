@@ -4,15 +4,15 @@ f32 fn_11_38D38(s32, M2C_UNK);                      /* extern */
 s32 fn_11_416B8(s32, u32, s32);                     /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_1000;
 __declspec(section ".data") extern f32 lbl_11_rodata_FD0;
-__declspec(section ".data") extern const f32 lbl_11_rodata_FD4;
+__declspec(section ".data") extern f32 lbl_11_rodata_FD4;
 __declspec(section ".data") extern f32 lbl_11_rodata_FD8;
 __declspec(section ".data") extern f32 lbl_11_rodata_FDC;
 __declspec(section ".data") extern f32 lbl_11_rodata_FE0;
 __declspec(section ".data") extern f32 lbl_11_rodata_FE4;
 __declspec(section ".data") extern f32 lbl_11_rodata_FE8;
 __declspec(section ".data") extern f32 lbl_11_rodata_FEC;
-__declspec(section ".data") extern const f32 lbl_11_rodata_FF0;
-__declspec(section ".data") extern const f32 lbl_11_rodata_FF4;
+__declspec(section ".data") extern f32 lbl_11_rodata_FF0;
+__declspec(section ".data") extern f32 lbl_11_rodata_FF4;
 __declspec(section ".data") extern f32 lbl_11_rodata_FF8;
 __declspec(section ".data") extern f32 lbl_11_rodata_FFC;
 extern M2C_UNK lbl_802A2B50;
@@ -21,8 +21,9 @@ extern s32 lbl_80385AFC;
 extern f32 lbl_80385B00;
 extern f32 lbl_80385B08;
 
-    extern M2C_UNK __attribute__((aligned(16))) arg_sp34;
+
 s32 fn_11_1D6D0(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, void *arg_sp0, f32 arg_sp10, f32 arg_sp14, f32 arg_sp18, f32 arg_sp20, f32 arg_sp28, M2C_UNK arg_sp30, f32 arg_sp40, f32 arg_sp44, f32 arg_sp48, M2C_UNK arg_sp50) {
+    M2C_UNK __attribute__((aligned(16))) arg_sp34;
     f32 temp_f1;
     f32 temp_f1_2;
     f32 temp_f1_3;
@@ -62,7 +63,7 @@ s32 fn_11_1D6D0(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s
     if ((u32) (M2C_FIELD(temp_r31, s32 *, 0) + 0x10000) == -1U) {
         return 0;
     }
-    if (M2C_FIELD(temp_r31, s16 *, 0xDE) <= 0) {
+    if ((s16) M2C_FIELD(temp_r31, s16 *, 0xDE) <= 0) {
         return 0;
     }
     if (arg1 == 0U) {

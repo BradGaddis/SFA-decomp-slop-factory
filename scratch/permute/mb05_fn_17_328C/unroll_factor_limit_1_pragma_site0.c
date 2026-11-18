@@ -1,4 +1,5 @@
 #pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern f32 lbl_17_rodata_140;
@@ -98,7 +99,7 @@ s32 fn_17_328C(u8 *arg0) {
                         *var_r5_2 = 5;
                         var_r3_2 += 1;
                     }
-                    if (var_r3_2 <= 0) {
+                    if (!(var_r3_2 > 0)) {
                         var_r31 = -1;
                     } else {
                         var_r31 = (&sp8)[fn_8003C9A4(0, var_r3_2 - 1)];

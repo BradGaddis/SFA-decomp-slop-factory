@@ -1,6 +1,6 @@
 #include "types.h"
 
-extern void fn_17_A824();
+extern void fn_17_A824(...);
 extern void fn_17_A91C();
 extern void fn_17_A960();
 extern void fn_17_AA04();
@@ -30,8 +30,8 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
     u32 temp_r3_3;
     u32 temp_r3_4;
     u32 temp_ret;
-    u32 temp_ret_2;
     u32 temp_ret_3;
+    u32 temp_ret_2;
     void *temp_r4;
     void *temp_r6;
 
@@ -54,7 +54,7 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
         if (temp_r0 < 0x13) {
             temp_r4 = (u8 *)&lbl_17_data_0 + 0xE8 + (temp_r0 * 0x14);
             temp_r0_2 = M2C_FIELD(temp_r4, s32 *, 0);
-            if (temp_r0_2 >= 0) {
+            if (!(temp_r0_2 < 0)) {
                 M2C_FIELD(temp_r3, s32 *, 0xA8) = temp_r0_2;
             } else {
                 M2C_FIELD(temp_r3, s32 *, 0xA8) = 0;
@@ -69,7 +69,7 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
             M2C_FIELD(temp_r3, s32 *, 0x90) = 0;
             M2C_FIELD(temp_r3, u8 *, 0xB0) = (u8) (M2C_FIELD(temp_r3, u8 *, 0xB0) | 0x80);
             temp_r3_2 = M2C_FIELD(temp_r4, s32 *, 4);
-            if (0 <= temp_r3_2) {
+            if (!(temp_r3_2 < 0)) {
                 M2C_FIELD(temp_r3, s16 *, 0xDC) = fn_80067D2C((u32) temp_r3_2, temp_r3, 0U, temp_r3 + 0x40, 0x1801U);
                 M2C_FIELD(temp_r3, u16 *, 0xC8) = (u16) (M2C_FIELD(temp_r3, u16 *, 0xC8) | 0x2000);
                 M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *) (&fn_17_B548);
@@ -141,7 +141,7 @@ void fn_17_A374(s32 arg0, s32 arg1, s32 arg2) {
                 M2C_FIELD(temp_r3_4, s32 *, 0x90) = 0;
                 M2C_FIELD(temp_r3_4, u8 *, 0xB0) = (u8) (M2C_FIELD(temp_r3_4, u8 *, 0xB0) | 0x80);
                 temp_r3_5 = M2C_FIELD(temp_r6, s32 *, 0x16C);
-                if (temp_r3_5 >= 0) {
+                if (0 <= temp_r3_5) {
                     M2C_FIELD(temp_r3_4, s16 *, 0xDC) = fn_80067D2C((u32) temp_r3_5, temp_r3_4, 0U, temp_r3_4 + 0x40, 0x1801U);
                     M2C_FIELD(temp_r3_4, u16 *, 0xC8) = (u16) (M2C_FIELD(temp_r3_4, u16 *, 0xC8) | 0x2000);
                     M2C_FIELD(temp_r3_4, M2C_UNK **, 0x28) = (int *) (&fn_17_B548);

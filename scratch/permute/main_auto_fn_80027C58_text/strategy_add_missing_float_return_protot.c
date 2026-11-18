@@ -7,14 +7,14 @@ __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern const f32 lbl_803870B8;
 extern const f64 lbl_803870C0;
 extern f32 lbl_803870C8;
-extern const f32 lbl_803870D8;
+extern f32 lbl_803870D8;
 
 extern M2C_UNK fn_800264B8;
 u32 fn_80027C58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u16 s0;
-    u8 sp3A;
     s16 sp38;
     s32 sp34;
+    u8 sp3A;
     u8 sp30;
     f32 sp20;
     f32 sp1C;
@@ -39,7 +39,8 @@ u32 fn_80027C58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
         if (((s32) arg2 == 0x17) || ((s32) arg2 == 0x20)) {
             temp_ret = fn_8003D1D4((u32) &lbl_802B2900, M2C_FIELD(&lbl_802A2B60, u32 *, 0x18C), -1U, 0x400U);
             temp_r3 = temp_ret;
-            if (temp_r3 != 0) {
+            if (temp_r3) {
+                /* add `extern f32 fn_8001F194(s32);` at file scope if retail shows a bare `bl` with no conversion */
                 temp_r3_2 = fn_8001F194((u32) (u16) arg2, (u32) (u64) temp_ret);
                 M2C_FIELD(temp_r3, u32 (**)(u32), 0x20) = (unsigned int (*)(unsigned int)) (fn_800264B8);
                 M2C_FIELD(temp_r3, s32 *, 0x2C) = 0;
@@ -72,7 +73,6 @@ u32 fn_80027C58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
             sp20 = (f32) M2C_FIELD(temp_r28, s16 *, 6);
             sp38 = (s16) arg2;
             sp3A = (s8) arg4;
-            /* add `extern f32 fn_80025264(s32);` at file scope if retail shows a bare `bl` with no conversion */
             var_r3 = fn_80025264((u32) &sp10, (f32) lbl_803870C0);
         }
         /* Duplicate return node #10. Try simplifying control flow for better match */

@@ -1,16 +1,48 @@
 #include "types.h"
 
-extern M2C_UNK fn_11_3C2AC();      /* extern */
-extern M2C_UNK fn_16_4EF4(); /* extern */
-extern f32 fn_80020650();               /* extern */
-extern M2C_UNK memcpy();         /* extern */
+extern f32 fn_80020650();
+extern f32 fn_800317AC();
+extern f32 fn_800FE83C();
+extern f32 fn_8015ECE4();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
+extern s32 fn_16_4EF4();
+extern s32 fn_8001D1FC();
+extern s32 fn_8001DB04();
+extern s32 fn_800203E4();
+extern s32 fn_8003D1D4();
+extern s32 fn_8015F1BC();
+extern u16 fn_8001F4E4();
+extern u16 fn_80031F94();
+extern void fn_11_3C2AC();
+extern void fn_8001CECC();
+extern void fn_8001CEEC();
+extern void fn_800211C0();
+extern void fn_80032044();
+extern void fn_80032148();
+extern void fn_8003E14C();
+extern void fn_800D1680();
+extern void fn_800D1834();
+extern void fn_800D2D78();
+extern void fn_800D32DC();
+extern void fn_800EFBD0();
+extern void fn_800FCC9C();
+extern void fn_8015D1C4();
+extern void fn_8015D214();
+extern void fn_8015E8A8();
+extern void fn_8015E8DC();
+extern void fn_8015E904();
+extern void fn_8015EA1C();
+extern void fn_8015EAE8();
+extern void fn_80160D18();
 extern void fn_16_1DC();
+extern M2C_UNK memcpy();         /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_16_bss_0;
 __declspec(section ".data") extern M2C_UNK lbl_16_data_0;
 __declspec(section ".data") extern M2C_UNK lbl_16_rodata_128;
-__declspec(section ".data") extern f32 lbl_16_rodata_23C;
-__declspec(section ".data") extern const f32 lbl_16_rodata_240;
-__declspec(section ".data") extern f32 lbl_16_rodata_244;
+__declspec(section ".data") extern const f32 lbl_16_rodata_23C;
+__declspec(section ".data") extern f32 lbl_16_rodata_240;
+__declspec(section ".data") extern const f32 lbl_16_rodata_244;
 __declspec(section ".data") extern f32 lbl_16_rodata_248;
 __declspec(section ".data") extern f32 lbl_16_rodata_24C;
 __declspec(section ".data") extern f64 lbl_16_rodata_250;
@@ -363,7 +395,7 @@ void fn_16_260C(u8 *arg0, s32 arg3) {
         if (fn_80020650(arg0 + 0x80, arg0 + 0x330, temp_f1_2) < lbl_16_rodata_244) {
             M2C_FIELD(arg0, u32 *, 0x34) = 0U;
         }
-        if (((s16) M2C_FIELD(arg0, s16 *, 0xDE) <= 0) && ((s16) M2C_FIELD(&lbl_802A2B60, s16 *, 0x18) > 0) && (fn_8001D1FC() != -1)) {
+        if ((M2C_FIELD(arg0, s16 *, 0xDE) <= 0) && (M2C_FIELD(&lbl_802A2B60, s16 *, 0x18) > 0) && (fn_8001D1FC() != -1)) {
             arg_sp8C = 0;
             arg_sp90 = -1;
             fn_800D335C((u32) &arg_sp7C, (u32) &arg_sp8C, (u32) arg0, 0x231U, (u32) ((u8 *)&lbl_16_data_0 + 0x310), 0U, 0U, 1U, lbl_16_rodata_268);
@@ -489,7 +521,7 @@ block_158:
             M2C_FIELD(arg0, u8 *, 0x33F) = 5U;
         } else if ((s32) temp_r0_5 >= 0xC) {
             M2C_FIELD(arg0, u8 *, 0x33F) = 6U;
-        } else if (((s8) M2C_FIELD(arg0, u8 *, 0x33C) != 0) && ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0)) {
+        } else if (((s8) M2C_FIELD(arg0, u8 *, 0x33C) != 0) && (M2C_FIELD(arg0, s16 *, 0xDE) > 0)) {
             temp_f1_8 = M2C_FIELD(arg0, f32 *, 0x320);
             if (temp_f1_8 > lbl_16_rodata_23C) {
                 M2C_FIELD(arg0, f32 *, 0x320) = (f32) (temp_f1_8 - lbl_80385B08);
@@ -507,8 +539,7 @@ block_158:
         }
         var_r8 = arg0;
         var_r9 = (u8 *)&lbl_16_data_0 + 0x330;
-        var_ctr_2 = 2;
-        do {
+        for (var_ctr_2 = 0; var_ctr_2 < 2; var_ctr_2++) {
             M2C_FIELD(var_r9, f32 *, 4) = (f32) ((lbl_16_rodata_318 + (f32) M2C_FIELD(var_r8, s32 *, 0x170)) / lbl_16_rodata_31C);
             if (M2C_FIELD(var_r9, f32 *, 4) > lbl_16_rodata_27C) {
                 M2C_FIELD(var_r9, f32 *, 4) = (f32) lbl_16_rodata_27C;
@@ -526,8 +557,7 @@ block_158:
             }
             var_r8 += 0xE0;
             var_r9 = temp_r9 + 0xC;
-            var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        }
         var_r26 = 0;
         var_r24 = &lbl_16_rodata_128;
         arg_sp100 = M2C_FIELD(&lbl_802A2B50, f32 *, 0);
@@ -653,7 +683,7 @@ block_158:
         temp_r3_9 = M2C_FIELD(arg0, s16 *, 0x37C);
         if (temp_r3_9 != 0) {
             M2C_FIELD(arg0, s16 *, 0xDE) = (s16) (M2C_FIELD(arg0, s16 *, 0xDE) - temp_r3_9);
-            if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) < 0) {
+            if (M2C_FIELD(arg0, s16 *, 0xDE) < 0) {
                 M2C_FIELD(arg0, s16 *, 0xDE) = 0;
             }
             M2C_FIELD(arg0, s16 *, 0x37C) = 0;

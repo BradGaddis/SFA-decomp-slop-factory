@@ -110,7 +110,8 @@ extern u8 lbl_802B2B40[];
 void fn_800514B8(S_auto_fn_800514B8_text_0 *arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 farg8, f32 farg9, f32 farg10, f32 farg11, f32 farg12) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
-    u8 sp_frame[80] __attribute__((aligned(16)));
+    u32 b0;
+    u8 sp_frame[84] __attribute__((aligned(16)));
 #define arg_sp0 (*(f32 *)(sp_frame - 0xBC))
 #define arg_sp4 (*(f32 *)(sp_frame - 0xB8))
 #define arg_sp8 (*(f32 *)(sp_frame - 0xB4))
@@ -270,7 +271,7 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
         } else {
             fn_80052710((s32) arg0);
         }
-        if ((u32) arg0->f_000 + 0x10000xFFFF) {
+        if ((u32) (arg0->f_000 + 0x10000) != 0xFFFF) {
             fn_80107104(arg0->f_110 * lbl_80385B00);
             var_r4 = 0;
             if (((s16) !arg0->f_384) && (arg0->f_380 > lbl_80387934)) {
@@ -283,7 +284,7 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
                 fn_80044E8C((u32) arg0);
             }
             temp_r6 = arg0->f_300;
-            fn_8008C92C((s32) &arg0->pad_07C[16], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) arg0, 6, 0);
+            fn_8008C92C((s32) &arg0->pad_07C[20], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) arg0, 6, 0);
             temp_r5_2 = arg0->f_300;
             fn_8008C92C((s32) &arg0->pad_07C[4], temp_r5_2 + 0x68, temp_r5_2 + 0x8C, (s32) &arg_sp30, (s32) arg0, 6, 1);
 block_65:

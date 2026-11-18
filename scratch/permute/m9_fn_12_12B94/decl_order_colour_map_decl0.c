@@ -18,7 +18,7 @@ typedef struct {
 } S16x3;
 
 typedef struct {
-    f32 v;
+    f32 v[2];
 } Hdr;
 
 typedef struct {
@@ -38,10 +38,10 @@ typedef struct {
     f32 a70;
 } Dst;
 
-extern const f32 lbl_12_rodata_86C;
-extern const f32 lbl_12_rodata_870;
-extern const f32 lbl_12_rodata_880;
-extern const f32 lbl_12_rodata_8A0;
+extern f32 lbl_12_rodata_86C[];
+extern f32 lbl_12_rodata_870[];
+extern f32 lbl_12_rodata_880[];
+extern f32 lbl_12_rodata_8A0[];
 extern u8 lbl_80223CE8[];
 extern u8 lbl_802B2900[];
 extern f32 lbl_80385B08;
@@ -57,8 +57,8 @@ void fn_12_12B94(u8 *self) {
     Pair res;
     Hdr hdr2;
     Pair p;
-    Vec dir;
     Hdr hdr1;
+    Vec dir;
     Dst sp __attribute__((aligned(16)));
     f32 r;
     f32 dy;
@@ -71,8 +71,6 @@ void fn_12_12B94(u8 *self) {
     u8 *src;
     s32 i;
     s32 state;
-    Pair z = {0, -1};
-    s32 n0 = 0;
 
     if (*(s8 *) (self + 0xFE) != 1) {
         goto block_16;
@@ -87,23 +85,24 @@ void fn_12_12B94(u8 *self) {
         u8 *b = *(u8 **) (self + 0x158);
         dy = *(f32 *) (a + 0x84) - *(f32 *) (b + 0x84);
         dx = *(f32 *) (a + 0x80) - *(f32 *) (b + 0x80);
-        r = lbl_12_rodata_86C * *(f32 *) (lbl_80223CE8 + 0x11B8);
+        r = lbl_12_rodata_86C[0] * *(f32 *) (lbl_80223CE8 + 0x11B8);
         dz = *(f32 *) (a + 0x88) - *(f32 *) (b + 0x88);
-        if (!((r * r) > ((dz * dz) + ((dx * dx) + (dy * dy))))) {
+        if ((r * r) <= ((dz * dz) + ((dx * dx) + (dy * dy)))) {
             goto block_14;
         }
-        res = z;
+        res.a = 0;
+        res.b = -1;
         src = self;
-        r = lbl_12_rodata_880;
+        r = lbl_12_rodata_880[0];
         i = 0;
     loop_9:
         {
             u8 *q = *(u8 **) (src + 0x154);
-            neg = -*(f32 *) (lbl_80223CE8 + 0x11B8);
             *(f32 *) (q + 0xE0) = r * *(f32 *) (q + 0xE0);
             *(f32 *) (q + 0xE4) = r * *(f32 *) (q + 0xE4);
             *(f32 *) (q + 0xE8) = r * *(f32 *) (q + 0xE8);
             *(u8 *) (q + 0xF9) = 1;
+            neg = -*(f32 *) (lbl_80223CE8 + 0x11B8);
             tx = *(f32 *) (q + 0xE0) * neg;
             dir.x = tx;
             ty = *(f32 *) (q + 0xE4) * neg;
@@ -118,26 +117,26 @@ void fn_12_12B94(u8 *self) {
             trig.z = (s16) *(s32 *) (q + 0x98);
         }
         fn_800D335C(&hdr2, &res, self, 0x13F, &dir, &trig, 4, 1,
-                    lbl_12_rodata_86C);
+                    lbl_12_rodata_86C[0]);
         p.a = res.a;
         p.b = res.b;
         fn_800D1780(&p, 0, 0, 0, 0, 1);
         i += 1;
         src += 4;
-        if (2 > i) {
+        if (i < 2) {
             goto loop_9;
         }
         fn_800D335C(&hdr1, &res, self, 0x71, &dir, &trig, 0, 1,
-                    lbl_12_rodata_8A0);
+                    lbl_12_rodata_8A0[0]);
         *(s32 *) (self + 0x34) = *(s32 *) (self + 0x34) + 1;
-        *(f32 *) (self + 0x11C) = lbl_12_rodata_870;
+        *(f32 *) (self + 0x11C) = lbl_12_rodata_870[0];
         goto block_14;
     }
     if (state != 2) {
         goto block_14;
     }
     *(f32 *) (self + 0x11C) = *(f32 *) (self + 0x11C) - lbl_80385B08;
-    if (*(f32 *) (self + 0x11C) <= lbl_12_rodata_870) {
+    if (*(f32 *) (self + 0x11C) <= lbl_12_rodata_870[0]) {
         *(u8 *) (*(u8 **) (self + 0x154) + 0xF9) = 0;
         *(u8 *) (*(u8 **) (self + 0x158) + 0xF9) = 0;
         *(s32 *) (self + 0x34) = *(s32 *) (self + 0x34) + 1;

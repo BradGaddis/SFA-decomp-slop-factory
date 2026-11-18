@@ -1,0 +1,80 @@
+[land] verify 1/1 main:auto_03_8001C51C_text
+[land] verify: 1 ok, 0 refused in 11.94s
+[land] image proof: 1 row(s), batch build
+[land] image proof: batch SAFE in 38.74s; registering + submitting
+[land] drain finished in 123.85s; reconciling the wall atlas
+{
+ "manifest": "scratch/orch/install_laneX_1.json",
+ "wave": "laneX_retry",
+ "rows": 1,
+ "verified": [
+  {
+   "unit": "main:auto_03_8001C51C_text",
+   "ok": true,
+   "size": {
+    "cand": 172,
+    "retail": 172,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "build_scope": {
+  "ok": false,
+  "total_edges": 0,
+  "compiles": [],
+  "deps_bytes": 775476
+ },
+ "timings": {
+  "preflight": 0.13,
+  "verify": 11.94,
+  "image_proof": 38.74,
+  "register": 2.22,
+  "submit": 0.04,
+  "drain": 123.85,
+  "wall_atlas": 21.81
+ },
+ "clean_manifest": "scratch/orch/manifest.land.json",
+ "proof": {
+  "total": 1,
+  "safe": [
+   "main:auto_03_8001C51C_text"
+  ],
+  "bad": [],
+  "batch": true
+ },
+ "safe": [
+  "main:auto_03_8001C51C_text"
+ ],
+ "registered": [
+  "main:auto_03_8001C51C_text"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "{\n \"queued\": null,\n \"units\": 0,\n \"already_queued\": 1,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "\n \"conflict_examples\": [],\n \"seconds\": 60.7,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [\n   \"20261116-115916-laneX_land.json\",\n   \"20261116-120755-twin_proof1.json\"\n  ],\n  \"recent\": [\n   {\n    \"wave\": \"twin_proof1\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"laneX_land\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"batch-failed\"\n   },\n   {\n    \"wave\": \"twin_proof1\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"laneX_land\",\n    \"units\": 8,\n    \"installed\": 7,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"laneX_land\",\n    \"units\": 8,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_1\",\n    \"units\": 15,\n    \"installed\": 15,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_1\",\n    \"units\": 15,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_near\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_near\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_wc\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_wc\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_lost\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_maxed\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"orch_lost\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"orch_maxed\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"install_wave3d\",\n    \"units\": 22,\n    \"installed\": 22,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_wave3d\",\n    \"units\": 22,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 77,\n    \"installed\": 76,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"install_now_2\",\n    \"units\": 77,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   }\n  ]\n }\n}\nchunk 1 installed 0 of 1 and exited 0; stopping rather than draining the rest into the same failure. Top drop reasons: 1x auto_03_8001C51C_text: the build or a gate failed (if the chunk reported a stale\n",
+  "waited_for_other_drain": false
+ },
+ "landed": [],
+ "submitted_not_matched": [
+  "main:auto_03_8001C51C_text"
+ ],
+ "frontier_pruned": 0,
+ "wall_atlas": {
+  "rc": 0,
+  "out": "wall_atlas_reconcile: 1081 row(s) scanned, 1081 open, 0 already closed\nwall_atlas_reconcile: indexed 27442 defined symbol(s) across matched units\n"
+ },
+ "build_scope_after": {
+  "ok": true,
+  "total_edges": 3,
+  "deps_bytes": 775692
+ },
+ "ok": false
+}

@@ -18,7 +18,7 @@ typedef struct S_auto_fn_800267A4_text_0 {
     u8 pad_0DC[0x5C];
     u16 f_138;
     u8 pad_13A[0x6];
-    u8 * f_140;
+    u32 * f_140;
     s32 f_144;
     f32 f_148;
     f32 f_14C;
@@ -60,9 +60,9 @@ void fn_800267A4(S_auto_fn_800267A4_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
     f32 temp_f1;
     s32 temp_r3;
     s32 temp_ret;
-    u8 *var_r3;
-    u8 *var_r4;
-    u8 *var_r4_2;
+    u32 *var_r3;
+    u32 *var_r4;
+    u32 *var_r4_2;
 
     if ((s32) arg0->f_034 >= 2) {
         var_r4 = arg0->f_140;
@@ -72,7 +72,7 @@ void fn_800267A4(S_auto_fn_800267A4_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
             var_r4 = NULL;
         }
         if (var_r4 != NULL) {
-            fn_8003693C((s32) arg0->f_138);
+            fn_8003693C((u32) arg0->f_138);
         }
         fn_8003CFD0(a = (s32) lbl_802B2900;   /* once, before the first call that uses it */, (s32) arg0);
         return;
@@ -93,6 +93,7 @@ void fn_800267A4(S_auto_fn_800267A4_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
                 if (fn_8015ECE4(&arg_sp20) >= lbl_803870C8) {
                     fn_8015E904(&arg_sp20, &arg_sp20);
                     fn_8015E8A8(&arg_sp10, &arg_sp20, &arg0->f_0D0);
+                    /* add `extern f32 fn_8015ECE4(s32);` at file scope if retail shows a bare `bl` with no conversion */
                     temp_f1 = fn_8015ECE4(&arg_sp10);
                     if (temp_f1 < lbl_803870E4) {
                         arg0->f_0D0 = arg_sp20;
@@ -100,7 +101,7 @@ void fn_800267A4(S_auto_fn_800267A4_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
                         arg0->f_0D8 = arg_sp28;
                     } else {
                         fn_8015E8DC(&arg_sp10, &arg_sp10, (arg0->f_14C * lbl_80385B08) / temp_f1);
-                        temp_r3_2 = &arg0->f_0D0;
+                        temp_r3_2 = &(*arg0).f_0D0;
                         fn_8015E874(temp_r3_2, temp_r3_2, &arg_sp10);
                         temp_r3_3 = &arg0->f_0D0;
                         fn_8015E904(temp_r3_3, temp_r3_3);

@@ -11,8 +11,8 @@ extern M2C_UNK fn_8_4DDC();                             /* extern */
 extern void fn_6_153D8();
 extern void fn_6_6918();
 extern void fn_6_FA40();
-__declspec(section ".data") extern f32 lbl_6_rodata_980;
-__declspec(section ".data") extern f32 lbl_6_rodata_984;
+__declspec(section ".data") extern const f32 lbl_6_rodata_980;
+__declspec(section ".data") extern const f32 lbl_6_rodata_984;
 __declspec(section ".data") extern f32 lbl_6_rodata_988;
 __declspec(section ".data") extern f32 lbl_6_rodata_98C;
 __declspec(section ".data") extern f32 lbl_6_rodata_990;
@@ -218,7 +218,7 @@ loop_35:
     fn_800A1160(0x10020089U, (u32) (s32) var_f30_3, var_r29, temp_f28);
     var_f30_3 += temp_f29_2;
     var_r27 -= 1;
-    if (var_r27 > 0) {
+    if (!(var_r27 <= 0)) {
         goto loop_35;
     }
     __m2c_bw1 = (fn_800A1160(0x1002008AU, (u32) (s32) var_f30_3, var_r29, temp_f28));
@@ -301,7 +301,7 @@ loop_9:
     temp_r6 = arg0 + var_r7;
     temp_r3_2 = (s8) ((f32) (s8) M2C_FIELD(temp_r6, u8 *, 0x54) - lbl_80385B00);
     M2C_FIELD(temp_r6, u8 *, 0x54) = (u8) temp_r3_2;
-    if (!(temp_r3_2 < 0)) {
+    if (temp_r3_2 >= 0) {
         goto block_11;
     }
     M2C_FIELD(temp_r6, u8 *, 0x54) = 0U;

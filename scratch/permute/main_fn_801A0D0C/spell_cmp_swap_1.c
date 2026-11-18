@@ -26,8 +26,8 @@ u32 fn_801A0D0C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u32 var_ctr_3;
     u8 *var_r5;
     u8 *var_r5_2;
-    void *temp_r6;
     void *temp_r6_2;
+    void *temp_r6;
 
     temp_r29 = arg1 * arg2;
     M2C_FIELD(M2C_FIELD(arg3, M2C_UNK *, 0), M2C_UNK (**)(u32, M2C_UNK, s32, Buf *), 0x18)(arg3, 0, temp_r29, &sp8);
@@ -91,8 +91,8 @@ block_10:
     if ((s32) arg1 != 2) {
         goto block_18;
     }
-    var_r6_2 = (u8 *) sp8.p;
-    var_r5_2 = (u8 *) arg0;
+  var_r5_2 = (u8 *) arg0;
+     var_r6_2 = (u8 *) sp8.p;
     var_r4_2 = 0;
     if ((s32) arg2 <= 0) {
         goto block_21;

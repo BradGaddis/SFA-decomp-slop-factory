@@ -16,14 +16,13 @@ extern M2C_UNK lbl_802B2900;
 
     extern M2C_UNK fn_8003D75C;
 void fn_18_385C(s32 arg0) {
-    f32 temp_f3;
+    f32 __attribute__((aligned(16))) temp_f3;
     s32 var_r28;
     u32 temp_r3;
     u32 temp_r3_2;
     u32 temp_ret;
     u32 temp_ret_2;
 
-    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x170);
     temp_r3 = temp_ret;
     if (temp_r3 == 0) {
@@ -103,6 +102,7 @@ block_11:
     M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_18_3C94);
     M2C_FIELD(temp_r3, void (**)(void *), 0x24) = fn_18_3C48;
 loop_13:
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x120);
     temp_r3_2 = temp_ret_2;
     if (temp_r3_2 == 0) {
@@ -148,7 +148,7 @@ block_23:
     M2C_FIELD(temp_r3_2, M2C_UNK **, 0xC4) = (int *) (&fn_18_5DF4);
     M2C_FIELD(temp_r3_2, s8 *, 0xCC) = 0x11;
 block_24:
-    if (temp_r3_2 == 0) {
+    if (!temp_r3_2) {
         goto block_26;
     }
     temp_f3 = lbl_18_rodata_90 * (lbl_18_rodata_B0 * (f32) var_r28);

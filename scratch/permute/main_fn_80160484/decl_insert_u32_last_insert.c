@@ -11,6 +11,7 @@ extern const f32 lbl_8038AC44;
 
 u32 fn_80160484(u32 arg0, f32 farg0) {
     M2C_UNK sp8;
+    u32 b0;
     M2C_UNK *var_r27_2;
     M2C_UNK *var_r6;
     f32 temp_f1;
@@ -48,7 +49,6 @@ u32 fn_80160484(u32 arg0, f32 farg0) {
     u8 *var_r23;
     u8 *var_r27;
     u8 *var_r28;
-    u32 b0;
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;
@@ -153,14 +153,14 @@ block_30:
     if ((s8) lbl_80386940 < 2) {
         goto block_35;
     }
-    __m2c_bw1 = (fn_801F75F0((u32) &lbl_80215C80, var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+    __m2c_bw1 = (fn_801F75F0((u32) &lbl_80215C80, var_f1));
     var_f1 = (*( f32 *)(void *)&__m2c_bw1);
     goto block_35;
 block_32:
     if ((s8) lbl_80386940 < 2) {
         goto block_34;
     }
-    __m2c_bw2 = (fn_801F75F0((u32) ((u8 *)&lbl_80215C80 + 0x2C), var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+    __m2c_bw2 = (fn_801F75F0((u32) ((u8 *)&lbl_80215C80 + 0x2C), var_f1));
     var_f1 = (*( f32 *)(void *)&__m2c_bw2);
 block_34:
     var_r24 = 2;
@@ -390,7 +390,7 @@ block_91:
     if ((s8) lbl_80386940 < 1) {
         goto block_93;
     }
-    fn_801F75F0((u32) ((u8 *)&lbl_80215C80 + 0x54), var_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    fn_801F75F0((u32) ((u8 *)&lbl_80215C80 + 0x54), var_f1);
 block_93:
     return -1U;
 block_94:

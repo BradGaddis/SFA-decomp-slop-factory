@@ -128,7 +128,7 @@ loop_66:
                     if ((s32) temp_r3_4 & 0xF) {
                         var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_304, var_f1));
                     } else if ((s32) M2C_FIELD(temp_r3_4, s32 *, 0xC) != 0) {
-                        var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_330, var_f1));
+                        var_f1 = (fn_801F75F0((u32) &lbl_8_rodata_330, var_f1));
                     } else if (((unsigned int) (u32) sp30 < (u32) (unsigned int) lbl_8_bss_10) || ((u32) sp30 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {
                         var_f1 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_364, var_f1));
                     } else {
@@ -236,7 +236,7 @@ loop_66:
             if (sp28 != NULL) {
                 temp_r3_6 = sp28 - 0x10;
                 if ((s32) temp_r3_6 & 0xF) {
-                    var_f1_2 = (fn_801F75F0((u32) &lbl_8_rodata_304, var_f1_2));
+                    var_f1_2 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_304, var_f1_2));
                 } else if ((s32) M2C_FIELD(temp_r3_6, s32 *, 0xC) != 0) {
                     var_f1_2 = M2C_BITWISE(f32, fn_801F75F0((u32) &lbl_8_rodata_330, var_f1_2));
                 } else if (((unsigned int) (u32) sp28 < (u32) lbl_8_bss_10) || ((unsigned int) (u32) sp28 >= (u32) (lbl_8_bss_10 + lbl_8_bss_14))) {

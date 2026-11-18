@@ -29,7 +29,7 @@ void fn_801AD220(void)
     register u32 n;
 
     if ((*blk).count == 0) {
-        if (blk->inited == 0) {
+        if (!blk->inited) {
             blk->num = 0x20;
             blk->size = 0x40000;
             blk->base = (u32)ARAlloc(0x40000);

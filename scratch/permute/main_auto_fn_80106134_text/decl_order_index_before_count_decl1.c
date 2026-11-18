@@ -1,9 +1,14 @@
 #include "types.h"
 
-extern const f32 lbl_80389F64;
 
-u32 fn_80106134(u32 arg0) {
-    u16 s0;
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8003BD40(M2C_UNK, M2C_UNK, M2C_UNK, f32);
+ M2C_UNK fn_800FA77C(f32, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ const f32 lbl_80389F64;
+
+ u32 fn_80106134(u32 arg0) {
     f32 var_f31;
     s32 temp_r0_10;
     s32 temp_r0_2;
@@ -19,13 +24,13 @@ u32 fn_80106134(u32 arg0) {
     s32 temp_r8;
     u8 temp_r0;
     u8 temp_r0_4;
-    u8 temp_r7;
     u8 var_r3;
+    u8 temp_r7;
     void *temp_r4_2;
     void *temp_r4_3;
     void *temp_r4_4;
-    void *temp_r6;
     void *temp_r4_5;
+    void *temp_r6;
 
     u32 saved_reg_f31;
     var_f31 = saved_reg_f31;

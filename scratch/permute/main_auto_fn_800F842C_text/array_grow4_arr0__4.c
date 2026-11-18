@@ -1,7 +1,26 @@
 #include "types.h"
 
 
-u32 fn_800F842C(u32 arg0) {
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800159AC(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80016388(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80016560(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8008C92C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800F8840(M2C_UNK);
+ M2C_UNK fn_800F8A7C(void *);
+ M2C_UNK fn_800F8C48(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FA77C(f32, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FA9E0(M2C_UNK, f32);
+ M2C_UNK fn_800FACA8(void *, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800FB8C0(void *);
+ M2C_UNK fn_800FE83C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015D1C4();
+ M2C_UNK fn_8015D25C(M2C_UNK);
+ M2C_UNK fn_8015D840(M2C_UNK, M2C_UNK, M2C_UNK);
+
+ u32 fn_800F842C(u32 arg0) {
     u8 sp_frame[20] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
@@ -30,7 +49,7 @@ u32 fn_800F842C(u32 arg0) {
     goto block_6;
 block_4:
     if ((s8) temp_r0 >= 3) {
-        goto block_6;
+        goto block_20;
     }
     goto block_7;
 block_6:
@@ -44,10 +63,10 @@ block_8:
 block_9:
     temp_r0_2 = M2C_FIELD(arg0, u8 *, 0x1A1);
     if ((s8) temp_r0_2 == 2) {
-        goto block_20;
+        goto block_6;
     }
     if ((s8) temp_r0_2 >= 2) {
-        goto block_14;
+    goto block_21;
     }
     if ((s8) temp_r0_2 == 0) {
         goto block_16;
@@ -60,7 +79,7 @@ block_14:
     if ((s8) temp_r0_2 >= 4) {
         goto block_16;
     }
-    goto block_21;
+        goto block_14;
 block_16:
     temp_r0_3 = M2C_FIELD(arg0, s32 *, 0x1EC);
     if (temp_r0_3 != 0) {

@@ -1,94 +1,82 @@
 #include "types.h"
 
-typedef struct S_auto_fn_80010F88_text_0 {
-    u8 pad_000[0x6];
-    u8 f_006;
-    u8 pad_007[0x2D];
-    s32 f_034;
-    u8 pad_038[0x30];
-    f32 f_068;
-    u8 pad_06C[0x4];
-    f32 f_070;
-} S_auto_fn_80010F88_text_0;
-extern void fn_800A1160(...);
-extern void fn_800A12A8();
-extern const f32 lbl_80386C50;
+typedef struct {
+    u8 pad0[0x34];
+    s32 state;      /* 0x34 */
+    u8 pad1[0x30];
+    f32 unk68;      /* 0x68 */
+    f32 unk70;      /* 0x70 */
+} Obj;
+
 extern u8 lbl_802A2D0C[];
+extern f32 lbl_80386C50;
+extern void fn_800A12A8(void *name, s32 a4, s32 a5, s32 r, s32 g, s32 b,
+                        s32 z1, s32 z2, f32 fa, f32 fb, f32 fc);
+extern void fn_800A1160(void *name, s32 a4, s32 a5, f32 fa);
 
-void fn_80010F88(S_auto_fn_80010F88_text_0 *arg0, f32 farg0, f32 farg1, f32 farg2, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
-    s32 temp_r0;
-    s32 temp_r0_2;
-    s32 var_r3;
-    s32 var_r4;
-    s32 var_r5;
-    s32 var_r6;
-    s32 var_r7;
-    s32 var_r8;
+void fn_80010F88(Obj *o)
+{
+    u8 *name = 0;
+    s32 a4, a5;
+    u8 r, g, b;
 
-  var_r5 = arg2;
-     var_r4 = arg1;
-    var_r6 = arg3;
-    var_r7 = arg4;
-    var_r8 = arg5;
-    var_r3 = 0;
-    temp_r0 = arg0->f_034;
-    if (temp_r0 < 9) {
-        if (temp_r0 < 6) {
-            if (temp_r0 < 2) {
-
-            } else {
-                var_r4 = 0x10;
-                var_r3 = 0x10003A53;
-                var_r5 = 0;
-                var_r6 = 0xFF;
-                var_r7 = 0xFF;
-                var_r8 = 0xFF;
-            }
-        } else {
-            var_r4 = 0x85;
-            var_r5 = 0x9A;
-            if ((s32) M2C_FIELD(lbl_802A2D0C, u8 *, 6) != 2) {
-                if ((s32) M2C_FIELD(lbl_802A2D0C, u8 *, 6) < 2) {
-                    if ((s32) M2C_FIELD(lbl_802A2D0C, u8 *, 6) < 1) {
-
-                    } else {
-                        var_r6 = 0;
-                        var_r7 = 0x46;
-                        var_r8 = 0xFF;
-                    }
-                }
-            } else {
-                var_r6 = 0xDC;
-                var_r7 = 0;
-                var_r8 = 0;
-            }
-            var_r3 = 0x10003317;
+    switch (o->state) {
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+  a4 = 0x10;
+         name = (u8 *)0x10003A53;
+        a5 = 0;
+        r = 0xff;
+        g = 0xff;
+        b = 0xff;
+        break;
+    case 6:
+    case 7:
+    case 8:
+        name = lbl_802A2D0C;
+        a4 = 0x85;
+        a5 = 0x9a;
+        switch (name[6]) {
+        case 1:
+            r = 0;
+            g = 0x46;
+            b = 0xff;
+            break;
+        case 2:
+            r = 0xdc;
+            g = 0;
+            b = 0;
+            break;
         }
-    } else if (temp_r0 < 0xF) {
-        if (temp_r0 < 0xC) {
-            var_r4 = 0x9D;
-            var_r3 = 0x10003319;
-            var_r5 = 0xB7;
-            var_r6 = 0xFF;
-            var_r7 = 0xFF;
-            var_r8 = 0xFF;
-        } else {
-            var_r4 = 0xE1;
-            var_r3 = 0x10003318;
-            var_r5 = 0x7D;
-            var_r6 = 0xFF;
-            var_r7 = 0xFF;
-            var_r8 = 0xFF;
-        }
+        break;
+    case 9:
+    case 10:
+    case 11:
+        name = (u8 *)0x10003319;
+        a4 = 0x9d;
+        a5 = 0xb7;
+        r = 0xff;
+        g = 0xff;
+        b = 0xff;
+        break;
+    case 12:
+    case 13:
+    case 14:
+        name = (u8 *)0x10003318;
+        a4 = 0xe1;
+        a5 = 0x7d;
+        r = 0xff;
+        g = 0xff;
+        b = 0xff;
+        break;
     }
-    if (var_r3 != 0) {
-        fn_800A12A8(var_r3, var_r4, var_r5, var_r6, var_r7, var_r8, 0, 0, arg0->f_068, lbl_80386C50, lbl_80386C50);
+    if (name != 0) {
+        f32 c = lbl_80386C50;
+        fn_800A12A8(name, a4, a5, r, g, b, 0, 0, o->unk68, c, c);
     }
-    temp_r0_2 = arg0->f_034;
-    if (temp_r0_2 < 6) {
-        if (temp_r0_2 < 4) {
-            return;
-        }
-        fn_800A1160(0x10003A54U, 0x10, 0x167, arg0->f_070 * arg0->f_068);
+    if (o->state >= 4 && o->state < 6) {
+        fn_800A1160((void *)0x10003A54, 0x10, 0x167, o->unk70 * o->unk68);
     }
 }

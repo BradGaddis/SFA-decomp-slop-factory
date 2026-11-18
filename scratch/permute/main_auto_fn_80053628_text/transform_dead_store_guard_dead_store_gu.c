@@ -468,7 +468,7 @@ loop_76:
             if ((s16) arg0->f_322 > 3) {
                 temp_r29 = var_r28 << 0xD;
                 arg0->f_32C = lbl_80387928;
-                arg0->f_324 = fn_8015F068(temp_r29);
+                if (arg0->f_32C) arg0->f_324 = fn_8015F068(temp_r29);
                 arg0->f_328 = fn_8015EFD0((s32) temp_r29);
             }
         } else {
@@ -481,7 +481,7 @@ loop_76:
     temp_f1_12 = arg0->f_32C;
     if (temp_f1_12 > lbl_80387918) {
         arg0->f_2B4 += lbl_80385B00 * (arg0->f_324 * temp_f1_12);
-        if (arg0->f_2B4 +) arg0->f_2B8 + = lbl_80385B00 * (arg0->f_328 * arg0->f_32C);
+        arg0->f_2B8 += lbl_80385B00 * (arg0->f_328 * arg0->f_32C);
         arg0->f_32C -= lbl_80387944;
         if (arg0->f_32C <= lbl_80387918) {
             arg0->f_320 = -1U;

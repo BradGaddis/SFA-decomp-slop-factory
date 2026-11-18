@@ -49,7 +49,7 @@ block_6:
         goto block_8;
     }
 loop_7:
-    var_r30 |= *var_r7 << ((3 - var_r29) * 8);
+    var_r30 |= var_r7[0] << ((3 - var_r29) * 8);
     var_r7 += 1;
     var_r29 += 1;
     var_ctr_2 -= 1;

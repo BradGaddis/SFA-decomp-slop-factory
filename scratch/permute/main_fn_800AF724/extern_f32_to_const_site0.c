@@ -52,6 +52,7 @@ u32 fn_800AF724(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     void *temp_r3_6;
     void *var_r24;
     void *temp_r3_7;
+            temp_r24 = lbl_8038607C;
 
     if ((s8) lbl_80386090 == 0) {
         lbl_8038608C = 0xA;
@@ -60,8 +61,8 @@ u32 fn_800AF724(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     if ((s32) arg0 == -1) {
         return -1U;
     }
-    temp_r25 = lbl_80386070;
-    temp_r23 = M2C_FIELD(temp_r25, void **, 0x94);
+  temp_r23 = M2C_FIELD(temp_r25, void **, 0x94);
+     temp_r25 = lbl_80386070;
     temp_r0 = M2C_FIELD(temp_r23, u32 *, 0x10);
     if (arg0 >= temp_r0) {
 loop_5:
@@ -158,7 +159,6 @@ loop_27:
             }
             M2C_FIELD(lbl_8038607C, f32 *, 0x30) = var_f3;
         } else {
-            temp_r24 = lbl_8038607C;
             temp_r23_2 = M2C_FIELD(M2C_FIELD(temp_r24, void **, 0x14), u16 *, 4);
             temp_f31 = M2C_FIELD(lbl_80386070, f32 *, 0x9C);
             if (temp_f31 >= (f32) temp_r23_2) {

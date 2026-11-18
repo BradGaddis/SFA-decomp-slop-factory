@@ -101,7 +101,7 @@ extern void fn_800D6B48(void);
     *(u8 *) var_r6_2 = 0;
     temp_r0_4 = M2C_FIELD(M2C_FIELD(arg0, void **, 0x6C), u8 *, 9);
     if (temp_r0_4 != 0) {
-        var_r4 = arg0 + temp_r0_4 + 0x6C;
+        var_r4 = temp_r0_4 + arg0 + 0x6C;
     }
     M2C_STRUCT_COPY(var_r4, &lbl_802D270C, 0x30);
     temp_r0_5 = M2C_FIELD(M2C_FIELD(arg0, void **, 0x6C), u8 *, 7);

@@ -106,7 +106,7 @@ void fn_11_185F4(u8 const *arg0, void arg1[0], s32 arg2, s32 arg3, u32 arg4, u32
     temp_f3 = arg_spA4;
     temp_f2 = arg_spA8;
     arg_spA0 += M2C_FIELD(arg1, f32 *, 0);
-    arg_spA4 = M2C_FIELD + temp_f3(arg1, f32 *, 4);
+    arg_spA4 = temp_f3 + M2C_FIELD(arg1, f32 *, 4);
     arg_spA8 = temp_f2 + M2C_FIELD(arg1, f32 *, 8);
     fn_11_42A34(arg0, &arg_spA0, &arg_spB0, arg3, lbl_11_rodata_E90, temp_f2, temp_f3);
     arg_sp6C = (s16) M2C_FIELD(arg2, s32 *, 0x50);
@@ -150,7 +150,7 @@ void fn_11_185F4(u8 const *arg0, void arg1[0], s32 arg2, s32 arg3, u32 arg4, u32
     *((s32 *) &temp_f28) = lbl_11_rodata_ED0;
     temp_f29 = lbl_11_rodata_ED8;
     temp_f30 = lbl_11_rodata_ED4;
-    temp_f31 = lbl_11_rodata_EDC;
+    *((s32 *) &temp_f31) = lbl_11_rodata_EDC;
     phi_r27 = 0U;
     do {
         temp_ret = fn_801F9500();

@@ -17,8 +17,8 @@ void fn_11_42710(s32 arg0, void *arg1, s32 arg2, s32 arg3) {
 #define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x0))
 
     f32 temp_f1;
-    s32 temp_r30;
     s32 temp_r25;
+    s32 temp_r30;
     s32 temp_r31;
     s32 temp_r3_2;
     s32 temp_r3_3;

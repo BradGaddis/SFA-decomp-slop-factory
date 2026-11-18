@@ -7,8 +7,8 @@
 
 typedef struct {
     f32 f00;
-    f32 f04;
     f32 f08;
+    f32 f04;
     f32 f0C;
     f32 f10;
     f32 f14;

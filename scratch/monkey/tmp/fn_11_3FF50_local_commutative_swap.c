@@ -44,13 +44,13 @@ void fn_11_3FF50(S_fn_11_3FF50_0 *arg0) {
     s32 temp_r5;
     u32 temp_r28_2;
     s32 var_r30;
-    temp_r28 * u8;
+    u8 *temp_r28;
     u8 *var_r29;
     u8 temp_r4;
 
     temp_r28 = arg0->f_104;
     if (M2C_FIELD(fn_11_34440(M2C_FIELD(temp_r28, u8 *, 0xE), (s32) arg0->f_100), u8 *, 6) & 1) {
-        if (!(arg0->f_110 & 2)) {
+        if (!(arg0->2 & f_110)) {
             arg0->f_034 = 3;
         }
     } else {

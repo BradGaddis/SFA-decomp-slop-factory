@@ -2,10 +2,10 @@
 
 typedef struct {
     u8 pad[0x38];
-    f32 __attribute__((aligned(16))) unk38;
-    f32 unk3C;
-    u8 pad2[0x44 - 0x40];
+    f32 unk38;
     f32 unk44;
+    u8 pad2[0x44 - 0x40];
+    f32 unk3C;
     f32 unk48;
     u8 pad3[0x68 - 0x4C];
     f64 unk68;
@@ -18,6 +18,7 @@ extern volatile s32 lbl_80298308;
 extern u8 lbl_80380860[];
 
 void fn_801E7858(void) {
+    u16 s0;
     s32 i;
     u32 n;
     f32 *p4;

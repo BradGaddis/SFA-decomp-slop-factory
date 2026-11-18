@@ -67,8 +67,8 @@ void fn_8_4F650(u8 * __restrict arg0, void * __restrict arg1, void * __restrict 
     void *temp_r29;
     void *temp_r3;
     void *temp_r3_2;
-    void *temp_r5;
     void *var_r14_2;
+    void *temp_r5;
 
     if (((M2C_FIELD & 0xFF)(self, u8 *, 0x99) != 0) && ((u8) M2C_FIELD(self, u8 *, 0x9A) == 0)) {
         M2C_FIELD(self, s32 *, 0x9C) = (s32) (M2C_FIELD(self, s32 *, 0x9C) + 1);
@@ -100,8 +100,8 @@ void fn_8_4F650(u8 * __restrict arg0, void * __restrict arg1, void * __restrict 
             M2C_FIELD(temp_r22, s32 *, 0x44) = (s32) M2C_FIELD(&lbl_8_data_2638, s32 *, 0x1E8);
             M2C_FIELD(&lbl_8_bss_4B8, u8 *, 2) = 1U;
         }
-        temp_r3 = __ptmf_scall(self, var_r14);
-        temp_f6 = M2C_FIELD(arg1, f32 *, 4);
+  temp_f6 = M2C_FIELD(arg1, f32 *, 4);
+         temp_r3 = __ptmf_scall(self, var_r14);
         temp_f7 = M2C_FIELD(arg1, f32 *, 0);
         temp_f3 = M2C_FIELD(arg1, f32 *, 0xC);
         temp_f4 = M2C_FIELD(arg1, f32 *, 8);
@@ -165,7 +165,7 @@ void fn_8_4F650(u8 * __restrict arg0, void * __restrict arg1, void * __restrict 
             M2C_FIELD(self, s32 *, 0x9C) = 0;
         }
         temp_r3_3 = M2C_FIELD(self, void ***, 0x10);
-        M2C_FIELD(*temp_r3_3, M2C_UNK (**)(void **), 0xC)(temp_r3_3);
+        M2C_FIELD(temp_r3_3[0], M2C_UNK (**)(void **), 0xC)(temp_r3_3);
         M2C_FIELD(self, void **, 0xA8) = NULL;
         M2C_FIELD(self, s32 *, 0xB0) = 0;
         M2C_FIELD(self, s32 *, 0xAC) = 0;
@@ -242,7 +242,7 @@ loop_23:
             if (((s32) M2C_FIELD(self, s32 *, 0xA4) != (s32) M2C_FIELD(self, s32 *, 0xA0)) || ((u8) M2C_FIELD(self, u8 *, 0x9A) != 0)) {
                 var_r16 = 0;
 loop_33:
-                if (var_r16 < temp_r3_7) {
+                if ((var_r16 < temp_r3_7) != 0) {
                     temp_r3_8 = M2C_FIELD(self, void ***, 0x10);
                     temp_r14_2 = M2C_FIELD(*temp_r3_8, s32 (**)(void **, s32), 0x34)(temp_r3_8, var_r16);
                     temp_r3_9 = M2C_FIELD(self, void ***, 0x10);

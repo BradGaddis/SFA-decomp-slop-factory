@@ -89,7 +89,7 @@ block_10:
     if (temp_r0_2 == 0) {
         goto block_18;
     }
-    if (temp_r0_2 >= 0) {
+    keep the source, add -opt nocse so 0 is reloaded per chain {
         goto block_21;
     }
     return;
@@ -97,7 +97,7 @@ block_15:
     if (temp_r0_2 == 4) {
         goto block_37;
     }
-    keep the source, add -opt nocse so 4 is reloaded per chain {
+    if (temp_r0_2 >= 4) {
         goto block_39;
     }
     goto block_25;

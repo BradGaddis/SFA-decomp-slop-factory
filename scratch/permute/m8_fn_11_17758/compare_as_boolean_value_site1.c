@@ -29,7 +29,7 @@ s32 fn_11_17758(void *arg0, u32 arg1, s32 *arg2) {
     f32 __attribute__((aligned(16))) __m2c_bw4;
     f32 __m2c_bw5;
     f32 __m2c_bw6;
-    u8 sp_frame[304] __attribute__((aligned(16)));
+    u8 sp_frame[296] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x40))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x30))
 #define arg_sp14 (*(M2C_UNK *)(sp_frame - 0x2C))
@@ -293,7 +293,7 @@ s32 fn_11_17758(void *arg0, u32 arg1, s32 *arg2) {
     if (arg1 == 5U) {
         temp_r0_8 = *arg2;
         if (temp_r0_8 == 1) {
-            var_r29_3 = fn_8001DB04(0U);
+            var_r29_3 = fn_8001DB04();
             if (var_r29_3 != 0) {
                 temp_r0_9 = M2C_FIELD(var_r29_3, u8 *, 4);
                 if ((temp_r0_9 != 5) && (temp_r0_9 != 7)) {

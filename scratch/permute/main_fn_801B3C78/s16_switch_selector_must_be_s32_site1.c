@@ -197,7 +197,7 @@ block_35:
     goto block_40;
 block_39:
     var_r0 = var_r30 >> 0x1BU;
-    *((s32 *) &var_r30) = var_r29;
+    var_r30 = var_r29;
 block_40:
     var_r29 = *var_r28;
     var_r28 += 4;

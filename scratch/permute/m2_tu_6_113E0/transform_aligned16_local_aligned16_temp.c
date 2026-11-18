@@ -11,8 +11,8 @@ extern M2C_UNK fn_8_4DDC();                             /* extern */
 extern void fn_6_153D8();
 extern void fn_6_6918();
 extern void fn_6_FA40();
-__declspec(section ".data") extern f32 lbl_6_rodata_980;
-__declspec(section ".data") extern f32 lbl_6_rodata_984;
+__declspec(section ".data") extern const f32 lbl_6_rodata_980;
+__declspec(section ".data") extern const f32 lbl_6_rodata_984;
 __declspec(section ".data") extern f32 lbl_6_rodata_988;
 __declspec(section ".data") extern f32 lbl_6_rodata_98C;
 __declspec(section ".data") extern f32 lbl_6_rodata_990;
@@ -43,9 +43,9 @@ extern f32 lbl_80385B00;
 
 void fn_6_113E0(u8 *arg0) {
     M2C_UNK sp8;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f28;
-    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 temp_f1_2;
     f32 temp_f29;
     f32 temp_f29_2;
     f32 temp_f2;

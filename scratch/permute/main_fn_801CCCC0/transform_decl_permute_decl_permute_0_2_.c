@@ -3,9 +3,9 @@
 
 void fn_801CCCC0(u32 arg0, u32 arg1, u32 arg2) {
     M2C_UNK sp20;
-    u32 sp10;
-    s32 sp14;
     M2C_UNK sp18;
+    s32 sp14;
+    u32 sp10;
     u32 sp8;
     M2C_UNK **temp_r26;
     M2C_UNK *temp_r25;

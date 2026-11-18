@@ -3,7 +3,7 @@
 __declspec(section ".data") extern M2C_UNK lbl_12_data_D18;
 __declspec(section ".data") extern f32 lbl_12_rodata_C18;
 __declspec(section ".data") extern f32 lbl_12_rodata_C1C;
-__declspec(section ".data") extern const f32 lbl_12_rodata_C20;
+__declspec(section ".data") extern f32 lbl_12_rodata_C20;
 __declspec(section ".data") extern const f32 lbl_12_rodata_C24;
 __declspec(section ".data") extern const f32 lbl_12_rodata_C28;
 extern M2C_UNK lbl_8021D1E0;
@@ -52,7 +52,7 @@ void fn_12_1DC2C(s32 arg0, s32 arg1, s32 arg2, f32 farg0, f32 farg1, f32 farg2, 
     phi_f2 = farg1;
     phi_f3 = farg2;
     phi_f4 = farg3;
-    phi_f5 = farg4;
+    *((s32 *) &phi_f5) = farg4;
     phi_f6 = farg5;
     phi_r23 = &lbl_802CD9C0;
     phi_r22 = 0;

@@ -201,7 +201,7 @@ u32 fn_800E5E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     } while (var_r30 < 5);
     M2C_FIELD(arg0, f32 *, 0x64) = (f32) (M2C_FIELD(arg0, f32 *, 0x64) - lbl_80385B08);
     var_f1 = M2C_FIELD(arg0, f32 *, 0x64);
-    if (lbl_803895A8 > var_f1) {
+    if (var_f1 < lbl_803895A8) {
         var_r28 = 0;
         M2C_FIELD(arg0, f32 *, 0x64) = (f32) (M2C_FIELD(arg0, f32 *, 0x64) + (lbl_80389618 + ((lbl_8038961C * (f32) fn_801F9500()) / lbl_803895B4)));
         temp_ret = fn_801F9500();

@@ -1,0 +1,136 @@
+ok    test_agent_report_fixes:check_a_bare_fixer_name_is_expanded_for_the_build
+ok    test_agent_report_fixes:check_a_chain_of_bare_fixers_is_expanded_segment_by_segment
+ok    test_agent_report_fixes:check_a_compile_failure_keeps_the_result_shape
+ok    test_agent_report_fixes:check_a_fixer_with_a_flag_expands_as_a_fixer
+ok    test_agent_report_fixes:check_a_pure_reorder_is_classified_as_reorder
+ok    test_agent_report_fixes:check_addr_form_pre_uses_allow_reorder
+ok    test_agent_report_fixes:check_addr_form_reports_the_real_reason_not_no_anchor
+ok    test_agent_report_fixes:check_addr_form_says_a_missing_word_belongs_to_ins_word
+ok    test_agent_report_fixes:check_argument_aliases_are_accepted
+ok    test_agent_report_fixes:check_artifact_symbols_include_references
+ok    test_agent_report_fixes:check_artifact_symbols_returns_text
+FAIL  test_agent_report_fixes:check_asm_allow_list_is_read_by_one_rule: 
+ok    test_agent_report_fixes:check_auto_close_reports_which_post_it_used
+w_base_materialise_fix: .text and relocations already equal retail; nothing to do
+ok    test_agent_report_fixes:check_base_materialise_fixes_the_parked_e3664
+ok    test_agent_report_fixes:check_best_measured_reports_word_sizes
+ok    test_agent_report_fixes:check_body_report_carries_the_post_log
+ok    test_agent_report_fixes:check_body_report_reports_verdict_reasons
+ok    test_agent_report_fixes:check_body_report_says_a_registered_chain_ran
+ok    test_agent_report_fixes:check_body_skeleton_calls_register_moves_not_prologue_moves
+ok    test_agent_report_fixes:check_body_sweep_distinguishes_same_object_from_same_command
+ok    test_agent_report_fixes:check_body_sweep_keeps_the_requested_cell
+ok    test_agent_report_fixes:check_body_sweep_rejects_an_invalid_opt_suboption
+post_step: slot_perm skipped (no change; exit 1) - not applicable to this body, continuing
+post_step: broken FAILED after changing the object (exit 1) - stopping the chain
+w_reg_split_alias: candidate .text already equals retail - nothing to do
+ok    test_agent_report_fixes:check_body_sweep_reports_identical_objects
+FAIL  test_agent_report_fixes:check_body_sweep_treats_argv_flags_as_one_set: {'unit': 'main:fn_801BE2FC', 'src': 'src/GF7E01/fn_801BE2FC.c', 'obj_sha': '5b514204e26e440596834e29774f41a059c9ccba', 'compiler': 'GC/2.6', 'flags': ['-O4,p', '-sdata', '0'], 'effective_compiler': 'GC/2.6', 'effective_flags': ['-O4,p', '-sdata', '0', '-Cpp_exceptions', 'off'], 'residual_blocks': 624, 'residual_blocks_masked': 626, 'section_gap': 6, 'built': True, 'size_equal': False, 'seq_exact': 81.37, 'folded_exact': 88.11, 'multiset_equal': False, 'size': {'cand': 4302, 'retail': 4390, 'delta': -88}, 'first_structural': {'off': '0x4', 'retail': 'lis #, 0', 'cand': 'lfd #, 0(0)'}, 'opcode_bag': {'lis': -87, 'addi': -1}, 'opcode_bag_retail_only': {'lis': 87, 'addi': 1}, 'positional_pct': 0.6150341685649203, 'reloc_equal': False, 'asm_block': False, 'installable': False, 'not_installable': ['.data: candidate 1024 B, not in retail  [SOURCE: needs a source change whatever .text does]', '.sdata2: candidate 16 B, not in retail  [SOURCE: needs a source change whatever .text does]', '.text: candidate 17208 B, retail 17560 B  [DOWNSTREAM: resolves once .text is byte-exact]', 'relocations differ from retail  [DOWNSTREAM: resolves once .text is byte-exact]'], 'same_compile_as_other_cells': False, 'same_object_as_other_cells': False}
+ok    test_agent_report_fixes:check_build_lock_is_not_stolen_from_a_server_hosted_screen
+ok    test_agent_report_fixes:check_cache_hit_reports_the_caller_source_path
+ok    test_agent_report_fixes:check_callee_signature_counts_only_real_arguments
+ok    test_agent_report_fixes:check_candidate_body_measures_at_the_recipe_it_prints
+ok    test_agent_report_fixes:check_candidate_body_save_to_accepts_a_file
+ok    test_agent_report_fixes:check_candidate_body_writes_unique_files
+FAIL  test_agent_report_fixes:check_canonical_order_puts_local_sym_alias_last: ['local_sym_alias', 'surplus_section', 'reloc_canon', 'savereg_extab']
+ok    test_agent_report_fixes:check_close_kit_bodies_are_unique_by_sha
+FAIL  test_agent_report_fixes:check_close_kit_measures_the_recipe_it_prints: ({'compiler': 'GC/2.6', 'flags': ['-O4,p', '-Cpp_exceptions', 'off'], 'post': '$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801D9EB4.o build/GF7E01/obj/fn_801D9EB4.o'}, {'compiler': 'GC/2.6', 'flags': ['-O4,p'], 'post': '$python tools/w_reg_split_alias.py build/GF7E01/src/fn_801D9EB4.o build/GF7E01/obj/fn_801D9EB4.o'})
+ok    test_agent_report_fixes:check_data_packaging_fixers_are_registered
+ok    test_agent_report_fixes:check_data_peek_reads_a_module_symbol
+ok    test_agent_report_fixes:check_db_query_allows_schema_introspection_only
+ok    test_agent_report_fixes:check_db_query_column_error_names_columns
+ok    test_agent_report_fixes:check_dead_end_labels_word_sizes
+ok    test_agent_report_fixes:check_dead_end_lists_installed_compilers
+ok    test_agent_report_fixes:check_decl_permute_ranks_on_the_aligned_tuple
+ok    test_agent_report_fixes:check_decl_permute_samples_every_window
+ok    test_agent_report_fixes:check_demand_explains_withheld_units
+ok    test_agent_report_fixes:check_demand_largest_free_excludes_installed_units
+ok    test_agent_report_fixes:check_demand_lists_the_cheapest_near_misses
+ok    test_agent_report_fixes:check_demand_offers_smallest_first
+ok    test_agent_report_fixes:check_demand_replacement_queue_is_dispatchable
+ok    test_agent_report_fixes:check_diagnose_checks_the_atlas_against_the_retail_asm
+ok    test_agent_report_fixes:check_diagnose_labels_module_wide_evidence
+ok    test_agent_report_fixes:check_diff_report_finds_a_source_when_none_is_passed
+ok    test_agent_report_fixes:check_diff_report_names_the_size_unit
+ok    test_agent_report_fixes:check_diff_report_offset_frame_says_bytes
+ok    test_agent_report_fixes:check_diff_report_says_what_extra_word_counts_mean
+ok    test_agent_report_fixes:check_flag_strings_are_flattened
+ok    test_agent_report_fixes:check_flag_strings_are_split_into_tokens
+ok    test_agent_report_fixes:check_flags_may_be_passed_as_a_string
+ok    test_agent_report_fixes:check_induction_defuse_is_registered_and_matches_the_mb05_fixture
+ok    test_agent_report_fixes:check_ins_word_names_the_instruction
+ok    test_agent_report_fixes:check_insn_seq_says_when_only_folding_matches
+ok    test_agent_report_fixes:check_land_expands_a_bare_fixer_before_the_queue
+ok    test_agent_report_fixes:check_land_manifest_reports_only_what_the_tree_holds
+ok    test_agent_report_fixes:check_lane_brief_accepts_a_lane
+ok    test_agent_report_fixes:check_lane_brief_best_measured_comes_from_body_measure
+ok    test_agent_report_fixes:check_lane_brief_builds_a_stale_index
+ok    test_agent_report_fixes:check_lane_brief_fills_the_stored_recipe
+FAIL  test_agent_report_fixes:check_lane_brief_flags_a_placeholder_recipe: {'compiler': 'GC/2.6', 'flags': ['-O4,p', '-Cpp_exceptions', 'on'], 'post': '', 'source': 'registered recipe', 'placeholder': False}
+ok    test_agent_report_fixes:check_lane_brief_labels_a_stale_best_measurement
+ok    test_agent_report_fixes:check_lane_brief_labels_recipe_provenance
+ok    test_agent_report_fixes:check_lane_brief_marks_a_default_recipe_and_names_a_sibling
+ok    test_agent_report_fixes:check_lane_brief_orders_bodies_by_seq
+ok    test_agent_report_fixes:check_lane_brief_prefers_a_size_equal_body
+FAIL  test_agent_report_fixes:check_lane_claim_accepts_a_singular_unit: {'lane': 'test_probe_singular', 'granted': [], 'renewed': [], 'reclaimed': [], 'stolen': [], 'denied': [{'unit': 'main:fn_80169B54', 'verdict': 'already-installed', 'detail': "unit.status='matched': the source is installed; a claim would only re-verify it"}], 'ttl_minutes': 0.01, 'note': 'every requested unit is already matched - nothing to claim; use lane_pick to get fresh units'}
+ok    test_agent_report_fixes:check_lane_finish_joins_a_bare_unit_with_its_module
+ok    test_agent_report_fixes:check_lane_finish_refuses_an_unknown_lane
+ok    test_agent_report_fixes:check_local_sym_alias_counts_as_a_change
+ok    test_agent_report_fixes:check_manifest_check_validates_a_manifest_only_directory
+ok    test_agent_report_fixes:check_manifest_info_does_not_report_a_bare_manifest_as_dirty
+ok    test_agent_report_fixes:check_manifest_lint_accepts_object_manifests
+ok    test_agent_report_fixes:check_manifest_lint_accepts_path
+ok    test_agent_report_fixes:check_near_twin_reports_truncation
+ok    test_agent_report_fixes:check_near_twin_scopes_to_one_unit
+ok    test_agent_report_fixes:check_paired_single_needs_arithmetic_not_save_restore
+ok    test_agent_report_fixes:check_permute_measure_reports_aligned_metrics
+FAIL  test_agent_report_fixes:check_permute_names_registered_strategies: 'decl_insert' is a KIND, not a strategy name - pass one of its registered rows: c300_ins_u16_pos0, decl_insert_u32_last
+ok    test_agent_report_fixes:check_permute_run_reports_budget_exhaustion
+ok    test_agent_report_fixes:check_pool_foreign_is_a_note_not_a_blocker
+ok    test_agent_report_fixes:check_post_chain_accepts_a_fixer_flag
+ok    test_agent_report_fixes:check_post_chain_accepts_a_script_name_as_a_fixer
+ok    test_agent_report_fixes:check_post_chain_blocking_names_a_refusal_inside_a_skip_line
+ok    test_agent_report_fixes:check_post_chain_changed_means_bytes_changed
+ok    test_agent_report_fixes:check_post_chain_defaults_to_the_canonical_chain
+ok    test_agent_report_fixes:check_post_chain_flags_an_all_skipped_chain_and_reports_seq
+ok    test_agent_report_fixes:check_post_chain_names_the_first_blocking_reason
+ok    test_agent_report_fixes:check_post_chain_reports_skipped_fixers
+ok    test_agent_report_fixes:check_post_chain_reports_which_fixers_changed_the_object
+ok    test_agent_report_fixes:check_post_chain_retries_mr_copy_before_ins_word
+FAIL  test_agent_report_fixes:check_post_chain_says_when_no_fixer_changed_anything: 
+ok    test_agent_report_fixes:check_post_chain_steps_carry_name_and_changed
+ok    test_agent_report_fixes:check_post_chain_steps_carry_the_full_command
+ok    test_agent_report_fixes:check_post_command_keeps_the_unit_stem_in_every_segment
+ok    test_agent_report_fixes:check_post_step_fails_when_a_fixer_never_ran
+ok    test_agent_report_fixes:check_post_step_skips_no_op_and_stops_on_a_partial_edit
+ok    test_agent_report_fixes:check_prepare_candidate_returns_size_and_seq
+ok    test_agent_report_fixes:check_probe_body_expands_the_compiler_grid
+ok    test_agent_report_fixes:check_probe_body_reports_aligned_metrics
+ok    test_agent_report_fixes:check_probe_body_success_reports_the_source
+ok    test_agent_report_fixes:check_probe_body_variants_carry_size
+ok    test_agent_report_fixes:check_recheck_walls_manifest_roundtrip
+ok    test_agent_report_fixes:check_recipe_register_refuses_an_open_unit
+ok    test_agent_report_fixes:check_recipe_register_refuses_an_open_unit_without_commit
+ok    test_agent_report_fixes:check_reg_split_accepts_the_flag_before_the_paths
+ok    test_agent_report_fixes:check_region_diff_accepts_a_lane
+ok    test_agent_report_fixes:check_region_diff_centres_and_echoes_the_offset
+ok    test_agent_report_fixes:check_region_diff_names_the_offset_unit
+ok    test_agent_report_fixes:check_register_recipe_never_writes_an_empty_post
+ok    test_agent_report_fixes:check_register_recipe_refuses_an_open_unit_from_the_cli
+ok    test_agent_report_fixes:check_reloc_addend_is_a_registered_fixer
+ok    test_agent_report_fixes:check_residual_reports_blocks_and_net_words
+ok    test_agent_report_fixes:check_retarget_post_rewrites_both_arguments_once
+ok    test_agent_report_fixes:check_reuse_unit_reports_open_twins_and_staleness_fields
+ok    test_agent_report_fixes:check_reuse_unit_verify_reproduces_the_indexed_score
+ok    test_agent_report_fixes:check_savereg_absence_says_it_is_a_census_gap
+ok    test_agent_report_fixes:check_savereg_measures_a_supplied_body
+ok    test_agent_report_fixes:check_shape_match_answers_from_unit_shape
+ok    test_agent_report_fixes:check_shape_open_uses_the_units_own_body
+ok    test_agent_report_fixes:check_spell_variants_do_not_produce_invalid_c
+  sweep skipped: git ls-files src failed, refusing to delete anything
+ok    test_agent_report_fixes:check_stale_source_sweep_fails_closed
+  BAD main:__test_submit_supersede: not in the current splits
+link_screen: 0/1 link-safe
+  BAD main:__test_submit_supersede: not in the current splits (no build configuration)
+  image screen: main:__test_submit_supersede refused: image hash differs
+submit: no entry reproduces the image hash - nothing queued; see the refusal above for what moved

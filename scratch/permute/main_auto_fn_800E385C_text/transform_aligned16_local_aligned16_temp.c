@@ -66,8 +66,8 @@ void fn_800E385C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
 
     M2C_UNK *var_r27;
     f32 temp_f0;
-    f32 temp_f31;
-    f32 __attribute__((aligned(16))) temp_f2;
+    f32 __attribute__((aligned(16))) temp_f31;
+    f32 temp_f2;
     f32 var_f3;
     f32 temp_f3;
     f32 temp_f5;
@@ -169,7 +169,7 @@ void fn_800E385C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
                 if ((temp_r3_3 != NULL) && ((u32) *temp_r3_3 == (u32) M2C_FIELD(var_r28, u32 *, 0x44))) {
                     var_r4 = 1;
                 }
-                if (!var_r4) {
+                if ((var_r4 == 0)) {
                     temp_f1 = M2C_FIELD(var_r27, f32 *, 4) - M2C_FIELD(temp_r3_2, f32 *, 0x84);
                     temp_f3 = M2C_FIELD(var_r27, f32 *, 0) - M2C_FIELD(temp_r3_2, f32 *, 0x80);
                     temp_f2 = M2C_FIELD(var_r27, f32 *, 8) - M2C_FIELD(temp_r3_2, f32 *, 0x88);

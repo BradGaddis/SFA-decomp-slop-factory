@@ -9,9 +9,9 @@ extern M2C_UNK fn_801FA6C0(...);
 extern M2C_UNK strlen(...);
 u32 fn_801A7DC8(u32 arg0, u32 arg1) {
     s32 var_ctr_2;
-    u32 temp_r25;
-    u32 (*temp_r12)(void (*)(), M2C_UNK);
     s32 *temp_r25_2;
+    u32 (*temp_r12)(void (*)(), M2C_UNK);
+    u32 temp_r25;
     u32 temp_r0;
     u32 temp_r29;
     u32 var_ctr;

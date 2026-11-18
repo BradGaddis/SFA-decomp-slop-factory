@@ -15,8 +15,8 @@ extern const f32 lbl_8038AD34;
 void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     s32 sp94;
     s32 sp90;
-    s32 sp8C;
     M2C_UNK *sp88;
+    s32 sp8C;
     u32 sp84;
     u32 sp80;
     u32 sp7C;
@@ -93,12 +93,13 @@ void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     u32 temp_r31;
 
     temp_f1 = fn_8016F3CC((s32) arg0);
-    if (temp_f1 < lbl_8038AD20) {
+    if (lbl_8038AD20 > temp_f1) {
         return;
     }
     if (fn_801700C0((void *) arg0) < 0) {
         return;
     }
+    /* add `extern f32 fn_8017528C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     sp90 = fn_8017528C();
     fn_801884DC((u32) &lbl_802FA1B0, 1U);
     temp_r3 = M2C_FIELD(arg0, s32 *, 0x44);
@@ -106,8 +107,8 @@ void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     if (temp_r0 == -0xFU) {
         fn_8017A97C(temp_r3);
         fn_8017AD2C(&sp84, &sp80, &sp7C, &sp78, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */));
-        var_f30 = (f32) sp84 / (f32) sp7C;
-        var_f29 = (f32) sp80 / (f32) sp78;
+  var_f29 = (f32) sp80 / (f32) sp78;
+         var_f30 = (f32) sp84 / (f32) sp7C;
         sp70 = 0;
         sp74 = 0;
         var_f28 = var_f30 + (M2C_FIELD(arg0, f32 *, 0x18) / (f32) sp7C);
@@ -252,7 +253,6 @@ void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
         *temp_r3_30 = sp8;
     }
     fn_801818A4();
-    /* add `extern f32 fn_8017528C(s32);` at file scope if retail shows a bare `bl` with no conversion */
     sp94 = fn_8017528C() - sp90;
     if ((s32) temp_r31 != 0xD) {
         sp88 = &lbl_802FA640;

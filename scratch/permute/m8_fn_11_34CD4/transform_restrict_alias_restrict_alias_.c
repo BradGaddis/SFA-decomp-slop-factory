@@ -6,6 +6,7 @@ extern M2C_UNK fn_11_3E684();        /* extern */
 
 s32 fn_11_34CD4(void * __restrict arg0, s32 arg1) {
     void *self = arg0;
+    u16 s0;
     s32 spC;
     s32 sp8;
     s16 *var_r3;
@@ -134,7 +135,7 @@ block_27:
     return -1;
 block_29:
     var_r26 = var_r30;
-    if (var_r30 >= 0) {
+    if ((var_r30 >= 0) != 0) {
         goto block_44;
     }
     temp_r25 = M2C_FIELD(self, s16 *, 0xA);

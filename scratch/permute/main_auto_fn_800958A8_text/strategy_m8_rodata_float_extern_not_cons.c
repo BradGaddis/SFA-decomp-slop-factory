@@ -4,10 +4,10 @@ __declspec(section ".data") extern M2C_UNK lbl_8022F2E8;
 __declspec(section ".data") extern M2C_UNK lbl_8022F2F8;
 __declspec(section ".data") extern M2C_UNK lbl_802CD6D0;
 extern u8 *lbl_80385190;
-extern const f32 lbl_80388660;
+extern f32 lbl_80388660;
 extern f32 lbl_80388664;
 extern const f32 lbl_80388670;
-extern f32 lbl_80388674;
+extern const f32 lbl_80388674;
 extern f32 lbl_80388678;
 
 void fn_800958A8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {

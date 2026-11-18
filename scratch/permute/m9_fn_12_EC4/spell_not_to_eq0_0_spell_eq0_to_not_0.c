@@ -21,6 +21,7 @@ u32 fn_12_EC4(s32 arg0, u32 arg1) {
     f32 sp38;
     f32 sp34;
     u32 sp30;
+    u32 b0;
     u32 *sp2C;
     u32 sp28;
     u32 *sp24;

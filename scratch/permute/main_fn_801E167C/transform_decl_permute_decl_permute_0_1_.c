@@ -187,7 +187,7 @@ u32 fn_801E167C(u32 arg0) {
     M2C_FIELD(var_r29, u32 *, 0x208) = (u32) M2C_FIELD(arg0, u32 *, 0x18);
     M2C_FIELD(var_r29, s32 *, 0x20C) = 0;
     M2C_FIELD(var_r29, s32 *, 0x210) = 0;
-    if (0 < 0x20) {
+    if (!(0 >= 0x20)) {
         M2C_FIELD(var_r29, s32 *, 0x214) = 0;
         M2C_FIELD(var_r29, s32 *, 0x218) = 0;
         M2C_FIELD(var_r29, s32 *, 0x21C) = 0;

@@ -20,6 +20,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 
 s32 fn_8_142F0(u8 *arg0, s32 arg1) {
     M2C_UNK sp30;
+    u32 b0;
     s32 *sp2C;
     void **sp28;
     s32 *sp24;
@@ -67,7 +68,6 @@ s32 fn_8_142F0(u8 *arg0, s32 arg1) {
     s32 phi_r6_3;
     f32 phi_f1_2;
     s32 phi_r6_4;
-    u32 b0;
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;
@@ -85,8 +85,8 @@ s32 fn_8_142F0(u8 *arg0, s32 arg1) {
     spC = M2C_FIELD(arg0, void **, 0x138);
     fn_8_39790(&sp8, arg0 + 0x134, &spC);
     M2C_FIELD(*sp28, M2C_UNK (**)(M2C_UNK *, void **, void *), 0x54)(&sp30, sp28, arg0);
-    temp_f1 = fn_8_14BD0(&sp18, arg0, &sp30);
-    sp24 = sp1C;
+  temp_f1 = fn_8_14BD0(&sp18, arg0, &sp30);
+   sp24 = sp1C;
     sp20 = sp18;
     if (sp1C != NULL) {
         *sp1C += 1;

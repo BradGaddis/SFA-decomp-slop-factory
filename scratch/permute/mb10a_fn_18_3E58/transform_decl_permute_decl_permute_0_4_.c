@@ -17,7 +17,9 @@ __declspec(section ".data") extern f32 lbl_18_rodata_90;
 extern M2C_UNK lbl_802B2900;
 
     extern M2C_UNK fn_8003D75C;
-typedef struct { u8 hi:1; u8 lo:7; } Bits80;
+typedef struct { u8 hi:1; u8 lo:7;
+    u8 _pad8[0x8];
+} Bits80;
 
 void fn_18_3E58(s32 arg0) {
     f32 temp_f3;
@@ -298,7 +300,7 @@ block_54:
     M2C_FIELD(var_r30, s32 *, 0x90) = 0;
     ((Bits80 *) ((u8 *) var_r30 + 0xB0))->hi = 1;
     temp_r3_6 = M2C_FIELD(temp_r4, s32 *, 4);
-    if (temp_r3_6 < 0) {
+    if (!(temp_r3_6 >= 0)) {
         goto block_59;
     }
     if (temp_r3_6 != 0x20D) {
@@ -327,7 +329,7 @@ block_61:
     M2C_FIELD(var_r30, M2C_UNK **, 0x20) = (int *) (&fn_18_51D0);
 block_63:
     var_r28 += 1;
-    if (var_r28 < 6) {
+    if (!(var_r28 >= 6)) {
         goto loop_48;
     }
     var_r29 = 0;

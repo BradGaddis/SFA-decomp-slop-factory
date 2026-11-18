@@ -9,8 +9,8 @@ u32 fn_801DD934(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     u32 var_r0_3;
     s32 var_r7;
     void *var_r7_2;
-    u8 *var_r9;
     u32 b0;
+    u8 *var_r9;
 
     var_r7 = 0;
     M2C_FIELD(arg2, M2C_UNK *, 0) = 0;
@@ -43,18 +43,16 @@ block_4:
         var_r7_2 = NULL;
     } else {
         var_r7_2 = NULL;
-        var_ctr = 0xD;
-loop_16:
-        if ((u8) M2C_FIELD(var_r9, u8 *, 0x198) == (u8) arg1) {
-            var_r7_2 = var_r9 + 0x180;
-        } else if ((u8) M2C_FIELD(var_r9, u8 *, 0x1D8) == (u8) arg1) {
-            var_r7_2 = var_r9 + 0x1C0;
-        } else {
-            var_r9 += 0x80;
-            var_ctr -= 1;
-            if (var_ctr != 0) {
-                goto loop_16;
+        for (var_ctr = 0; var_ctr < 0xD; var_ctr++) {
+            if ((u8) M2C_FIELD(var_r9, u8 *, 0x198) == (u8) arg1) {
+                var_r7_2 = var_r9 + 0x180;
+                break;
             }
+            if ((u8) M2C_FIELD(var_r9, u8 *, 0x1D8) == (u8) arg1) {
+                var_r7_2 = var_r9 + 0x1C0;
+                break;
+            }
+            var_r9 += 0x80;
         }
     }
     if (var_r7_2 == NULL) {
@@ -80,3 +78,5 @@ loop_16:
     M2C_FIELD(arg3, M2C_UNK *, 0) = (s32) (M2C_FIELD(arg3, M2C_UNK *, 0) & 0xFFF);
     return 1U;
 }
+
+int _selftest_fixture_probe(void) { return 7; }

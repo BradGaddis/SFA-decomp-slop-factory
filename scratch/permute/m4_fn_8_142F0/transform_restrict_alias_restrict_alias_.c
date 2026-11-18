@@ -85,8 +85,8 @@ s32 fn_8_142F0(u8 * __restrict arg0, s32 arg1) {
     spC = M2C_FIELD(self, void **, 0x138);
     fn_8_39790(&sp8, self + 0x134, &spC);
     M2C_FIELD(*sp28, M2C_UNK (**)(M2C_UNK *, void **, void *), 0x54)(&sp30, sp28, self);
-    temp_f1 = fn_8_14BD0(&sp18, self, &sp30);
-    sp24 = sp1C;
+  temp_f1 = fn_8_14BD0(&sp18, self, &sp30);
+   sp24 = sp1C;
     sp20 = sp18;
     if (sp1C != NULL) {
         *sp1C += 1;

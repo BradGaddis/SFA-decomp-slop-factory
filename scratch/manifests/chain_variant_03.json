@@ -1,0 +1,17 @@
+[
+ {
+  "unit": "m9:fn_12_1EA50",
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/chainvar-bzy9np_a/body.c",
+  "compiler": "GC/1.3.2",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ }
+]

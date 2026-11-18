@@ -17,10 +17,10 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_364;
 void fn_8_2DCDC(void *arg0, void *arg1, s32 arg2) {
     s32 *sp14;
     void **sp10;
-    s32 *spC;
+    s32 *temp_r4_4;
     void **sp8;
     f32 temp_f1;
-    s32 *temp_r4_4;
+    s32 *spC;
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r0_3;
@@ -39,8 +39,8 @@ void fn_8_2DCDC(void *arg0, void *arg1, s32 arg2) {
     void *temp_r4_8;
     s32 phi_r6;
     f32 phi_f1;
-    s32 phi_r6_3;
     s32 phi_r6_2;
+    s32 phi_r6_3;
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;

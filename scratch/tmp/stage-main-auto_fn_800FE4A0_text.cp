@@ -6,17 +6,17 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802D94D0;
-extern "C" f32 lbl_803862F8;
-extern "C" f32 lbl_803862FC;
-extern "C" u8 *lbl_8038631C;
-extern "C" u8 *lbl_80386328;
-extern "C" const f32 lbl_80389D50;
-extern "C" const f32 lbl_80389D58;
-extern "C" const f32 lbl_80389D5C;
-extern "C" f32 lbl_80389DA8;
-extern "C" f32 lbl_80389DAC;
+ f32 lbl_803862F8;
+ f32 lbl_803862FC;
+ u8 *lbl_8038631C;
+ u8 *lbl_80386328;
+ const f32 lbl_80389D50;
+ const f32 lbl_80389D58;
+ const f32 lbl_80389D5C;
+ f32 lbl_80389DA8;
+ f32 lbl_80389DAC;
 
-extern "C" u32 fn_800FE4A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
+ extern "C" u32 fn_800FE4A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f1;
     s32 temp_r6;
     s32 temp_r6_2;
@@ -35,11 +35,12 @@ extern "C" u32 fn_800FE4A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
     var_r3 = arg0;
     if ((s32) var_r3 >= 0) {
         if ((s32) var_r3 >= 4) {
-                }
+            return var_r3;
+        }
         if ((void *) lbl_80386328 != NULL) {
             temp_r0 = M2C_FIELD(((u8 *)&lbl_802A2B60 + (var_r3 * 0x48)), u8 *, 0x13);
             temp_r8 = ((u32) CLZ(1 - (s8) temp_r0) >> 3U) & 0x1FFFFFFC;
-            temp_r7 = temp_r8 + lbl_8038631C;
+            temp_r7 = lbl_8038631C + temp_r8;
             temp_f1 = M2C_FIELD(temp_r7, f32 *, 0x20);
             if ((temp_f1 != lbl_80389D50) && ((s32) *(lbl_8038631C + temp_r8) != 0)) {
                 temp_r6 = M2C_FIELD(temp_r7, s32 *, 8);
@@ -96,13 +97,17 @@ extern "C" u32 fn_800FE4A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
                 case 0:
                     M2C_FIELD(temp_r7_2, u16 *, 0x18) = 0U;
                     /* Duplicate return node #22. Try simplifying control flow for better match */
-                                }
+                    return var_r3;
+                }
             } else {
                 /* Duplicate return node #22. Try simplifying control flow for better match */
-                        }
+                return var_r3;
+            }
         } else {
             /* Duplicate return node #22. Try simplifying control flow for better match */
-                }
-    } else {
+            return var_r3;
         }
+    } else {
+        return var_r3;
+    }
 }

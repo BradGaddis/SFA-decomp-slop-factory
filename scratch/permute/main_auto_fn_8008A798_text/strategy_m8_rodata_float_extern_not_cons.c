@@ -9,8 +9,8 @@ extern void fn_8008A6F0();
 __declspec(section ".data") extern M2C_UNK lbl_8022C9B0;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern const f32 lbl_80388478;
-extern f32 lbl_8038847C;
+extern f32 lbl_80388478;
+extern const f32 lbl_8038847C;
 extern const M2C_UNK lbl_803884A8;
 extern f32 lbl_803884B0;
 
@@ -56,7 +56,7 @@ u32 fn_8008A798(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
         fn_800139B8(temp_r3 + 0xF8, arg3, arg4, arg2);
         fn_80011CCC(temp_r3 + 0x40, temp_r3 + 0xF8);
         M2C_FIELD(temp_r3, s16 *, 0xEE) = (s16) arg5;
-        sp8 = lbl_80388478;
+        *((s32 *) &sp8) = lbl_80388478;
         spC = lbl_80388478;
         sp10 = lbl_80388478;
         sp14 = lbl_8038847C;

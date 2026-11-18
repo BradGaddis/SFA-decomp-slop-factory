@@ -7,11 +7,12 @@ __declspec(section ".data") extern M2C_UNK lbl_80219D10;
 __declspec(section ".data") extern M2C_UNK lbl_803657A0;
 
 u32 fn_801ADCF0(u32 arg0, u32 arg1) {
-    s32 *var_r30;
-    s32 temp_r3;
+    u16 s0;
     s32 var_i;
-    u8 *cb = (u8 *)&lbl_80219D10;
     u8 *var_p;
+    s32 *var_r30;
+    u8 *cb = (u8 *)&lbl_80219D10;
+    s32 temp_r3;
     s32 var_ctr;
     u32 temp_r28;
     u32 temp_r28_2;

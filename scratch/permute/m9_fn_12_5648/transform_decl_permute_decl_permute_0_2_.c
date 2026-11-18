@@ -14,10 +14,10 @@ extern M2C_UNK lbl_80386170;
 void fn_12_5648(void * __restrict arg0, s32 arg1) {
     void *self = arg0;
     M2C_UNK sp34;
-    s32 sp28;
-    s32 sp2C;
-    s32 sp30;
     s32 sp24;
+    s32 __attribute__((aligned(16))) sp2C;
+    s32 sp28;
+    s32 sp30;
     s32 sp20;
     s32 sp1C;
     s32 sp18;

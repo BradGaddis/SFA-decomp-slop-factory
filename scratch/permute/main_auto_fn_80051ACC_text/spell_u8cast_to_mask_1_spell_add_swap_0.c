@@ -1,12 +1,14 @@
 #include "types.h"
 
+extern f32 fn_8003C180();
+extern f32 fn_80054C98();
 M2C_UNK fn_800C29C4();                              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385B00;
+extern const f32 lbl_80385B00;
 extern f32 lbl_80385B08;
 extern const f32 lbl_80387918;
-extern f32 lbl_80387928;
+extern const f32 lbl_80387928;
 extern const f32 lbl_80387934;
 extern f32 lbl_8038793C;
 extern f32 lbl_8038794C;
@@ -14,7 +16,7 @@ extern const f32 lbl_8038795C;
 extern const f32 lbl_80387960;
 extern const f32 lbl_80387964;
 extern const f32 lbl_80387968;
-extern f32 lbl_8038796C;
+extern const f32 lbl_8038796C;
 
 u32 fn_80051ACC(u32 arg0) {
     M2C_UNK spA8;
@@ -25,17 +27,17 @@ u32 fn_80051ACC(u32 arg0) {
     f32 sp4C;
     f32 sp48;
     s32 sp44;
-    s32 sp40;
+    s32 sp28;
     M2C_UNK sp38;
     s32 sp34;
     s32 sp30;
     s32 sp2C;
-    s32 sp28;
+    s32 temp_r0;
     M2C_UNK sp20;
     s32 sp1C;
-    s32 sp18;
+    u32 temp_ret;
     s32 sp14;
-    s32 sp10;
+    u8 *sp58;
     s16 spC;
     s16 spA;
     s16 sp8;
@@ -48,19 +50,19 @@ u32 fn_80051ACC(u32 arg0) {
     f32 var_f0;
     f32 var_f0_2;
     f32 var_f2;
-    s32 temp_r0;
+    s32 sp40;
     s32 temp_r29;
     u32 *var_r28;
-    u32 temp_ret;
+    s32 sp18;
     u8 temp_r28;
     void *temp_r6;
 
-    u8 *sp58;
+    s32 sp10;
     u8 *sp5C;
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x2AC);
     if (temp_r0 != 1) {
         if (temp_r0 < 1) {
-            if ((temp_r0 < 0) != 0) {
+            if (temp_r0 < 0) {
 
             } else {
                 M2C_FIELD(arg0, s16 *, 0xDE) = 0;

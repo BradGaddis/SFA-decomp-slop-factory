@@ -70,7 +70,7 @@ block_2:
     var_r30 = (M2C_FIELD(temp_r28, s32 *, 0) << temp_r31) << temp_r3;
 loop_3:
     var_r3 = var_r30 >> 9U;
-    if (var_r31 <= 9) {
+    if (!(var_r31 > 9)) {
         goto block_5;
     }
     var_r3 |= var_r29 >> (0x29 - var_r31);
@@ -96,7 +96,7 @@ block_11:
 block_12:
     temp_r3_2 = var_r5_2 & 0xF;
     var_r31 += temp_r3_2;
-    if (!(var_r31 >= 0x20)) {
+    if ((var_r31 < 0x20) != 0) {
         goto block_14;
     }
     var_r31 -= 0x20;

@@ -2,8 +2,8 @@
 
 extern M2C_UNK fn_8008D454(); /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8022A2D0;
-extern void *lbl_80385190;
-extern s32 *lbl_80385DD0;
+extern u8 *lbl_80385190;
+extern u8 *lbl_80385DD0;
 extern const f32 lbl_80387DE8;
 extern const f32 lbl_80387E70;
 extern f32 lbl_80387E74;
@@ -11,7 +11,7 @@ extern f32 lbl_80387E78;
 
 void fn_80069590(u32 arg0, u32 arg1) {
     u8 sp_frame[68] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x20))
+#define arg_sp0 (*(u8* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp18 (*(f32 *)(sp_frame - 0x8))
 #define arg_sp1C (*(f32 *)(sp_frame - 0x4))
@@ -49,8 +49,8 @@ void fn_80069590(u32 arg0, u32 arg1) {
             if ((s32) arg1 < 2) {
                 return;
             }
-            if ((s32 *) lbl_80385DD0 != NULL) {
-                temp_r30 = (unsigned char *) (*lbl_80385DD0 + (arg1 * 8));
+            if ((s32 *) lbl_80385DD0) {
+                temp_r30 = (unsigned char *)(*lbl_80385DD0 + (arg1 * 8));
                 fn_80015A30(&arg_sp50);
                 temp_r3 = (u8 *)&lbl_8022A2D0 + 0x200;
                 temp_f3 = M2C_FIELD(temp_r3, f32 *, 4);
@@ -82,7 +82,7 @@ void fn_80069590(u32 arg0, u32 arg1) {
                 }
             }
         } else if ((s32) arg1 < 5) {
-            if ((s32 *) lbl_80385DD0 != NULL) {
+            if ((s32 *) lbl_80385DD0 != 0) {
                 temp_r4 = (u8 *)&lbl_8022A2D0 + 0x240;
                 arg_sp18 = (M2C_FIELD(lbl_80385190, f32 *, 0) * lbl_80387DE8) + M2C_FIELD(&lbl_8022A2D0, f32 *, 0x240);
                 temp_f2_2 = M2C_FIELD(lbl_80385190, f32 *, 4);

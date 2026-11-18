@@ -8,8 +8,8 @@ extern void fn_12_20C00();
 __declspec(section ".data") extern M2C_UNK lbl_12_data_D68;
 __declspec(section ".data") extern M2C_UNK lbl_12_rodata_D08;
 __declspec(section ".data") extern f32 lbl_12_rodata_D4C;
-__declspec(section ".data") extern f32 lbl_12_rodata_D54;
-__declspec(section ".data") extern f32 lbl_12_rodata_D58;
+__declspec(section ".data") extern const f32 lbl_12_rodata_D54;
+__declspec(section ".data") extern const f32 lbl_12_rodata_D58;
 __declspec(section ".data") extern f64 lbl_12_rodata_D68;
 __declspec(section ".data") extern f32 lbl_12_rodata_D98;
 __declspec(section ".data") extern f32 lbl_12_rodata_D9C;
@@ -35,9 +35,9 @@ void fn_12_23C64(u8 *arg0) {
     s16 sp2C;
     s16 sp2A;
     s16 sp28;
+    f32 __m2c_bw1;
     u16 sp24;
     u8 *unksp22;
-    f32 __m2c_bw1;
     s32 sp20;                                       /* compiler-managed */
     M2C_UNK sp18;
     s32 sp14;
@@ -125,7 +125,7 @@ block_5:
     var_r31 = 0;
 loop_7:
     fn_800139B8((s32) (var_r30 + 0x15C), (s32) (var_r28_2 + 0x144), 0, (s32) var_r27_2);
-    if ((s16) M2C_FIELD(var_r27_2, s16 *, 0xC) < 0) {
+    if (M2C_FIELD(var_r27_2, s16 *, 0xC) < 0) {
         goto block_9;
     }
     fn_800134B4(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
@@ -187,7 +187,7 @@ block_17:
 block_20:
     M2C_FIELD(arg0, s16 *, 0x150) = 0;
     M2C_FIELD(arg0, s16 *, 0x156) = (s16) ((f32) (M2C_FIELD(arg0, s16 *, 0xDE) * 0xA000) / (f32) M2C_FIELD(arg0, s16 *, 0x1C2));
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
         goto block_22;
     }
     M2C_FIELD(arg0, s16 *, 0x1C0) = 1;
@@ -211,7 +211,7 @@ block_24:
 block_25:
     M2C_FIELD(arg0, s16 *, 0x150) = -0x4000;
     M2C_FIELD(arg0, s16 *, 0x156) = 0;
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x1C4) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x1C4) <= 0) {
         goto block_36;
     }
     M2C_FIELD(arg0, s16 *, 0x1C0) = 3;
@@ -255,7 +255,7 @@ block_31:
     if ((s32) M2C_FIELD(arg0, s32 *, 0x1D4) > 0) {
         goto block_36;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x1C4) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x1C4) <= 0) {
         goto block_34;
     }
     M2C_FIELD(arg0, s16 *, 0x1C0) = 3;
@@ -275,10 +275,10 @@ block_36:
     }
     M2C_FIELD(arg0, s16 *, 0xDE) = 0;
 block_38:
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
         goto block_41;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x1C0) != 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x1C0) != 0) {
         goto block_41;
     }
     M2C_FIELD(arg0, s16 *, 0xC8) = 0x4820;

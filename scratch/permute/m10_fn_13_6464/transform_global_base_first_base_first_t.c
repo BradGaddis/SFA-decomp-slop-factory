@@ -6,10 +6,10 @@ __declspec(section ".data") extern M2C_UNK lbl_13_bss_450;
 __declspec(section ".data") extern M2C_UNK lbl_13_data_140;
 __declspec(section ".data") extern s32 lbl_13_rodata_4E0;
 __declspec(section ".data") extern const f32 lbl_13_rodata_6A0;
-__declspec(section ".data") extern f32 lbl_13_rodata_6BC;
-__declspec(section ".data") extern f32 lbl_13_rodata_6E4;
-__declspec(section ".data") extern f32 lbl_13_rodata_70C;
-__declspec(section ".data") extern f32 lbl_13_rodata_718;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6BC;
+__declspec(section ".data") extern const f32 lbl_13_rodata_6E4;
+__declspec(section ".data") extern const f32 lbl_13_rodata_70C;
+__declspec(section ".data") extern const f32 lbl_13_rodata_718;
 __declspec(section ".data") extern f32 lbl_13_rodata_71C;
 __declspec(section ".data") extern f32 lbl_13_rodata_720;
 extern M2C_UNK lbl_802B2900;
@@ -45,7 +45,7 @@ void fn_13_6464(u8 *arg0) {
 
     var_r26 = M2C_FIELD(arg0, u32 **, 0xC0);
     var_r24 = &lbl_13_rodata_4E0;
-    temp_f31 = lbl_13_rodata_720;
+    temp_f30 = lbl_13_rodata_71C;
     if (var_r26 == NULL) {
         goto block_3;
     }
@@ -123,8 +123,8 @@ block_22:
     goto block_44;
 block_24:
     temp_f29 = lbl_13_rodata_718;
-    temp_f30 = lbl_13_rodata_71C;
     var_r27 = arg0;
+    temp_f31 = lbl_13_rodata_720;
     var_r23 = 0;
 loop_25:
     temp_f28 = temp_f29 * fn_8015F068(*var_r24);

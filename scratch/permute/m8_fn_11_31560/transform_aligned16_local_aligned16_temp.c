@@ -12,9 +12,9 @@ void fn_11_31560(void) {
     s32 *temp_r5_7;
     s32 *temp_r5_8;
     s32 temp_ctr;
-    s32 temp_ctr_2;
+    s32 __attribute__((aligned(16))) temp_ctr_2;
     s32 temp_ctr_3;
-    s32 __attribute__((aligned(16))) temp_ctr_4;
+    s32 temp_ctr_4;
     s32 temp_ctr_5;
     s32 temp_r0;
     s32 temp_r0_2;
@@ -99,8 +99,8 @@ void fn_11_31560(void) {
                     if ((u32) M2C_FIELD(temp_r5_2, u32 *, 0x18) == 0U) {
 
                     } else {
-                        temp_r5_4 = temp_r5_3 + 0x18;
-                        phi_r5_3 = temp_r5_4;
+  phi_r5_3 = temp_r5_4;
+                         temp_r5_4 = temp_r5_3 + 0x18;
                         if ((u32) M2C_FIELD(temp_r5_3, u32 *, 0x18) == 0U) {
 
                         } else {

@@ -60,8 +60,8 @@ block_2:
     if ((u32) sp50 != 3) {
         goto block_39;
     }
-  temp_r27 = (void *) (lbl_80385BDC + lbl_80385BE4);
-   var_r26 = (short *) (*((u8 *)&lbl_80221C7C + (M2C_FIELD(&lbl_8029AB30, s32 *, 0x4D8) * 4)));
+  var_r26 = (short *) (*((u8 *)&lbl_80221C7C + (M2C_FIELD(&lbl_8029AB30, s32 *, 0x4D8) * 4)));
+   temp_r27 = (void *) (lbl_80385BDC + lbl_80385BE4);
     DCFlushRange( (void *)(M2C_UNK)(temp_r27) , (void *)(M2C_UNK)(sp2C) );
     var_r25 = (unsigned char *) (temp_r27);
     goto loop_36;

@@ -62,7 +62,7 @@ void fn_11_3BB18(void const *arg0, void *arg1) {
                 fn_800D245C(&arg_sp18);
                 fn_80015AB8(0);
                 arg_sp10 = arg_sp28;
-                arg_sp14 = arg_sp2C;
+                *((s32 *) &arg_sp14) = arg_sp2C;
                 fn_800D23DC(&arg_sp10);
             }
         }

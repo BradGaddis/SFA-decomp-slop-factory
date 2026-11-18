@@ -4,9 +4,9 @@
 u32 fn_801D30B0(u32 arg0, u32 arg1, u32 arg2) {
     s32 spC;
     s32 sp8;
-    s16 temp_r7_11;
-    s16 temp_r7_10;
     s32 temp_r0;
+    s16 __attribute__((aligned(16))) temp_r7_11;
+    s16 temp_r7_10;
     s32 temp_r0_4;
     s32 temp_r10;
     s32 temp_r6;

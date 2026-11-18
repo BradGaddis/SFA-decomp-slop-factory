@@ -14,13 +14,13 @@ void fn_8_354B0(s32 arg0, void *arg3) {
     s32 sp74;
     s32 sp70;
     s32 sp6C;
-    s32 sp50;
+    s32 sp68;
     s32 sp64;
     s32 sp60;
     s32 sp5C;
     s32 sp58;
     s32 sp54;
-    s32 sp68;
+    s32 sp50;
     s32 sp4C;
     s32 sp48;
     s32 sp44;
@@ -33,11 +33,11 @@ void fn_8_354B0(s32 arg0, void *arg3) {
     s32 sp28;
     s32 sp24;
     s32 sp20;
-    s32 sp1C;
+    u8 *spC;
     s32 sp18;
     s32 sp14;
     s32 sp10;
-    u8 *spC;
+    s32 sp1C;
     s32 sp8;
 
     *((s32 *) &sp8) = arg0;

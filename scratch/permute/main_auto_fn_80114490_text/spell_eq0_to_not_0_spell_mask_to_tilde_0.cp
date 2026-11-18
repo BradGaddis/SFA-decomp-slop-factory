@@ -26,9 +26,9 @@ extern "C" const f32 lbl_8038A568;
     extern M2C_UNK fn_80114788;
 extern "C" u32 fn_80114490(u32 arg0) {
     M2C_UNK *var_r3;
-    s32 var_r6;
     s32 var_r31_2;
     s32 var_r31;
+    s32 var_r6;
     s32 var_r6_2;
     u32 *temp_r4;
     u32 temp_r0;

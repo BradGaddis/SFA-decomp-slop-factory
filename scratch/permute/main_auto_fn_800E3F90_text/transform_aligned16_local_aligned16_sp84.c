@@ -1,10 +1,9 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_80214B90;
 extern const f32 lbl_80385B08;
 extern const f32 lbl_803895A8;
-extern volatile f32 lbl_803895B4;
+extern f32 lbl_803895B4;
 extern volatile f32 lbl_803895F4;
 extern f32 lbl_80389604;
 extern f32 lbl_80389608;
@@ -115,8 +114,8 @@ loop_6:
                 temp_f7 = lbl_803895F4 * (f32) fn_801F9500();
                 *((s32 *) &sp4C) = var_f8;
                 *((s32 *) &sp50) = temp_f31;
-  sp48 = temp_f1;
-   temp_f1 = (lbl_80389610 * temp_f6) + (lbl_8038960C + (temp_f7 / lbl_803895B4));
+                temp_f1 = (lbl_80389610 * temp_f6) + (lbl_8038960C + (temp_f7 / lbl_803895B4));
+                sp48 = temp_f1;
                 sp4C = var_f8 + M2C_FIELD(temp_r3, f32 *, 0x84);
                 sp48 = (f32) temp_f1 + M2C_FIELD(temp_r3, f32 *, 0x80);
                 sp50 = (f32) temp_f31 + M2C_FIELD(temp_r3, f32 *, 0x88);

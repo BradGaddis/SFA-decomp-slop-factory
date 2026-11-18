@@ -59,7 +59,7 @@ u32 fn_801BC994(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_FIELD(temp_r27, u32 *, 0x18) = (u32) (arg1 + 0x40);
     temp_r4_3 = M2C_FIELD(arg3, s32 *, 4) + temp_r29;
     M2C_FIELD(temp_r27, s32 *, 0x24) = temp_r4_3;
-    M2C_FIELD(temp_r27, s32 *, 0x28) = (s32) (temp_r4_3 + (temp_r31 + temp_r23_2));
+    M2C_FIELD(temp_r27, s32 *, 0x28) = (s32) (temp_r4_3 + (temp_r23_2 + temp_r31));
     temp_r26(temp_r27, temp_r4_3);
     M2C_FIELD(temp_r27, s32 *, 0x20) = (s32) temp_r30;
     M2C_FIELD(temp_r27, u32 *, 0x18) = (u32) (arg1 + 0x80);

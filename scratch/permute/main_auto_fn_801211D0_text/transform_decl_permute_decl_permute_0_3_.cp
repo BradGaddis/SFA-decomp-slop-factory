@@ -26,7 +26,7 @@ extern "C" void fn_801211D0(u32 arg0) {
     u8 *var_r5;
 
     temp_r5 = (unsigned char *) (M2C_FIELD(arg0, void **, 0xC0));
-    var_r8 = arg0;
+    *((s32 *) &var_r8) = arg0;
     var_r4 = 0;
     M2C_FIELD(temp_r5, s32 *, 0x94) = (s32) ((lbl_8038A748 * lbl_80385B08) + (f32) M2C_FIELD(temp_r5, s32 *, 0x94));
     M2C_FIELD(temp_r5, s32 *, 0x154) = (s32) ((lbl_8038A748 * lbl_80385B08) + (f32) M2C_FIELD(temp_r5, s32 *, 0x154));

@@ -7,8 +7,8 @@ extern s32 lbl_80386AA8;
 u32 fn_8017B180(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     u16 __attribute__((aligned(16))) s0;
     s32 temp_r0;
-    s32 temp_r0_2;
-    s32 temp_r0_3;
+    s32 __attribute__((aligned(16))) temp_r0_2;
+    s32 __attribute__((aligned(16))) temp_r0_3;
     s32 temp_r0_4;
     s32 temp_r0_5;
     s32 temp_r0_6;
@@ -28,7 +28,7 @@ u32 fn_8017B180(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     var_r25 = arg1;
     temp_r3 = fn_8017C534((void *) arg0);
-    if (temp_r3 >= 1) {
+    keep the source, add -opt nocse so 1 is reloaded per chain {
         goto block_2;
     }
     return -2U;
@@ -81,7 +81,7 @@ loop_3:
     }
 block_12:
     var_r0 = 0x10;
-    if (0x10 > var_r3) {
+    if (!(0x10 <= var_r3)) {
         goto block_14;
     }
     var_r0 = 0x20;
@@ -104,7 +104,7 @@ block_17:
     return -3U;
 block_19:
     var_r28 = var_r3_2;
-    keep the source, add -opt nocse so 0x10000000U is reloaded per chain {
+    if (!(var_r3_2 < 0x10000000U)) {
         goto block_21;
     }
     var_r28 = var_r3_2 + lbl_80386AA0;

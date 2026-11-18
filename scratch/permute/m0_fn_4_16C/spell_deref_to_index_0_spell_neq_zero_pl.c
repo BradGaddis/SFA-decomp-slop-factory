@@ -9,7 +9,7 @@ __declspec(section ".data") extern f32 lbl_4_rodata_78;
 __declspec(section ".data") extern f32 lbl_4_rodata_7C;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802A2E54;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 
 s32 fn_4_16C(void) {
     s32 sp2C;
@@ -82,12 +82,12 @@ s32 fn_4_16C(void) {
     sp24 = 0;
     sp28 = 0;
     sp2C = 0;
-    sp8 = lbl_4_rodata_70;
+    phi_r24 = &lbl_802A2E54;
+    phi_r23 = &lbl_802A2E54;
+    *((s32 *) &sp8) = lbl_4_rodata_70;
     phi_r26 = &spC;
     phi_r20 = 0U;
     phi_r25 = &lbl_802A2B60;
-    phi_r24 = &lbl_802A2E54;
-    phi_r23 = &lbl_802A2E54;
     phi_r22 = &lbl_802A2E54;
     phi_r21 = &spC;
     phi_r28 = 0;
@@ -97,10 +97,10 @@ s32 fn_4_16C(void) {
         if (M2C_FIELD(&lbl_802A2B60, u8 *, 0x152) & (1 << phi_r20)) {
             if ((s8) M2C_FIELD(phi_r25, u8 *, 0x15) <= 0) {
                 if (M2C_FIELD(&lbl_802A2E54, u8 *, 0) & 1) {
-                    if ((s16) M2C_FIELD(phi_r25, s16 *, 0x18) > 0) {
+                    if (M2C_FIELD(phi_r25, s16 *, 0x18) > 0) {
                         goto block_7;
                     }
-                } else if ((s16) M2C_FIELD(phi_r25, s16 *, 0x1C) > 0) {
+                } else if (M2C_FIELD(phi_r25, s16 *, 0x1C) > 0) {
 block_7:
                     if (fn_8001DBB8(phi_r20) != 0) {
                         goto block_8;
@@ -258,19 +258,19 @@ block_8:
         if ((s32) phi_r4_2[0] > sp20) {
             sp10 += 1;
         }
-        if ((s32) *phi_r4_2 > sp24) {
+        if ((s32) phi_r4_2[0] > sp24) {
             sp14 += 1;
         }
         if ((s32) *phi_r4_2 > (s32) M2C_FIELD(&sp20, s32 *, 8)) {
             sp18 += 1;
         }
-        if ((s32) *phi_r4_2 > (s32) M2C_FIELD(&sp20, s32 *, 0xC)) {
+        if ((s32) phi_r4_2[0] > (s32) M2C_FIELD(&sp20, s32 *, 0xC)) {
             sp1C += 1;
         }
         temp_ctr_3 = phi_ctr_3 - 1;
         phi_r4_2 += 4;
         phi_ctr_3 = temp_ctr_3;
-    } while (temp_ctr_3 != 0);
+    } while (temp_ctr_3);
     phi_r3_2 = 0;
     phi_r4_3 = 0;
     phi_ctr_4 = 4;
@@ -281,7 +281,7 @@ block_8:
             phi_r5_2 = 1;
         }
         if (phi_r3_2 == sp14) {
-            sp14 = phi_r4_3;
+            *((s32 *) &sp14) = phi_r4_3;
             phi_r5_2 = 1;
         }
         if (phi_r3_2 == sp18) {
@@ -289,10 +289,10 @@ block_8:
             phi_r5_2 = 1;
         }
         if (phi_r3_2 == sp1C) {
-            sp1C = phi_r4_3;
+            *((s32 *) &sp1C) = phi_r4_3;
             phi_r5_2 = 1;
         }
-        if (phi_r5_2 != 0) {
+        if (phi_r5_2) {
             phi_r4_3 += 1;
         }
         temp_ctr_4 = phi_ctr_4 - 1;

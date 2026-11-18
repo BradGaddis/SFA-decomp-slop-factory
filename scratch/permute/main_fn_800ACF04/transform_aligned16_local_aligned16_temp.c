@@ -140,8 +140,8 @@ u32 fn_800ACF04(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
     M2C_UNK (*temp_r12_6)(void *, void *, u16);
     f32 *temp_r4_7;
     f32 temp_f0;
-    f32 temp_f0_3;
     f32 temp_f0_2;
+    f32 temp_f0_3;
     f32 __attribute__((aligned(16))) temp_f0_4;
     f32 temp_f0_5;
     f32 temp_f0_6;

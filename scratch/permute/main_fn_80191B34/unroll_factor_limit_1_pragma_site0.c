@@ -7,7 +7,7 @@ __declspec(section ".data") extern M2C_UNK lbl_80333EE8;
 extern s32 lbl_80386B00;
 extern s32 lbl_80386B40;
 
-void fn_80191B34(u32 arg0, u32 arg1, s32 arg_sp8, s32 arg_spC) {
+u32 fn_80191B34(u32 arg0, u32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg_sp8, s32 arg_spC) {
     s32 temp_r0;
     s32 temp_r0_10;
     s32 temp_r0_11;
@@ -112,15 +112,15 @@ void fn_80191B34(u32 arg0, u32 arg1, s32 arg_sp8, s32 arg_spC) {
     temp_r31 = (u8 *)&lbl_80333EE8 + temp_r4;
     M2C_FIELD(temp_r31, u32 *, 0) = arg0;
     M2C_FIELD(temp_r31, s32 *, 4) = (s32) (arg1 & 7);
-    M2C_FIELD(temp_r31, s32 *, 8) = (s32) M2C_ERROR(/* Read from unset register $r5 */);
-    M2C_FIELD(temp_r31, s32 *, 0xC) = (s32) M2C_ERROR(/* Read from unset register $r6 */);
-    M2C_FIELD(temp_r31, s32 *, 0x10) = (s32) M2C_ERROR(/* Read from unset register $r7 */);
-    M2C_FIELD(temp_r31, s32 *, 0x14) = (s32) M2C_ERROR(/* Read from unset register $r8 */);
-    M2C_FIELD(temp_r31, s32 *, 0x18) = (s32) M2C_ERROR(/* Read from unset register $r9 */);
-    M2C_FIELD(temp_r31, s32 *, 0x1C) = (s32) M2C_ERROR(/* Read from unset register $r10 */);
+    M2C_FIELD(temp_r31, s32 *, 8) = arg2;
+    M2C_FIELD(temp_r31, s32 *, 0xC) = arg3;
+    M2C_FIELD(temp_r31, s32 *, 0x10) = arg4;
+    M2C_FIELD(temp_r31, s32 *, 0x14) = arg5;
+    M2C_FIELD(temp_r31, s32 *, 0x18) = arg6;
+    M2C_FIELD(temp_r31, s32 *, 0x1C) = arg7;
     M2C_FIELD(temp_r31, s32 *, 0x20) = arg_sp8;
     M2C_FIELD(temp_r31, s32 *, 0x24) = arg_spC;
-    fn_801918BC((u32) temp_r31, temp_r4, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */));
+    fn_801918BC((u32) temp_r31, temp_r4);
     if (M2C_FIELD(temp_r31, s32 *, 4) & 4) {
         M2C_FIELD(temp_r31, u16 *, 0x40) = 0U;
     } else {
@@ -600,5 +600,5 @@ void fn_80191B34(u32 arg0, u32 arg1, s32 arg_sp8, s32 arg_spC) {
     M2C_FIELD(arg0, s16 *, 0x16C) = 0;
     M2C_FIELD(arg0, u16 *, 0x144) = var_r30;
     M2C_FIELD(arg0, s32 *, 0x1C) = (s32) (M2C_FIELD(arg0, s32 *, 0x1C) | 0x212);
-    OSRestoreInterrupts(temp_r3);
+    return OSRestoreInterrupts(temp_r3);
 }

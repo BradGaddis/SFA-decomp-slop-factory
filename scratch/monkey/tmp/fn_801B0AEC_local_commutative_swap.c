@@ -6,7 +6,7 @@ __declspec(section ".data") extern s32 lbl_8036A4D8;
 
 u32 fn_801B0AEC(f32 farg0, f32 farg1) {
     u32 phi_r11;
-    s32 phi_ctr;
+    u32 temp_r8;
     s32 temp_ctr;
     s32 temp_r4_2;
     f64 temp_f10_2;
@@ -18,7 +18,7 @@ u32 fn_801B0AEC(f32 farg0, f32 farg1) {
     M2C_UNK *phi_r10;
     u32 temp_r6;
     u32 temp_r4;
-    u32 temp_r8;
+    s32 phi_ctr;
 
     fn_801B028C();
     lbl_8036A4D8 = M2C_ERROR(/* Read from unset register $r3 */);
@@ -39,12 +39,12 @@ u32 fn_801B0AEC(f32 farg0, f32 farg1) {
         temp_r8 = (phi_r11 + 9) * 8;
         temp_r4_2 = phi_r4 + 0x40;
         *((u8 *)&lbl_8036A2D8 + ((phi_r11 + 7) * 8)) = temp_f10 * M2C_FIELD(&lbl_80219FE0, f64 *, 0x38);
-        *((u8 *)&lbl_8036A2D8 + temp_r4_2) = temp_f10_2 * M2C_FIELD(&lbl_80219FE0, f64 *, 0);
+        *((u8 *)&temp_r4_2 + lbl_8036A2D8) = temp_f10_2 * M2C_FIELD(&lbl_80219FE0, f64 *, 0);
         temp_r7 = (phi_r11 + 0xB) * 8;
         *((u8 *)&lbl_8036A2D8 + temp_r8) = temp_f10_2 * M2C_FIELD(&lbl_80219FE0, f64 *, 8);
         temp_r6 = (phi_r11 + 0xC) * 8;
         temp_r5 = (phi_r11 + 0xD) * 8;
-        *((u8 *)&lbl_8036A2D8 + ((phi_r11 + 0xA) * 8)) = temp_f10_2 * M2C_FIELD(&lbl_80219FE0, f64 *, 0x10);
+        *((u8 *)&lbl_8036A2D8 + ((phi_r11 + 0xA) * 8)) = M2C_FIELD * temp_f10_2(&lbl_80219FE0, f64 *, 0x10);
         *((u8 *)&lbl_8036A2D8 + temp_r7) = temp_f10_2 * M2C_FIELD(&lbl_80219FE0, f64 *, 0x18);
         temp_r3 = (phi_r11 + 0xE) * 8;
         *((u8 *)&lbl_8036A2D8 + temp_r6) = temp_f10_2 * M2C_FIELD(&lbl_80219FE0, f64 *, 0x20);

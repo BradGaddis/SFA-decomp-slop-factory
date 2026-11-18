@@ -1,5 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
@@ -61,7 +59,7 @@ u32 fn_801CD5C4(u32 arg0, u32 arg1, u32 arg2) {
 
     temp_r6 = M2C_FIELD(arg2, s32 *, 8);
     temp_r7 = M2C_FIELD(arg2, u32 *, 4);
-    sp5C = temp_r7;
+    *((s32 *) &sp5C) = temp_r7;
     temp_r7_2 = temp_r7 + temp_r6;
     *((s32 *) &sp60) = temp_r7_2;
     temp_r7_3 = temp_r7_2 + M2C_FIELD(arg2, s32 *, 0xC);
@@ -153,7 +151,7 @@ block_15:
     var_r27_2 = 5;
     sp38 = temp_r4_2;
     sp34 = sp60;
-    if (temp_r4_2 > 0) {
+    if (!(temp_r4_2 <= 0)) {
         goto block_17;
     }
     var_r3_2 = fn_801CEB3C(0, -0xFFFBF4);
@@ -216,7 +214,7 @@ block_28:
     var_r28_3 = 1;
     var_r27_3 = 5;
     *((s32 *) &sp1C) = sp64;
-    *((s32 *) &sp20) = temp_r4_3;
+    sp20 = temp_r4_3;
     if (temp_r4_3 > 0) {
         goto block_30;
     }
@@ -279,7 +277,7 @@ block_39:
     M2C_FIELD(arg1, s32 *, 0x174) = 0;
     M2C_FIELD(arg1, s32 *, 0x178) = 0;
     M2C_FIELD(arg1, void **, 0x17C) = (void *) (arg0 + 0x16A8);
-    if (!(0 < 0x10)) {
+    if (0 >= 0x10) {
     return var_r3_2;
     }
     M2C_FIELD(M2C_FIELD(arg1, void **, 0x17C), s32 *, 0) = 0;

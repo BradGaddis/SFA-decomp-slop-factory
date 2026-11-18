@@ -62,8 +62,7 @@ block_11:
     temp_r3 = M2C_FIELD(temp_r30, s32 *, 0xE8) + (s32) (lbl_80387AB0 * (lbl_80387AB4 / lbl_80385AF8));
     M2C_FIELD(temp_r30, s32 *, 0xE8) = temp_r3;
     M2C_FIELD(temp_r30, f32 *, 0xCC) = (f32) ((lbl_80387AAC * fn_8015EFD0(temp_r3)) + lbl_80387AAC);
-    var_r3 = M2C_FIELD(((u8 *);
-    var_r3 = var_r3 & lbl_8029A8B0 + (M2C_FIELD(temp_r30, u32 *, 0xE0) * 0x98)), u32 *, 0x10);
+    var_r3 = M2C_FIELD(((u8 *)&lbl_8029A8B0 + (M2C_FIELD(temp_r30, u32 *, 0xE0) * 0x98)), u32 *, 0x10);
     if (!(var_r3 & 0x100)) {
         goto block_14;
     }

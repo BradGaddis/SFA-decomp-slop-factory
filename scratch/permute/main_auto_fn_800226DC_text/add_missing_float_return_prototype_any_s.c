@@ -23,6 +23,8 @@ extern f32 lbl_80387028;
 extern const f32 lbl_8038702C;
 extern const f32 lbl_80387030;
 
+extern f32 fn_8015EFD0();
+extern f64 fn_8015F068();
 u32 fn_800226DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 sp10;
     f32 spC;
@@ -121,13 +123,13 @@ block_6:
 
         } else {
             temp_f1_2 = temp_f5 - temp_f3;
+            /* add `extern f32 fn_8015F068(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_ret_2 = fn_8015F068((u32) (s32) (lbl_8038701C * (temp_f1_2 / (temp_f4 - temp_f3))), (u32) var_r4_2, temp_f1_2);
             temp_f1_3 = M2C_BITWISE(f32, temp_ret_2);
             var_r4_2 = (u8) (u32) (u64) temp_ret_2;
             var_f30 += -var_f30 * temp_f1_3;
         }
         temp_f1_4 = lbl_80387020 * (lbl_803851B8 * M2C_FIELD(arg0, f32 *, 0xC0));
-        /* add `extern f32 fn_8015F068(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_ret_3 = fn_8015F068((u32) (s32) (temp_f1_4 / lbl_80387010), (u32) var_r4_2, temp_f1_4);
         temp_f1_5 = lbl_80387020 * (lbl_803851B8 * M2C_FIELD(arg0, f32 *, 0xC0));
         temp_f29_2 = lbl_803851BC * var_f30 * -M2C_BITWISE(f32, temp_ret_3);

@@ -17,6 +17,7 @@ extern const f32 lbl_80387880;
 extern f32 lbl_8038788C;
 extern const f32 lbl_8038789C;
 
+extern f32 fn_80061F84();
 u32 fn_8004D5F0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     M2C_UNK sp2C;
     f32 sp28;
@@ -144,7 +145,7 @@ u32 fn_8004D5F0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     fn_8003B898(arg0 + 0x80, arg0 + 0x348, arg0 + 0x33C, 1, ((s32)0));
     var_r3 = fn_8004A6E8(arg0, 0U, ((s32)0), ((s32)0));
     ((s32)0);
-    if (var_f31 == lbl_80387808) {
+    if (lbl_80387808 == var_f31) {
         fn_800472AC((s32) arg0);
         temp_r3 = M2C_FIELD(arg0, s32 *, 0x3D4);
         if ((temp_r3 >= 0) && (fn_80090D98((u32) temp_r3) != 0)) {
@@ -166,12 +167,12 @@ u32 fn_8004D5F0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
         if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x154) == 0) {
             M2C_FIELD(arg0, s16 *, 0xDE) = 0;
         }
+        /* add `extern f32 fn_800328A8(s32);` at file scope if retail shows a bare `bl` with no conversion */
         var_r3 = fn_800328A8(arg0, 0U, (u32) ((u8 *)&lbl_802279D8 + (M2C_FIELD(arg0, u8 *, 0x155) * 0x18)));
     }
     if (!(M2C_FIELD(arg0, u16 *, 0x132) & 0x2000)) {
         M2C_FIELD(arg0, u32 *, 0x3D8) = fn_80091020(M2C_FIELD(arg0, u32 *, 0x3D8), lbl_8038780C);
         M2C_FIELD(arg0, u8 *, 0x10D) = (u8) (M2C_FIELD(arg0, u8 *, 0x10D) & ~4);
-        /* add `extern f32 fn_80047C18(s32);` at file scope if retail shows a bare `bl` with no conversion */
         var_r3 = fn_80047C18(arg0, 3, 0);
     }
     return var_r3;

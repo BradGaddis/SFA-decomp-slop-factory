@@ -16,11 +16,11 @@ extern "C" const f32 lbl_803897DC;
 extern "C" u32 fn_800EB2E4(u32 arg0) {
     u8 __attribute__((aligned(16))) var_r7;
     u32 *var_r4;
-    u32 temp_r3;
+    u32 __attribute__((aligned(16))) temp_r3;
     u32 __attribute__((aligned(16))) var_r0;
     u32 __attribute__((aligned(16))) var_r9;
     u8 temp_r0;
-    u8 temp_r0_2;
+    u8 __attribute__((aligned(16))) temp_r0_2;
     u8 var_r6;
     u32 var_ctr;
     u32 b0;
@@ -30,7 +30,7 @@ extern "C" u32 fn_800EB2E4(u32 arg0) {
     if ((var_r4 != NULL) && ((u32) *var_r4 == (u32) M2C_FIELD(&lbl_80386220, u32 *, 4))) {
         var_r6 = 1;
     }
-    if (var_r6 != 0) {
+    if (var_r6) {
         var_r7 = 0;
         if ((var_r4 != NULL) && ((u32) *var_r4 == (u32) M2C_FIELD(&lbl_80386220, u32 *, 4))) {
             var_r7 = 1;

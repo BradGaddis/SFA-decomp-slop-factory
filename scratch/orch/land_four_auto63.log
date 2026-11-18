@@ -1,0 +1,130 @@
+[land] verify 1/4 main:auto_fn_8006BA14_text
+[land] verify 2/4 m8:fn_11_34498
+[land] verify 3/4 main:auto_fn_8004CF68_text
+[land] verify 4/4 main:auto_fn_8001ACA4_text
+[land] verify: 4 ok, 0 refused in 2.29s
+[land] image proof: 4 row(s), batch build
+[land] image proof: batch SAFE in 73.58s; registering + submitting
+[land] drain finished in 128.0s; reconciling the wall atlas
+{
+ "manifest": "scratch/orch/install_four_auto63.json",
+ "wave": "factory_land_13",
+ "rows": 4,
+ "verified": [
+  {
+   "unit": "main:auto_fn_8006BA14_text",
+   "ok": true,
+   "size": {
+    "cand": 116,
+    "retail": 116,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "m8:fn_11_34498",
+   "ok": true,
+   "size": {
+    "cand": 138,
+    "retail": 138,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8004CF68_text",
+   "ok": true,
+   "size": {
+    "cand": 418,
+    "retail": 418,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  },
+  {
+   "unit": "main:auto_fn_8001ACA4_text",
+   "ok": true,
+   "size": {
+    "cand": 164,
+    "retail": 164,
+    "delta": 0
+   },
+   "seq_exact": 100.0,
+   "not_installable": [],
+   "attempts": 1
+  }
+ ],
+ "refused": [],
+ "confirm": true,
+ "build_scope": {
+  "ok": true,
+  "total_edges": 24,
+  "compiles": [],
+  "deps_bytes": 781816
+ },
+ "timings": {
+  "preflight": 0.21,
+  "verify": 2.29,
+  "image_proof": 73.58,
+  "register": 8.05,
+  "submit": 240.68,
+  "drain": 128.0,
+  "wall_atlas": 34.0
+ },
+ "clean_manifest": "scratch/orch/manifest.land.json",
+ "proof": {
+  "total": 4,
+  "safe": [
+   "main:auto_fn_8006BA14_text",
+   "m8:fn_11_34498",
+   "main:auto_fn_8004CF68_text",
+   "main:auto_fn_8001ACA4_text"
+  ],
+  "bad": [],
+  "batch": true
+ },
+ "safe": [
+  "m8:fn_11_34498",
+  "main:auto_fn_8001ACA4_text",
+  "main:auto_fn_8004CF68_text",
+  "main:auto_fn_8006BA14_text"
+ ],
+ "registered": [
+  "main:auto_fn_8006BA14_text",
+  "m8:fn_11_34498",
+  "main:auto_fn_8004CF68_text",
+  "main:auto_fn_8001ACA4_text"
+ ],
+ "submit": {
+  "rc": 0,
+  "out": "  SAFE main:auto_fn_8006BA14_text\n  SAFE m8:fn_11_34498\n  SAFE main:auto_fn_8004CF68_text\n  SAFE main:auto_fn_8001ACA4_text\nlink_screen: 4/4 link-safe\n{\n \"queued\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/pending/20261118-081555-factory_land_13.json\",\n \"units\": 4,\n \"already_queued\": 0,\n \"replaced\": 0\n}\n"
+ },
+ "drain": {
+  "rc": 0,
+  "out": "nstalled=4 dropped=0 rc=0 (gate)\n  shapes: +0 registered, 7298 unit shapes / 9952 distinct\n{\n \"drained\": true,\n \"units\": 4,\n \"dropped_in_preflight\": 0,\n \"installed\": 4,\n \"returncode\": 0,\n \"verdict\": \"installed\",\n \"conflicts\": 0,\n \"conflict_examples\": [],\n \"seconds\": 123.0,\n \"log\": \"/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/drain.log\",\n \"status\": {\n  \"pending_files\": [],\n  \"recent\": [\n   {\n    \"wave\": \"factory_land_13\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_13\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_12\",\n    \"units\": 4,\n    \"installed\": 4,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_12\",\n    \"units\": 4,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_11\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_10\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_11\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_10\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_10\",\n    \"units\": 2,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_9\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_9\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_8\",\n    \"units\": 3,\n    \"installed\": 3,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_8\",\n    \"units\": 3,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_7\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_7\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_6\",\n    \"units\": 1,\n    \"installed\": 1,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_6\",\n    \"units\": 1,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   },\n   {\n    \"wave\": \"factory_land_5\",\n    \"units\": 5,\n    \"installed\": 5,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"laneZ_land\",\n    \"units\": 2,\n    \"installed\": 2,\n    \"verdict\": \"installed\"\n   },\n   {\n    \"wave\": \"factory_land_5\",\n    \"units\": 5,\n    \"installed\": 0,\n    \"verdict\": \"submitted\"\n   }\n  ]\n }\n}\n",
+  "waited_for_other_drain": false
+ },
+ "landed": [
+  "m8:fn_11_34498",
+  "main:auto_fn_8001ACA4_text",
+  "main:auto_fn_8004CF68_text",
+  "main:auto_fn_8006BA14_text"
+ ],
+ "frontier_pruned": 4,
+ "wall_atlas": {
+  "rc": 0,
+  "out": "o_fn_8001ACA4_text)\n  installed   main:auto_fn_8004CF68_text  [no-compiling-body]  unit.status=matched (main:auto_fn_8004CF68_text)\n  installed   main:auto_fn_8006BA14_text  [no-compiling-body]  unit.status=matched (main:auto_fn_8006BA14_text)\n  installed   m8:fn_11_34498  [form-other]  unit.status=matched (m8:fn_11_34498)\nwall_atlas_reconcile: indexed 27504 defined symbol(s) across matched units\n"
+ },
+ "build_scope_after": {
+  "ok": true,
+  "total_edges": 2,
+  "deps_bytes": 781340
+ },
+ "ok": true
+}

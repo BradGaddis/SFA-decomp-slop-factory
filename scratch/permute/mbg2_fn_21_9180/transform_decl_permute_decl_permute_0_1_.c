@@ -1,9 +1,9 @@
 #include "types.h"
 
-extern M2C_UNK fn_21_6060();                /* extern */
-extern M2C_UNK fn_21_7C80(); /* extern */
-extern M2C_UNK fn_21_8980();           /* extern */
-extern M2C_UNK fn_21_8E40();                               /* extern */
+M2C_UNK fn_21_6060(void *, M2C_UNK);                /* extern */
+M2C_UNK fn_21_7C80(M2C_UNK, void *, void *, void *, void *, void *, void *, void *); /* extern */
+M2C_UNK fn_21_8980(M2C_UNK *, M2C_UNK *);           /* extern */
+M2C_UNK fn_21_8E40();                               /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_21_bss_18;
 __declspec(section ".data") extern M2C_UNK lbl_21_data_7390;
 __declspec(section ".data") extern f32 lbl_21_rodata_174;

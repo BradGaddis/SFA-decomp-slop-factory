@@ -64,9 +64,9 @@ void fn_6_DC70(void *arg0) {
     s32 var_r19;
     s32 var_r20;
     s32 var_r20_2;
-    s32 var_r21;
     u32 temp_ret;
     u8 temp_r0;
+    s32 var_r21;
 
     M2C_FIELD((M2C_FIELD(M2C_FIELD(arg0, void **, 0x1D4), s32 *, 0x10) + (M2C_FIELD(arg0, s32 *, 0x98) * 0x10)), s8 *, 8) = 1;
     if ((s32) M2C_FIELD(arg0, s32 *, 0x88) == 1) {
@@ -149,7 +149,7 @@ loop_18:
             }
             fn_800A6CF4(0xB4U);
             temp_f2_3 = lbl_6_rodata_7F4 + (f32) (M2C_FIELD(arg0, u8 *, 0x303) * 0x24);
-            var_f1 = M2C_BITWISE(f32, fn_800A1160(0x10020083U, (u32) (s32) lbl_6_rodata_7F0, (u32) (s32) (temp_f2_3 - lbl_6_rodata_7F8), (u32) &lbl_6_rodata_7F4, M2C_FIELD(arg0, f32 *, 0xB4), temp_f2_3, lbl_6_rodata_7F4, M2C_BITWISE(f32, (s32) lbl_6_rodata_7F0)));
+            var_f1 = M2C_BITWISE(f32, fn_800A1160(0x10020083U, (u32) (s32) lbl_6_rodata_7F0, (u32) (s32) (temp_f2_3 - lbl_6_rodata_7F8), (u32) &lbl_6_rodata_7F4, M2C_FIELD(arg0, f32 *, 0xB4), temp_f2_3, lbl_6_rodata_7F4, ((s32) lbl_6_rodata_7F0)));
             var_r20_2 = 0;
             temp_f26_2 = lbl_6_rodata_7F4;
             var_r21 = 0;

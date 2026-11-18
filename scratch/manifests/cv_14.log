@@ -1,0 +1,17 @@
+[1/8] m8:fn_11_168E8: no chain closes it
+[2/8] main:fn_8019F850: no chain closes it
+[3/8] m8:fn_11_11AF0: no chain closes it
+[4/8] main:auto_fn_800B2C9C_text: no chain closes it
+[5/8] mb01b:fn_15_2570: no chain closes it
+[6/8] mb10a:fn_18_22AC: no chain closes it
+[7/8] main:auto_fn_800267A4_text: no chain closes it
+[8/8] main:auto_fn_80018774_text: no chain closes it
+{
+ "units": 8,
+ "rows": 0,
+ "by_chain": {
+  "none": 8
+ },
+ "manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/manifests/cv_14.json",
+ "skipped": []
+}

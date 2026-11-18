@@ -375,7 +375,7 @@ block_81:
     }
     fn_800472AC((s32) arg0);
     temp_r3_9 = M2C_FIELD(arg0, s32 *, 0x3D4);
-    if (temp_r3_9 < 0) {
+    if (0 > temp_r3_9) {
         goto block_85;
     }
     if (fn_80090D98((u32) temp_r3_9) == 0) {

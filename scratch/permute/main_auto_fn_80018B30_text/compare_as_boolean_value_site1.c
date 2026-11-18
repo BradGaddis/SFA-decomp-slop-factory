@@ -70,7 +70,7 @@ block_7:
     temp_r0 = lbl_80385C24 - sp2C;
     lbl_80385C20 += sp2C;
     lbl_80385C24 = temp_r0;
-    if ((temp_r0 > 0) != 0) {
+    if (temp_r0 > 0) {
         goto block_17;
     }
     fn_8018D11C((s32) (u16) M2C_FIELD(&lbl_8029BD9C, s32 *, 0), 3);
@@ -82,7 +82,7 @@ block_7:
     temp_r4 = lbl_80385C18 - 1;
     var_r10 = &lbl_8029BD9C;
     var_r3 = temp_r4;
-    if (temp_r4 <= 0) {
+    if ((temp_r4 <= 0) != 0) {
         goto block_15;
     }
     temp_r0_2 = (u32) temp_r4 >> 1U;
@@ -156,7 +156,7 @@ block_17:
     var_r8_2 = 0;
     var_r10_2 = &lbl_8029BD9C;
     var_r3_2 = temp_r4_2;
-    if ((temp_r4_2 <= 0) != 0) {
+    if (temp_r4_2 <= 0) {
         goto block_25;
     }
     temp_r0_3 = (u32) temp_r4_2 >> 1U;

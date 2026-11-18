@@ -193,10 +193,10 @@ loop_16:
     return (u32) temp_r3;
 block_18:
     temp_r7_2 = M2C_FIELD(temp_r4, u8 *, 0xF) & 0xF;
-    if (!(temp_r7_2 < 2)) {
+    if (temp_r7_2 >= 2) {
         goto block_32;
     }
-    if (!(temp_r7_2 < 0)) {
+    if (temp_r7_2 >= 0) {
         goto block_21;
     }
     goto block_32;

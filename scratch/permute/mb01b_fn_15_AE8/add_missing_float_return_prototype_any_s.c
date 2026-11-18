@@ -306,6 +306,7 @@ void fn_15_AE8(void * __restrict arg0) {
             sp68 = temp_f1_3;
             sp64 = temp_f2_2;
             fn_8015ECE4(temp_f1_3, temp_f2_2, temp_f3_2, temp_f4_2);
+            /* add `extern f32 fn_8003C370(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_f1_4 = fn_8003C370((s32) &lbl_15_rodata_108, (s32) &lbl_15_rodata_104, (s32) &lbl_15_rodata_100, (s32) &lbl_15_rodata_FC, ((s32)0));
             if (temp_f1_4 > lbl_15_rodata_C0) {
                 if (temp_f1_4 > (lbl_15_rodata_10C * lbl_80385B00)) {
@@ -382,7 +383,7 @@ void fn_15_AE8(void * __restrict arg0) {
             temp_f3_3 = -M2C_FIELD(self, f32 *, 0xD0);
             temp_f1_7 = temp_f4_3 - M2C_FIELD(self, f32 *, 0x11C);
             temp_f2_3 = temp_f3_3 - M2C_FIELD(self, f32 *, 0x118);
-            sp54 = lbl_15_rodata_C0;
+            *((s32 *) &sp54) = lbl_15_rodata_C0;
             sp50 = temp_f1_7;
             sp4C = temp_f2_3;
             fn_8015ECE4(temp_f1_7, temp_f2_3, temp_f3_3, temp_f4_3);
@@ -662,7 +663,6 @@ void fn_15_AE8(void * __restrict arg0) {
             sp2C = temp_f1_13;
             sp28 = temp_f2_6;
             fn_8015ECE4(temp_f1_13, temp_f2_6, temp_f3_4, temp_f4_4);
-            /* add `extern f32 fn_8003C370(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_f1_14 = fn_8003C370((s32) &lbl_15_rodata_108, (s32) &lbl_15_rodata_104, (s32) &lbl_15_rodata_100, (s32) &lbl_15_rodata_FC, ((s32)0));
             if (temp_f1_14 > lbl_15_rodata_C0) {
                 if (temp_f1_14 > (lbl_15_rodata_10C * lbl_80385B00)) {

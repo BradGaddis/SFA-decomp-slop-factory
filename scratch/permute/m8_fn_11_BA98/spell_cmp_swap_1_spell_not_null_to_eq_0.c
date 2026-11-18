@@ -50,7 +50,7 @@ u32 fn_11_BA98(u8 *arg0, s32 arg1) {
             if (arg1 < 0x71) {
                 goto block_10;
             }
-            if (0x73 > arg1) {
+            if (arg1 < 0x73) {
                 arg_sp40 = lbl_11_rodata_92C;
                 arg_sp44 = lbl_11_rodata_92C;
                 arg_sp48 = lbl_11_rodata_96C;

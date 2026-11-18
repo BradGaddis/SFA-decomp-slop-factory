@@ -84,11 +84,11 @@ s32 fn_4_16C(void) {
     sp2C = 0;
     phi_r24 = &lbl_802A2E54;
     phi_r23 = &lbl_802A2E54;
-    phi_r22 = &lbl_802A2E54;
     *((s32 *) &sp8) = lbl_4_rodata_70;
     phi_r26 = &spC;
     phi_r20 = 0U;
     phi_r25 = &lbl_802A2B60;
+    phi_r22 = &lbl_802A2E54;
     phi_r21 = &spC;
     phi_r28 = 0;
     phi_r28_2 = 0;
@@ -255,7 +255,7 @@ block_8:
     phi_r4_2 = &sp20;
     phi_ctr_3 = 4;
     do {
-        if ((s32) *phi_r4_2 > sp20) {
+        if ((s32) phi_r4_2[4] > sp20) {
             sp10 += 1;
         }
         if ((s32) *phi_r4_2 > sp24) {
@@ -264,7 +264,7 @@ block_8:
         if ((s32) *phi_r4_2 > (s32) M2C_FIELD(&sp20, s32 *, 8)) {
             sp18 += 1;
         }
-        if ((s32) phi_r4_2[4] > (s32) M2C_FIELD(&sp20, s32 *, 0xC)) {
+        if ((s32) phi_r4_2[0] > (s32) M2C_FIELD(&sp20, s32 *, 0xC)) {
             sp1C += 1;
         }
         temp_ctr_3 = phi_ctr_3 - 1;

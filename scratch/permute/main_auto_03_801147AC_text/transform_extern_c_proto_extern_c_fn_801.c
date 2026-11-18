@@ -2,11 +2,11 @@
 
 extern u8 *lbl_80386420;
 
-s32 fn_801147AC(s16 arg0) {
-    if ((arg0 < 0x100) && (arg0 >= 0) && ((void *) lbl_80386420 != NULL) && ((s8) M2C_FIELD((lbl_80386420 + (arg0 * 2)), u8 *, 0x60) == -2)) {
-        return 1;
+u32 fn_801147AC(u32 arg0) {
+    if (((s16) arg0 < 0x100) && ((s16) arg0 >= 0) && ((void *) lbl_80386420 != NULL) && ((s8) M2C_FIELD((lbl_80386420 + ((s16) arg0 * 2)), u8 *, 0x60) == -2)) {
+        return 1U;
     }
-    return 0;
+    return 0U;
 }
 
 extern "C" s8 fn_801147F4(void) {
@@ -52,10 +52,15 @@ extern "C" s8 fn_801147F4(void) {
     return var_r3;
 }
 
-void fn_801148EC(s8 arg0, s8 arg1) {
-    if (((void *) lbl_80386420 != NULL) && (arg0 >= 0) && (arg0 < 4)) {
-        M2C_FIELD((lbl_80386420 + arg0), s8 *, 0x2BC) = arg1;
+u32 fn_801148EC(u32 arg0) {
+    void *temp_r3;
+
+    if (((void *) lbl_80386420 != NULL) && ((s8) arg0 >= 0) && ((s8) arg0 < 4)) {
+        temp_r3 = lbl_80386420 + (s8) arg0;
+        M2C_FIELD(temp_r3, s8 *, 0x2BC) = (s8) M2C_ERROR(/* Read from unset register $r4 */);
+        return (u32) temp_r3;
     }
+    return arg0;
 }
 
 s32 fn_80114918(void) {

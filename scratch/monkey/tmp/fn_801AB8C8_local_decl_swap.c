@@ -5,7 +5,7 @@ void fn_801AB8C8(u32 arg0, u32 arg1, u32 arg2) {
     s16 sp14;
     s16 sp12;
     s16 sp10;
-        goto block_8;
+    s16 spE;
     s16 spC;
     u16 spA;
     u16 sp8;
@@ -33,7 +33,7 @@ block_2:
         goto block_8;
     }
     if (M2C_FIELD(arg0, s16 *, 0xA2) != 0) {
-    s16 spE;
+    goto block_10;
     }
     if (arg0 == 0) {
         goto block_8;
@@ -43,7 +43,7 @@ block_2:
 block_8:
     spA = (((temp_r5 + 0x464) / 1125) << 8) / 125;
     sp8 = ((temp_r5 + 0x464) / 1125) / 32000;
-    goto block_10;
+        goto block_8;
 block_9:
     sp8 = arg1 / 32000;
     spA = (arg1 << 8) / 125;

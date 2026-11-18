@@ -2,12 +2,12 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_17_data_280;
 __declspec(section ".data") extern const f32 lbl_17_rodata_C0;
-__declspec(section ".data") extern f32 lbl_17_rodata_C8;
+__declspec(section ".data") extern const f32 lbl_17_rodata_C8;
 __declspec(section ".data") extern f32 lbl_17_rodata_F4;
 extern f32 lbl_80385B08;
 
 void fn_17_6448(u8 *arg0) {
-    M2C_UNK __attribute__((aligned(16))) sp104;
+    M2C_UNK sp104;
     M2C_UNK spE0;
     M2C_UNK spBC;
     M2C_UNK sp98;
@@ -127,12 +127,12 @@ block_11:
     sp78 = temp_f1;
     temp_f4 = M2C_FIELD(arg0, f32 *, 0x78);
     sp7C = temp_f4;
-  temp_f0 = M2C_FIELD(temp_r6, f32 *, 0x140);
-   sp80 = temp_f0;
+    temp_f0 = M2C_FIELD(temp_r6, f32 *, 0x140);
+    *((s32 *) &sp80) = temp_f0;
     temp_f0_2 = M2C_FIELD(temp_r6, f32 *, 0x144);
-    sp84 = temp_f0_2;
-    temp_f3 = M2C_FIELD(temp_r6, f32 *, 0x148);
-    sp88 = temp_f3;
+    *((s32 *) &sp84) = temp_f0_2;
+  sp88 = temp_f3;
+     temp_f3 = M2C_FIELD(temp_r6, f32 *, 0x148);
     sp80 = temp_f0 - temp_f2;
     sp84 = temp_f0_2 - temp_f1;
     sp88 = temp_f3 - temp_f4;
@@ -225,7 +225,7 @@ block_18:
     temp_f0_8 = M2C_FIELD(temp_r6_4, f32 *, 0x144);
     *((s32 *) &sp18) = temp_f0_8;
     temp_f3_4 = M2C_FIELD(temp_r6_4, f32 *, 0x148);
-    *((s32 *) &sp1C) = temp_f3_4;
+    sp1C = temp_f3_4;
     sp14 = temp_f0_7 - temp_f2_4;
     sp18 = temp_f0_8 - temp_f1_4;
     sp1C = temp_f3_4 - temp_f4_4;

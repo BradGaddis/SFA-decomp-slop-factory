@@ -8,9 +8,9 @@ extern M2C_UNK lbl_8038B0AC;
 
 u32 fn_80194654(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     M2C_UNK *var_r8;
-    s32 temp_r25;
-    s32 temp_r3;
     s32 temp_r3_3;
+    s32 temp_r3;
+    s32 temp_r25;
     s32 temp_r4;
     s32 var_ctr;
     s32 var_r26;
@@ -19,10 +19,10 @@ u32 fn_80194654(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     void *temp_r3_2;
     u8 *temp_r8;
     u8 *temp_r8_2;
-    u8 *temp_r8_6;
-    u8 *temp_r8_5;
     u8 *temp_r8_3;
     u8 *temp_r8_4;
+    u8 *temp_r8_5;
+    u8 *temp_r8_6;
 
     var_r8 = &lbl_803358E8;
     var_r31 = 0;
@@ -68,7 +68,7 @@ loop_1:
     var_r8 = (int *) (temp_r8_6 + 0x5C + 0x5C);
     var_r31 += 1;
     var_ctr -= 1;
-    if (var_ctr != 0) {
+    if (var_ctr) {
         goto loop_1;
     }
 block_10:
@@ -116,10 +116,10 @@ block_21:
     if (temp_r4 == 4) {
         goto block_26;
     }
-    if (temp_r4 >= 4) {
+    if ((temp_r4 >= 4) != 0) {
         goto block_35;
     }
-    if (2 <= temp_r4) {
+    if (!(2 > temp_r4)) {
         goto block_32;
     }
     if (temp_r4 >= 0) {
@@ -153,7 +153,7 @@ block_32:
     }
     return (u32) temp_r3;
 block_34:
-    M2C_FIELD(((u8 *)&lbl_803358E8 + temp_r25), s32 *, 0x3C) = temp_r3;
+    M2C_FIELD(((u8 *)&temp_r25 + lbl_803358E8), s32 *, 0x3C) = temp_r3;
     return (u32) var_r31;
 block_35:
     return (u32) var_r31;

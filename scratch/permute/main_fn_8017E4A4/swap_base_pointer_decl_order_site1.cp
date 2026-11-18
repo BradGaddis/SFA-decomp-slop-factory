@@ -8,6 +8,34 @@
 
 
 
+
+
+
+
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -50,7 +78,7 @@ extern "C" u32 fn_8017E4A4(u32 arg0, u32 arg1) {
     void *temp_r3;
     void *phi_r30;
 
-    temp_r3 = (void *) (fn_8017C340((void *)((void *)((void *)((void *)((void *)(M2C_FIELD(arg0, u8 **, 0xC) + 0x70)))))));
+    temp_r3 = (void *) (fn_8017C340((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)(M2C_FIELD(arg0, u8 **, 0xC) + 0x70))))))))))))));
     phi_r30 = temp_r3;
     if (temp_r3 == NULL) {
         phi_r30 = (void *) (arg0 + 0x4C);
@@ -66,10 +94,10 @@ extern "C" u32 fn_8017E4A4(u32 arg0, u32 arg1) {
         return 1U;
     }
     if ((u32) M2C_FIELD(phi_r30, u32 *, 0x1C) != 0U) {
-        fn_8017CA10(M2C_FIELD(arg0, s32 *, 4),(void *)((void *)((void *)((void *)((void *)((void *)(M2C_UNK)(phi_r30)))))));
+        fn_8017CA10(M2C_FIELD(arg0, s32 *, 4),(void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)(M2C_UNK)(phi_r30))))))))))))));
     }
     if (M2C_FIELD(phi_r30, s16 *, 0x24) == 0) {
-  temp_r3_2 = fn_8017C340((void *)((void *)((void *)((void *)((void *)((void *)(M2C_UNK)(temp_r30 + 0x70)))))));
+  temp_r3_2 = fn_8017C340((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)((void *)(M2C_UNK)(temp_r30 + 0x70))))))))))))));
          temp_r30 = (unsigned char *) (M2C_FIELD(arg0, void **, 0xC));
         if (temp_r3_2 != 0U) {
             sp8 = (u8 *)(M2C_FIELD(temp_r30, M2C_UNK **, 0x34));

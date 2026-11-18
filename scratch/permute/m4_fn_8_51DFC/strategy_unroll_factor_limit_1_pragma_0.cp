@@ -1,72 +1,55 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
+class Base {
+public:
+    virtual void v();
+};
 
+typedef void (Base::*PMF)(u8 *, u8 *);
 
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+typedef struct Self {
+    u8 pad[0x20];
+    u8 *f20;
+    u8 pad2[0x94];
+    u8 *fB8;
+} Self;
 
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+typedef struct P {
+    u8 *f0;
+    u8 pad[0x1C];
+    u8 *f20;
+} P;
 
-typedef struct S_fn_8_51DFC_0 {
-    u8 f_000;
-    u8 pad_001[0x1F];
-    u8 * f_020;
-    u8 pad_024[0x94];
-    u8 * f_0B8;
-} S_fn_8_51DFC_0;
-extern "C" s32 fn_801EF7D0(s32, s32, s32, s32);
-extern "C" void __ptmf_scall(s32, s32, s32);
-extern "C" u8 lbl_8021C890[];
-extern "C" u8 lbl_8_bss_4C1[];
-extern "C" u8 lbl_8_data_2978[];
+extern s8 lbl_8_bss_4C1;
+extern u8 lbl_8_data_2978[];
+extern u8 lbl_8021C890[];
 
-extern "C" void fn_8_51DFC(S_fn_8_51DFC_0 *arg0) {
-    s32 sp10;
-    s32 spC;
-    s32 sp8;
-    s32 temp_r4;
-    s32 temp_r5;
-    u8 *temp_r21;
-    void *temp_r6;
-    u8 *temp_r7;
-    void *temp_r31;
-    u8 *temp_r30;
+extern "C" s32 fn_801EF7D0(PMF *p);
 
-    temp_r7 = (*arg0).f_020;
-    temp_r30 = arg0->f_0B8;
-    temp_r31 = (void *) (M2C_FIELD(temp_r7, s32 *, 0) + M2C_FIELD(temp_r30, s32 *, 4));
-    if ((s8) *lbl_8_bss_4C1 == 0) {
-        temp_r21 = lbl_8_data_2978 + 0xFC;
-        M2C_FIELD(lbl_8_data_2978, s32 *, 0xFC) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xC0);
-        M2C_FIELD(lbl_8_data_2978, s32 *, 0x100) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xC4);
-        M2C_FIELD(lbl_8_data_2978, s32 *, 0x104) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xC8);
-        M2C_FIELD(temp_r21, s32 *, 0xC) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xCC);
-        M2C_FIELD(temp_r21, s32 *, 0x10) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xD0);
-        M2C_FIELD(temp_r21, s32 *, 0x14) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xD4);
-        M2C_FIELD(temp_r21, s32 *, 0x18) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xD8);
-        M2C_FIELD(temp_r21, s32 *, 0x1C) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xDC);
-        M2C_FIELD(temp_r21, s32 *, 0x20) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xE0);
-        M2C_FIELD(temp_r21, s32 *, 0x24) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xE4);
-        M2C_FIELD(temp_r21, s32 *, 0x28) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xE8);
-        M2C_FIELD(temp_r21, s32 *, 0x2C) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xEC);
-        M2C_FIELD(temp_r21, s32 *, 0x30) = (s32) M2C_FIELD(lbl_8021C890, s32 *, 0);
-        M2C_FIELD(temp_r21, s32 *, 0x34) = (s32) M2C_FIELD(lbl_8021C890, s32 *, 4);
-        M2C_FIELD(temp_r21, s32 *, 0x38) = (s32) M2C_FIELD(lbl_8021C890, s32 *, 8);
-        M2C_FIELD(temp_r21, s32 *, 0x3C) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xF0);
-        M2C_FIELD(temp_r21, s32 *, 0x40) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xF4);
-        M2C_FIELD(temp_r21, s32 *, 0x44) = (s32) M2C_FIELD(lbl_8_data_2978, s32 *, 0xF8);
-        *lbl_8_bss_4C1 = 1;
+extern "C" void fn_8_51DFC(Self *self) {
+    s8 *flag = &lbl_8_bss_4C1;
+    u8 *data = lbl_8_data_2978;
+    PMF pmf;
+    PMF *t = (PMF *)(data + 0xFC);
+    PMF *s = (PMF *)(data + 0xC0);
+    PMF *c = (PMF *)lbl_8021C890;
+    u8 *node = self->fB8;
+    P *p = (P *)self->f20;
+    u8 *a = p->f0 + *(s32 *)(node + 4);
+    u32 idx = *(u32 *)(p->f20 + *(s32 *)(a + 8) * 8);
+    if (*flag == 0) {
+        t[0] = *s;
+        t[1] = s[1];
+        t[2] = s[2];
+        t[3] = s[3];
+        t[4] = c[0];
+        t[5] = s[4];
+        *flag = 1;
     }
-    temp_r6 = lbl_8_data_2978 + 0xFC + (*((u8 *) M2C_FIELD((u32) temp_r7, u8 ***, 0x20) + (M2C_FIELD((u32) temp_r31, s32 *, 8) * 8)) * 0xC);
-    temp_r5 = M2C_FIELD(temp_r6, s32 *, 0);
-    temp_r4 = M2C_FIELD(temp_r6, s32 *, 4);
-    sp8 = temp_r5;
-    *((s32 *) &spC) = temp_r4;
-    sp10 = M2C_FIELD(temp_r6, s32 *, 8);
-    if (fn_801EF7D0((s32) &sp8, temp_r4, temp_r5, (s32) temp_r6) != 0) {
-        __ptmf_scall((s32) arg0, (s32) temp_r31, (s32) temp_r30);
+    pmf = *(PMF *)((u8 *)t + idx * 12);
+    if (fn_801EF7D0(&pmf)) {
+        (((Base *)self)->*pmf)(a, node);
     }
-    arg0->f_0B8 = temp_r30 + 0x10;
+    self->fB8 = node + 0x10;
 }

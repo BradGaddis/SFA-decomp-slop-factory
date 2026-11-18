@@ -17,7 +17,7 @@ extern void fn_8015EB54();
 extern void fn_8017FB70();
 extern const f32 lbl_803897A0;
 extern const f32 lbl_803897B8;
-extern const f32 lbl_803897C8;
+extern f32 lbl_803897C8;
 extern const f32 lbl_803897DC;
 extern const f32 lbl_803897E4;
 extern const f32 lbl_803897E8;

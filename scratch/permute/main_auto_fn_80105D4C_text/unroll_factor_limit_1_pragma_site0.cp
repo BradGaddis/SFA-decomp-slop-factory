@@ -1,11 +1,10 @@
 #pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_80016388(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+extern "C" M2C_UNK fn_80016388(M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_80016560(M2C_UNK, M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_80106134(M2C_UNK);
 extern "C" M2C_UNK fn_801066A0(M2C_UNK);
@@ -151,7 +150,7 @@ block_34:
         goto block_40;
     }
   var_r30 = (u16) (s32) ((f32) var_r30 + temp_f2);
-   temp_cr0_gt = (s32) var_r30 > 0x8000;
+     temp_cr0_gt = (s32) var_r30 > 0x8000;
     if (temp_cr0_gt == 0) {
         goto block_38;
     }
@@ -195,7 +194,7 @@ block_49:
     fn_80106134(var_r3);
 block_50:
     M2C_FIELD(var_r3, s32 *, 0x1BC) = (s32) M2C_FIELD(var_r3, s32 *, 0x1C0);
-    var_r3 = fn_80016388(6U, 1U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */));
+    var_r3 = fn_80016388(6U, 1U);
 block_51:
     return var_r3;
 }

@@ -81,7 +81,7 @@ void fn_8_183C0(u8 * __restrict arg0) {
     }
     sp14 = M2C_FIELD(self, void **, 0x138);
     fn_8_39790(&sp10, self + 0x134, &sp14);
-    M2C_FIELD(*sp28, M2C_UNK (**)(s32 *, void **, void *), 0x54)(&sp30, sp28, self);
+    M2C_FIELD(sp28[0], M2C_UNK (**)(s32 *, void **, void *), 0x54)(&sp30, sp28, self);
     sp40 = sp30;
     sp44 = (int) (sp34);
     sp48 = (int) (sp38);

@@ -19,6 +19,7 @@ extern M2C_UNK lbl_8022BE28;
 extern M2C_UNK lbl_802A2D0C;
 
 void fn_7_4B4C(u8 *arg0) {
+    u32 b0;
     M2C_UNK sp8;
     M2C_UNK *var_r3;
     M2C_UNK *var_r4;

@@ -113,7 +113,7 @@ block_30:
     copysign((s32) arg0, 0x10000);
     return;
 block_31:
-    sp8 = ((*( u32 *)(void *)&(sp8)) & 0x800FFFFF) | ((temp_r4_2 + 0x36) << 0x14);
+    sp8 = ((temp_r4_2 + 0x36) << 0x14) | ((*( u32 *)(void *)&(sp8)) & 0x800FFFFF);
 block_32:
     return;
 }

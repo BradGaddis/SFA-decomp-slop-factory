@@ -19,7 +19,6 @@ extern "C" void fn_80126188(void) {
     f32 temp_f1_2;
     s32 temp_r28;
     s32 phi_r31;
-    u32 b0;
     void *temp_r3;
     s32 phi_r28;
     M2C_UNK *phi_r27;

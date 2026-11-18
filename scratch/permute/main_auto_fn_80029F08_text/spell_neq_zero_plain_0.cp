@@ -17,7 +17,7 @@ __declspec(section ".sdata") extern const f32 lbl_80387128;
 __declspec(section ".sdata") extern f32 lbl_8038712C;
 
 typedef struct {
-    f64 d[22];
+    f64 d[26];
     f32 v[4];
 } Blk;
 
@@ -35,7 +35,9 @@ extern "C" u32 fn_80029F08(u8 const *arg0, s32 arg1) {
     blk.v[2] = *(f32 *)(arg0 + 8);
     blk.v[3] = lbl_8038712C;
     obj = (u32)fn_8003D1D4(lbl_802B2900, *(s32 *)(lbl_802A2B60 + 0x18C), -1, 0x130);
-    if (obj) {
+    if (!(obj)) {
+        return obj;
+    }
         *(u32 *)(obj + 0x20) = (u32)fn_80029AD0;
         *(u32 *)(obj + 0x24) = (u32)fn_80029A8C;
         *(u32 *)(obj + 0x2C) = (u32)fn_8003D6F0;
@@ -56,8 +58,8 @@ extern "C" u32 fn_80029F08(u8 const *arg0, s32 arg1) {
         *(f32 *)(obj + 0xA4) = lbl_8038712C;
         *(s16 *)(obj + 0xCC) = arg1;
         *(f32 *)(obj + 0xD0) = lbl_80387128 *
-            ((f32) * (s16 *)(lbl_802A3050 + 0x1E2) / (f32) * (s16 *)(lbl_802A3050 + 0x1E0));
-        p10[8] = 0;
+        ((f32) * (s16 *)(lbl_802A3050 + 0x1E2) / (f32) * (s16 *)(lbl_802A3050 + 0x1E0));
+        p10[4] = 0;
         p10[1] = -1;
         fn_800D335C(out18, p10, obj, 0x56, 0, 0, 0, 1, lbl_8038712C);
         p20[0] = p10[0];
@@ -68,6 +70,4 @@ extern "C" u32 fn_80029F08(u8 const *arg0, s32 arg1) {
         fn_800D32DC(p28, 1, lbl_8038711C, lbl_8038711C);
         *(u16 *)(obj + 6) = *(u16 *)(obj + 6) | 1;
         *(u32 *)(obj + 0x34) = *(u32 *)(obj + 0x34) + 1;
-    }
-    return obj;
 }

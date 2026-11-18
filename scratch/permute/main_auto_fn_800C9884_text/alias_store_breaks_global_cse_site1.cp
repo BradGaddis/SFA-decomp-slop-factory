@@ -26,8 +26,8 @@ extern "C" const f32 lbl_8038938C;
 
 extern "C" void fn_800C9884(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f6;
-    f32 __attribute__((aligned(16))) temp_f8;
     f32 temp_f7;
+    f32 temp_f8;
     s32 *temp_r4;
     s32 *temp_r4_2;
     s32 temp_ctr_2;
@@ -50,21 +50,21 @@ extern "C" void fn_800C9884(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     u8 *phi_r6_2;
     s32 phi_ctr_2;
     u32 phi_r0;
-    s32 phi_r7;
     void *phi_r3;
+    s32 phi_r7;
 
     if ((u32) lbl_8038619C != (u32) lbl_80385AE8) {
         temp_r9 = lbl_803861A0 * 4;
         temp_r7 = lbl_803861A0 - 1;
-        lbl_8038619C = lbl_80385AE8;
+        *((s32 *) &lbl_8038619C) = lbl_80385AE8;
         *((u8 *)&lbl_802D27F8 + temp_r9) = lbl_80386198 - lbl_80385B28;
         temp_r10 = temp_r7 * 4;
         temp_r6 = (u8 *)&lbl_802D284C + temp_r10;
         temp_r4 = (int *) ((u8 *)&lbl_802D27F8 + temp_r10);
         M2C_FIELD(((u8 *)&lbl_802D284C + temp_r9), s32 *, -4) = (s32) (*((u8 *)&lbl_802D27F8 + temp_r9) + 0x40000);
-        *((s32 *) &phi_r4) = temp_r4;
+        phi_r4 = temp_r4;
         phi_r6 = (unsigned char *) (temp_r6);
-        phi_r4_2 = temp_r4;
+        *((s32 *) &phi_r4_2) = temp_r4;
         phi_r6_2 = (unsigned char *) (temp_r6);
         phi_r7 = temp_r7;
         if (0 < temp_r7) {

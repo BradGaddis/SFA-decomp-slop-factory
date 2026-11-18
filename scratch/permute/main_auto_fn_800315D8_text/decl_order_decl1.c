@@ -6,11 +6,11 @@ extern const f32 lbl_8038734C;
 
 u32 fn_800315D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 temp_f1;
-    f32 temp_f2;
     f32 temp_f2_2;
-    f32 temp_f3;
-    f32 temp_f3_2;
-    f32 temp_f3_3;
+    f32 temp_f2;
+    f32 __attribute__((aligned(16))) temp_f3;
+    f32 __attribute__((aligned(16))) temp_f3_2;
+    f32 __attribute__((aligned(16))) temp_f3_3;
     f32 temp_f4;
     f32 temp_f5;
     f32 temp_f5_2;
@@ -24,8 +24,8 @@ u32 fn_800315D8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f32 phi_f3_2;
     f32 phi_f3_3;
     f32 phi_f2;
-    f32 phi_f1;
     f32 phi_f2_2;
+    f32 phi_f1;
 
     temp_f3 = M2C_FIELD(arg1, f32 *, 0);
     temp_f6 = M2C_FIELD(arg0, f32 *, 0);

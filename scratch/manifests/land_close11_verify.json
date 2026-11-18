@@ -1,0 +1,476 @@
+[
+  {
+    "unit": "main:auto_fn_800D9760_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_4/main/778a7e8009ab.cp",
+    "compiler": "GC/3.0a3",
+    "flags": [
+      "-O4,p",
+      "-fp_contract",
+      "off",
+      "-opt",
+      "nopropagation",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:fn_801AD220",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_4/main/51fb2deb939f.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nopropagation",
+      "-fp_contract",
+      "off",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:fn_8017CBF0",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_4/main/764806cdf685.c",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nopropagation,nocse",
+      "-opt",
+      "nocse",
+      "-use_lmw_stmw",
+      "off",
+      "-opt",
+      "nocse",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "mb02:fn_16_1DC",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_4/mb02/37085fe60c57.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nopropagation,nocse",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_80016388_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_4/main/959106818cb8.cp",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_800D7534_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_4/main/5665dc5190c1.cp",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nocse",
+      "-opt",
+      "nocse",
+      "-opt",
+      "nocse",
+      "-use_lmw_stmw",
+      "off",
+      "-opt",
+      "nocse",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:fn_801DEBD0",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_4/main/82074f6bb2f2.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_80094DE8_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_5/main/f0eb42e942bb.c",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nocse",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_80010F88_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_7/main/e81c9bb868cb.c",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:fn_8018079C",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/live_proof_7/main/fcfc38b4e646.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_800315D8_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/low50b_proof/main/f6317950ea9b.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_03_80029520_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/probe10/main/be1036c1d2d1.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O1,p",
+      "-opt",
+      "nocse",
+      "-opt",
+      "nocse",
+      "-Cpp_exceptions",
+      "off",
+      "-use_lmw_stmw",
+      "off",
+      "-opt",
+      "nocse"
+    ]
+  },
+  {
+    "unit": "m2:fn_6_D27C",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/proof_bag100b/m2/466d1f9e8322.c",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nopropagation,nocse",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "m9:fn_12_142EC",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/proof_bag100b/m9/07b99d8212fc.c",
+    "compiler": "GC/1.3.2",
+    "flags": [
+      "-O4,s",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-use_lmw_stmw",
+      "off"
+    ]
+  },
+  {
+    "unit": "mbg0:fn_19_6600",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/proof_bag188b/mbg0/050d9ed311e2.c",
+    "compiler": "GC/1.3.2",
+    "flags": [
+      "-O4,s",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-use_lmw_stmw",
+      "off",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_80125804_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/proof_bag188b/main/349e9ca714f7.cp",
+    "compiler": "GC/2.0",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nocse",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_800BB370_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/permute/main_auto_fn_800BB370_text/s16_switch_selector_must_be_s32_site0.cp",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nocse",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_801196B0_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/proof_near329/main/26a30962c119.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-opt",
+      "nopropagation,nocse",
+      "-Cpp_exceptions",
+      "on",
+      "-fp_contract",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:fn_80189BA8",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10a/main/0e2f254c36a4.c",
+    "compiler": "GC/3.0a3",
+    "flags": [
+      "-O4,p",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-use_lmw_stmw",
+      "off",
+      "-func_align",
+      "8",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:fn_80198B1C",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10e/main/c37e0d99b5a7.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,s",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-opt",
+      "nocse",
+      "-use_lmw_stmw",
+      "off",
+      "-func_align",
+      "8",
+      "-Cpp_exceptions",
+      "off",
+      "-fp_contract",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_03_8001C51C_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10e/main/20242f6972d6.c",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_80029620_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10e/main/dcac3af65bc7.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_03_8003E580_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10d/main/d60a8618c41f.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_80043784_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10d/main/c4c8c4e0490f.c",
+    "compiler": "GC/3.0a3",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "mb01b:fn_15_1ECC",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10d/mb01b/19024b0b8182.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "m10:fn_13_5BA0",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10e/m10/67dce1e585d9.c",
+    "compiler": "GC/1.3.2",
+    "flags": [
+      "-O4,p",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-opt",
+      "nocse",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "m9:fn_12_1E094",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10e/m9/1353b0d0a0e5.c",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "mb01b:fn_15_2D18",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close10e/mb01b/45e8b2c41a9a.c",
+    "compiler": "GC/1.3",
+    "flags": [
+      "-O4,p",
+      "-sdata",
+      "0",
+      "-sdata2",
+      "0",
+      "-Cpp_exceptions",
+      "off"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_801EF850_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/06161fcb3b5e.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_8003D47C_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/70cd76774ba3.cp",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_80011798_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/ecd322d54ea4.cp",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_8009B9E8_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/d8fb8447c4df.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_8006EB8C_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/6d90e67b17c6.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_800A1E78_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/5e4b0433d102.cp",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_8002478C_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/60a12eb3463a.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_800EA6A0_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/81a1d9dbc931.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  },
+  {
+    "unit": "main:auto_fn_800C6DA0_text",
+    "src": "/var/home/brad/Projects/starfox-decomp-v5/scratch/cand/close11/main/d00ee74a7283.c",
+    "compiler": "GC/2.6",
+    "flags": [
+      "-O4,p",
+      "-Cpp_exceptions",
+      "on"
+    ]
+  }
+]

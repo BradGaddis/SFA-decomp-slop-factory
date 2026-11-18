@@ -38,7 +38,7 @@ extern "C" u32 fn_801B02A0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, 
                 } else {
                     var_r0 = (s16) (temp_f7 + lbl_8021A020);
                 }
-                temp_r0 = (var_r0 & ~0xFFFF0000) | (var_r0 << 0x10);
+                temp_r0 = (var_r0 << 0x10) | (var_r0 & ~0xFFFF0000);
                 M2C_FIELD(temp_r9, s32 *, 0x7C) = temp_r0;
                 M2C_FIELD(temp_r9, s32 *, 0x78) = temp_r0;
                 M2C_FIELD(temp_r9, s32 *, 0x74) = temp_r0;

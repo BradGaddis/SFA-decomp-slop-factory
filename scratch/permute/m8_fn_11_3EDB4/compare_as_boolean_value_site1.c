@@ -41,7 +41,7 @@ void fn_11_3EDB4(u8 *arg0) {
     if (temp_r0 != 4) {
         if (temp_r0 < 4) {
             if (temp_r0 != 2) {
-                if ((temp_r0 < 2) != 0) {
+                if (!(temp_r0 >= 2)) {
                     return;
                 }
                 if ((s32) M2C_FIELD(arg0, s32 *, 0x7C) == 1) {
@@ -108,7 +108,7 @@ void fn_11_3EDB4(u8 *arg0) {
                     if (temp_r31 != NULL) {
                         temp_r0_5 = M2C_FIELD(arg0, s32 *, 0x40);
                         if (temp_r0_5 != 0x1B) {
-                            if (temp_r0_5 < 0x1B) {
+                            if ((temp_r0_5 < 0x1B) != 0) {
                                 if (temp_r0_5 < 0x11) {
                                     if (temp_r0_5 < 0xE) {
                                         goto block_74;

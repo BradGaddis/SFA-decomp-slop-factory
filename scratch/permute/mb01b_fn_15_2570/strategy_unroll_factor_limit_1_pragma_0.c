@@ -2,7 +2,7 @@
 #include "types.h"
 
 typedef struct {
-    u8 pad00[6];
+    u8 __attribute__((aligned(16))) pad00[6];
     u16 f06;
     u8 pad08[0x10 - 0x08];
     void *f10;
@@ -171,10 +171,10 @@ extern const f32 lbl_15_rodata_184;
 extern f32 lbl_15_rodata_188;
 
 extern u8 *fn_8003D1D4(u8 *, void *, s32, s32);
-extern void *fn_8015FFD4(s32);
+ void * fn_8015FFD4(s32);
 extern void fn_8002010C(u8 *, s32, s32);
 extern void fn_8001F4C0(void *, s32);
-extern void fn_8005E318(u8 *);
+ void fn_8005E318(u8 *);
 extern void fn_8005E430(u8 *, s16);
 extern void fn_800950A4(u8 *, void *, u8 *, u8 *);
 extern void fn_80094D18(u8 *, s16);

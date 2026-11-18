@@ -23,6 +23,8 @@ extern f32 lbl_80387028;
 extern const f32 lbl_8038702C;
 extern const f32 lbl_80387030;
 
+extern f32 fn_8015EFD0();
+extern f64 fn_8015F068();
 u32 fn_800226DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 sp10;
     f32 spC;
@@ -112,7 +114,7 @@ block_6:
         } else {
             var_f30 = lbl_803851C0;
         }
-        if (temp_f5 < lbl_80386FE0) {
+        if (lbl_80386FE0 > temp_f5) {
             temp_ret = fn_8015F068((u32) (s32) (lbl_8038701C * (temp_f5 / lbl_80386FE0)), (u32) var_r4_2, lbl_8038701C);
             temp_f1 = M2C_BITWISE(f32, temp_ret);
             var_r4_2 = (u8) (u32) (u64) temp_ret;

@@ -27,11 +27,11 @@ u32 fn_8019E244(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     f64 temp_f8;
     f64 temp_f8_2;
     s16 temp_r3;
-    s32 var_r0;
     s32 temp_r3_2;
+    s32 var_r0;
 
-    temp_f7 = __frsqrte(lbl_80217288);
-    temp_f10 = __frsqrte(lbl_80217288);
+  temp_f10 = __frsqrte(lbl_80217288);
+     temp_f7 = __frsqrte(lbl_80217288);
     temp_f8 = lbl_80217290 * temp_f7 * -((lbl_80217288 * (temp_f7 * temp_f7)) - lbl_80217298);
     temp_f6 = lbl_80217290 * temp_f10 * -((lbl_80217288 * (temp_f10 * temp_f10)) - lbl_80217298);
   temp_f6_2 = temp_f6 * lbl_80217290 * -((lbl_80217288 * (temp_f6 * temp_f6)) - lbl_80217298);

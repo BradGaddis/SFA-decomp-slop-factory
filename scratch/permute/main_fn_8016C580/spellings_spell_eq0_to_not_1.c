@@ -4,7 +4,7 @@ __declspec(section ".data") extern M2C_UNK lbl_802FA330;
 __declspec(section ".data") extern M2C_UNK lbl_802FA358;
 __declspec(section ".data") extern M2C_UNK lbl_802FA600;
 extern u32 lbl_8038593C;
-extern u32 lbl_80386974;
+extern volatile u32 lbl_80386974;
 extern const f32 lbl_8038ACC8;
 extern const f32 lbl_8038ACCC;
 extern const f64 lbl_8038ACD0;
@@ -91,7 +91,7 @@ block_17:
         goto block_19;
     }
     M2C_FIELD(var_r5, f32 *, 0xC) = (f32) (M2C_FIELD(var_r5, f32 *, 4) * *((u8 *)&lbl_802FA330 + (M2C_FIELD(var_r5, s32 *, 0x14) * 4)));
-    M2C_FIELD(var_r5, f32 *, 0x10) = (f32) (M2C_FIELD(var_r5, f32 *, 8) * *((u8 *)&lbl_802FA358 + (M2C_FIELD(var_r5, s32 *, 0x14) * 4)));
+    if (M2C_FIELD(var_r5, f32 *, 0xC)) M2C_FIELD(var_r5, f32 *, 0x10) = (f32) (M2C_FIELD(var_r5, f32 *, 8) * *((u8 *)&lbl_802FA358 + (M2C_FIELD(var_r5, s32 *, 0x14) * 4)));
     PSMTXTrans(arg0 + 0x2C, (s32) &lbl_802FA358);
     goto block_43;
 block_19:

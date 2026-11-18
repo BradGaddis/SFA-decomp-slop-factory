@@ -18,16 +18,16 @@ extern const f32 lbl_8038833C;
 extern const f32 lbl_80388340;
 extern const f32 lbl_8038834C;
 extern const f32 lbl_80388350;
-extern f32 lbl_80388354;
+extern const f32 lbl_80388354;
 extern f64 lbl_80388358;
 extern f32 lbl_80388364;
 extern const f32 lbl_80388368;
 
 u32 fn_80082DA0(u32 arg0, u32 arg1, u32 arg2) {
     f32 sp30;
-    f32 sp2C;
     f32 sp28;
-    M2C_UNK sp20;
+    f32 sp2C;
+    M2C_UNK __attribute__((aligned(16))) sp20;
     s32 sp1C;
     s32 sp18;
     s32 sp14;
@@ -83,9 +83,9 @@ u32 fn_80082DA0(u32 arg0, u32 arg1, u32 arg2) {
     void *temp_r3_6;
     void *temp_r3_7;
     void *temp_r3_8;
+    void *temp_r5;
     void *temp_r3_9;
     u8 *temp_r7;
-    void *temp_r5;
 
     var_r29 = 0;
     if ((s8) M2C_FIELD(arg0, u8 *, 0x1FC) != 0) {
@@ -190,13 +190,13 @@ block_26:
         goto block_108;
     }
     temp_r3_3 = M2C_FIELD(arg0, u8 *, 0x1FC);
-    if ((s8) temp_r3_3 == 0) {
+    if ((s8) !temp_r3_3) {
         goto block_86;
     }
     if ((s8) M2C_FIELD(arg0, u8 *, 0x114) == 0) {
         goto block_36;
     }
-    if ((s8) temp_r3_3 == 0) {
+    if ((s8) !temp_r3_3) {
         goto block_36;
     }
     if ((s8) M2C_FIELD(arg0, u8 *, 0x119) == 0) {

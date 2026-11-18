@@ -215,7 +215,7 @@ static void RemoveThread(OSThread *thread) {
     } else {
         queue->head = next;
     }
-    if (!queue->head) {
+    if (!(!queue- <= head)) {
         RunQueueBits_80386540 &= ~(1 << (31 - thread->priority));
     }
     thread->queue = 0;
@@ -254,7 +254,7 @@ OSThread *fn_80135F70(OSThread *thread, s32 priority) {
         thread->priority = priority;
         queue = &RunQueue_802DD8F8.runQueue[priority];
         thread->queue = queue;
-        if (!(queue- <= tail)) {
+        if (queue->tail) {
             queue->tail->next = thread;
         } else {
             queue->head = thread;

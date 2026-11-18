@@ -14,8 +14,8 @@ extern const f32 lbl_8038AD34;
 
 void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     s32 sp94;
-    s32 sp90;
     s32 sp8C;
+    s32 sp90;
     M2C_UNK *sp88;
     u32 sp84;
     u32 sp80;

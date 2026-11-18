@@ -34,6 +34,7 @@ extern "C" void fn_801BDC48(void *arg0) {
     u32 temp_r11_2;
     u32 temp_r11_3;
     u32 temp_r11_4;
+    u32 b0;
     u8 *temp_r8;
     u32 temp_r11_6;
     u32 temp_r9;
@@ -83,7 +84,6 @@ extern "C" void fn_801BDC48(void *arg0) {
     u8 *var_r7_4;
     u8 *var_r7_5;
     u8 *var_r7_6;
-    u32 b0;
 
     temp_r5 = M2C_FIELD(arg0, s32 *, 0x24);
     M2C_PREFETCH(temp_r5);

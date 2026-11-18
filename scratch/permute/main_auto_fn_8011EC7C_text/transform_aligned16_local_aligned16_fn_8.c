@@ -11,9 +11,9 @@ extern u32 lbl_80385738;
 extern f32 lbl_8038A6D8;
 
     extern M2C_UNK fn_80121664;
-    extern M2C_UNK fn_801216F8;
+    extern M2C_UNK __attribute__((aligned(16))) fn_801216F8;
     extern M2C_UNK fn_801218F0;
-    extern M2C_UNK __attribute__((aligned(16))) fn_8011F00C;
+    extern M2C_UNK fn_8011F00C;
 u32 fn_8011EC7C(u32 arg0) {
     u8 sp_frame[108] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
@@ -38,8 +38,8 @@ u32 fn_8011EC7C(u32 arg0) {
 #define arg_sp64 (*(f32 *)(sp_frame + 0x44))
 
     f32 temp_f28;
-    f32 temp_f29;
     f32 temp_f30;
+    f32 temp_f29;
     f32 temp_f31;
     s32 *var_r24;
     s32 *var_r28;

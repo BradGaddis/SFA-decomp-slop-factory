@@ -3,7 +3,7 @@
 extern Elem51344 lbl_802A2B60[];
 extern const f32 lbl_803881EC;
 extern const f32 lbl_80388200;
-extern f32 lbl_80388204;
+extern const f32 lbl_80388204;
 extern f32 lbl_80388208;
 
 u32 fn_8007A608(u32 arg0, u32 arg1, u32 arg2) {

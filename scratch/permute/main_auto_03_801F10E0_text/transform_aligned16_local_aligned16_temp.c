@@ -105,7 +105,7 @@ block_8:
         var_r6_2 = var_r9;
         var_r5_2 = 0x20 - temp_r5_3;
         var_r7_3 = (double *)(arg0 + (temp_r5_3 * 0x10));
-        if (temp_r5_3 < 0x20) {
+        if ((temp_r5_3 < 0x20) != 0) {
             temp_r0_3 = var_r5_2 >> 3U;
             var_ctr_3 = temp_r0_3;
             if (temp_r0_3 != 0) {

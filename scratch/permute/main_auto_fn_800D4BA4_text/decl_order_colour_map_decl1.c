@@ -36,8 +36,8 @@ u32 fn_800D4BA4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 sp18;
     f32 sp14;
     f32 sp10;
-    f32 spC;
     f32 sp8;
+    f32 spC;
     M2C_UNK *var_r4_3;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -93,8 +93,8 @@ u32 fn_800D4BA4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     void *temp_r3_10;
     void *temp_r3_11;
     void *temp_r3_12;
-    void *temp_r3_8;
     void *temp_r3_14;
+    void *temp_r3_8;
 
     u8 *sp4C;
     u8 *sp48;
@@ -463,7 +463,7 @@ block_100:
     sp24 = M2C_FIELD(temp_r30, f32 *, 0xFC) * lbl_80389474;
     sp40 = sp28;
     sp38 = sp20;
-    *((s32 *) &sp3C) = sp24;
+    sp3C = sp24;
     temp_r31 = fn_8015F1BC(sp38, sp40, lbl_80389474);
     temp_f1_2 = (sp38 * sp38) + (sp40 * sp40);
     if (lbl_8038946C != temp_f1_2) {

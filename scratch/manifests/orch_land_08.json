@@ -1,0 +1,9 @@
+[
+  {
+    "unit": "main:auto_fn_8009D058_text",
+    "src": "scratch/cand/auto_lane_203133/main/9a6eb34afd35.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p", "-Cpp_exceptions", "on"],
+    "post": "all"
+  }
+]

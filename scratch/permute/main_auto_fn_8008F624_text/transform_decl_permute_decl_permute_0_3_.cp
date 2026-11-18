@@ -70,7 +70,7 @@ block_7:
     }
     fn_8018E1B8((u32) M2C_FIELD(temp_r28, s16 *, 0x38), 0x7D0U);
     M2C_FIELD(temp_r28, s16 *, 0x3E) = 7;
-    M2C_FIELD(temp_r28, s32 *, 0x44) = 0x1FFE0;
+    if (M2C_FIELD(temp_r28, s16 *, 0x3E)) M2C_FIELD(temp_r28, s32 *, 0x44) = 0x1FFE0;
     goto block_37;
 block_14:
     if (temp_r0_2 == 7) {

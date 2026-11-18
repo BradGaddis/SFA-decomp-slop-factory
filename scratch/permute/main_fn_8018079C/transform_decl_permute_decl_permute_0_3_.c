@@ -15,9 +15,10 @@ void fn_8018079C(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     f32 temp_f11;
     f32 temp_f28;
     f32 temp_f2;
-    f32 temp_f31;
+    u32 temp_ret;
     f32 temp_f3;
     f32 temp_f4;
+    f32 temp_f31;
 
     temp_f10 = farg1 - farg0;
     temp_f11 = farg3 - farg2;
@@ -62,7 +63,7 @@ void fn_8018079C(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
     fn_8017508C();
     M2C_FIELD(&lbl_802FA1F0, f32 *, 0x28) = temp_f28;
     M2C_FIELD(&lbl_802FA1F0, f32 *, 0x2C) = (f32) (-farg5 / temp_f31);
-    fn_80180F0C(farg4, farg5);
-    fn_80174E28();
+    temp_ret = fn_80180F0C(farg4, farg5, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */));
+    fn_80174E28(temp_ret, (s32) (u32) (u64) temp_ret, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */));
     return;
 }

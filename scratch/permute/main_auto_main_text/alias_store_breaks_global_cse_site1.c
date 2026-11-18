@@ -21,7 +21,7 @@ extern s32 lbl_80385AE0;
 extern s32 lbl_80385AE4;
 extern u32 lbl_80385AE8;
 extern s32 lbl_80385AEC;
-extern u32 lbl_80385AF0;
+extern s32 lbl_80385AF0;
 extern s32 lbl_80385AF4;
 extern u32 lbl_80385B04;
 extern f32 lbl_80385B08;
@@ -61,7 +61,7 @@ extern f32 lbl_80386C38;
 extern const f32 lbl_80386C3C;
 
     extern M2C_UNK fn_8000DE20;
-    extern M2C_UNK fn_8000DDA0;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8000DDA0;
     extern M2C_UNK fn_8000DDC8;
 void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     M2C_UNK *var_r4;
@@ -92,6 +92,7 @@ void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
 
     f32 __m2c_bw1;
     f32 __m2c_bw2;
+    lbl_80385B08 = lbl_80386C38;
     fn_800C939C();
     lbl_80386940 = 0;
     if (((OSGetResetCode() >> 0x1FU) != 0) || (OSGetResetCode() == 1)) {
@@ -186,8 +187,7 @@ void main(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     fn_8009FD7C();
     lbl_80385B20 = 1;
     lbl_80385B24 = 0x10000;
-    lbl_80385B68 = lbl_80386C30;
-    *((s32 *) &lbl_80385B08) = lbl_80386C38;
+    *((s32 *) &lbl_80385B68) = lbl_80386C30;
     lbl_80385B28 = 0x300000;
     do {
         fn_801811D0();
@@ -243,6 +243,7 @@ loop_15:
                 lbl_80385B81 = 4;
             }
         } else {
+            /* add `extern f32 fn_800A0984(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_ret = fn_800A0984(0U, 1U);
             var_f1 = (*( f32 *)(void *)&(temp_ret));
             if ((temp_ret != 0) || (temp_ret_2 = fn_800A0984(0U, 2U), var_f1 = (*( f32 *)(void *)&(temp_ret_2)), ((temp_ret_2 == 0) == 0))) {
@@ -254,7 +255,7 @@ loop_15:
     case 3:
         temp_r3_3 = lbl_80385B84 - 1;
         lbl_80385B84 = temp_r3_3;
-        if ((temp_r3_3 == 0) || (M2C_FIELD(&lbl_8029A8B0, s32 *, 0x10) & 0x100)) {
+        if ((!temp_r3_3) || (M2C_FIELD(&lbl_8029A8B0, s32 *, 0x10) & 0x100)) {
             fn_800A7204();
             lbl_80385B81 = 5;
         } else {

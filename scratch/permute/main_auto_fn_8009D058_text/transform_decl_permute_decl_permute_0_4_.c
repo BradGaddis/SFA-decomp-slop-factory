@@ -46,7 +46,7 @@ void fn_8009D058(S_auto_fn_8009D058_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
 
     fn_80070C78(&arg0->pad_000[0xC0], lbl_80388968, lbl_8038896C);
     temp_f1 = fn_80070B80();
-    if (temp_f1 > lbl_80388970) {
+    if ((temp_f1 > lbl_80388970) != 0) {
         temp_r3 = arg0->f_13E;
         temp_r0 = ((u32) temp_r3 >> 0xEU) & 3;
         if (temp_r0 != 2) {

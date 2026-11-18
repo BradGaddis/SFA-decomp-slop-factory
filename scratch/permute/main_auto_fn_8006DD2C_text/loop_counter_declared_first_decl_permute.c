@@ -37,9 +37,9 @@ void fn_8006DD2C(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1) {
 #define arg_spCC (*(f32 *)(sp_frame + 0xBC))
 
     f32 temp_f30;
+    f32 phi_f30;
     s32 temp_r31;
     s16 temp_r31_2;
-    f32 phi_f30;
     f32 temp_f1;
 
     if ((lbl_80385E74 > lbl_80387DEC) && (lbl_80385E78 > lbl_80387DEC)) {

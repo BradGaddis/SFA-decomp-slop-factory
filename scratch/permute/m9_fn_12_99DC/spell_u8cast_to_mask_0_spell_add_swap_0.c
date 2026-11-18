@@ -10,12 +10,12 @@ __declspec(section ".data") extern f32 lbl_12_rodata_490;
 __declspec(section ".data") extern f32 lbl_12_rodata_4B0;
 __declspec(section ".data") extern const f32 lbl_12_rodata_4B4;
 __declspec(section ".data") extern f32 lbl_12_rodata_4B8;
-__declspec(section ".data") extern f32 lbl_12_rodata_4BC;
+__declspec(section ".data") extern const f32 lbl_12_rodata_4BC;
 __declspec(section ".data") extern f32 lbl_12_rodata_4C0;
 __declspec(section ".data") extern f32 lbl_12_rodata_4C4;
 extern M2C_UNK lbl_80223CE8;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 extern M2C_UNK lbl_80386170;
 
 void fn_12_99DC(u8 *arg0) {
@@ -55,8 +55,8 @@ void fn_12_99DC(u8 *arg0) {
 #define arg_spE8 (*(f32 *)(sp_frame + 0xC8))
 
     f32 temp_f1;
-    f32 temp_f1_2;
     f32 temp_f2;
+    f32 temp_f1_2;
     f32 temp_f3;
     f32 temp_f3_2;
     f32 temp_f3_3;

@@ -47,7 +47,7 @@ typedef struct S_fn_17_6B84_0 {
     u8 f_2D0;
     u8 f_2D1;
     u8 f_2D2;
-    u8 _pad10[0x10];
+    u8 _pad8[0x8];
 } S_fn_17_6B84_0;
 typedef struct S_fn_17_6B84_1 {
     f32 f_000;

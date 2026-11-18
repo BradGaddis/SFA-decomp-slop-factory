@@ -3,9 +3,9 @@
 __declspec(section ".data") extern s16 lbl_80227558;
 __declspec(section ".data") extern s16 lbl_80227618;
 extern const f32 lbl_8038775C;
-extern const f32 lbl_80387780;
+extern f32 lbl_80387780;
 extern const f32 lbl_803877A0;
-extern const f32 lbl_803877AC;
+extern f32 lbl_803877AC;
 extern f32 lbl_803877B0;
 extern const f32 lbl_803877B4;
 extern const f32 lbl_803877B8;

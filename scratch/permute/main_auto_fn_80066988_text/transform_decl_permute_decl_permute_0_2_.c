@@ -17,8 +17,8 @@ extern const f32 lbl_80387DE0;
 
 u32 fn_80066988(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     f32 sp2C;
-    f32 sp18;
     f32 sp24;
+    f32 sp18;
     f32 sp28;
     f32 sp14;
     f64 spC;

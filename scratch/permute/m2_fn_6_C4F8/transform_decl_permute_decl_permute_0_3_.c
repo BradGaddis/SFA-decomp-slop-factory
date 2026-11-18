@@ -1,7 +1,7 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_6_data_5DC;
 extern M2C_UNK lbl_8021D06C;
+__declspec(section ".data") extern M2C_UNK lbl_6_data_5DC;
 extern M2C_UNK lbl_802995E0;
 extern M2C_UNK lbl_8029E460;
 
@@ -10,11 +10,11 @@ void fn_6_C4F8(void) {
     M2C_UNK *var_r5;
     M2C_UNK *var_r4_2;
     M2C_UNK *var_r5_2;
-    M2C_UNK *var_r7;
     M2C_UNK *var_r8;
+    M2C_UNK *var_r7;
     s32 var_ctr;
-    s32 __attribute__((aligned(16))) var_ctr_2;
-    s32 __attribute__((aligned(16))) var_ctr_3;
+    s32 var_ctr_2;
+    s32 var_ctr_3;
     s32 var_r28;
     u32 temp_r0;
     u32 temp_r0_2;
@@ -59,18 +59,18 @@ void fn_6_C4F8(void) {
         }
         temp_r5 = (unsigned char *) (var_r5 + 1);
         temp_r8 = (unsigned char *) (var_r8 + 0xC);
-        if ((u8) M2C_FIELD(var_r8, u8 *, 0xE) != 0) {
+        if ((u8) M2C_FIELD(var_r8, u8 *, 0xE) == 0) {
             M2C_FIELD(temp_r5, s8 *, 0xBA) = 1;
         }
         if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0xC4) != 0) {
             temp_r3_2 = M2C_FIELD(temp_r8, u8 *, 1);
             if (temp_r3_2 & 4) {
-                M2C_FIELD(temp_r8, u8 *, 1) = (u8) (temp_r3_2 | 8);
+                M2C_FIELD(temp_r8, u8 *, 1) = (u8) (8) | temp_r3_2;
             }
         }
         temp_r5_2 = temp_r5 + 1;
         temp_r8_2 = temp_r8 + 0xC;
-        if ((u8) M2C_FIELD(temp_r8, u8 *, 0xE) != 0) {
+        if ((u8) M2C_FIELD(temp_r8, u8 *, 0xE) == 0) {
             M2C_FIELD(temp_r5_2, s8 *, 0xBA) = 1;
         }
         if ((s8) M2C_FIELD(&lbl_8029E460, u8 *, 0xC4) != 0) {

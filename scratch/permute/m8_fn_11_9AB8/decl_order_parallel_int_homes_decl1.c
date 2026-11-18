@@ -2,7 +2,7 @@
 
 extern M2C_UNK fn_11_3A150();                   /* extern */
 extern M2C_UNK fn_11_3A2A8();    /* extern */
-extern void fn_11_A39C();
+extern void fn_11_A39C(...);
 __declspec(section ".data") extern f32 lbl_11_rodata_8B4;
 __declspec(section ".data") extern f32 lbl_11_rodata_8C8;
 __declspec(section ".data") extern const f32 lbl_11_rodata_8E0;
@@ -12,7 +12,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_8EC;
 __declspec(section ".data") extern f32 lbl_11_rodata_8F0;
 __declspec(section ".data") extern f32 lbl_11_rodata_8F4;
 __declspec(section ".data") extern f32 lbl_11_rodata_8F8;
-__declspec(section ".data") extern f32 lbl_11_rodata_8FC;
+__declspec(section ".data") extern const f32 lbl_11_rodata_8FC;
 extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
@@ -22,7 +22,7 @@ void fn_11_9AB8(u8 *arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw3;
     f32 __m2c_bw2;
-    u8 sp_frame[80] __attribute__((aligned(16)));
+    u8 sp_frame[60] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))

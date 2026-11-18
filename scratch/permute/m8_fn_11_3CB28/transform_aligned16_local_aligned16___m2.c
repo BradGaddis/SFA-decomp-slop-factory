@@ -13,7 +13,7 @@ void fn_11_3CB28(u8 *arg0, f32 *arg1) {
     f32 __m2c_bw3;
     f32 __attribute__((aligned(16))) __m2c_bw4;
     f32 __attribute__((aligned(16))) __m2c_bw5;
-    f32 __m2c_bw6;
+    f32 __attribute__((aligned(16))) __m2c_bw6;
     u8 sp_frame[80] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))

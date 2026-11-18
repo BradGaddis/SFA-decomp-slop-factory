@@ -29,7 +29,7 @@ void fn_12_A350(u32 arg0) {
 #define arg_sp54 (*(s32 *)(sp_frame + 0x34))
 
     f32 temp_f1;
-    s16 temp_r29;
+    s32 temp_r29;
     s32 temp_r0;
     s32 var_r0;
     u16 temp_r3_2;

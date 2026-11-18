@@ -1,0 +1,9 @@
+{"priors": {"units_with_wall": 12, "fixers_measured": 30}}
+{"wave": "auto_lane_085231", "selected": 12, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
+resolve_recipe: m9:fn_12_1BD54 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_1BD54 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_1BD54 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m9:fn_12_1BD54 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+resolve_recipe: m8:fn_11_168E8 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-iliponbv', '/mp-r2s2dbik', '/mp-dbq20wyd', '/mp-j1d5c9ia', '/mp-4l3fwz5_'}
+  warnings.warn(

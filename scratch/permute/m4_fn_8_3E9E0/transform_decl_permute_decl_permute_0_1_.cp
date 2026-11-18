@@ -3,6 +3,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -237,6 +241,6 @@ block_40:
    spC = M2C_FIELD(arg0, s32 *, 4);
             M2C_FIELD(arg0, s32 *, 4) = temp_r3_4;
         }
-        fn_8_87C0((void *)(&sp8),-1);
+        fn_8_87C0((void *)((void *)(&sp8)),-1);
     }
 }

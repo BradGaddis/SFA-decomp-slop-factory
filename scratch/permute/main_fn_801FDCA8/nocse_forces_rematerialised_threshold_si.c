@@ -6,7 +6,7 @@ extern const f64 lbl_8038B498;
 extern const f64 lbl_8038B4A0;
 extern const f64 lbl_8038B4A8;
 extern f64 lbl_8038B4B0;
-extern f64 lbl_8038B4B8;
+extern const f64 lbl_8038B4B8;
 extern const f64 lbl_8038B4C0;
 extern const f64 lbl_8038B4C8;
 extern const f64 lbl_8038B4D0;
@@ -67,8 +67,8 @@ block_2:
     if (temp_r31 <= 0) {
         goto block_8;
     }
-    temp_f2 = (f64) farg0 - lbl_8038B4A0;
-    sp10 = temp_f2;
+  sp10 = temp_f2;
+     temp_f2 = (f64) farg0 - lbl_8038B4A0;
     if ((u32) (temp_r6 + 0xC0070000) == 0x21FBU) {
         goto block_6;
     }
@@ -107,7 +107,7 @@ block_12:
     temp_f5 = (f64) var_r3;
     var_f4 = -((lbl_8038B4A0 * temp_f5) - temp_f4);
     var_f1 = lbl_8038B4A8 * temp_f5;
-    if (var_r3 >= 0x20) {
+    keep the source, add -opt nocse so 0x20 is reloaded per chain {
         goto block_16;
     }
     if (temp_r6 == (s32) M2C_FIELD(((u8 *)&lbl_8021CD18 + (var_r3 * 4)), s32 *, -4)) {
@@ -177,7 +177,7 @@ loop_26:
         goto block_25;
     }
     var_r3 = fn_801FE13C((u32) &sp18, arg0, temp_r5, var_r6, 2U, (u32) &lbl_8021CC10, (f32) lbl_8038B498, (f32) temp_f2_8, (f32) temp_f3_4, (f32) lbl_8038B4E0, (f32) lbl_8038B4E8, ((s32)0));
-    keep the source, add -opt nocse so 0 is reloaded per chain {
+    if (temp_r31 >= 0) {
     goto loop_26;
     }
     var_r3 = -var_r3;

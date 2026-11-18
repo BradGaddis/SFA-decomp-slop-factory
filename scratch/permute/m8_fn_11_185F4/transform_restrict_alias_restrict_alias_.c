@@ -151,7 +151,7 @@ void fn_11_185F4(u8 const * __restrict arg0, void * __restrict arg1, s32 arg2, s
     *((s32 *) &temp_f28) = lbl_11_rodata_ED0;
     temp_f29 = lbl_11_rodata_ED8;
     temp_f30 = lbl_11_rodata_ED4;
-    temp_f31 = lbl_11_rodata_EDC;
+    *((s32 *) &temp_f31) = lbl_11_rodata_EDC;
     phi_r27 = 0U;
     do {
         temp_ret = fn_801F9500();

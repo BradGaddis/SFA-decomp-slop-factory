@@ -89,7 +89,7 @@ block_10:
     if (temp_r0_2 == 0) {
         goto block_18;
     }
-    if (temp_r0_2 >= 0) {
+    if (!(temp_r0_2 < 0)) {
         goto block_21;
     }
     return;
@@ -200,7 +200,7 @@ block_32:
     var_r26 += 0x10;
     var_r27 += 1;
 loop_33:
-    if (!(var_r27 >= temp_r28)) {
+    if (var_r27 < temp_r28) {
         goto block_30;
     }
     fn_8009145C(0x39U, (u32) (self + 0x70), 0U, 0U, ((s32)0), ((s32)0), ((s32)0), lbl_18_rodata_7C, lbl_18_rodata_74);

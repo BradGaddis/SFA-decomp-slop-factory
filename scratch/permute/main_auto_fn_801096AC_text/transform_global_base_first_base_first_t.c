@@ -10,8 +10,7 @@ void fn_801096AC(void * __restrict arg0) {
     void *self = arg0;
     s32 sp14;
     void *sp10;
-                temp_f31 = lbl_8038A034;
-    s32 __attribute__((aligned(16))) var_r17;
+    s32 var_r17;
     void *temp_r15;
     f32 temp_f31;
     f32 var_f1;
@@ -28,6 +27,7 @@ void fn_801096AC(void * __restrict arg0) {
     u8 *var_r24;
 
     sp10 = self;
+                temp_f31 = lbl_8038A034;
     if (((u8) M2C_FIELD(&lbl_802A2E54, u8 *, 5) != 7) && ((s32) lbl_80385B14 == (s32) M2C_FIELD(self, s32 *, 0x38))) {
         var_r18 = 0;
         var_r19 = sp10;

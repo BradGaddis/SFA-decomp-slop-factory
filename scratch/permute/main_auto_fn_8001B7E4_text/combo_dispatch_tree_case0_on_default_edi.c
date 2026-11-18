@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_802995E0;
 __declspec(section ".data") extern M2C_UNK lbl_8029E460;
-__declspec(section ".data") extern M2C_UNK lbl_802A2B60;
+extern Elem51344 lbl_802A2B60[];
 __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 extern s32 lbl_80385C80;
 extern s32 lbl_80385C84;
@@ -42,7 +42,8 @@ loop_6:
         } else {
             var_r29 += 0x1B4;
             var_r30 += 1;
-            }
+            goto loop_6;
+        }
     }
     if (((s32) var_r30 < -2) || ((s32) var_r30 >= 0x14)) {
         var_r5 = NULL;

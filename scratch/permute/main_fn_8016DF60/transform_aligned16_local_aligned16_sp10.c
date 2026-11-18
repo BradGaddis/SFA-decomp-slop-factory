@@ -6,9 +6,9 @@ extern u32 lbl_8038593C;
 extern s32 lbl_8038696C;
 extern u32 lbl_80386974;
 extern const f32 lbl_8038ACC8;
-extern const f32 lbl_8038ACCC;
+extern f32 lbl_8038ACCC;
 extern const f64 lbl_8038ACD0;
-extern const f32 lbl_8038AD0C;
+extern f32 lbl_8038AD0C;
 
 u32 fn_8016DF60(u32 arg0) {
     f32 sp1C;

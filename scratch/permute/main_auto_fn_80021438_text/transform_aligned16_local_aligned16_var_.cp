@@ -23,9 +23,9 @@ extern "C" void fn_80021438(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 #define arg_sp20 (*(M2C_UNK *)(sp_frame + 0x0))
 
     u8 temp_r31;
-    f32 var_f1;
+    f32 __attribute__((aligned(16))) var_f1;
     f32 var_f31;
-    u32 __attribute__((aligned(16))) var_r25;
+    u32 var_r25;
     u32 var_r30;
     M2C_UNK *var_r26;
     u8 var_r0;

@@ -1,42 +1,56 @@
 #include "types.h"
 
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_80013160(void *, void *, M2C_UNK);
+ M2C_UNK fn_800134B4(f32, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800139B8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80015AFC(M2C_UNK);
+ M2C_UNK fn_80089D18(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015F068(M2C_UNK);
+
 __declspec(section ".data") extern f32 lbl_8022C198;
 __declspec(section ".data") extern const f32 lbl_8022C1A8;
-extern u32 lbl_80385AEC;
-extern f32 lbl_80385B00;
-extern const f32 lbl_803881EC;
-extern const f32 lbl_80388208;
-extern const f32 lbl_80388214;
-extern f32 lbl_80388238;
-extern f32 lbl_803882B4;
-extern const f32 lbl_803882B8;
-extern const f32 lbl_803882BC;
-extern const f32 lbl_803882C0;
-extern const f32 lbl_803882C4;
+ u32 lbl_80385AEC;
+ f32 lbl_80385B00;
+ const f32 lbl_803881EC;
+ const f32 lbl_80388208;
+ const f32 lbl_80388214;
+ f32 lbl_80388238;
+ f32 lbl_803882B4;
+ const f32 lbl_803882B8;
+ const f32 lbl_803882BC;
+ const f32 lbl_803882C0;
+ const f32 lbl_803882C4;
 
-u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
+ u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp30;
     f32 sp2C;
     f32 sp28;
     M2C_UNK sp1C;
-    f32 sp18;
-    f32 sp14;
+    f32 temp_f28;
+    u32 var_r28;
     f32 sp10;
     s16 spC;
     s16 spA;
     s16 sp8;
-    f32 *var_r24;
+    f32 temp_f25;
     f32 *var_r26;
-    f32 temp_f0;
+    u32 var_r30;
     f32 temp_f0_2;
     f32 temp_f0_3;
     f32 temp_f22;
     f32 temp_f23;
     f32 temp_f24;
-    f32 temp_f25;
+    f32 *var_r24;
     f32 temp_f26;
     f32 temp_f27;
-    f32 temp_f28;
+    f32 sp18;
     f32 temp_f29;
     f32 temp_f2;
     f32 temp_f2_2;
@@ -52,9 +66,9 @@ u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) 
     s32 var_r25;
     u32 temp_r3;
     u32 var_r27;
-    u32 var_r28;
+    f32 sp14;
     u32 var_r29;
-    u32 var_r30;
+    f32 temp_f0;
 
     u8 *sp20;
     u8 *sp24;
@@ -87,13 +101,13 @@ u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) 
         temp_f5_2 = sp18 - M2C_FIELD(var_r30, f32 *, 0x1F0);
         sp28 += temp_f26 * temp_f4;
         sp2C += temp_f26 * temp_f5;
-        sp18 = temp_f5_2;
+        *((s32 *) &sp18) = temp_f5_2;
         sp30 += temp_f26 * temp_f5_2;
         temp_f23 = temp_f28 * (temp_f29 - __fres(temp_f29 + (temp_f27 * ((temp_f5_2 * temp_f5_2) + ((temp_f4 * temp_f4) + (temp_f5 * temp_f5))))));
         sp28 += temp_f23 * (f32) (fn_80015AFC(0) - 0x80);
         sp2C += temp_f23 * (f32) (fn_80015AFC(0) - 0x80);
         sp30 += temp_f23 * (f32) (fn_80015AFC(0) - 0x80);
-        fn_80013160(&sp1C, &sp28, var_r29 + 0xF8);
+        fn_80013160((void *)(&sp1C),(void *)(&sp28),var_r29 + 0xF8);
         temp_f2 = temp_f31 * __fres(M2C_FIELD(var_r28, f32 *, 0x70)) * temp_f22;
         M2C_FIELD(var_r27, s16 *, 0xE2) = (s16) ((-(u32) sp24 * temp_f2) + (f32) M2C_FIELD(var_r27, s16 *, 0xE2));
         M2C_FIELD(var_r27, s16 *, 0xE4) = (s16) (((u32) sp20 * temp_f2) + (f32) M2C_FIELD(var_r27, s16 *, 0xE4));
@@ -129,12 +143,12 @@ u32 fn_8007F82C(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) 
         spC = M2C_FIELD(var_r27, s16 *, 0xCC) + M2C_FIELD(var_r27, s16 *, 0xB4);
         fn_800139B8(M2C_FIELD(arg1, s32 *, 0x32C) + (((var_r22 + 0x19) * 0x30) + 0xDC8), (s32) &sp8, 0, var_r30 + 0x80);
         temp_f0 = M2C_FIELD(var_r29, f32 *, 0x11C);
-        sp28 = temp_f0;
+        *((s32 *) &sp28) = temp_f0;
         temp_f0_2 = M2C_FIELD(var_r29, f32 *, 0x120);
         sp2C = temp_f0_2;
         temp_f0_3 = M2C_FIELD(var_r29, f32 *, 0x124);
         sp30 = temp_f0_3;
-        temp_r3 = fn_800134B4(M2C_BITWISE(f32, fn_800134B4(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0))), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
+        temp_r3 = fn_800134B4(M2C_BITWISE(f32, fn_800134B4( (f32)(((s32)0)) , ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0))), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
         var_r22 += 1;
         var_r28 += 4;
         var_r27 += 6;

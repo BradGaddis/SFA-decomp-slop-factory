@@ -104,7 +104,7 @@ block_11:
     sp44 = M2C_FIELD(var_r30, f32 *, 0x84);
     temp_f1 = M2C_FIELD(var_r30, f32 *, 0x88);
     sp48 = temp_f1;
-    sp4C = lbl_13_rodata_6E4;
+    *((s32 *) &sp4C) = lbl_13_rodata_6E4;
     sp64 = 0x80;
     sp66 = 5;
     fn_80025494((u32) &sp3C, temp_f1);

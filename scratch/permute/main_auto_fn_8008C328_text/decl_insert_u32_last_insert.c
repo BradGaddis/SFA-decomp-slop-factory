@@ -3,7 +3,7 @@ extern u32 saved_reg_lr;
 
 f32 fn_80011C68(M2C_UNK *);                         /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802C0370;
-extern void *lbl_80385EEC;
+extern void lbl_80385EEC[];
 extern const f32 lbl_80388508;
 extern f32 lbl_8038850C;
 extern const f32 lbl_80388510;
@@ -11,6 +11,7 @@ extern const f32 lbl_80388528;
 
 u32 fn_8008C328(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     M2C_UNK sp8;
+    u32 b0;
     M2C_UNK *var_r3;
     s16 temp_r0;
     f32 temp_f0_2;
@@ -69,7 +70,6 @@ u32 fn_8008C328(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     void *temp_r4;
     void *temp_r5;
     u8 *var_r30;
-    u32 b0;
 
     u32 saved_reg_f21;
     u32 saved_reg_f22;

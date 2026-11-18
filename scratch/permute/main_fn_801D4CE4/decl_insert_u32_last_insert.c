@@ -9,10 +9,10 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_UNK sp20;
     M2C_UNK sp18;
     M2C_UNK sp10;
-    u8 *sp3C;
-    s32 var_r24_4;
-    u8 *sp38;
     u32 b0;
+    u8 *sp3C;
+    u8 *sp34;
+    u8 *sp38;
     s32 spC;                                        /* compiler-managed */
     u32 sp8;
     M2C_UNK *var_r22_3;
@@ -28,7 +28,7 @@ u32 fn_801D4CE4(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 var_r24;
     s32 var_r24_2;
     s32 var_r24_3;
-    u8 *sp34;
+    s32 var_r24_4;
     s32 var_r25;
     s32 var_r25_2;
     s32 var_r25_3;

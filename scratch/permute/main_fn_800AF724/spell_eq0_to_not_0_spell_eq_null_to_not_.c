@@ -13,7 +13,7 @@ extern s32 lbl_80386094;
 extern s32 lbl_80386098;
 extern s32 lbl_8038609C;
 extern s32 lbl_803860A0;
-extern const f32 lbl_80388F70;
+extern f32 lbl_80388F70;
 
 u32 fn_800AF724(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 temp_f0;
@@ -151,7 +151,7 @@ loop_27:
         if ((u32) M2C_FIELD(lbl_80386070, u32 *, 0x1C0) == 0U) {
             var_f3 = M2C_FIELD(lbl_80386070, f32 *, 0x9C);
             temp_f0 = (f32) M2C_FIELD(M2C_FIELD(lbl_8038607C, void **, 0x14), u16 *, 4) - lbl_80388F70;
-            if ((var_f3 < temp_f0) != 0) {
+            if (var_f3 < temp_f0) {
 
             } else {
                 var_f3 = temp_f0;

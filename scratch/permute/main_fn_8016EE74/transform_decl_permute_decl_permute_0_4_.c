@@ -1,7 +1,6 @@
 #include "types.h"
 
-
-void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+void fn_8016EE74(s32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 farg8, f32 farg9, f32 farg10, f32 farg11, f32 farg12, f32 arg_sp0, f32 arg_sp4, f32 arg_sp8, f32 arg_spC, f32 arg_sp10, s32 arg1, s32 arg2, s32 arg3) {
     f32 temp_f11;
     f32 temp_f14;
     f32 temp_f12;
@@ -43,9 +42,9 @@ void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
 
     var_ctr = arg3 - 1;
     temp_f0 = M2C_FIELD(arg0, f64 *, 0);
-    temp_r4 = (unsigned char *) (arg1 - 4);
+    temp_r4 = (unsigned char *)(arg1 - 4);
     temp_f1 = M2C_FIELD(arg0, f64 *, 8);
-    var_r5 = (unsigned char *) (arg2 - 2);
+    var_r5 = (unsigned char *)(arg2 - 2);
     temp_f6 = M2C_FIELD(arg0, f64 *, 0x24);
     temp_f8 = M2C_FIELD(temp_r4, f64 *, 4);
     temp_r4_2 = temp_r4 + 4;
@@ -73,7 +72,7 @@ void fn_8016EE74(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
         M2C_FIELD(var_r5, f64 *, 2) = (f64) var_f15;
         temp_r5_2 = temp_r5 + 4;
         M2C_FIELD(temp_r5, f64 *, 4) = (f64) var_f16;
-        temp_r5_3 = 2 + temp_r5_2;
+        temp_r5_3 = temp_r5_2 + 2;
         M2C_FIELD(temp_r5_2, f64 *, 2) = (f64) var_f17;
         var_r5 = temp_r5_3 + 4;
         M2C_FIELD(temp_r5_3, f64 *, 4) = (f64) var_f18;

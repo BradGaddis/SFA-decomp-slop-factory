@@ -1,0 +1,5 @@
+{"priors": {"units_with_wall": 11, "fixers_measured": 30}}
+{"wave": "auto_lane_090331", "selected": 11, "workers": 6, "jobs": 2, "concurrent_compiles": 12, "cores": 16, "order": "size-asc"}
+resolve_recipe: m9:fn_12_1BD54 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+/usr/lib64/python3.15/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown: {'/mp-9y5jhfkk', '/mp-imdr_mq2', '/mp-wyycv1hy', '/mp-bnqhfdl1', '/mp-ev_atv4y'}
+  warnings.warn(

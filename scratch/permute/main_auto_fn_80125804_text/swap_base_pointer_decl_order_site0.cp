@@ -54,8 +54,8 @@ extern "C" void fn_80125804(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
             case 0:
   phi_r6 = &lbl_802DD420;
                  phi_r7 = (unsigned char *) ((void *) arg0);
-  phi_r5 = 0;
-   phi_ctr = 3;
+  phi_ctr = 3;
+   phi_r5 = 0;
                 do {
                     M2C_FIELD(phi_r6, f32 *, 0) = (f32) M2C_FIELD(phi_r7, f32 *, 0);
                     M2C_FIELD(phi_r6, f32 *, 4) = (f32) M2C_FIELD(phi_r7, f32 *, 4);

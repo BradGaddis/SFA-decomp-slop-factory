@@ -28,7 +28,7 @@ s32 fn_8_50B0C(S_fn_8_50B0C_0 *arg0, S_fn_8_50B0C_1 *arg1, s32 arg2, s32 arg3, s
     void *temp_r4;
 
     temp_r3 = arg0->f_010;
-    var_r3 = (unsigned char *)(fn_801EF850(M2C_FIELD(*temp_r3, u32 (**)(u8 *, s32, u8 *), 0x10)(temp_r3, arg1->f_004, lbl_8_data_2978), 8U, (u32) (lbl_8_data_2978 + 0x19C), (u32) (lbl_8_data_2978 + 0x174), 0U));
+    var_r3 = (unsigned char *)(fn_801EF850(M2C_FIELD(*temp_r3, u32 (**)(u8 *, s32, u8 *), 0x10)(temp_r3, arg1->f_004, lbl_8_data_2978), 8U, (u32) (lbl_8_data_2978 + 0x19C), (u32) (lbl_8_data_2978 + 0x174)));
     if ((var_r3 != 0) && ((u8) M2C_FIELD(var_r3, u8 *, 0x9B) != 0)) {
         M2C_FIELD(var_r3, s32 *, 0xF4) = (s32) arg0->f_0F4;
         temp_r27 = lbl_8_data_2978 + 0x48;

@@ -17,7 +17,8 @@ extern M2C_UNK lbl_80386170;
 void fn_15_4DDC(u8 const *arg0) {
     f32 sp8C;
     f32 sp88;
-    f32 sp84;
+    u32 b0;
+    f32 __attribute__((aligned(16))) sp84;
     f32 sp80;
     f32 sp7C;
     f32 sp78;
@@ -48,7 +49,6 @@ void fn_15_4DDC(u8 const *arg0) {
     f32 var_f1;
     u8 *temp_r31;
     void *temp_r30;
-    u32 b0;
 
     temp_r31 = M2C_FIELD(arg0, void **, 0x10);
     temp_r30 = M2C_FIELD(M2C_FIELD(temp_r31, void **, 0x10), void **, 0x10);

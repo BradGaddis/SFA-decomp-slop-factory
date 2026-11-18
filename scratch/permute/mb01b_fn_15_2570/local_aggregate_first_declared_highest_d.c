@@ -1,13 +1,13 @@
 #include "types.h"
 
 typedef struct {
-    u8 pad00[6];
+    u8 __attribute__((aligned(16))) pad00[6];
     u16 f06;
     u8 pad08[0x10 - 0x08];
-    void *f10;
+    void *f24;
     u8 pad14[0x20 - 0x14];
     void *f20;
-    void *f24;
+    void *f10;
     void *f28;
     void *f2C;
     u8 pad30[0xA8 - 0x30];
@@ -170,10 +170,10 @@ extern const f32 lbl_15_rodata_184;
 extern f32 lbl_15_rodata_188;
 
 extern u8 *fn_8003D1D4(u8 *, void *, s32, s32);
-extern void *fn_8015FFD4(s32);
+ void * fn_8015FFD4(s32);
 extern void fn_8002010C(u8 *, s32, s32);
 extern void fn_8001F4C0(void *, s32);
-extern void fn_8005E318(u8 *);
+ void fn_8005E318(u8 *);
 extern void fn_8005E430(u8 *, s16);
 extern void fn_800950A4(u8 *, void *, u8 *, u8 *);
 extern void fn_80094D18(u8 *, s16);
@@ -212,8 +212,8 @@ void fn_15_2570(u8 *arg0) {
     Handle *h;
     f32 t;
     s32 i;
-    u32 b0;
     s32 j;
+    u32 b0;
 
     arg0 = fn_8003D1D4(lbl_802B2900, arg0, -1, 0x300);
     if (arg0) {
@@ -286,7 +286,7 @@ void fn_15_2570(u8 *arg0) {
             }
 
             s = fn_8003D1D4(lbl_802B2900, arg0, -1, 0x100);
-            if (s != 0) {
+            if (s) {
                 fn_8002010C((u8 *) s, 4, 0);
                 ((Sub *) s)->fE4 = 0;
                 ((Sub *) s)->fDC = (s16) fn_80067D2C(0x1ec, (u8 *) s, 0, (u8 *) s + 0x40, 0x1801);
@@ -339,12 +339,11 @@ void fn_15_2570(u8 *arg0) {
                 ((Sub4 *) s)->f90 = 0;
                 ((Sub4 *) s)->fC4 = (u32) fn_15_38E0;
                 ((Sub4 *) s)->fCC = 0x10;
-                for (i = 0; i < 8; i += 4) {
-                    h = (Handle *) ((u8 *) s + 0x104 + (i >> 2) * 5 * 8);
-                    for (j = 0; j < 5; j++) {
-                        h[j].p = 0;
-                        h[j].id = h[j].p ? *(s32 *) h[j].p : -1;
-                    }
+                h = (Handle *) ((u8 *) s + 0x104);
+                for (i = 0; i < 0xA; i++) {
+                    h->p = 0;
+                    h->id = h->p ? *(s32 *) h->p : -1;
+                    h++;
                 }
                 ((Sub4 *) s)->f20 = fn_15_39F4;
                 ((Sub4 *) s)->f24 = fn_15_394C;

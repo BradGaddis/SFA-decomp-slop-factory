@@ -13,7 +13,7 @@ u32 fn_80078B9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_UNK sp14;
     f32 sp8;
     f32 temp_f1;
-    f32 temp_f31;
+    f32 __attribute__((aligned(16))) temp_f31;
     s32 temp_r29;
     void *temp_r28;
     void *temp_r5;

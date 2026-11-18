@@ -1,24 +1,34 @@
 #include "types.h"
 
+
+
+ M2C_UNK DCFlushRange(M2C_UNK, M2C_UNK);
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8013EC2C(M2C_UNK);
+ M2C_UNK fn_80194930(M2C_UNK);
+ M2C_UNK fn_801953FC(M2C_UNK);
+
 __declspec(section ".data") extern M2C_UNK lbl_8029C640;
 __declspec(section ".data") extern M2C_UNK lbl_803358E8;
-extern s32 lbl_80385C40;
-extern s32 lbl_80385C48;
-extern s32 lbl_80385C50;
-extern s32 lbl_80385C58;
-extern u32 lbl_80385C5C;
-extern s32 lbl_80385C60;
-extern u32 lbl_80385C64;
-extern u32 lbl_80385C68;
+ s32 lbl_80385C40;
+ s32 lbl_80385C48;
+ s32 lbl_80385C50;
+ s32 lbl_80385C58;
+ u32 lbl_80385C5C;
+ s32 lbl_80385C60;
+ u32 lbl_80385C64;
+ u32 lbl_80385C68;
 
-u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
-    s32 temp_r5;
-    s32 temp_r6;
-    s32 temp_r7;
-    s32 var_r30;
-    u32 temp_r3;
+ u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
+    s32 __attribute__((aligned(16))) temp_r5;
+    s32 __attribute__((aligned(16))) temp_r6;
+    s32 __attribute__((aligned(16))) temp_r7;
+    s32 __attribute__((aligned(16))) var_r30;
+    u32 __attribute__((aligned(16))) temp_r3;
     u32 temp_r4;
-    u32 temp_ret;
+    u32 __attribute__((aligned(16))) temp_ret;
     u32 var_r4;
     void *__restrict temp_r31;
 
@@ -38,8 +48,8 @@ u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     }
     temp_r4 = arg2 * 0x44;
     temp_r31 = (u8 *)&lbl_8029C640 + temp_r4;
-    M2C_FIELD(temp_r31, u32 *, 0x40) = fn_801953FC(M2C_FIELD(temp_r31, u32 *, 0x10), temp_r4);
-    temp_ret = fn_8013EC2C((u32) ((u8 *)&lbl_803358E8 + (M2C_FIELD(temp_r31, u32 *, 0x10) * 0x5C)));
+    M2C_FIELD(temp_r31, u32 *, 0x40) = fn_801953FC(M2C_FIELD(temp_r31, u32 *, 0x10));
+    temp_ret = fn_8013EC2C( (M2C_UNK)((u32) ((u8 *)&lbl_803358E8 + (M2C_FIELD(temp_r31, u32 *, 0x10) * 0x5C))) );
     var_r4 = (u32) (u64) temp_ret;
     M2C_FIELD(temp_r31, u32 *, 0x34) = temp_ret;
     if ((s32) M2C_FIELD(temp_r31, u32 *, 0x40) == 0) {
@@ -59,7 +69,7 @@ u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
         M2C_FIELD(temp_r31, s16 *, 0x3A) = 0;
         } else {
         M2C_FIELD(temp_r31, s32 *, 0x2C) = temp_r5;
-        M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
+        if (M2C_FIELD(temp_r31, s32 *, 0x2C)) M2C_FIELD(temp_r31, s32 *, 0x1C) = temp_r6;
         M2C_FIELD(temp_r31, s32 *, 0x24) = 0;
         if (temp_r7 <= 0x01800000) {
         M2C_FIELD(temp_r31, s32 *, 0x20) = temp_r7;
@@ -72,7 +82,7 @@ u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
         } else {
         var_r4 = lbl_80385C5C + 1;
         M2C_FIELD(temp_r31, s16 *, 0x38) = -1;
-        lbl_80385C5C = var_r4;
+        *((s32 *) &lbl_80385C5C) = var_r4;
         lbl_80385C48 -= 1;
         }
         } else {
@@ -82,8 +92,8 @@ u32 fn_80019D40(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
         M2C_FIELD(temp_r31, u32 *, 0x18) = (u32) M2C_FIELD(temp_r31, u32 *, 0x14);
         M2C_FIELD(temp_r31, s32 *, 0x28) = 0;
         M2C_FIELD(temp_r31, s32 *, 0x2C) = 0;
-        fn_80194930(M2C_FIELD(temp_r31, u32 *, 0x10), var_r4, M2C_ERROR(/* Read from unset register $r5 */));
-        DCFlushRange(M2C_FIELD(temp_r31, u32 *, 0), M2C_FIELD(temp_r31, u32 *, 0x14), M2C_ERROR(/* Read from unset register $r5 */));
+        fn_80194930(M2C_FIELD(temp_r31, u32 *, 0x10));
+        DCFlushRange(M2C_FIELD(temp_r31, u32 *, 0), M2C_FIELD(temp_r31, u32 *, 0x14));
         lbl_80385C5C += 1;
         lbl_80385C48 -= 1;
         if ((u32) M2C_FIELD(temp_r31, u32 *, 8) == 0U) {

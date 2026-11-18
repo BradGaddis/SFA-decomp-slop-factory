@@ -7,7 +7,7 @@ u32 fn_801D6C4C(u32 arg0, u32 arg1) {
     s32 sp248;
     s32 sp244;
     M2C_UNK spB4;
-    M2C_UNK sp70;
+    M2C_UNK __attribute__((aligned(16))) sp70;
     M2C_UNK sp6C;
     M2C_UNK sp30;
     M2C_UNK sp14;
@@ -39,8 +39,8 @@ u32 fn_801D6C4C(u32 arg0, u32 arg1) {
     s32 temp_r23;
 
     u8 *sp28;
-  temp_r4 = arg0 - 4;
-     var_r30 = 0;
+  var_r30 = 0;
+   temp_r4 = arg0 - 4;
     M2C_STRUCT_COPY((s32) &sp6C + 4, temp_r4 + 4, 0x40);
     M2C_FIELD((&sp6C + 0x40), s32 *, 4) = (s32) M2C_FIELD((temp_r4 + 0x40), s32 *, 4);
     temp_r31 = M2C_FIELD(arg0, s32 *, 0xA24);

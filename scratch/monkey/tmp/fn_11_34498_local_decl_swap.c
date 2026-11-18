@@ -6,7 +6,7 @@ void fn_11_34498(void) {
     s32 *var_r9;
     s32 temp_r29;
     s32 temp_r29_2;
-        goto block_12;
+    s32 temp_r29_3;
     s32 temp_r29_4;
     s32 var_ctr;
     s32 var_r10;
@@ -48,7 +48,7 @@ block_6:
         goto block_8;
     }
     var_r7 = M2C_FIELD(temp_r4, void **, 4);
-    goto block_18;
+        goto block_26;
 block_8:
     if ((u32) M2C_FIELD(temp_r4, u32 *, 0x18) != temp_r5_2) {
         goto block_10;
@@ -57,7 +57,7 @@ block_8:
     goto block_18;
 block_10:
     if ((u32) M2C_FIELD(temp_r4, u32 *, 0x30) != temp_r5_2) {
-    s32 temp_r29_3;
+        goto block_12;
     }
     var_r7 = M2C_FIELD(temp_r4, void **, 0x34);
     goto block_18;
@@ -103,7 +103,7 @@ block_22:
     var_ctr = 2;
 loop_24:
     if (M2C_FIELD(var_r8, s16 *, 4) != 0) {
-        goto block_26;
+    goto block_18;
     }
     M2C_FIELD(var_r12, s16 *, 0x18) = (s16) (M2C_FIELD(var_r12, s16 *, 0x18) | (1 << var_r29));
 block_26:

@@ -10,8 +10,8 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern "C" u32 fn_80032A8C(u32 arg0, u32 arg1) {
     f32 sp18;
     f32 sp14;
-    f32 sp10;
     s16 spC;
+    f32 sp10;
     s16 spA;
     s16 sp8;
     M2C_UNK (*temp_r12)(u32, f32 *, s16 *, M2C_UNK);

@@ -1,0 +1,30 @@
+[
+  {
+    "unit": "main:auto_fn_80128868_text",
+    "src": "scratch/cand/auto_lane_203133/main/b9e4df80612d.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p","-opt","nocse","-Cpp_exceptions","on"],
+    "post": "all"
+  },
+  {
+    "unit": "main:auto_fn_800312A0_text",
+    "src": "scratch/cand/auto_lane_203133/main/8b2500ebccc7.cp",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p","-Cpp_exceptions","on"],
+    "post": "all"
+  },
+  {
+    "unit": "main:auto_fn_80023498_text",
+    "src": "scratch/cand/auto_lane_203133/main/b88891fdf830.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p","-Cpp_exceptions","on","-opt","nocse"],
+    "post": "all"
+  },
+  {
+    "unit": "main:fn_801FC0C8",
+    "src": "scratch/cand/auto_lane_203133/main/89701455e76b.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O4,p","-Cpp_exceptions","off"],
+    "post": "all"
+  }
+]

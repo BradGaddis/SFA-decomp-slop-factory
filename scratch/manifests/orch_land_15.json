@@ -1,0 +1,13 @@
+[
+ {
+  "unit": "main:fn_801CF6F0",
+  "src": "scratch/cand/auto_140449/main/513ece9176df.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ }
+]

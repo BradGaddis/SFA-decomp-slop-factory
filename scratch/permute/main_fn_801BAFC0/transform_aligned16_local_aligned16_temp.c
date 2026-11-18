@@ -5,9 +5,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8036BD90;
 
 void fn_801BAFC0(void) {
     s16 temp_r12;
-    s16 temp_r12_2;
+    s16 __attribute__((aligned(16))) temp_r12_2;
     s16 temp_r29;
-    s16 __attribute__((aligned(16))) temp_r29_2;
+    s16 temp_r29_2;
     s16 temp_r30;
     s16 temp_r30_2;
     s16 temp_r31;

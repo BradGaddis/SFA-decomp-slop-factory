@@ -7,7 +7,7 @@ M2C_UNK fn_800E3224(void *, s32 *);                 /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802D2700;
 __declspec(section ".data") extern M2C_UNK lbl_802D270C;
 __declspec(section ".data") extern s32 lbl_802D2924;
-extern const f32 lbl_80385B08;
+extern f32 lbl_80385B08;
 extern void *lbl_803861D8;
 extern u8 *lbl_803861DC;
 extern void *lbl_803861E0;
@@ -16,7 +16,7 @@ extern u8 lbl_803861E8;
 extern f32 lbl_803894F0;
 extern f32 lbl_803894F4;
 extern const f64 lbl_80389518;
-extern f32 lbl_80389520;
+extern const f32 lbl_80389520;
 extern volatile f32 lbl_80389524;
 extern const f32 lbl_8038952C;
 extern const f32 lbl_80389534;
@@ -396,7 +396,7 @@ loop_16:
     if (var_r4 != 0) {
         var_r0_2 = (int *) (arg1 + var_r4);
     } else {
-        *((s32 *) &var_r0_2) = NULL;
+        var_r0_2 = NULL;
     }
     var_r29_2 = var_r0_2;
     if (var_r0_2 == NULL) {

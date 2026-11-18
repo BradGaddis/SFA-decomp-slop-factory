@@ -50,7 +50,7 @@ u32 fn_8008EDEC(u32 arg0) {
     if (temp_r0 == 2) {
         goto block_127;
     }
-    if (temp_r0 >= 2) {
+    keep the source, add -opt nocse so 2 is reloaded per chain {
         goto block_49;
     }
     if (temp_r0 >= 1) {
@@ -61,7 +61,7 @@ block_6:
     if (temp_r0 == 6) {
         goto block_127;
     }
-    keep the source, add -opt nocse so 6 is reloaded per chain {
+    if (temp_r0 >= 6) {
         goto block_127;
     }
     goto block_122;
@@ -69,8 +69,8 @@ block_9:
     if ((s16) M2C_FIELD(temp_r31, s16 *, 0x48) != 1) {
         goto block_127;
     }
-  temp_r29 = M2C_FIELD(temp_r31, s32 *, 0x4C) * 0x3C;
-     temp_r30 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
+  temp_r30 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
+   temp_r29 = M2C_FIELD(temp_r31, s32 *, 0x4C) * 0x3C;
     if (temp_r30 == NULL) {
         goto block_20;
     }

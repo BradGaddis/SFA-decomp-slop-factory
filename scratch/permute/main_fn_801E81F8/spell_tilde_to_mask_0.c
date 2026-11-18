@@ -74,7 +74,7 @@ loop_2:
     temp_r26 = *var_r9;
     temp_r27 = *var_r8;
     M2C_FIELD(var_r4, s32 *, 4) = (s32) (((((((temp_r21 << 8) & 0xFF00 & ~0xFF000000) | ((temp_r21 << 0x10) & 0xFF000000)) & ~0xFF0000) | ((temp_r26 << 0x10) & 0xFF0000)) & ~0xFF) | (temp_r26 & 0xFF));
-    M2C_FIELD(var_r3, s32 *, 4) = (s32) (((((((temp_r25 << 8) & 0xFF00 & ~0xFF000000) | ((temp_r25 << 0x10) & 0xFF000000)) & ~0xFF0000) | ((temp_r27 << 0x10) & 0xFF0000)) & ~0xFF) | (temp_r27 & 0xFF));
+    M2C_FIELD(var_r3, s32 *, 4) = (s32) (((((((temp_r25 << 0x10) & 0xFF000000) | ((temp_r25 << 8) & 0xFF00 & ~0xFF000000)) & ~0xFF0000) | ((temp_r27 << 0x10) & 0xFF0000)) & ~0xFF) | (temp_r27 & 0xFF));
     M2C_FIELD(var_r4, s32 *, 0) = (s32) (((((((temp_r21 >> 8U) & 0xFF00 & ~0xFF000000) | (temp_r21 & 0xFF000000)) & ~0xFF0000) | ((temp_r26 << 8) & 0xFF0000)) & ~0xFF) | ((temp_r26 >> 8U) & 0xFF));
     M2C_FIELD(var_r3, s32 *, 0) = (s32) (((((((temp_r25 >> 8U) & 0xFF00 & ~0xFF000000) | (temp_r25 & 0xFF000000)) & ~0xFF0000) | ((temp_r27 << 8) & 0xFF0000)) & ~0xFF) | ((temp_r27 >> 8U) & 0xFF));
     temp_r21_2 = *var_r5;

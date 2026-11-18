@@ -45,8 +45,8 @@ void fn_11_3FF50(S_fn_11_3FF50_0 *arg0) {
     u32 temp_r28_2;
     s32 var_r30;
     u8 *temp_r28;
-    u8 *var_r29;
     u8 temp_r4;
+    u8 *var_r29;
 
     temp_r28 = arg0->f_104;
     if (M2C_FIELD(fn_11_34440(M2C_FIELD(temp_r28, u8 *, 0xE), (s32) (*arg0).f_100), u8 *, 6) & 1) {

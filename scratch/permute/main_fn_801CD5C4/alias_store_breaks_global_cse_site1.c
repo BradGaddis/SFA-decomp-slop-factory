@@ -59,7 +59,7 @@ u32 fn_801CD5C4(u32 arg0, u32 arg1, u32 arg2) {
 
     temp_r6 = M2C_FIELD(arg2, s32 *, 8);
     temp_r7 = M2C_FIELD(arg2, u32 *, 4);
-    sp5C = temp_r7;
+    *((s32 *) &sp5C) = temp_r7;
     temp_r7_2 = temp_r7 + temp_r6;
     *((s32 *) &sp60) = temp_r7_2;
     temp_r7_3 = temp_r7_2 + M2C_FIELD(arg2, s32 *, 0xC);
@@ -67,9 +67,9 @@ u32 fn_801CD5C4(u32 arg0, u32 arg1, u32 arg2) {
     temp_r7_4 = temp_r7_3 + M2C_FIELD(arg2, s32 *, 0x10);
     *((s32 *) &sp68) = temp_r7_4;
     temp_r7_5 = temp_r7_4 + M2C_FIELD(arg2, s32 *, 0x14);
-    *((s32 *) &sp6C) = temp_r7_5;
+    sp6C = temp_r7_5;
     temp_r7_6 = temp_r7_5 + M2C_FIELD(arg2, s32 *, 0x18);
-    sp70 = temp_r7_6;
+    *((s32 *) &sp70) = temp_r7_6;
     temp_r7_7 = temp_r7_6 + M2C_FIELD(arg2, s32 *, 0x1C);
     temp_r5 = M2C_FIELD(arg2, s32 *, 8) % M2C_FIELD(arg2, s32 *, 0x28);
     sp74 = temp_r7_7;

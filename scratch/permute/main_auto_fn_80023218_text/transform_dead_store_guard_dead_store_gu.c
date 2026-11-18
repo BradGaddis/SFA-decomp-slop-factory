@@ -46,8 +46,8 @@ void fn_80023218(u32 arg0) {
     }
     arg_sp50 = M2C_FIELD(&lbl_8020A030, f64 *, 0);
     arg_sp58 = M2C_FIELD(&lbl_8020A030, f64 *, 8);
-    arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
-    arg_sp68 = M2C_FIELD(&lbl_8020A030, f64 *, 0x18);
+  arg_sp68 = M2C_FIELD(&lbl_8020A030, f64 *, 0x18);
+     arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
     arg_sp50 = M2C_FIELD(temp_r3, f32 *, 0x90);
     arg_sp54 = M2C_FIELD(temp_r3, f32 *, 0xA0);
     arg_sp68 = M2C_FIELD(temp_r3, f32 *, 0xB4);
@@ -70,14 +70,14 @@ void fn_80023218(u32 arg0) {
     arg_sp80 = M2C_FIELD(temp_r31, f32 *, 0x40);
     arg_sp84 = M2C_FIELD(temp_r31, f32 *, 0x44);
     M2C_FIELD(arg0, f64 *, 0x1F8) = arg_sp78;
-    M2C_FIELD(arg0, f64 *, 0x200) = arg_sp80;
+    if (M2C_FIELD(arg0, f64 *, 0x1F8)) M2C_FIELD(arg0, f64 *, 0x200) = arg_sp80;
     M2C_FIELD(arg0, f64 *, 0x208) = arg_sp88;
     goto block_4;
 block_3:
     arg_sp40 = M2C_FIELD(&lbl_8020A070, f64 *, 0x30);
     arg_sp48 = M2C_FIELD(&lbl_8020A070, f64 *, 0x38);
     M2C_FIELD(arg0, f64 *, 0x1D0) = (f64) M2C_FIELD(&lbl_8020A070, f64 *, 0);
-    if (M2C_FIELD(arg0, f64 *, 0x1D0)) M2C_FIELD(arg0, f64 *, 0x1D8) = (f64) M2C_FIELD(&lbl_8020A070, f64 *, 8);
+    M2C_FIELD(arg0, f64 *, 0x1D8) = (f64) M2C_FIELD(&lbl_8020A070, f64 *, 8);
     M2C_FIELD(arg0, f64 *, 0x1E0) = (f64) M2C_FIELD(&lbl_8020A070, f64 *, 0x10);
     M2C_FIELD(arg0, f64 *, 0x1E8) = (f64) M2C_FIELD(&lbl_8020A070, f64 *, 0x18);
     M2C_FIELD(arg0, f64 *, 0x1F0) = (f64) M2C_FIELD(&lbl_8020A070, f64 *, 0x20);

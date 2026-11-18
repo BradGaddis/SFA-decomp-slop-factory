@@ -44,8 +44,8 @@ u32 fn_800189E8(u32 arg0) {
     if (blk.kind == 3) {
         rec = (u8 *) lbl_80385C08 + lbl_80385C10;
         if (fn_8018D050(rec, &lbl_80385C20, &idx) != 0) {
-  ret = -1;
-   lbl_80385C28 = 0x80;
+  lbl_80385C28 = 0x80;
+             ret = -1;
         } else {
             lbl_80385C24 = M2C_FIELD(rec, s32 *, 0xC);
             fn_8001747C(lbl_80209974, (s32) idx, *slot, M2C_FIELD(rec, s32 *, 0xC),

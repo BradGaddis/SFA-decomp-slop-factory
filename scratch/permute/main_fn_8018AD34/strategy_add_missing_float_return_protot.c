@@ -30,7 +30,6 @@ u32 fn_8018AD34(u32 arg0, u32 arg1) {
     if ((u32) *((u8 *)&lbl_80301848 + temp_r31) == 0U) {
         return 0x80000000U;
     }
-    /* add `extern f32 fn_8018CCF4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3 = fn_8018CCF4(M2C_FIELD(arg1, u32 *, 8));
     if (temp_r29 != temp_r3) {
         return 0x80000014U;
@@ -45,6 +44,7 @@ u32 fn_8018AD34(u32 arg0, u32 arg1) {
     }
     OSRestoreInterrupts(temp_r28, (u32) var_r4, M2C_ERROR(/* Read from unset register $r5 */));
     fn_801944B8(arg1);
+    /* add `extern f32 fn_8018CE38(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_2 = fn_8018CE38((s32) M2C_FIELD(arg1, u32 *, 8), temp_r29 + 1);
     if (temp_r3_2 >= 0) {
         var_r4_2 = &lbl_80301848;

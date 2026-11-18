@@ -15,9 +15,9 @@ __declspec(section ".data") extern f32 lbl_15_rodata_F8;
 extern M2C_UNK lbl_80386170;
 
 void fn_15_4DDC(u8 const *arg0) {
-    f32 sp8C;
     f32 sp88;
-    f32 sp84;
+    f32 sp8C;
+    f32 __attribute__((aligned(16))) sp84;
     f32 sp80;
     f32 sp7C;
     f32 sp78;
@@ -46,8 +46,8 @@ void fn_15_4DDC(u8 const *arg0) {
     s32 spC;
     s32 sp8;
     f32 var_f1;
-    void *temp_r30;
     u8 *temp_r31;
+    void *temp_r30;
 
     temp_r31 = M2C_FIELD(arg0, void **, 0x10);
     temp_r30 = M2C_FIELD(M2C_FIELD(temp_r31, void **, 0x10), void **, 0x10);

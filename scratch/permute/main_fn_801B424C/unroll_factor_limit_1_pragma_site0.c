@@ -63,7 +63,7 @@ loop_3:
         temp_r3 = M2C_FIELD(arg0, s32 *, 0x334);
 loop_7:
         var_r9 = var_r0 >> 0x14U;
-        if (0x14 < var_r5) {
+        if (!(0x14 >= var_r5)) {
             var_r9 |= var_r6 >> (0x34 - var_r5);
         }
         if ((var_r9 >> 8U) == 0) {

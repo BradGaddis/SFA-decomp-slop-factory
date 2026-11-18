@@ -45,7 +45,7 @@ u32 fn_800572A4(u32 self) {
     if (lbl_80385D68 != NULL) {
         p = (u32 *) lbl_80385D68;
         for (k = 0; k < 16; k++) {
-            if (p[k + 14] == self) {
+            if (p[14 + k] == self) {
                 return self;
             }
         }

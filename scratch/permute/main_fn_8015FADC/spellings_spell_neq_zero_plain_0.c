@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_8027B96C;
 __declspec(section ".data") extern M2C_UNK lbl_8027F6D4;
-extern void *lbl_80386AF0;
+extern u32 lbl_80386AF0;
 
 u32 fn_8015FADC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0) {
     f32 sp28;
@@ -72,7 +72,7 @@ block_5:
     M2C_FIELD(lbl_80386AF0, f32 **, 8) = (f32 *) (temp_r12_3 + 4);
     *temp_r12_3 = sp20;
     var_ctr = 0xF - var_r7;
-    if (var_r7 >= 0xF) {
+    if (!(var_r7 < 0xF)) {
         goto block_10;
     }
 loop_7:
@@ -122,7 +122,7 @@ block_12:
     var_r9 = (var_r9 >> 1U) & 0x7FFF;
     var_r7 += 1;
 loop_13:
-    if (var_r7 < 0xF) {
+    if (!(var_r7 >= 0xF)) {
         goto block_5;
     }
 block_14:

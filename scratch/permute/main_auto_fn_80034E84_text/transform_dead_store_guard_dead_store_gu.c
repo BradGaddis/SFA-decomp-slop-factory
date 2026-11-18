@@ -160,7 +160,7 @@ loop_42:
                         }
                         M2C_FIELD(arg1, s32 *, 4) = phi_r5;
                         M2C_FIELD(arg1, s16 *, 0xA) = (s16) (arg_sp40 - (f32) (s16) arg2);
-                        M2C_FIELD(arg1, s16 *, 0xC) = (s16) (arg_sp44 - (f32) (s16) arg3);
+                        if (M2C_FIELD(arg1, s16 *, 0xA)) M2C_FIELD(arg1, s16 *, 0xC) = (s16) (arg_sp44 - (f32) (s16) arg3);
                         arg_sp50 = arg_sp30;
                         arg_sp54 = arg_sp34;
                         arg_sp58 = arg_sp38;
@@ -174,7 +174,7 @@ loop_42:
     if (phi_f31 > farg0) {
         M2C_FIELD(arg1, void **, 0) = NULL;
         M2C_FIELD(arg1, s32 *, 4) = 0;
-        if (M2C_FIELD(arg1, s32 *, 4)) M2C_FIELD(arg1, s16 *, 8) = (s16) (lbl_8038736C * -lbl_80385AF8);
+        M2C_FIELD(arg1, s16 *, 8) = (s16) (lbl_8038736C * -lbl_80385AF8);
         M2C_FIELD(arg1, s16 *, 0xC) = 0;
         M2C_FIELD(arg1, s16 *, 0xA) = 0;
         M2C_FIELD(arg1, u8 *, 0x12) = 0xFFU;

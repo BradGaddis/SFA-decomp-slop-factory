@@ -93,8 +93,7 @@ block_17:
     temp_r6_2 = M2C_FIELD(arg0, void **, 0x10C);
     temp_r5_2 = M2C_FIELD(temp_r6_2, s32 *, 0);
     temp_f2 = M2C_FIELD(arg0, f32 *, 0x23C);
-    ((s32)0);
-    if (temp_f2 != (f32) temp_r5_2) {
+    if (!(temp_f2 <= (f32) temp_r5_2)) {
         goto block_19;
     }
     var_r3 = 0;

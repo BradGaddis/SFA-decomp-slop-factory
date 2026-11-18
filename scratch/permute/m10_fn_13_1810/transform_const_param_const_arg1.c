@@ -9,28 +9,28 @@ extern M2C_UNK lbl_80230734;
 extern M2C_UNK lbl_802B2900;
 
 s32 fn_13_1810(s32 arg0, void const *arg1) {
-    f32 temp_f27;
+    f32 temp_f31;
     f32 temp_f28;
     f32 temp_f28_2;
     f32 temp_f29;
-    f32 temp_f31;
+    f32 temp_f27;
     s16 temp_r28_2;
     s16 var_r27;
     s32 temp_cr0_gt;
     s32 temp_r28;
-    u32 temp_ret;
     u32 temp_r3;
+    u32 temp_ret;
 
-    var_r27 = M2C_FIELD(arg1, s16 *, 0x1A);
-    temp_f31 = lbl_13_rodata_17C;
+  var_r27 = M2C_FIELD(arg1, s16 *, 0x1A);
+   temp_f31 = lbl_13_rodata_17C;
     goto loop_3;
 block_1:
     temp_r28 = fn_800203E4(0xFFF) * 0x10;
     temp_f28 = (f32) M2C_FIELD(arg1, s16 *, 0x16) * ((f32) fn_800203E4(0x3E8) / temp_f31);
     temp_f29 = (temp_f28 * fn_8015F068(temp_r28)) + M2C_FIELD(arg1, f32 *, 8);
     temp_f27 = M2C_FIELD(arg1, f32 *, 0xC);
-    temp_f28_2 = (temp_f28 * fn_8015EFD0(temp_r28)) + M2C_FIELD(arg1, f32 *, 0x10);
-    temp_r28_2 = M2C_FIELD(arg1, s16 *, 2);
+  temp_r28_2 = M2C_FIELD(arg1, s16 *, 2);
+     temp_f28_2 = (temp_f28 * fn_8015EFD0(temp_r28)) + M2C_FIELD(arg1, f32 *, 0x10);
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;
     if (temp_r3 == 0) {

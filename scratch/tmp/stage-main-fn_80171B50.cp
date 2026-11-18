@@ -1,5 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 sp2F;
 extern u32 sp2E;
@@ -17,7 +15,7 @@ extern void *__restrict lbl_80386AF0;
 extern const f32 lbl_8038AD60;
 extern f32 lbl_8038AD64;
 
-u32 fn_80171B50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2) {
+extern "C" u32 fn_80171B50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2) {
     s32 sp3C;
     s32 sp38;
     s32 sp34;
@@ -136,7 +134,7 @@ loop_15:
         return fn_80176734((u32) &sp30, 2U, 2U);
     }
     if (arg3 & 0x400) {
-        extern "C" return fn_80176990((u32) &sp30, 2U, 2U);
+        return fn_80176990((u32) &sp30, 2U, 2U);
     }
     if (arg3 & 0x0F000000) {
         return fn_80176A14((u32) &sp30, 2U, 2U, temp_f31);

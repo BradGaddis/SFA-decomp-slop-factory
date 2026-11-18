@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_8029A8B0;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
-extern volatile f32 lbl_80385B08;
+extern f32 lbl_80385B08;
 extern const f32 lbl_803876A8;
 extern const f32 lbl_803876AC;
 extern const f32 lbl_803876BC;
@@ -12,7 +12,7 @@ extern const f32 lbl_803876D4;
 extern const f32 lbl_803876D8;
 extern const f32 lbl_803876E4;
 extern const f32 lbl_80387708;
-extern f32 lbl_8038770C;
+extern volatile f32 lbl_8038770C;
 
 u32 fn_800474F0(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 temp_f0;
@@ -38,7 +38,7 @@ u32 fn_800474F0(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     void *temp_r4;
 
     temp_r8 = M2C_FIELD(arg0, u8 *, 0xE6);
-    if (temp_r8 < 4U) {
+    if ((temp_r8 < 4U) != 0) {
         goto block_2;
     }
     M2C_FIELD(arg0, void **, 0x128) = NULL;

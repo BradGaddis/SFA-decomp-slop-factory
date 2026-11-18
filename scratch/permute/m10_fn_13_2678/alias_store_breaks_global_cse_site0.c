@@ -86,7 +86,7 @@ block_14:
     }
     goto block_18;
 block_17:
-    *((s32 *) &var_r5) = NULL;
+    var_r5 = NULL;
 block_18:
     if (var_r5 != NULL) {
         goto block_21;

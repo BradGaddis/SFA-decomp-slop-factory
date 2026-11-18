@@ -14,7 +14,7 @@ extern const f32 lbl_8038858C;
 extern const f32 lbl_80388590;
 extern const f32 lbl_80388594;
 extern const f32 lbl_80388598;
-extern f32 lbl_8038859C;
+extern const f32 lbl_8038859C;
 extern f32 lbl_803885A0;
 extern f32 lbl_803885A4;
 extern const f32 lbl_803885A8;
@@ -102,8 +102,8 @@ block_11:
     if ((s16) M2C_FIELD(arg0, s16 *, 0x38) >= 0xC) {
         goto block_15;
     }
-  temp_f30 = lbl_80388580 * __fres((temp_f29 * temp_f29) + lbl_80388588);
-     temp_f29 = (M2C_FIELD(arg2, f32 *, 0x28) - var_f31) / lbl_80388584;
+    temp_f29 = (M2C_FIELD(arg2, f32 *, 0x28) - var_f31) / lbl_80388584;
+    temp_f30 = lbl_80388580 * __fres((temp_f29 * temp_f29) + lbl_80388588);
     temp_f28 = (lbl_80388598 * fn_8015F068(((s32) lbl_80385DE4 >> 1) + (s32) ((lbl_8038858C * M2C_FIELD(arg2, f32 *, 0x24)) + (lbl_80388590 * M2C_FIELD(arg2, f32 *, 0x2C))))) + lbl_80388594;
     temp_f27 = (lbl_803885A0 * fn_8015F068(((s32) lbl_80385DE4 >> 1) + (s32) ((lbl_803885A4 * M2C_FIELD(arg2, f32 *, 0x24)) - (lbl_803885A8 * M2C_FIELD(arg2, f32 *, 0x2C))))) + lbl_8038859C;
     temp_f26 = (lbl_80388598 * fn_8015EFD0(((s32) lbl_80385DE4 >> 1) + (s32) ((lbl_803885AC * M2C_FIELD(arg2, f32 *, 0x24)) - (lbl_803885B0 * M2C_FIELD(arg2, f32 *, 0x2C))))) + lbl_80388594;

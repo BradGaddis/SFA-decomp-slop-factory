@@ -92,7 +92,8 @@ loop_41:
             spBC = M2C_FIELD(&lbl_8021C560, s32 *, 0x24);
             phi_r4 = M2C_FIELD(&lbl_8021C560, s32 *, 0x1C);
             switch (phi_r21) {                      /* switch 1; irregular */
-            default:                                /* switch 1 */
+            case 0:
+    default:                                /* switch 1 */
                 phi_r0 = phi_r26 | 0xC8030000;
                 if ((s32) arg4 != 0) {
                     phi_r0 = phi_r26 | 0xD8030000;
@@ -160,7 +161,8 @@ loop_41:
             sp90 = M2C_FIELD(&lbl_8021C560, s32 *, 0x20);
             sp94 = M2C_FIELD(&lbl_8021C560, s32 *, 0x24);
             switch (phi_r21) {                      /* switch 2; irregular */
-            default:                                /* switch 2 */
+            case 0:
+    default:                                /* switch 2 */
                 phi_r0_2 = phi_r26 | 0xC8030000;
                 if ((s32) arg4 != 0) {
                     phi_r0_2 = phi_r26 | 0xD8030000;

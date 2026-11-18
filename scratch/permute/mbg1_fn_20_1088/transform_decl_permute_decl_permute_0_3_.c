@@ -24,9 +24,9 @@ __declspec(section ".data") extern M2C_UNK lbl_20_text_32CC;
 u32 fn_20_1088(u8 *arg0, u8 *arg1, u32 arg2, u32 arg3, u32 arg4) {
     u8 *base = (u8 *)&lbl_20_data_0;
     u32 sp8;
-    s32 temp_r0_6;
-    s32 __attribute__((aligned(16))) temp_r0_5;
+    s32 temp_r0_5;
     u8 *temp_r0_2;
+    s32 temp_r0_6;
     s32 temp_r0_7;
     s32 temp_r10_3;
     s32 temp_r11;

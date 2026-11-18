@@ -118,7 +118,7 @@ extern "C" P *fn_8005F1D8(void *arg0) {
         fn_80104F84(lbl_802A2B60[0x13E]);
         fn_8001F1BC(1, 0);
         fn_80020D1C(lbl_802A2B60[0x13E]);
-        (*p).f4c = 0;
+        p->f4c = 0;
         {
             u32 r = fn_8001A128();
             p->f3c = (void *)r;

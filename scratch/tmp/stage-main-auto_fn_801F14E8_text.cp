@@ -4,9 +4,9 @@
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
-extern "C" M2C_UNK fragmentinfo_80384CC0;
+ M2C_UNK fragmentinfo_80384CC0;
 
-extern "C" u32 fn_801F14E8(u32 arg0) {
+ extern "C" u32 fn_801F14E8(u32 arg0) {
     s32 sp24;
     s32 sp20;
     s32 sp1C;
@@ -31,7 +31,7 @@ extern "C" u32 fn_801F14E8(u32 arg0) {
     u32 var_r3_2;
     u32 var_r8;
     u8 *temp_r7;
-    var_r3_3 * void;
+    void *var_r3_3;
     u8 *var_r5;
     u8 *var_r5_2;
     u8 *var_r7;

@@ -4,9 +4,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8034BABC;
 
     extern M2C_UNK fn_80198A24;
 u32 fn_80198F1C(u32 arg0, u32 arg1, u32 arg2) {
-    s32 temp_ctr;
+    s32 __attribute__((aligned(16))) temp_ctr;
     s32 temp_ctr_3;
-    s32 __attribute__((aligned(16))) temp_r26;
+    s32 temp_r26;
     s32 temp_r26_2;
     s32 temp_r3;
     s32 temp_r3_12;
@@ -106,7 +106,7 @@ loop_1:
     temp_r3_10 = fn_801A97E0(temp_r26);
     M2C_FIELD(temp_r31, u8 **, 4) = (unsigned char *) (fn_8019D228((s32) arg1, (s32) temp_r27, temp_r26_2, temp_r26_2 + ((s32) ((temp_r3_10 >> 0x1FU) + temp_r3_10) >> 1)));
     temp_r3_11 = M2C_FIELD(temp_r31, u8 **, 4);
-    if (temp_r3_11 == NULL) {
+    if ((temp_r3_11 == 0)) {
         return 0U;
     }
     fn_8019C4C0(temp_r3_11, (s32) fn_80198A24, (s32) temp_r31);

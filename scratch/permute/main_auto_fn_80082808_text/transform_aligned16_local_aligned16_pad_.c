@@ -1,9 +1,9 @@
 #include "types.h"
 
 typedef struct S_auto_fn_80082808_text_0 {
-    u8 pad_000[0x6];
+    u8 __attribute__((aligned(16))) pad_000[0x6];
     s16 f_006;
-    u8 __attribute__((aligned(16))) pad_008[0x18];
+    u8 pad_008[0x18];
     u8 f_020;
     u8 f_021;
     u8 pad_022[0xF6];
@@ -105,7 +105,7 @@ void fn_80082808(S_auto_fn_80082808_text_0 *arg0, f32 farg0, f32 farg1) {
             temp_r28_4 = M2C_FIELD((lbl_8022C1E0 + ((s8) arg0->f_1FE * 0xC)), s16 *, 8);
             if ((temp_r28_4 != 1) && ((s16) M2C_FIELD(temp_r3_5, s16 *, 6) != (s32) ((s8) temp_r31_2 + 0x7D))) {
                 fn_80094D18((u32) temp_r3_5);
-                if (temp_r28_4 == 0) {
+                if (!temp_r28_4) {
                     fn_80094D18((u32) arg0->pad_330, (s8) temp_r31_2 + 0x7D);
                 }
             }

@@ -28,6 +28,7 @@ void fn_800C6980(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 temp_f2;
     f32 temp_f30;
     f32 var_f29;
+    u32 b0;
     s32 *var_r25;
     s32 temp_r0_2;
     s32 temp_r0_3;
@@ -46,7 +47,6 @@ void fn_800C6980(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     u32 temp_r4_2;
     u32 temp_r6;
     u32 var_r4;
-    u32 b0;
 
     var_r4 = (u32) (u64) fn_800C7964(arg0, ((s32)0), ((s32)0), farg0, farg1, farg2, farg3, farg4, farg5, farg6, farg7);
     ((s32)0);
@@ -113,8 +113,8 @@ loop_12:
             temp_ret_2 = fn_800C91A4(0x24);
             temp_r3_2 = temp_ret_2;
             temp_r0_2 = MULT_HI(0x4EC4EC4F, temp_r3_2);
-  temp_r4_2 = temp_ret_2 / 13;
-   temp_r6 = temp_r4_2 >> 0x1FU;
+            temp_r4_2 = temp_ret_2 / 13;
+            temp_r6 = temp_r4_2 >> 0x1FU;
             sp8 = 0x01000714;
             temp_r0_3 = temp_r0_2 >> 2;
             fn_800A1460(0x10003A1DU, (u32) (s32) lbl_80389238, (u32) (s32) lbl_8038923C, 0x10U, 0xE4U, 0x84U, 0U, 0U, lbl_8038922C, temp_f25_3, lbl_80389208, lbl_80389208, lbl_8038921C * (f32) (temp_r3_2 - ((temp_r4_2 + temp_r6) * 0xD)), lbl_80389230 * (f32) (temp_r0_3 + ((u32) temp_r0_3 >> 0x1FU)), lbl_8038921C, lbl_80389230);

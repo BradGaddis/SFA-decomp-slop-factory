@@ -1,7 +1,7 @@
 #include "types.h"
 
 extern M2C_UNK fn_801818A4();                              /* extern */
-extern M2C_UNK fn_801819CC();                     /* extern */
+extern "C" M2C_UNK fn_801819CC();                     /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8029526C;
 __declspec(section ".data") extern M2C_UNK lbl_802FA170;
 __declspec(section ".data") extern M2C_UNK lbl_802FA310;
@@ -11,7 +11,7 @@ extern const f32 lbl_8038AC10;
 extern const f32 lbl_8038AC14;
 extern const f32 lbl_8038AC18;
 
-extern "C" void fn_8015F4EC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
+void fn_8015F4EC(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     u8 *sp;
     u8 sp_frame[1152] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))

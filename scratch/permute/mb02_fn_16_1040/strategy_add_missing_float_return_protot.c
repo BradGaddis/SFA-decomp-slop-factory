@@ -26,6 +26,7 @@ void fn_16_1040(s32 arg0) {
     u32 temp_ret_2;
     u32 var_r30;
 
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x400);
     temp_r3 = temp_ret;
     if ((temp_r3 == 0)) {
@@ -49,7 +50,6 @@ loop_4:
     arg_sp10 = M2C_FIELD(&lbl_16_rodata_228, f32 *, 0);
     arg_sp14 = M2C_FIELD(&lbl_16_rodata_228, f32 *, 4);
     arg_sp18 = M2C_FIELD(&lbl_16_rodata_228, f32 *, 8);
-    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x400);
     temp_r3_2 = temp_ret_2;
     if (temp_r3_2 == 0) {
@@ -98,7 +98,7 @@ block_12:
     if (3 <= temp_r0) {
         goto block_18;
     }
-    if (temp_r0 >= 2) {
+    if (!(temp_r0 < 2)) {
         goto block_17;
     }
     goto block_18;

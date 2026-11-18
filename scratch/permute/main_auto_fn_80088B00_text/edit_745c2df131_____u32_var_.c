@@ -8,7 +8,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8022C990;
 __declspec(section ".data") extern M2C_UNK lbl_802CD9C0;
 extern void *lbl_80385190;
 extern f32 lbl_80385DD4;
-extern const f32 lbl_80385ED0;
+extern f32 lbl_80385ED0;
 extern const f32 lbl_80388400;
 extern const f32 lbl_80388404;
 extern const f32 lbl_80388408;
@@ -20,7 +20,7 @@ extern f32 lbl_80388424;
 
 u32 fn_80088B00(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
     u32 saved_reg_f31;
-    f32 temp_f26_2;
+    u32 saved_reg_f30;
     u32 saved_reg_f29;
     u32 saved_reg_f28;
     u32 saved_reg_f27;
@@ -86,7 +86,7 @@ u32 fn_80088B00(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     f32 temp_f25;
     f32 temp_f25_2;
     f32 temp_f26;
-    u32 saved_reg_f30;
+    f32 temp_f26_2;
     f32 temp_f2;
     f32 temp_f2_2;
     f32 temp_f2_3;
@@ -268,8 +268,8 @@ loop_14:
             temp_f10_2 = M2C_FIELD(temp_r15, f32 *, 4);
             temp_f11 = M2C_FIELD(temp_r15, f32 *, 8);
             temp_f3_3 = __fres(temp_f9);
-  sp1C = M2C_FIELD(lbl_80385190, s16 *, 0xC);
-             temp_f7_3 = ((M2C_FIELD(temp_r15, f32 *, 0x1C) * lbl_80385DD4) + var_f28) / temp_f9;
+            temp_f7_3 = ((M2C_FIELD(temp_r15, f32 *, 0x1C) * lbl_80385DD4) + var_f28) / temp_f9;
+            sp1C = M2C_FIELD(lbl_80385190, s16 *, 0xC);
             temp_r4 = M2C_FIELD(lbl_80385190, s16 *, 0xE);
             sp20 = 0;
             sp1E = temp_r4;

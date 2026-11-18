@@ -5,7 +5,7 @@ extern M2C_UNK fn_11_34440();
 extern M2C_UNK fn_11_35BA4();                /* extern */
 extern s32 fn_11_35C78();             /* extern */
 extern M2C_UNK lbl_802A2B60;
-extern u32 lbl_80386450;
+extern volatile u32 lbl_80386450;
 
 s32 fn_11_3BD3C(u32 arg0, u8 const * __restrict arg1) {
     u8 *self = arg1;

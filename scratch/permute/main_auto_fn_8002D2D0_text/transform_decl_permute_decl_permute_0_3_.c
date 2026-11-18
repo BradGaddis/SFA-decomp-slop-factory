@@ -11,8 +11,8 @@ extern const f32 lbl_80387278;
 
 u32 fn_8002D2D0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     f32 __m2c_bw1;
-    f32 __m2c_bw3;
-    f32 __m2c_bw2;
+    f32 __attribute__((aligned(16))) __m2c_bw2;
+    f32 __attribute__((aligned(16))) __m2c_bw3;
     u8 sp_frame[32] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -25,8 +25,8 @@ u32 fn_8002D2D0(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3, 
 #define arg_sp34 (*(f32 *)(sp_frame + 0x14))
 #define arg_sp38 (*(f32 *)(sp_frame + 0x18))
 
-    f32 temp_f0;
     f32 temp_f1;
+    f32 temp_f0;
     f32 temp_f1_2;
     f32 temp_f1_3;
     f32 temp_f1_4;

@@ -1,0 +1,16 @@
+[
+  {
+    "unit": "main:auto_03_80029520_text",
+    "src": "scratch/cand/auto_135619/main/be1036c1d2d1.c",
+    "compiler": "GC/2.6",
+    "flags": ["-O1,p", "-opt", "nocse", "-Cpp_exceptions", "off", "-use_lmw_stmw", "off"],
+    "post": "all"
+  },
+  {
+    "unit": "main:fn_801B2624",
+    "src": "scratch/cand/auto_084154/main/5eb81e2fe4d6.c",
+    "compiler": "GC/1.3",
+    "flags": ["-O4,p", "-Cpp_exceptions", "off"],
+    "post": "all"
+  }
+]

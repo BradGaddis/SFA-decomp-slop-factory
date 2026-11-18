@@ -1,0 +1,24 @@
+[
+ {
+  "unit": "main:auto_fn_80041BC8_text",
+  "src": "scratch/work/w_orch/landed/main__auto_fn_80041BC8_text.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+ },
+ {
+  "unit": "main:fn_801CECFC",
+  "src": "scratch/work/w_orch/landed/main__fn_801CECFC.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "insdel_to_fixpoint,reg_copy,order_adopt,reloc_adopt_equal"
+ }
+]

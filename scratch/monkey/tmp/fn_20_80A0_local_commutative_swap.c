@@ -72,7 +72,7 @@ void fn_20_80A0(S_fn_20_80A0_0 *arg0, S_fn_20_80A0_1 *arg1, S_fn_20_80A0_2 *arg2
     u32 temp_r4;
     u32 temp_r6;
     u32 temp_r8;
-    temp_r3 * u8;
+    u8 *temp_r3;
     u8 *temp_r4_2;
     u8 *temp_r5;
     u8 *temp_r5_2;
@@ -92,7 +92,7 @@ void fn_20_80A0(S_fn_20_80A0_0 *arg0, S_fn_20_80A0_1 *arg1, S_fn_20_80A0_2 *arg2
             temp_r4 = M2C_FIELD(temp_r3, u32 *, 0x14);
             temp_r8 = M2C_FIELD(lbl_20_data_B3E8, u8 *, 8) & 0x7F;
             if (temp_r8 != 0) {
-                M2C_FIELD(temp_r3, s32 *, 0x24) = (s32) (temp_r8 + 1);
+                M2C_FIELD(temp_r3, s32 *, 0x24) = (s32) (1 + temp_r8);
             } else {
                 M2C_FIELD(temp_r3, s32 *, 0x24) = 0;
             }

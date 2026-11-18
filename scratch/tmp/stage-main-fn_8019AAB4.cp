@@ -24,10 +24,10 @@ extern "C" u32 fn_8019AAB4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
 
     var_r8 = (unsigned char *)(arg0 + 0xC);
     var_r9 = 0;
-    temp_r28 = (((((M2C_FIELD(arg0, u8 *, 4) & ~0xFF00) | ((M2C_FIELD(arg0, u8 *, 5) << 8) & 0xFF00)) & ~0xFF0000) | ((M2C_FIELD(arg0, u8 *, 6) << 0x10) & 0xFF0000)) & ~0xFF000000) | (M2C_FIELD(arg0, u8 *, 7) << 0x18);
+    temp_r28 = ((((((M2C_FIELD(arg0, u8 *, 5) << 8) & 0xFF00) | (M2C_FIELD(arg0, u8 *, 4) & ~0xFF00)) & ~0xFF0000) | ((M2C_FIELD(arg0, u8 *, 6) << 0x10) & 0xFF0000)) & ~0xFF000000) | (M2C_FIELD(arg0, u8 *, 7) << 0x18);
     var_r0 = 0;
     var_r3 = NULL;
-    if ((u32) (((((((M2C_FIELD(arg0, u8 *, 0) & ~0xFF00) | ((M2C_FIELD(arg0, u8 *, 1) << 8) & 0xFF00)) & ~0xFF0000) | ((M2C_FIELD(arg0, u8 *, 2) << 0x10) & 0xFF0000)) & ~0xFF000000) | (M2C_FIELD(arg0, u8 *, 3) << 0x18)) + 0xB2AE0000) != 0x4F46U) {
+    if ((u32) ((((((((M2C_FIELD(arg0, u8 *, 1) << 8) & 0xFF00) | (M2C_FIELD(arg0, u8 *, 0) & ~0xFF00)) & ~0xFF0000) | ((M2C_FIELD(arg0, u8 *, 2) << 0x10) & 0xFF0000)) & ~0xFF000000) | (M2C_FIELD(arg0, u8 *, 3) << 0x18)) + 0xB2AE0000) != 0x4F46U) {
         return 0U;
     }
     if ((u32) (((((((M2C_FIELD(arg0, u8 *, 8) & ~0xFF00) | ((M2C_FIELD(arg0, u8 *, 9) << 8) & 0xFF00)) & ~0xFF0000) | ((M2C_FIELD(arg0, u8 *, 0xA) << 0x10) & 0xFF0000)) & ~0xFF000000) | (M2C_FIELD(arg0, u8 *, 0xB) << 0x18)) + 0xB9BA0000) != 0x4941U) {

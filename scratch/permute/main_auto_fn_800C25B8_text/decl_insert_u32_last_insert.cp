@@ -46,6 +46,7 @@ extern "C" s32 fn_800C25B8(s32 arg0) {
     u8 temp_r0_4;
     u8 temp_r3;
     u8 temp_r6;
+    u32 b0;
     void **var_r4;
     void **var_r4_2;
     void **var_r6;
@@ -57,7 +58,6 @@ extern "C" s32 fn_800C25B8(s32 arg0) {
     u8 *var_r7;
     u8 *var_r8_2;
     u8 *var_r9;
-    u32 b0;
 
     var_r7 = (unsigned char *) (lbl_80386118);
     if (var_r7 != NULL) {

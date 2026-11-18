@@ -6,7 +6,7 @@ extern s32 fn_11_33E64();          /* extern */
 void *fn_11_34440(u8, s16);                         /* extern */
 extern M2C_UNK fn_11_34C88();            /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_1538;
-__declspec(section ".data") extern f32 lbl_11_rodata_153C;
+__declspec(section ".data") extern const f32 lbl_11_rodata_153C;
 __declspec(section ".data") extern f32 lbl_11_rodata_1540;
 __declspec(section ".data") extern f32 lbl_11_rodata_1544;
 __declspec(section ".data") extern f32 lbl_11_rodata_1548;
@@ -22,8 +22,8 @@ extern u8 *lbl_80386450;
 
 void fn_11_39544(void *arg0) {
     s32 sp20;
-    s32 sp18;
     s32 sp10;
+    s32 sp18;
     s32 sp8;
     f32 temp_f0;
     f32 temp_f1;

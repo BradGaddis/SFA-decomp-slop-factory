@@ -69,7 +69,6 @@ void fn_800E4F08(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     M2C_UNK sp10;
     s32 spC;
     s32 sp8;
-    u32 b0;
     M2C_UNK *var_r28;
     f32 temp_f0;
     f32 temp_f0_2;

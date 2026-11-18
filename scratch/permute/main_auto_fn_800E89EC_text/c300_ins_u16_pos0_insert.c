@@ -34,6 +34,7 @@ void fn_800E89EC(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, 
     s16 sp32;
     s16 sp30;
     u32 sp2C;
+    u32 b0;
     u32 *sp28;
     M2C_UNK sp20;
     u32 sp1C;

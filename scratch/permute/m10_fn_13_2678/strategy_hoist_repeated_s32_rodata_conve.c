@@ -49,14 +49,14 @@ block_4:
     if (temp_r6 <= 0) {
         goto block_7;
     }
-    if ((s32) (temp_r6 - 1) <= (s32) lbl_80385C90) {
+    if ((s32) (temp_r6 - 1) <= a = (s32) lbl_80385C90;   /* once, before the first call that uses it */) {
         goto block_9;
     }
 block_7:
     if (temp_r6 >= 0) {
         goto block_12;
     }
-    if ((s32) (1 - temp_r6) < a = (s32) lbl_80385C90;   /* once, before the first call that uses it */) {
+    if ((s32) (1 - temp_r6) < (s32) lbl_80385C90) {
         goto block_12;
     }
 block_9:

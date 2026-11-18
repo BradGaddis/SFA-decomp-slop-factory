@@ -1,22 +1,21 @@
 #include "types.h"
 
 
-extern f32 fn_800A0DB8();
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_800A0DB8(M2C_UNK);
-extern "C" M2C_UNK fn_801F6038(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_800A0DB8(M2C_UNK);
+ extern "C" M2C_UNK fn_801F6038(M2C_UNK, M2C_UNK);
 
-extern "C" M2C_UNK fn_6_A540(M2C_UNK, M2C_UNK);                     /* extern */
-extern "C" M2C_UNK fn_6_AD04(M2C_UNK, M2C_UNK, void *, f32);             /* extern */
+ M2C_UNK fn_6_A540(M2C_UNK, M2C_UNK);                     /* extern */
+ M2C_UNK fn_6_AD04(M2C_UNK, M2C_UNK, void *, f32);             /* extern */
 __declspec(section ".data") extern f32 lbl_6_rodata_510;
 __declspec(section ".data") extern f32 lbl_6_rodata_514;
 __declspec(section ".data") extern f64 lbl_6_rodata_570;
 __declspec(section ".data") extern f32 lbl_6_rodata_738;
-extern "C" M2C_UNK lbl_802995E0;
-extern "C" M2C_UNK lbl_8029E460;
+ M2C_UNK lbl_802995E0;
+ M2C_UNK lbl_8029E460;
 
-extern "C" s32 fn_6_9F14(void *arg0, s32 arg1) {
+ s32 fn_6_9F14(void *arg0, s32 arg1) {
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r0_3;

@@ -39,8 +39,8 @@ extern "C" void fn_8003D47C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     void *temp_r24_2;
     void *temp_r9_2;
 
-  var_r27 = &sp8;
-   var_r25 = arg1;
+  var_r25 = arg1;
+     var_r27 = &sp8;
     var_r29 = arg0;
     var_r28 = var_r27;
     var_r26 = 0;
@@ -48,8 +48,8 @@ extern "C" void fn_8003D47C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     M2C_FIELD(arg0, s32 *, 4) = 0;
     M2C_FIELD(arg0, s32 *, 8) = 0;
 loop_1:
-    temp_r31 = M2C_FIELD(var_r25, u32 *, 0);
-    temp_r30 = M2C_FIELD(var_r25, u32 *, 4);
+  temp_r30 = M2C_FIELD(var_r25, u32 *, 4);
+     temp_r31 = M2C_FIELD(var_r25, u32 *, 0);
     if ((temp_r31 < 0x38U) || (temp_r30 <= 1U)) {
         var_r3 = 0;
     } else {

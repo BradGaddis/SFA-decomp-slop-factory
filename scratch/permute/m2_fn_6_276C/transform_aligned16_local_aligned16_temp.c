@@ -5,7 +5,7 @@ extern void *lbl_6_bss_260;
 __declspec(section ".data") extern f32 lbl_6_rodata_510;
 __declspec(section ".data") extern f32 lbl_6_rodata_514;
 __declspec(section ".data") extern const f32 lbl_6_rodata_588;
-__declspec(section ".data") extern f32 lbl_6_rodata_58C;
+__declspec(section ".data") extern const f32 lbl_6_rodata_58C;
 __declspec(section ".data") extern f32 lbl_6_rodata_590;
 __declspec(section ".data") extern f32 lbl_6_rodata_59C;
 __declspec(section ".data") extern f32 lbl_6_rodata_5AC;
@@ -19,9 +19,9 @@ extern M2C_UNK lbl_802A2D0C;
 
 void fn_6_276C(void *arg0, f32 farg3, f32 farg4) {
     f32 temp_f1;
-    f32 temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_2;
     f32 var_f0;
-    s32 __attribute__((aligned(16))) temp_r31;
+    s32 temp_r31;
     s32 temp_r4;
     s32 temp_r6_2;
     s32 var_ctr;

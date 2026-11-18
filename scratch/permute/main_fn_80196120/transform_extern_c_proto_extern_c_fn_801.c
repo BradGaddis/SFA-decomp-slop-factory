@@ -1,13 +1,13 @@
 #include "types.h"
 
 extern M2C_UNK fn_801AB594();
-M2C_UNK fn_801AB624();                              /* extern */
+extern "C" M2C_UNK fn_801AB624();                              /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802166F8;
 __declspec(section ".data") extern M2C_UNK lbl_803360E8;
 extern M2C_UNK (*lbl_80386B68)(s32, void *, u32);
 extern s32 lbl_80386B6C;
 
-extern "C" u32 fn_80196120(u32 arg0, u32 arg1, u32 arg2) {
+u32 fn_80196120(u32 arg0, u32 arg1, u32 arg2) {
     M2C_UNK *var_r4;
     s32 temp_r3;
     s32 temp_r3_2;

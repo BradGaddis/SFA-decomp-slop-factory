@@ -6,9 +6,9 @@ extern u8 lbl_8_data_232C[];
 extern u8 lbl_8_data_A40[];
 
 void fn_8_34D2C(s32 arg0, void *arg3) {
-    s32 sp24;
-    s32 sp20;
     s32 sp1C;
+    s32 sp20;
+    s32 sp24;
     s32 sp18;
     s32 sp14;
     s32 sp10;

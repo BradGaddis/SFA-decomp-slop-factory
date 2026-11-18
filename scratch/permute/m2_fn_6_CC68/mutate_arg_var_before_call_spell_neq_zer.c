@@ -66,7 +66,7 @@ void fn_6_CC68(u8 *arg0) {
         }
         temp_r0_4 = M2C_FIELD(temp_r3_2, u8 *, 0xE);
         temp_r4_3 = temp_r4_2 + 1;
-        if (temp_r0_4 != 0) {
+        if (temp_r0_4) {
             M2C_FIELD(temp_r4_3, u8 *, 0xBA) = temp_r0_4;
         }
         temp_ctr = phi_ctr - 1;
@@ -102,7 +102,7 @@ void fn_6_CC68(u8 *arg0) {
         phi_r3_2 = (int *) (temp_r3_4 + 7 + 7);
         phi_r5 = (int *) (temp_r5_3 + 1);
         phi_ctr_2 = temp_ctr_2;
-    } while (temp_ctr_2);
+    } while (temp_ctr_2 != 0);
     if ((s8) M2C_FIELD(&lbl_802995E0, u8 *, 0) == 0) {
         M2C_FIELD(arg0, s32 *, 0x2DC) = 0;
         M2C_FIELD(arg0, s8 *, 0x2FD) = -2;

@@ -30,6 +30,7 @@ __declspec(section ".data") extern u8 lbl_8_rodata_364;
 __declspec(section ".data") extern u8 lbl_8_rodata_AB1;
 
 void fn_8_48750(u8 *arg0, u32 arg1, void *arg2, void *arg3, s32 arg4, u32 *arg5) {
+    u16 s0;
     u8 *sp5C;
     void **sp58;
     s32 sp48;

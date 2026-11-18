@@ -254,12 +254,12 @@ block_49:
     if (var_r3_2 >= 3) {
         goto block_55;
     }
-    if (var_r3_2 >= 2) {
+    keep the source, add -opt nocse so 2 is reloaded per chain {
         goto block_57;
     }
     goto block_69;
 block_55:
-    keep the source, add -opt nocse so 5 is reloaded per chain {
+    if (var_r3_2 >= 5) {
         goto block_69;
     }
     goto block_65;

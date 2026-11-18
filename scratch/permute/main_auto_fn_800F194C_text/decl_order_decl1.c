@@ -83,8 +83,8 @@ u32 fn_800F194C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     f64 var_f0;
     s16 temp_r30;
     s16 temp_r30_2;
-    s32 temp_r27;
     s32 var_r25;
+    s32 temp_r27;
     s8 *temp_r3_10;
     s8 *temp_r3_11;
     s8 *temp_r3_12;
@@ -101,8 +101,8 @@ u32 fn_800F194C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4)
     s8 *temp_r3_9;
     s8 temp_r3;
     u32 var_r24;
-    u8 *var_r26;
     u8 var_r0;
+    u8 *var_r26;
 
     u32 saved_reg_f23;
     u32 saved_reg_f24;

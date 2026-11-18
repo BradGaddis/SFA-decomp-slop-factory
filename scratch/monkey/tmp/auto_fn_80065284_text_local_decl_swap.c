@@ -10,11 +10,11 @@ extern const f32 lbl_80387DA4;
 extern f32 lbl_80387DB4;
 
 u32 fn_80065284(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
-    f32 var_f30;
+    u16 s0;
     f32 temp_f31;
     f32 var_f1;
     f32 var_f29;
-    u16 s0;
+    f32 var_f30;
     s16 *var_r25;
     s16 temp_r0;
     s16 var_r0;
@@ -26,10 +26,10 @@ u32 fn_80065284(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     s32 var_r24;
     s32 var_r29;
     u32 var_r28;
-    u8 *temp_r3;
+    void *temp_r4_2;
     u8 *temp_r3_2;
     void *temp_r5;
-    void *temp_r4_2;
+    u8 *temp_r3;
 
     u32 saved_reg_r28;
     *((s32 *) &var_r28) = saved_reg_r28;

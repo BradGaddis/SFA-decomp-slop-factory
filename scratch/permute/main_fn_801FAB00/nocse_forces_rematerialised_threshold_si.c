@@ -146,7 +146,7 @@ block_1:
     if (var_r15 == 8) {
         goto block_102;
     }
-    if (var_r15 >= 8) {
+    keep the source, add -opt nocse so 8 is reloaded per chain {
         goto block_12;
     }
     if (var_r15 == 3) {
@@ -724,7 +724,7 @@ block_180:
     var_r31 = 0x10;
     goto loop_214;
 block_182:
-    keep the source, add -opt nocse so 0x11 is reloaded per chain {
+    if (var_r25 >= 0x11) {
         goto block_192;
     }
     temp_r6_2 = *(&sp18 + ((s32) (((u32) var_r25 >> 0x1FU) + var_r25) >> 1));
@@ -905,7 +905,7 @@ block_232:
     return (*( u32 *)(void *)&(lbl_8038B118));
 block_235:
     if (var_r14 == 0) {
-        goto block_237;
+    goto loop_251;
     }
     __m2c_bw1 = (-lbl_80385AC0);
     return (*( u32 *)(void *)&__m2c_bw1);
@@ -947,7 +947,7 @@ block_247:
         goto loop_251;
     }
     var_r22 = -var_r22;
-    goto loop_251;
+        goto block_237;
 block_250:
     temp_r4_3 = (*( u32 *)(void *)&(sp18));
     var_r22 += 1;

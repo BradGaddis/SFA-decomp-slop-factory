@@ -1,73 +1,83 @@
 #include "types.h"
 
-M2C_UNK fn_80011CCC(M2C_UNK *, s32, f32);           /* extern */
-M2C_UNK fn_8015D214(M2C_UNK *);                     /* extern */
+typedef struct S_auto_fn_8009D058_text_0 {
+    u8 pad_000[0x13E];
+    s16 f_13E;
+} S_auto_fn_8009D058_text_0;
+extern f32 fn_80070B80();
+extern void fn_80011CCC();
+extern void fn_80070C78();
+extern void fn_8015D214();
+extern void fn_80162250();
+extern const f32 lbl_80388968;
+extern const f32 lbl_8038896C;
 extern const f32 lbl_80388970;
-extern f32 lbl_80388974;
+extern const f32 lbl_80388974;
 extern const f32 lbl_80388978;
-extern f64 lbl_80388980;
+extern const f64 lbl_80388980;
 
-u32 fn_8009D058(u32 arg0) {
-    M2C_UNK sp10;
+void fn_8009D058(S_auto_fn_8009D058_text_0 *arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 farg8, f32 farg9, f32 farg10, f32 farg11, f32 farg12) {
+    u8 sp_frame[64] __attribute__((aligned(16)));
+#define arg_sp0 (*(f32 *)(sp_frame - 0x10))
+#define arg_sp4 (*(f32 *)(sp_frame - 0xC))
+#define arg_sp8 (*(f32 *)(sp_frame - 0x8))
+#define arg_spC (*(f32 *)(sp_frame - 0x4))
+#define arg_sp10 (*(f32 *)(sp_frame + 0x0))
+#define arg_sp14 (*(f32 *)(sp_frame + 0x4))
+#define arg_sp18 (*(f32 *)(sp_frame + 0x8))
+#define arg_sp1C (*(f32 *)(sp_frame + 0xC))
+#define arg_sp20 (*(f32 *)(sp_frame + 0x10))
+#define arg_sp24 (*(f32 *)(sp_frame + 0x14))
+#define arg_sp28 (*(f32 *)(sp_frame + 0x18))
+#define arg_sp2C (*(f32 *)(sp_frame + 0x1C))
+#define arg_sp30 (*(f32 *)(sp_frame + 0x20))
+#define arg_sp34 (*(f32 *)(sp_frame + 0x24))
+#define arg_sp38 (*(f32 *)(sp_frame + 0x28))
+#define arg_sp3C (*(f32 *)(sp_frame + 0x2C))
+#define arg_sp40 (*(f32 *)(sp_frame + 0x30))
+#define arg_sp44 (*(f32 *)(sp_frame + 0x34))
+
     f32 temp_f1;
     f32 var_f30;
-    f64 var_f2;
     s16 temp_r3;
     s32 temp_r0;
-    u32 temp_ret;
-    u32 var_r29;
-    u32 var_r30;
-    u32 var_r3;
+    u8 *var_r29;
+    u8 *var_r30;
 
-    u32 saved_reg_lr;
-    u32 saved_reg_f31;
-    u32 saved_reg_f30;
-    u32 saved_reg_r31;
-    u32 saved_reg_r30;
-    u32 saved_reg_r29;
-    M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, 4) = (s32) saved_reg_lr;
-    M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), f64 *, -0x10) = (f64) saved_reg_f31;
-    M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), f64 *, -0x20) = (f64) saved_reg_f30;
-    M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -0x24) = (s32) saved_reg_r31;
-    M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -0x28) = (s32) saved_reg_r30;
-    M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, -0x2C) = (s32) saved_reg_r29;
-    fn_80070C78(arg0 + 0xC0, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */));
-    temp_ret = fn_80070B80(M2C_ERROR(/* Read from unset register $f1 */));
-    temp_f1 = M2C_BITWISE(f32, temp_ret);
-    var_r3 = temp_ret;
-    if (temp_f1 > lbl_80388970) {
-        temp_r3 = M2C_FIELD(arg0, s16 *, 0x13E);
+    fn_80070C78(&arg0->pad_000[0xC0], lbl_80388968, lbl_8038896C);
+    temp_f1 = fn_80070B80();
+    if ((temp_f1 > lbl_80388970) != 0) {
+        temp_r3 = arg0->f_13E;
         temp_r0 = ((u32) temp_r3 >> 0xEU) & 3;
-        switch (temp_r0) {                          /* irregular */
-        case 1:
-            var_f2 = lbl_80388980;
-            var_r30 = 0x1454;
-            var_r29 = 0x1455;
-            var_f30 = (f32) (temp_r3 & 0x3FFF) * __fres(lbl_80388974);
-            break;
-        case 2:
-            var_r30 = 0x1456;
-            var_r29 = 0x1455;
-            var_f2 = (f64) (f32) (temp_r3 & ~0xFFFFC000);
-            var_f30 = -(((f32) var_f2 * __fres(lbl_80388974)) - lbl_80388978);
-            break;
-        case 3:
-            var_f2 = lbl_80388980;
-            var_r30 = 0x1456;
-            var_r29 = 0x1457;
-            var_f30 = (f32) (temp_r3 & 0x3FFF) * __fres(lbl_80388974);
-            break;
-        default:
-        case 0:
-            var_r30 = 0x1454;
-            var_r29 = 0x1457;
-            var_f2 = (f64) (f32) (M2C_FIELD(arg0, s16 *, 0x13E) & 0x3FFF);
-            var_f30 = -(((f32) var_f2 * __fres(lbl_80388974)) - lbl_80388978);
-            break;
+        if (temp_r0 != 2) {
+            if (temp_r0 < 2) {
+                if (temp_r0 != 0) {
+                    if (temp_r0 < 0) {
+                        goto block_11;
+                    }
+                    var_r30 = (void *)0x1454;
+                    var_r29 = (void *)0x1455;
+                    var_f30 = (f32) (temp_r3 & 0x3FFF) * __fres(lbl_80388974);
+                } else {
+                    goto block_11;
+                }
+            } else if (temp_r0 < 4) {
+                var_r30 = (void *)0x1456;
+                var_r29 = (void *)0x1457;
+                var_f30 = (f32) (temp_r3 & ~0xFFFFC000) * __fres(lbl_80388974);
+            } else {
+block_11:
+                var_r30 = (void *)0x1454;
+                var_r29 = (void *)0x1457;
+                var_f30 = -(((f32) (arg0->f_13E & 0x3FFF) * __fres(lbl_80388974)) - lbl_80388978);
+            }
+        } else {
+            var_r30 = (void *)0x1456;
+            var_r29 = (void *)0x1455;
+            var_f30 = -(((f32) (temp_r3 & 0x3FFF) * __fres(lbl_80388974)) - lbl_80388978);
         }
-        fn_80011CCC(&sp10, arg0 + 0xE4, (f32) var_f2);
-        fn_8015D214(&sp10);
-        var_r3 = fn_80162250(var_r30, var_r29, var_f30, temp_f1);
+        fn_80011CCC(&arg_sp10, (f32 *) &arg0->pad_000[0xE4]);
+        fn_8015D214((s32) &arg_sp10);
+        fn_80162250(var_r30, var_r29, var_f30, temp_f1);
     }
-    return var_r3;
 }

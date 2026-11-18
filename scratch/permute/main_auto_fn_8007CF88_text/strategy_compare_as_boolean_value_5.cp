@@ -69,7 +69,7 @@ extern "C" u32 fn_8007CF88(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
         temp_r7 = M2C_FIELD(arg0, s16 *, 0x1E6);
         temp_f5 = temp_f31 * (lbl_8038825C * (f32) M2C_FIELD(((u8 *)&lbl_8029B2F0 + ((s8) M2C_FIELD(arg0, u8 *, 0x1FA) * 0xBC)), s16 *, 0x14));
         var_r3 = (s16) (((f32) M2C_FIELD(arg0, s16 *, 0x122) * temp_f5) + (f32) temp_r7);
-        if (var_r3 < -0x3000) {
+        if ((var_r3 < -0x3000) != 0) {
             var_r3 = -0x3000;
         }
         if (var_r3 > 0x3000) {
@@ -93,7 +93,7 @@ extern "C" u32 fn_8007CF88(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
         if (temp_r0_3 > 0x2000) {
             var_r4 = 0x2000;
         }
-        if ((var_r4 < -0x2000) != 0) {
+        if (var_r4 < -0x2000) {
             var_r4 = -0x2000;
         }
         temp_r5_2 = M2C_FIELD(arg0, s16 *, 0x1E8);
@@ -111,7 +111,7 @@ extern "C" u32 fn_8007CF88(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     } else {
         var_r6 = 0x800;
     }
-    if (var_r4_2 > var_r6) {
+    if ((var_r4_2 > var_r6) != 0) {
         var_r4_3 = var_r4_2 - var_r6;
     } else if (var_r4_2 < (s16) -var_r6) {
         var_r4_3 = var_r4_2 + var_r6;

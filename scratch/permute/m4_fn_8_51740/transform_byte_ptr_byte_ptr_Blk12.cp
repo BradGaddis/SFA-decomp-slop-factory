@@ -1,30 +1,6 @@
 #include "types.h"
 
 
-
-
-
-
-
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -76,7 +52,7 @@ extern "C" void fn_8_51740(Base *self)
     n = *(s32 *)(p + 8);
     idx = *(u32 *)(*(u8 **)(*(u8 **)((u8 *)self + 0x20) + 0x20) + n * 8);
     f = *(PMF *)(data + 0xFC + idx * 0xC);
-    if (fn_801EF7D0((void *)((void *)((void *)((void *)((void *)((void *)((void *)(&f)))))))) != 0) {
+    if (fn_801EF7D0((void *)(&f)) != 0) {
         (self->*f)(p, 0);
     }
     *(u8 **)((u8 *)self + 0xB8) = p + 0x48;

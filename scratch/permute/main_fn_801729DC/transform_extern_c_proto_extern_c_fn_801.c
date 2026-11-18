@@ -25,7 +25,7 @@ extern const f32 lbl_8038AD88;
 extern const f32 lbl_8038AD8C;
 extern const f32 lbl_8038AD90;
 
-u32 fn_801729DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
+extern "C" u32 fn_801729DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 sp50;
     s32 sp4C;
     s32 sp48;
@@ -196,7 +196,7 @@ loop_24:
         return fn_80176990((u32) &sp44, 2U, 2U);
     }
     if (arg3 & 0x0F000000) {
-        extern "C" return fn_80176A14((u32) &sp44, 2U, 2U, temp_f31);
+        return fn_80176A14((u32) &sp44, 2U, 2U, temp_f31);
     }
     return fn_80176834((u32) &sp44, 2U, 2U, temp_f31);
 }

@@ -63,8 +63,8 @@ u32 fn_8019BCD8(u32 arg0) {
             if ((u32) M2C_FIELD(temp_r27, u32 *, 0xDC) != 0U) {
                 temp_r25 = M2C_FIELD(temp_r27, s32 *, 8);
                 fn_8019DBD0();
-  var_r23 = 0;
-   var_r24 = 0;
+                var_r23 = 0;
+                var_r24 = 0;
 loop_8:
                 if (var_r23 < (s32) (M2C_FIELD(temp_r25, s32 *, 0x10) << 5)) {
                     temp_r5 = (short *) (M2C_FIELD(temp_r25, s32 *, 0x20) + var_r24);
@@ -95,8 +95,7 @@ loop_8:
             temp_r29_2 = temp_r29 + var_r4;
             M2C_FIELD(temp_r27, s32 *, 0x94) = (s32) (temp_r3_2 * temp_r25_2);
             if (!(temp_r29_2 >= temp_r30)) {
-        return var_r3;
-    }
+        }
         temp_r29_3 = temp_r29_2 - temp_r30;
         if (((s32) M2C_FIELD(temp_r27, s32 *, 0x50) == 2) || ((u32) M2C_FIELD(temp_r27, u32 *, 0xDC) != 0U)) {
         var_r4_2 = var_r28;

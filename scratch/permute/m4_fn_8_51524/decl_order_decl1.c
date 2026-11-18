@@ -35,16 +35,16 @@ void fn_8_51524(void *arg0, void *arg1, void *arg2) {
     f32 temp_f4;
     f32 temp_f5;
     f32 temp_f6;
-    f32 temp_f7;
     f32 temp_f8;
+    f32 temp_f7;
     s32 *temp_r29;
     s32 *temp_r6;
     s32 var_r26_2;
     void *temp_r28;
     void *temp_r3;
     void *temp_r3_2;
-    void *var_r27;
     void *var_r26;
+    void *var_r27;
 
     var_r26 = arg2;
     temp_r6 = M2C_FIELD(arg0, s32 **, 0x20);

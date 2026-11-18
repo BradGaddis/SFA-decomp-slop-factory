@@ -56,7 +56,7 @@ block_3:
     __m2c_bw2 = ((*( f32 *)(void *)&__m2c_bw3));
     return (*( u32 *)(void *)&__m2c_bw2);
 block_5:
-    temp_r31 = ((temp_r4 >> 0x1EU) & 2 & ~1) | (temp_r5 >> 0x1FU);
+    temp_r31 = (temp_r5 >> 0x1FU) | ((temp_r4 >> 0x1EU) & 2 & ~1);
     if ((temp_r7 | unkspC) != 0) {
         goto block_15;
     }

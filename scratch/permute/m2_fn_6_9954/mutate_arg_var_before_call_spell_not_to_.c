@@ -33,8 +33,8 @@ s32 fn_6_9954(void *arg0, u32 arg6, u32 arg7) {
     u8 temp_r4_3;
     u8 temp_r4_2;
 
-  temp_r29 = M2C_FIELD(arg0, u8 *, 0x13D);
-   temp_r30 = (s8) M2C_FIELD(arg0, u8 *, 0x142) * 8;
+    temp_r29 = M2C_FIELD(arg0, u8 *, 0x13D);
+    temp_r30 = (s8) M2C_FIELD(arg0, u8 *, 0x142) * 8;
     temp_r6 = M2C_FIELD(arg0, u8 *, 0x141) / 12;
     temp_r28 = M2C_FIELD(arg0, u8 *, 0x141) / 12;
     temp_r27 = M2C_FIELD(arg0, u8 *, 0x141) % 12;
@@ -54,7 +54,7 @@ block_2:
     if (temp_r3_2 >= 0x64U) {
         goto block_9;
     }
-    if (!temp_r27) {
+    if ((temp_r27 == 0)) {
         goto block_6;
     }
     M2C_FIELD(arg0, u8 *, 0x141) = (u8) (temp_r3_2 - 1);
@@ -200,7 +200,7 @@ block_50:
     temp_ret_3 = fn_800A0984((u32) (s8) temp_r29, 4U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */));
     temp_r3_7 = temp_ret_3;
     var_r4_3 = (u32) (u64) temp_ret_3;
-    if ((temp_r3_7 == 0)) {
+    if (!temp_r3_7) {
         goto block_52;
     }
     var_r4_3 = (u32) lbl_6_bss_260;

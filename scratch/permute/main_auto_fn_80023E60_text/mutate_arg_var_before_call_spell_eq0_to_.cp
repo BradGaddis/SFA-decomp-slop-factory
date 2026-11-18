@@ -55,7 +55,7 @@ extern "C" u32 fn_80023E60(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     s32 temp_r3;
     s32 var_r0;
 
-    if (arg5) {
+    if (arg5 != 0) {
         goto block_2;
     }
     return 0U;
@@ -87,7 +87,7 @@ block_2:
     temp_f5_2 = lbl_80387068 * ((temp_f8_2 * temp_f10) + ((temp_f9 * temp_f11) + (temp_f7_2 * temp_f5)));
     temp_f6 = (temp_f5_2 * temp_f5_2) - (lbl_8038706C * temp_f0_2 * (((temp_f10 * temp_f10) + ((temp_f11 * temp_f11) + (temp_f5 * temp_f5))) - lbl_80387070));
     ((s32)0);
-    if (temp_f6 >= lbl_80387074) {
+    if (temp_f6 != lbl_80387074) {
         goto block_25;
     }
     if (!(temp_f6 > lbl_80387074)) {
@@ -95,8 +95,8 @@ block_2:
     }
     temp_f2 = __frsqrte(temp_f6);
     temp_f2_2 = lbl_80387078 * temp_f2 * -(((f64) temp_f6 * (temp_f2 * temp_f2)) - lbl_80387080);
-  var_f4 = (f32) ((f64) temp_f6 * (lbl_80387078 * temp_f2_3 * -(((f64) temp_f6 * (temp_f2_3 * temp_f2_3)) - lbl_80387080)));
-     temp_f2_3 = lbl_80387078 * temp_f2_2 * -(((f64) temp_f6 * (temp_f2_2 * temp_f2_2)) - lbl_80387080);
+    temp_f2_3 = lbl_80387078 * temp_f2_2 * -(((f64) temp_f6 * (temp_f2_2 * temp_f2_2)) - lbl_80387080);
+    var_f4 = (f32) ((f64) temp_f6 * (lbl_80387078 * temp_f2_3 * -(((f64) temp_f6 * (temp_f2_3 * temp_f2_3)) - lbl_80387080)));
     goto block_21;
 block_5:
     if (!(temp_f6 < lbl_80387074)) {

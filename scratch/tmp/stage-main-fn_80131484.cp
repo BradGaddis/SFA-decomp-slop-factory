@@ -17,9 +17,9 @@ extern const f32 lbl_8038A95C;
 extern const f32 lbl_8038A960;
 
 extern "C" u32 fn_80131484(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
-    s32 __attribute__((aligned(16))) sp2C;
+    s32 sp2C;
     s32 sp28;
-    s32 sp24;
+    s32 __attribute__((aligned(16))) sp24;
     s32 sp20;
     s8 sp1F;
     s8 sp1E;
@@ -68,7 +68,7 @@ extern "C" u32 fn_80131484(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     temp_f9 = lbl_8038A930 + (var_f1 + ((lbl_8038A938 * (f32)(u32) unksp2A) + ((lbl_8038A93C * (f32) (u8) sp28) + (lbl_8038A940 * (f32)(u32) unksp29))));
     var_f8 = lbl_8038A95C;
     temp_f3 = lbl_8038A930 + (lbl_8038A944 + ((lbl_8038A948 * (f32)(u32) unksp2A) + ((lbl_8038A94C * (f32) (sp28 & ~0xFFFFFF00)) - (lbl_8038A950 * (f32)(u32) unksp29))));
-    temp_f2 = lbl_8038A930 + (lbl_8038A944 + (((lbl_8038A948 * (f32) (u8) sp28) - (lbl_8038A954 * (f32)(u32) unksp29)) - (lbl_8038A958 * (f32)(u32) unksp2A)));
+    temp_f2 = lbl_8038A930 + (lbl_8038A944 + (((lbl_8038A948 * (f32) (sp28 & 0xFF)) - (lbl_8038A954 * (f32)(u32) unksp29)) - (lbl_8038A958 * (f32)(u32) unksp2A)));
     if (temp_f9 > var_f8) {
 
     } else {
@@ -160,7 +160,7 @@ loop_18:
     sp20 = M2C_FIELD(&lbl_802DD5B8, s32 *, 0);
     *((s32 *) &var_f1_4) = lbl_8038A934;
     temp_f9_2 = lbl_8038A930 + (var_f1_4 + ((lbl_8038A938 * (f32)(u32) unksp22) + ((lbl_8038A93C * (f32) (u8) sp20) + (lbl_8038A940 * (f32)(u32) unksp21))));
-    *((s32 *) &var_f8_2) = lbl_8038A95C;
+    var_f8_2 = lbl_8038A95C;
     temp_f3_2 = lbl_8038A930 + (lbl_8038A944 + ((lbl_8038A948 * (f32)(u32) unksp22) + ((lbl_8038A94C * (f32) (sp20 & 0xFF)) - (lbl_8038A950 * (f32)(u32) unksp21))));
     temp_f2_2 = lbl_8038A930 + (lbl_8038A944 + (((lbl_8038A948 * (f32) (u8) sp20) - (lbl_8038A954 * (f32)(u32) unksp21)) - (lbl_8038A958 * (f32)(u32) unksp22)));
     if (temp_f9_2 > var_f8_2) {

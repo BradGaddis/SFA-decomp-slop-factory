@@ -73,7 +73,7 @@ void fn_20_9160(M2C_UNK arg_sp0) {
     temp_r3 = VIGetTvFormat();
     if (temp_r3 != 2) {
         if (2 > temp_r3) {
-            if (temp_r3) {
+            if (temp_r3 != 0) {
         goto block_6;
             }
             goto block_6;

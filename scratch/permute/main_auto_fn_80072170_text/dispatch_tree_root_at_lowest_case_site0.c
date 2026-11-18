@@ -11,7 +11,7 @@ extern void fn_8015F4EC(char *fmt, ...);
 
 void fn_80072170(u32 arg0) {
     u8 *p;
-    s32 flags;
+    s32 __attribute__((aligned(16))) flags;
 
     p = (u8 *)arg0;
     fn_8015F4EC(lbl_80388070, fn_8015F49C(0x28, 5), *(s16 *)(p + 0x3A), *(u32 *)(p + 0x3C));

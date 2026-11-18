@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 extern u32 saved_reg_f14;
 
@@ -14,11 +15,11 @@ extern const f32 lbl_8038A5D4;
 extern f32 lbl_8038A5D8;
 extern const f32 lbl_8038A5E8;
 extern const f32 lbl_8038A608;
-extern const f32 lbl_8038A628;
+extern f32 lbl_8038A628;
 extern const f32 lbl_8038A62C;
 extern const f32 lbl_8038A630;
 extern const f32 lbl_8038A634;
-extern f32 lbl_8038A638;
+extern const f32 lbl_8038A638;
 extern f32 lbl_8038A63C;
 extern const f32 lbl_8038A640;
 extern const f32 lbl_8038A644;
@@ -85,8 +86,8 @@ void fn_80117D48(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     s32 var_r29;
     u32 var_r27_2;
     M2C_UNK sp5C;
-    u8 temp_r0_2;
     u8 temp_r0;
+    u8 temp_r0_2;
 
     u32 saved_reg_lr;
     M2C_FIELD(M2C_ERROR(/* Read from unset register $r12 */), s32 *, 4) = (s32) saved_reg_lr;

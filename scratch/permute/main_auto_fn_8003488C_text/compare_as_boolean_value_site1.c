@@ -115,7 +115,7 @@ block_8:
 block_9:
     temp_r8 = (u8 *)&lbl_802A2B60 + 0x48;
     temp_r9 = (u8 *)&lbl_802A2E54 + 1;
-    if (temp_r11 == 0) {
+    if (!temp_r11) {
         goto block_11;
     }
     var_r7_2 = M2C_FIELD(temp_r8, s16 *, 0x18);

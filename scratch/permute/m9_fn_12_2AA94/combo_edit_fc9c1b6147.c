@@ -152,7 +152,7 @@ loop_6:
             phi_r28_2 += 0x4000;
             phi_r29_2 += 4;
             phi_r27_2 = temp_r27_2;
-            if (temp_r27_2 >= 4) {
+            if (4 <= temp_r27_2) {
                 sp8 = 0;
                 spA = 0;
                 *((s32 *) &sp28) = lbl_12_rodata_D58;

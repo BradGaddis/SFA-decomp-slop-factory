@@ -20,7 +20,7 @@ u32 fn_8007A8F8(u32 arg0, f32 farg0, f32 farg1) {
     f32 temp_f1_2;
     f32 temp_f3;
     f32 temp_f4;
-    s16 temp_r0;
+    s32 temp_r0;
     s16 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r0_4;

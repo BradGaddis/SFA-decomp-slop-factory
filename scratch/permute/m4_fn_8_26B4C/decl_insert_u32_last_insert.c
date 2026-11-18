@@ -36,6 +36,7 @@ void fn_8_26B4C(u8 *arg0) {
     s32 sp44;
     s32 sp38;
     s32 sp2C;
+    u32 b0;
     M2C_UNK *sp28;
     void **sp24;
     M2C_UNK *sp20;
@@ -64,7 +65,6 @@ void fn_8_26B4C(u8 *arg0) {
     void *temp_r3;
     u8 *temp_r3_2;
     void *var_r28;
-    u32 b0;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0xC);

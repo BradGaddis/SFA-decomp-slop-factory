@@ -12,8 +12,8 @@ typedef struct {
     u8 pad024[0x2C - 0x24];
     f32 __attribute__((aligned(16))) m[16];
     u8 pad06C[0x94 - 0x6C];
-    f32 f94;
     f32 f98;
+    f32 f94;
 } GObj;
 
 extern "C" GObj *lbl_80385190;

@@ -1,9 +1,9 @@
 #include "types.h"
 
 typedef struct S_fn_17_7FD4_0 {
-    u8 pad_000[0x20];
+    u8 __attribute__((aligned(16))) pad_000[0x20];
     s32 f_020;
-    u8 __attribute__((aligned(16))) pad_024[0xDC];
+    u8 pad_024[0xDC];
     s32 f_100;
     u8 pad_104[0x8];
     s32 f_10C;
@@ -75,7 +75,7 @@ loop_9:
             temp_f26 = temp_f27 * (f32) var_r26;
             fn_800D2718(&sp20, temp_f26 * temp_f29);
             temp_f1 = temp_f26 + temp_f30;
-            *((s32 *) &sp28) = sp8;
+            sp28 = sp8;
             *((s32 *) &sp2C) = spC;
             fn_800D32DC(&sp28, 0U, temp_f29 * temp_f1, temp_f29 * (temp_f31 + temp_f1));
             sp30 = sp8;

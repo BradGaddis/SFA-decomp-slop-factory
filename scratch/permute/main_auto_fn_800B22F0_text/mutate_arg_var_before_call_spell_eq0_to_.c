@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern M2C_UNK lbl_802496B0;
@@ -14,14 +16,14 @@ extern f32 lbl_8038900C;
 extern const f32 lbl_80389010;
 extern const f32 lbl_80389028;
 extern f32 lbl_80389030;
-extern f32 lbl_80389034;
+extern const f32 lbl_80389034;
 extern const f32 lbl_80389038;
-extern f32 lbl_8038903C;
+extern const f32 lbl_8038903C;
 extern const f32 lbl_80389040;
 extern const f32 lbl_80389044;
 extern const f32 lbl_80389048;
 extern const f32 lbl_8038904C;
-extern f32 lbl_80389050;
+extern const f32 lbl_80389050;
 extern const f32 lbl_80389054;
 
 void fn_800B22F0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
@@ -114,7 +116,7 @@ block_4:
 block_7:
     temp_r3 = M2C_FIELD(arg0, void **, 0x4C);
     var_r0 = M2C_FIELD(temp_r3, u16 *, 6);
-    if (var_r0 == 0) {
+    if (!var_r0) {
         goto block_9;
     }
     goto block_10;
@@ -141,7 +143,7 @@ loop_12:
     if (&sp24 == NULL) {
         goto block_15;
     }
-    *((s32 *) &sp24) = var_r6;
+    sp24 = var_r6;
 block_15:
     sp20 = var_r5;
     goto block_19;
@@ -348,8 +350,8 @@ block_68:
     M2C_FIELD(arg0, s32 *, 0x80) = var_r3_4;
         goto block_29;
 block_69:
-    var_r27 = (int *) (fn_800A9010(M2C_FIELD(lbl_80386118, void **, 0x64), *(M2C_FIELD((arg0 + (sp24 * 4)), u8 ***, 0x40) + ((sp20 << 5) + 0x12)) - 1, M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1));
-    temp_r24 = M2C_FIELD(arg0, u16 *, 0x74);
+  temp_r24 = M2C_FIELD(arg0, u16 *, 0x74);
+     var_r27 = (int *) (fn_800A9010(M2C_FIELD(lbl_80386118, void **, 0x64), *(M2C_FIELD((arg0 + (sp24 * 4)), u8 ***, 0x40) + ((sp20 << 5) + 0x12)) - 1, M2C_FIELD(&lbl_802A2D0C, u8 *, 6) - 1));
     temp_r25 = M2C_FIELD(arg0, u16 *, 0x72);
     if (var_r27 != NULL) {
         goto block_71;
@@ -405,7 +407,7 @@ block_82:
     if ((s8) temp_r0_5 >= 4) {
     goto block_103;
     }
-    if ((s8) !temp_r0_5) {
+    if ((s8) temp_r0_5 == 0) {
         goto block_93;
     }
     if ((s8) temp_r0_5 >= 0) {

@@ -44,6 +44,7 @@ u32 *fn_80086940(Obj *a, f32 radius) {
     u32 ok;
     u32 buf[32];
     f32 vec[3];
+                len = lbl_8038839C;
 
     r2 = radius * radius;
     count = *(s32 *)(lbl_802B2900 + 0x20) + *(s32 *)(lbl_802B2900 + 0x3C)
@@ -62,8 +63,8 @@ u32 *fn_80086940(Obj *a, f32 radius) {
         }
         dy = e->v[1] - a->v[1];
         dx = e->v[0] - a->v[0];
-        dz = e->v[2] - a->v[2];
-        sc = dy * lbl_80388398;
+  sc = dy * lbl_80388398;
+         dz = e->v[2] - a->v[2];
         d2 = sc * sc;
         d2 += dx * dx;
         d2 += dz * dz;
@@ -77,14 +78,13 @@ u32 *fn_80086940(Obj *a, f32 radius) {
             vec[2] = dz;
             l2 = dx * dx + dy * dy + dz * dz;
             if (l2 > lbl_8038839C) {
-  inv = (f32)inv;
-                 inv = __frsqrte(l2);
+                inv = __frsqrte(l2);
+                inv = (f32)inv;
                 *vec = dx * inv;
                 vec[1] = dy * inv;
                 vec[2] = dz * inv;
                 len = l2 * inv;
             } else {
-                len = lbl_8038839C;
                 vec[0] = lbl_8038839C;
                 vec[1] = lbl_8038839C;
                 vec[2] = lbl_803883A0;

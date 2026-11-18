@@ -42,7 +42,7 @@ void fn_11_3EDB4(u8 * __restrict arg0) {
     if (temp_r0 != 4) {
         if (temp_r0 < 4) {
             if (temp_r0 != 2) {
-                if (temp_r0 < 2) {
+                if (!(temp_r0 >= 2)) {
                     return;
                 }
                 if ((s32) M2C_FIELD(self, s32 *, 0x7C) == 1) {

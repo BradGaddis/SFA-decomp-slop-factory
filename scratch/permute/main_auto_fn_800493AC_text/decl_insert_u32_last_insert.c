@@ -91,7 +91,7 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
                 var_f29 = lbl_8038775C;
             }
             var_f0_2 = M2C_FIELD(lbl_80385B10, f32 *, 0x80);
-            if (var_f0_2 > temp_f28) {
+            if (temp_f28 < var_f0_2) {
 
             } else {
                 var_f0_2 = temp_f28;

@@ -5,6 +5,14 @@
 
 
 
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -120,7 +128,7 @@ block_7:
     }
     *sp38 += 1;
 block_9:
-    temp_ret = fn_8_4CC84(arg0,(void *)((void *)((void *)((void *)(var_r31)))),var_r29,var_r28,(u32 *)((u32 *)((u32 *)((u32 *)(&sp8)))));
+    temp_ret = fn_8_4CC84(arg0,(void *)((void *)((void *)((void *)((void *)((void *)(var_r31)))))),var_r29,var_r28,(u32 *)((u32 *)((u32 *)((u32 *)((u32 *)((u32 *)(&sp8)))))));
     var_f1 = temp_ret;
     if (&spC == NULL) {
         goto block_39;
@@ -166,7 +174,7 @@ block_20:
     goto block_36;
 block_21:
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK ***, 4);
-    if (temp_r4 == NULL) {
+    if (!temp_r4) {
         goto block_23;
     }
     *temp_r4 = M2C_FIELD(temp_r3, M2C_UNK **, 0);

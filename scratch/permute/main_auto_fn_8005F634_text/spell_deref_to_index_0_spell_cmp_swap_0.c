@@ -1,17 +1,21 @@
 #include "types.h"
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 __declspec(section ".data") extern M2C_UNK lbl_8020ADD0;
 __declspec(section ".data") extern M2C_UNK lbl_802B8690;
 __declspec(section ".data") extern M2C_UNK lbl_802B869C;
-extern void *lbl_80385D9C;
-extern f32 lbl_80385DA0;
-extern const f32 lbl_80387DA4;
-extern const f32 lbl_80387DB0;
-extern const f32 lbl_80387DB4;
-extern const f32 lbl_80387DB8;
+ void *lbl_80385D9C;
+ f32 lbl_80385DA0;
+ const f32 lbl_80387DA4;
+ const f32 lbl_80387DB0;
+ const f32 lbl_80387DB4;
+ const f32 lbl_80387DB8;
 
-u32 fn_8005F634(u32 arg0[0], u32 *arg1, u32 *arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1) {
-    f32 sp1C;
+ u32 fn_8005F634(u32 arg0[0], u32 *arg1, u32 *arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, u32 arg7, f32 farg0, f32 farg1) {
+    f32 temp_f1;
     f32 sp18;
     f32 sp14;
     f32 sp10;
@@ -19,7 +23,7 @@ u32 fn_8005F634(u32 arg0[0], u32 *arg1, u32 *arg2, u32 arg3, u32 arg4, u32 arg5,
     f32 sp8;
     f32 temp_f10;
     f32 temp_f11;
-    f32 temp_f1;
+    f32 sp1C;
     f32 temp_f1_2;
     f32 temp_f4;
     f32 temp_f5;
@@ -83,8 +87,8 @@ u32 fn_8005F634(u32 arg0[0], u32 *arg1, u32 *arg2, u32 arg3, u32 arg4, u32 arg5,
     var_f8 = lbl_80385DA0;
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
     if ((sp8 == lbl_80387DA4) && (sp8 < var_f8)) {
-        var_f8 = sp8;
-        var_r0 = 0;
+  var_r0 = 0;
+         var_f8 = sp8;
     }
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
     if ((spC == lbl_80387DA4) && (spC < var_f8)) {

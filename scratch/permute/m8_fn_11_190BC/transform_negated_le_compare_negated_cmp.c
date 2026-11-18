@@ -175,7 +175,7 @@ void fn_11_190BC(u8 *arg0) {
     } else {
         temp_f1_6 = M2C_FIELD(arg0, f32 *, 0x1A8);
         var_f31_2 = lbl_11_rodata_E98;
-        if (!(temp_f1_6 <= var_f31_2)) {
+        if (temp_f1_6 > var_f31_2) {
             if (temp_f1_6 < lbl_11_rodata_EB0) {
 
             } else {

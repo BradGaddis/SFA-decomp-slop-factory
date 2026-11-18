@@ -72,7 +72,7 @@ loop_7:
         }
         temp_r4_2 = var_r9_2 & 0xF;
         var_r5 += temp_r4_2;
-        if (var_r5 >= 0x20) {
+        if (!(var_r5 < 0x20)) {
             var_r5 -= 0x20;
             var_r0 = var_r6 << var_r5;
             var_r6 = *var_r7;

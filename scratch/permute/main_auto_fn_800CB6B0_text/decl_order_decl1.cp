@@ -48,8 +48,8 @@ extern "C" void fn_800CB6B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     M2C_UNK sp78;
     f32 sp74;
     f32 sp70;
-    f32 sp6C;
     u32 sp68;
+    f32 sp6C;
     u32 *sp64;
     u32 sp60;
     u32 *sp5C;
@@ -76,7 +76,7 @@ extern "C" void fn_800CB6B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     s32 sp8;
     f32 temp_f0;
     f32 temp_f2;
-    f32 temp_f6;
+    u8 var_r3_2;
     s16 var_r0;
     s16 var_r30;
     s32 *temp_r24;
@@ -138,7 +138,7 @@ extern "C" void fn_800CB6B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     u8 var_r3_17;
     u8 var_r3_19;
     u8 var_r3_21;
-    u8 var_r3_2;
+    f32 temp_f6;
     u8 var_r3_4;
     u32 *temp_r5;
     u8 var_r3_9;
@@ -158,8 +158,8 @@ extern "C" void fn_800CB6B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     u8 var_r4_6;
     u8 var_r4_7;
     u8 var_r4_8;
-    u8 var_r5;
     u8 var_r4_9;
+    u8 var_r5;
 
     var_r7 = arg4;
     if (((s32) var_r7 < 0) || ((s32) var_r7 >= 0x14)) {
@@ -169,7 +169,7 @@ extern "C" void fn_800CB6B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     var_r31 = &sp78 + ((arg7 * 0x50) + (var_r7 * 4));
     sp18 = lbl_80389374;
     var_r30 = *var_r31;
-    sp14 = lbl_80389378;
+    *((s32 *) &sp14) = lbl_80389378;
     sp10 = lbl_8038937C;
     spC = lbl_80389380;
     sp8 = lbl_8038B6B0;
@@ -250,7 +250,7 @@ extern "C" void fn_800CB6B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
             var_r3_2 = 0;
             temp_r4 = M2C_FIELD(arg1, u32 *, 4);
             sp64 = temp_r5;
-            sp68 = temp_r4;
+            *((s32 *) &sp68) = temp_r4;
             if ((temp_r5 != NULL) && ((u32) *temp_r5 == temp_r4)) {
                 var_r3_2 = 1;
             }
@@ -567,5 +567,5 @@ extern "C" void fn_800CB6B0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
         }
     }
     M2C_FIELD(arg0, u32 **, 0) = (u32 *) M2C_FIELD(arg1, u32 **, 0);
-    M2C_FIELD(arg0, u32 *, 4) = (u32) M2C_FIELD(arg1, u32 *, 4);
+    if (M2C_FIELD(arg0, u32 **, 0)) M2C_FIELD(arg0, u32 *, 4) = (u32) M2C_FIELD(arg1, u32 *, 4);
 }

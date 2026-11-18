@@ -16,6 +16,7 @@ __declspec(section ".data") extern s32 lbl_8036C138;
     extern M2C_UNK fn_801C2794;
 void fn_801B7670(u32 arg0) {
     u16 s0;
+    u16 s0;
     s32 temp_r12;
     s32 var_r22;
     u32 temp_r6;

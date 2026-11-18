@@ -1,5 +1,8 @@
 #include "types.h"
 
+extern f32 fn_80065284();
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 M2C_UNK fn_80011CCC(void *, void *);                /* extern */
 __declspec(section ".data") extern f32 lbl_11_rodata_135C;
 __declspec(section ".data") extern f64 lbl_11_rodata_1360;
@@ -48,7 +51,7 @@ void fn_11_2C394(u8 *arg0) {
     f32 temp_f0_6;
     f32 temp_f0_7;
     f32 temp_f0_8;
-    s32 temp_r3_2;
+    f32 temp_f1;
     f32 temp_f1_2;
     f32 temp_f1_3;
     f32 temp_f1_4;
@@ -78,7 +81,7 @@ void fn_11_2C394(u8 *arg0) {
     f32 temp_f6;
     f32 temp_f7;
     f32 temp_f8;
-    f32 var_f5;
+    u8 *sp38;
     f64 var_f1;
     f64 var_f1_2;
     f64 var_f1_3;
@@ -102,7 +105,7 @@ void fn_11_2C394(u8 *arg0) {
     s16 var_r5;
     s16 var_r6;
     s16 var_r8;
-    f32 temp_f1;
+    s32 temp_r3_2;
     s32 temp_r4_4;
     s32 temp_r7;
     s32 var_r21_2;
@@ -120,7 +123,7 @@ void fn_11_2C394(u8 *arg0) {
     u8 *sp58;
     u8 *sp54;
     u8 *sp3C;
-    u8 *sp38;
+    f32 var_f5;
     temp_f31 = lbl_80385B00;
     temp_f29 = temp_f31 * temp_f31;
     if (!(M2C_FIELD(&lbl_802A2B60, u16 *, 0x14A) & 0x100)) {

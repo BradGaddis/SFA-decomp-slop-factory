@@ -124,7 +124,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   u8 t81;
   u32 t82;
   u32 t83;
-  u8 t84;
+  s8 t84;
   u32 t85;
   u32 t86;
   u8 t87;
@@ -353,7 +353,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   t63 = *(u32 *)(((u8 *)(t59) + 0x4c));
   t64 = ((u32)(t62) >> 31);
   c64 = fn_800A8E98((u32)(t63), (u8 *)(lbl_6_rodata_6AC), (u32)(t64), (u8 *)(t59));
-  *((s32 *) &t66) = c64;
+  t66 = c64;
   t67 = 640;
   t68 = 3;
   fn_800A8278((u32)(t67), (u32)(t66), (u32)(t68));
@@ -409,7 +409,7 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   L_398C: ;
   t94 = *(u8 *)(((u8 *)(lbl_802A2D0C) + 0x6));
   t95 = *((u8 **)(lbl_6_bss_260));
-  *((s32 *) &t96) = t86;
+  t96 = t86;
   t97 = (1 - t94);
   t98 = (t94 - 1);
   t99 = ((u32)(t97) | (u32)(t98));
@@ -506,7 +506,6 @@ void fn_6_3654(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a7, f
   t158 = ((u32)(t156) | (u32)(t157));
   t159 = *(u32 *)(((u8 *)(t154) + 0x4c));
   t160 = ((u32)(t158) >> 31);
-  /* add `extern f32 fn_800A8E98(s32);` at file scope if retail shows a bare `bl` with no conversion */
   /* add `extern f32 fn_800A8E98(s32);` at file scope if retail shows a bare `bl` with no conversion */
   c161 = fn_800A8E98((u32)(t159), (u32)(t155), (u32)(t160), (u8 *)(t154));
   t161 = 3;

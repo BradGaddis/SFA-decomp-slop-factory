@@ -4,7 +4,6 @@ __declspec(section ".data") extern M2C_UNK lbl_8021AC10;
 
 void fn_801E0F04(u32 arg0, u32 arg1, u32 arg2) {
     s32 sp10;
-    u32 b0;
     u8 *sp14;
     s32 __attribute__((aligned(16))) sp8;
     s32 temp_r0;
@@ -32,7 +31,7 @@ void fn_801E0F04(u32 arg0, u32 arg1, u32 arg2) {
     if (temp_r0 >= 2) {
         goto block_4;
     }
-    if (temp_r0 >= 1) {
+    if (!(temp_r0 < 1)) {
         goto block_6;
     }
     goto block_9;
@@ -65,7 +64,7 @@ block_10:
     M2C_FIELD(arg2, s32 *, 4) = (s32) M2C_FIELD(arg1, s32 *, 0);
     M2C_FIELD(arg2, s32 *, 8) = temp_r4;
     M2C_FIELD(arg2, s32 *, 0xC) = temp_r28;
-    goto block_13;
+        goto block_32;
 block_12:
     fn_801DFD5C(M2C_FIELD(arg1, s32 *, 0), temp_r4, temp_r28, &sp10);
     M2C_FIELD(arg2, s32 *, 4) = sp10;
@@ -125,7 +124,7 @@ block_23:
     goto block_32;
 block_27:
     if (temp_r0_3 >= 4) {
-        goto block_32;
+    goto block_13;
     }
     goto block_31;
 block_30:

@@ -1,42 +1,48 @@
 #include "types.h"
 
-extern f32 lbl_80385B00;
-extern f32 lbl_80385B08;
-extern f32 lbl_803863D0;
-extern const f32 lbl_8038A150;
-extern f32 lbl_8038A154;
-extern const f32 lbl_8038A158;
-extern f32 lbl_8038A198;
-extern const f32 lbl_8038A1B0;
-extern f32 lbl_8038A1C8;
-extern const f32 lbl_8038A1CC;
-extern const f32 lbl_8038A1D0;
-extern const f32 lbl_8038A1D4;
-extern f32 lbl_8038A1D8;
-extern f32 lbl_8038A1DC;
-extern const f32 lbl_8038A1E0;
-extern const f32 lbl_8038A1E4;
-extern f32 lbl_8038A1E8;
-extern const f32 lbl_8038A1EC;
-extern const f32 lbl_8038A1F0;
-extern const f32 lbl_8038A1F4;
-extern f32 lbl_8038A1F8;
-extern f32 lbl_8038A1FC;
-extern f32 lbl_8038A200;
-extern const f32 lbl_8038A204;
-extern const f32 lbl_8038A208;
-extern const f32 lbl_8038A20C;
 
-void fn_8010B99C(u32 arg0) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800317AC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
+ f32 lbl_80385B00;
+ const f32 lbl_80385B08;
+ f32 lbl_803863D0;
+ const f32 lbl_8038A150;
+ f32 lbl_8038A154;
+ const f32 lbl_8038A158;
+ f32 lbl_8038A198;
+ const f32 lbl_8038A1B0;
+ f32 lbl_8038A1C8;
+ const f32 lbl_8038A1CC;
+ const f32 lbl_8038A1D0;
+ const f32 lbl_8038A1D4;
+ f32 lbl_8038A1D8;
+ f32 lbl_8038A1DC;
+ const f32 lbl_8038A1E0;
+ const f32 lbl_8038A1E4;
+ f32 lbl_8038A1E8;
+ const f32 lbl_8038A1EC;
+ const f32 lbl_8038A1F0;
+ const f32 lbl_8038A1F4;
+ f32 lbl_8038A1F8;
+ f32 lbl_8038A1FC;
+ f32 lbl_8038A200;
+ const f32 lbl_8038A204;
+ const f32 lbl_8038A208;
+ const f32 lbl_8038A20C;
+
+ void fn_8010B99C(u32 arg0) {
+    u16 s0;
     f32 temp_f0;
-    f32 temp_f1;
-    f32 temp_ret;
     s32 temp_r0;
+    f32 temp_ret;
+    f32 temp_f1;
     s32 temp_r0_2;
     s32 temp_r0_3;
     s32 temp_r0_4;
-    s32 temp_r0_6;
     s32 temp_r0_5;
+    s32 temp_r0_6;
 
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x90);
     switch (temp_r0) {                              /* switch 1; irregular */
@@ -55,9 +61,9 @@ void fn_8010B99C(u32 arg0) {
                 M2C_FIELD(arg0, f32 *, 0xC0) = (f32) lbl_8038A158;
                 M2C_FIELD(arg0, s32 *, 0x98) = 1;
             }
-            temp_ret = fn_800317AC(0x44C, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+            temp_ret = fn_800317AC(0x44C, (M2C_UNK)((void *)(M2C_UNK)(M2C_ERROR(/* Read from unset register $r4 */))) , M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
             M2C_FIELD(arg0, f32 *, 0xA4) = temp_ret;
-            M2C_FIELD(arg0, f32 *, 0xA8) = fn_800317AC(0x44C, (s32) (u32) (*( u64 *)(void *)&(temp_ret)), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+            M2C_FIELD(arg0, f32 *, 0xA8) = fn_800317AC(0x44C, (M2C_UNK)((s32) (u32) (*( u64 *)(void *)&(temp_ret))) , M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
             M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
             if (M2C_FIELD(arg0, f32 *, 0xA4) == lbl_8038A1C8) {
                 M2C_FIELD(arg0, f32 *, 0xA4) = (f32) lbl_8038A1C8;
@@ -95,7 +101,7 @@ void fn_8010B99C(u32 arg0) {
             }
             break;
         case 3:                                     /* switch 2 */
-            M2C_FIELD(arg0, f32 *, 0xAC) = fn_800317AC(0x44C, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+            M2C_FIELD(arg0, f32 *, 0xAC) = fn_800317AC(0x44C, (M2C_UNK)((void *)(M2C_UNK)(M2C_ERROR(/* Read from unset register $r4 */))) , M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
             M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
             if (M2C_FIELD(arg0, f32 *, 0xAC) == lbl_8038A198) {
                 M2C_FIELD(arg0, f32 *, 0xAC) = (f32) lbl_8038A198;
@@ -139,7 +145,7 @@ void fn_8010B99C(u32 arg0) {
                 M2C_FIELD(arg0, f32 *, 0xA8) = (f32) lbl_8038A1E4;
                 M2C_FIELD(arg0, s32 *, 0x98) = 1;
             }
-            M2C_FIELD(arg0, f32 *, 0xA8) = fn_800317AC(0x44C, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+            M2C_FIELD(arg0, f32 *, 0xA8) = fn_800317AC(0x44C, (M2C_UNK)((void *)(M2C_UNK)(M2C_ERROR(/* Read from unset register $r4 */))) , M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
             M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
             if (M2C_FIELD(arg0, f32 *, 0xA8) == lbl_8038A198) {
                 M2C_FIELD(arg0, f32 *, 0xA4) = (f32) lbl_8038A1DC;
@@ -203,7 +209,7 @@ void fn_8010B99C(u32 arg0) {
                     M2C_FIELD(arg0, f32 *, 0xC0) = (f32) lbl_8038A1D4;
                     M2C_FIELD(arg0, s32 *, 0x98) = 1;
                 }
-                M2C_FIELD(arg0, f32 *, 0xA4) = fn_800317AC(0x44C, M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+                M2C_FIELD(arg0, f32 *, 0xA4) = fn_800317AC(0x44C, (M2C_UNK)((void *)(M2C_UNK)(M2C_ERROR(/* Read from unset register $r4 */))) , M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
                 M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
                 if (M2C_FIELD(arg0, f32 *, 0xA4) == lbl_8038A1F4) {
                     M2C_FIELD(arg0, f32 *, 0xA4) = (f32) lbl_8038A1F4;
@@ -214,7 +220,7 @@ void fn_8010B99C(u32 arg0) {
                 break;
             case 2:                                 /* switch 4 */
                 M2C_FIELD(arg0, f32 *, 0xB4) = (f32) -((lbl_8038A1F8 * lbl_80385B08) - M2C_FIELD(arg0, f32 *, 0xB4));
-                M2C_FIELD(arg0, f32 *, 0xBC) = (f32) ((lbl_8038A1FC * lbl_80385B08) + M2C_FIELD(arg0, f32 *, 0xBC));
+                M2C_FIELD(arg0, f32 *, 0xBC) = (f32) ((lbl_80385B08 * lbl_8038A1FC) + M2C_FIELD(arg0, f32 *, 0xBC));
                 M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
                 if (M2C_FIELD(arg0, f32 *, 0xB4) == lbl_8038A158) {
                     M2C_FIELD(arg0, f32 *, 0xB4) = (f32) lbl_8038A158;
@@ -238,7 +244,7 @@ void fn_8010B99C(u32 arg0) {
                 break;
             case 4:                                 /* switch 4 */
                 M2C_FIELD(arg0, f32 *, 0xB8) = (f32) -((lbl_8038A1F8 * lbl_80385B08) - M2C_FIELD(arg0, f32 *, 0xB8));
-                M2C_FIELD(arg0, f32 *, 0xC0) = (f32) ((lbl_8038A1FC * lbl_80385B08) + M2C_FIELD(arg0, f32 *, 0xC0));
+                M2C_FIELD(arg0, f32 *, 0xC0) = (f32) ((lbl_80385B08 * lbl_8038A1FC) + M2C_FIELD(arg0, f32 *, 0xC0));
                 M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
                 if (M2C_FIELD(arg0, f32 *, 0xB8) == lbl_8038A158) {
                     M2C_FIELD(arg0, f32 *, 0xB8) = (f32) lbl_8038A158;

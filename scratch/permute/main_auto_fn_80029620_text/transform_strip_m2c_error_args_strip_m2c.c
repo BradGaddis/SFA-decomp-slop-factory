@@ -44,7 +44,7 @@ void fn_80029620(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         temp_f2_2 = M2C_FIELD(var_r30, f32 *, 0xC4);
         M2C_FIELD(var_r30, f32 *, 0xC4) = (f32) (temp_f2_2 + M2C_FIELD(arg3, f32 *, 4));
         M2C_FIELD(var_r30, f32 *, 0xC8) = (f32) (M2C_FIELD(var_r30, f32 *, 0xC8) + M2C_FIELD(arg3, f32 *, 8));
-        fn_8015E8DC(lbl_80385B08, temp_f2_2, M2C_ERROR(/* Read from unset register $f3 */));
+        fn_8015E8DC(lbl_80385B08, temp_f2_2);
         if (arg1 != 0) {
             M2C_FIELD(var_r30, f32 *, 0x80) = (f32) M2C_FIELD(arg1, f32 *, 0x30);
             M2C_FIELD(var_r30, f32 *, 0x84) = (f32) M2C_FIELD(arg1, f32 *, 0x34);

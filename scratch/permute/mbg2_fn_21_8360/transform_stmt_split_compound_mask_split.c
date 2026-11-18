@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_21_bss_18;
 
 s16 fn_21_8360(M2C_UNK arg_sp0) {
     u16 s0;
-    s16 temp_r3;
+    s16 __attribute__((aligned(16))) temp_r3;
     s32 temp_r0;
     u16 temp_r29;
     u16 temp_r3_2;
@@ -42,8 +42,8 @@ s16 fn_21_8360(M2C_UNK arg_sp0) {
             M2C_FIELD(temp_r30, u16 *, 0x3E) = (u16) (temp_r3_3 + 1);
         }
     }
-    temp_r28 = (u8 *)&lbl_21_bss_18 + 0xBC;
-    temp_r6 = ((s32) (0x7F - M2C_FIELD(&lbl_21_bss_18, s32 *, 0x384)) >> 3) + 0x10;
+  temp_r6 = ((s32) (0x7F - M2C_FIELD(&lbl_21_bss_18, s32 *, 0x384)) >> 3) + 0x10;
+     temp_r28 = (u8 *)&lbl_21_bss_18 + 0xBC;
     temp_r0 = (s32) M2C_FIELD(temp_r28, u16 *, 4) + M2C_FIELD(temp_r30, s32 *, 8);
     temp_r3 = fn_21_8020(M2C_FIELD(temp_r28, u16 *, 4)) * temp_r6;
     M2C_FIELD(temp_r28, u16 *, 4) = temp_r0;

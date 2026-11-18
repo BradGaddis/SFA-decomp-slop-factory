@@ -41,7 +41,7 @@ extern "C" void fn_8003D47C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u3
     void *temp_r9_2;
 
   var_r25 = arg1;
-   var_r27 = &sp8;
+     var_r27 = &sp8;
     var_r29 = arg0;
     var_r28 = var_r27;
     var_r26 = 0;

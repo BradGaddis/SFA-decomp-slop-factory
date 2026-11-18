@@ -1,18 +1,20 @@
 #include "types.h"
 
-extern void fn_8001747C();
-extern void fn_8001A598();
-extern void fn_8001A658();
-extern s32 lbl_80385C18;
-extern s32 lbl_80385C28;
-extern u8 lbl_802099BC[];
-extern u8 lbl_802099D0[];
-extern u8 lbl_8029BD9C[];
 
-s32 fn_8001915C(s32 arg0) {
-    u32 sp1C;
-    u32 sp40;
-    M2C_UNK sp8;
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+extern "C" void fn_8001747C(s32, s32, ...);
+extern "C" void fn_8001A598(s32, u8 *);
+extern "C" void fn_8001A658(M2C_UNK);
+extern "C" s32 lbl_80385C18;
+extern "C" s32 lbl_80385C28;
+extern "C" u8 lbl_802099BC[];
+extern "C" u8 lbl_802099D0[];
+extern "C" u8 lbl_8029BD9C[];
+
+extern "C" s32 fn_8001915C(s32 arg0) {
+    u8 sp8[0x48];
     s32 __attribute__((aligned(16))) temp_r4;
     s32 temp_r5;
     s32 temp_r6;
@@ -27,20 +29,22 @@ s32 fn_8001915C(s32 arg0) {
     u8 *var_r10;
     void *temp_r9_2;
     void *temp_r9_3;
+    u8 *bp;
 
     if ((s32) lbl_80385C18 <= 0) {
         return -1;
     }
+    bp = lbl_8029BD9C;
     var_r31 = 0;
-    fn_8001A598(arg0, (s32) &sp8, (s32) lbl_8029BD9C);
-    fn_8001747C((s32) lbl_802099BC, arg0, sp1C);
-    if (sp40 != 3) {
+    fn_8001A598(arg0, sp8);
+    fn_8001747C((s32) lbl_802099BC, arg0, M2C_FIELD(sp8, u32 *, 0x14));
+    if (M2C_FIELD(sp8, s16 *, 0x38) != 3) {
         var_r31 = -1;
         lbl_80385C28 = 0x20;
     }
     if (var_r31 != 0) {
-        fn_8001747C((s32) lbl_802099D0, arg0, lbl_80385C28, M2C_FIELD(lbl_8029BD9C, u32 *, 0x18));
-        fn_8001A658(M2C_FIELD(lbl_8029BD9C, u32 *, 0x18));
+        fn_8001747C((s32) lbl_802099D0, arg0, lbl_80385C28, M2C_FIELD(bp, u32 *, 0x18));
+        fn_8001A658(M2C_FIELD(bp, u32 *, 0x18));
         if ((s32) lbl_80385C18 > 0) {
             temp_r4 = lbl_80385C18 - 1;
             var_r8 = 0;

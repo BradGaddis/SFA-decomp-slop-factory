@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern void fn_12_12B94();
@@ -13,7 +12,7 @@ __declspec(section ".data") extern f32 lbl_12_rodata_874;
 __declspec(section ".data") extern f32 lbl_12_rodata_878;
 __declspec(section ".data") extern f32 lbl_12_rodata_87C;
 __declspec(section ".data") extern f32 lbl_12_rodata_880;
-__declspec(section ".data") extern const f32 lbl_12_rodata_884;
+__declspec(section ".data") extern f32 lbl_12_rodata_884;
 __declspec(section ".data") extern f32 lbl_12_rodata_888;
 __declspec(section ".data") extern f32 lbl_12_rodata_88C;
 extern M2C_UNK lbl_80223CE8;
@@ -92,12 +91,12 @@ void fn_12_12708(s32 arg0, void *arg1) {
         }
         fn_80106DE0((s32) &arg_sp50, (s32) M2C_FIELD(temp_r3, s16 *, 0x150), (s32) &lbl_12_rodata_870);
         temp_r7 = arg_sp78 + M2C_FIELD(temp_r3, s32 *, 0x94);
-        *((s32 *) &arg_sp78) = temp_r7;
+        arg_sp78 = temp_r7;
         arg_sp10 = (s16) arg_sp70;
         arg_sp10 = (s16) arg_sp74;
         arg_sp14 = (s16) temp_r7;
         fn_8001295C((s32) &arg_sp24, (s32) &arg_sp10, 4);
-        temp_f28 = ((var_f28 * var_f29) / lbl_12_rodata_874) + M2C_FIELD(&lbl_80223CE8, f32 *, 0x11B8);
+        temp_f28 = ((var_f29 * var_f28) / lbl_12_rodata_874) + M2C_FIELD(&lbl_80223CE8, f32 *, 0x11B8);
         temp_f31 = lbl_12_rodata_870;
         temp_f29 = lbl_12_rodata_878 * var_f29;
         var_r29 = temp_r3;
@@ -116,8 +115,8 @@ void fn_12_12708(s32 arg0, void *arg1) {
             fn_800131C4(&arg_sp18, &arg_sp18, &arg_sp24);
             temp_f27 = arg_sp18 + M2C_FIELD(temp_r3, f32 *, 0x80);
             temp_f26 = M2C_FIELD + arg_sp1C(temp_r3, f32 *, 0x84);
-  temp_f25 = arg_sp20 + M2C_FIELD(temp_r3, f32 *, 0x88);
-             arg_sp18 = temp_f31;
+            arg_sp18 = temp_f31;
+            temp_f25 = arg_sp20 + M2C_FIELD(temp_r3, f32 *, 0x88);
             if (temp_r30 != 0) {
                 var_f0_2 = lbl_12_rodata_87C;
             } else {
@@ -126,8 +125,6 @@ void fn_12_12708(s32 arg0, void *arg1) {
             arg_sp1C = var_f0_2;
             arg_sp20 = temp_f31;
             fn_800131C4(&arg_sp18, &arg_sp18, &arg_sp24);
-            /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
-            /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
             temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x150);
             temp_r3_2 = temp_ret_2;
             if (temp_r3_2 != 0) {

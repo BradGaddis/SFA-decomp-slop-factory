@@ -152,7 +152,7 @@ typedef struct Unk8002D590 {
     s8   c30c;              /* 0x30c */
     u8   pad30d[0x30f - 0x30d];
     u8   b30f;              /* 0x30f */
-    u8   b310;              /* 0x310 */
+    s8   b310;              /* 0x310 */
     u8   b311;              /* 0x311 */
     u8   b312;              /* 0x312 */
     u8   b313;              /* 0x313 */
@@ -198,19 +198,19 @@ extern f32 lbl_80385AF8;
 extern s32 lbl_80385AF4;
 extern f32 lbl_80385B08;
 extern const f64 lbl_803871D8;
-extern u32 lbl_803871E0;
+extern s32 lbl_803871E0;
 extern u16 lbl_803871E4;
 extern f32 lbl_803871EC;
 extern const f32 lbl_803871F0;
 extern f32 lbl_803871F4;
 extern f32 lbl_803871F8;
-extern f32 lbl_80387200;
+extern const f32 lbl_80387200;
 extern f32 lbl_80387210;
 extern f32 lbl_80387218;
 extern f32 lbl_8038721C;
-extern f32 lbl_80387220;
+extern const f32 lbl_80387220;
 extern f32 lbl_80387224;
-extern f32 lbl_80387228;
+extern const f32 lbl_80387228;
 extern f32 lbl_8038722C;
 extern f64 lbl_80387238;
 extern f32 lbl_80387240;
@@ -327,12 +327,12 @@ void* memset(void*, int, u32);
 
 void fn_8002D590(Unk8002D590* p)
 {
-    u8   sp300[0xa0] __attribute__((aligned(16)));
+    u8   sp300[0x50] __attribute__((aligned(16)));
     u8   spA[0x2c] __attribute__((aligned(16)));
     u8   spB[0x24] __attribute__((aligned(16)));
-    Vec3 v27c;
+    f32  v27c[13];
     u8   v248[0x34];
-    Vec3 v21c;
+    f32  v21c[11];
     Vec3 v214;
     Vec3 v1e8;
     Vec3 v1e0;
@@ -358,6 +358,7 @@ void fn_8002D590(Unk8002D590* p)
     Vec3 va8;
     u32  extra[2];
     Id8  id2;
+    Id8  hitid;
     Vec3 v88;
     Vec3 v80;
     Vec3 v58;
@@ -466,9 +467,9 @@ void fn_8002D590(Unk8002D590* p)
         p->f340 = lbl_803871EC;
         p->f344 = lbl_803871EC;
         p->f348 = lbl_803871EC;
-        p->h006 = p->h006 & ~0xFFFF0001;
+        p->h006 = p->h006 & ~1;
         p->f3b0 += lbl_80385B08;
-        if (p->f3b0 == lbl_803871F0) {
+        if (p->f3b0 >= lbl_803871F0) {
             fn_800328A8(p, 0, lbl_80225880);
             fn_8003CE84(lbl_802B2900, p);
             fn_8003CFD0(lbl_802B2900, p);
@@ -537,7 +538,7 @@ void fn_8002D590(Unk8002D590* p)
         p->f2c0 -= lbl_80385B08;
     }
 
-    if ((p->u1c8 & 8) && p->f2c0 == lbl_803871EC) {
+    if ((p->u1c8 & 8) && p->f2c0 <= lbl_803871EC) {
         p->f2c0 = lbl_80387288;
         p->f1b8 = lbl_80387200;
         v1a0 = *(Vec3*)(gB + 0x88);
@@ -675,7 +676,7 @@ void fn_8002D590(Unk8002D590* p)
                 p->v20c.z = p->v20c.z * k / len;
             }
             len = fn_8015ECE4(&p->v20c);
-            if (len > lbl_803872AC) {
+            if (len >= lbl_803872AC) {
                 f32 s = lbl_803872AC / len;
                 p->v20c.x *= s;
                 p->v20c.y *= s;
@@ -895,7 +896,7 @@ after_state:
         if (p->f2b8 > lbl_803871EC) {
             p->f2b8 -= lbl_80385B08;
         }
-        if (p->f2b8 == lbl_803871EC) {
+        if (p->f2b8 <= lbl_803871EC) {
             u32 seed;
             u8* rndp;
             seed = 0;
@@ -1177,7 +1178,7 @@ after_state:
     p->v224.y *= lbl_80385AF8;
     p->v224.z *= lbl_80385AF8;
     f30v = fn_8015ECBC(&p->v200, &p->v224);
-    if (p->f2b0 == lbl_803871EC) {
+    if (p->f2b0 <= lbl_803871EC) {
         if (p->i31c != -1) {
             fn_80091020(p->i31c, lbl_803871EC);
             p->i31c = -1;

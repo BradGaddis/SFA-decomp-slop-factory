@@ -39,15 +39,15 @@ void fn_80023218(u32 arg0) {
     fn_8015D25C(arg0 + 0xF0);
     temp_r3 = (unsigned char *) (fn_8003E944(0));
     if ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13F) != 1) {
-        goto block_3;
+        goto __attribute__((aligned(16))) block_3;
     }
     if (temp_r3 == NULL) {
         goto block_3;
     }
     arg_sp50 = M2C_FIELD(&lbl_8020A030, f64 *, 0);
     arg_sp58 = M2C_FIELD(&lbl_8020A030, f64 *, 8);
-    arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
-    arg_sp68 = M2C_FIELD(&lbl_8020A030, f64 *, 0x18);
+  arg_sp68 = M2C_FIELD(&lbl_8020A030, f64 *, 0x18);
+     arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
     arg_sp50 = M2C_FIELD(temp_r3, f32 *, 0x90);
     arg_sp54 = M2C_FIELD(temp_r3, f32 *, 0xA0);
     arg_sp68 = M2C_FIELD(temp_r3, f32 *, 0xB4);
@@ -72,7 +72,7 @@ void fn_80023218(u32 arg0) {
     M2C_FIELD(arg0, f64 *, 0x1F8) = arg_sp78;
     M2C_FIELD(arg0, f64 *, 0x200) = arg_sp80;
     M2C_FIELD(arg0, f64 *, 0x208) = arg_sp88;
-    goto __attribute__((aligned(16))) block_4;
+    goto block_4;
 block_3:
     arg_sp40 = M2C_FIELD(&lbl_8020A070, f64 *, 0x30);
     arg_sp48 = M2C_FIELD(&lbl_8020A070, f64 *, 0x38);

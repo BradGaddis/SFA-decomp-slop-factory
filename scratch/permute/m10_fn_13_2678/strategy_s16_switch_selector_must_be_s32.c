@@ -14,8 +14,8 @@ void fn_13_2678(u8 * __restrict arg0) {
     s32 spC;
     f32 sp8;
     M2C_UNK (*temp_r12)(void *);
-    s32 temp_r0_2;
-    s16 temp_r6;
+    s16 temp_r0_2;
+    s32 temp_r6;
     s32 temp_r0;
     s32 temp_r3;
     u32 *temp_r3_2;

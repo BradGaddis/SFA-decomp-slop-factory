@@ -195,7 +195,7 @@ block_30:
     if (!(temp_r3_6 & ~0xFFFFBFFF)) {
         goto block_34;
     }
-    if (!(temp_r3_6 & 0x2000)) {
+    if (!(temp_r3_6 & ~0xFFFFDFFF)) {
         goto block_33;
     }
     fn_80123D9C((u32) (arg0 + 0x80), M2C_FIELD(arg0, u32 *, 0xA8), 0x39U, 0x230U);

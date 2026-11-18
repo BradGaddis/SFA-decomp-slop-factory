@@ -165,11 +165,11 @@ s32 fn_6_4084(S_fn_6_4084_0 *arg0, S_fn_6_4084_1 *arg1, S_fn_6_4084_2 *arg2, s32
     void *temp_ret_9;
 
     temp_f1 = arg0->f_060;
+        g = lbl_6_bss_0;
     if (temp_f1 == lbl_6_rodata_514) {
         arg0->f_149 = 0;
     }
     if ((s8) arg0->f_149 != 0) {
-        g = lbl_6_bss_0;
         temp_r3 = fn_800A0984((s32) (s8) arg0->f_13D, 0x100);
         if (temp_r3 != NULL) {
             M2C_FIELD(M2C_FIELD(g, void **, 0x260), s32 *, 0xB0) = 0;

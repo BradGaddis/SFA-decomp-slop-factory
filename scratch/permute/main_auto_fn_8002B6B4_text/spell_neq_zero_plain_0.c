@@ -60,7 +60,7 @@ u32 fn_8002B6B4(u32 arg0, u32 arg1) {
                     phi_r4 = 1U;
                 }
             }
-            if (phi_r4 == 0) {
+            if (!phi_r4) {
                 fn_800D335C((u32) &sp30, arg0 + 0x134, arg0, 0x48U, 0U, 0U, 0U, 1U, lbl_80387240);
                 sp28 = M2C_FIELD(arg0, u32 **, 0x134);
                 sp2C = M2C_FIELD(arg0, u32 *, 0x138);
@@ -85,7 +85,7 @@ u32 fn_8002B6B4(u32 arg0, u32 arg1) {
                 phi_r4_2 = 1U;
             }
         }
-        if (phi_r4_2 != 0) {
+        if (phi_r4_2) {
             sp10 = M2C_FIELD(arg0, u32 **, 0x134);
             sp14 = M2C_FIELD(arg0, u32 *, 0x138);
             fn_800D23DC(&sp10);

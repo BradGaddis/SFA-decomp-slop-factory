@@ -114,7 +114,7 @@ void fn_801E7320(undefined4 * __restrict param_1, int * __restrict param_2) {
                  (double)*(float *)((int)&DAT_80381464 + uVar8);
         dVar23 = (double)(float)(&DAT_80381880)[puVar19[uVar7] >> 8 & 0xff] +
                  (double)(float)(&DAT_80380c64)[uVar2] +
-                 (double)(float)(&DAT_80381464)[uVar1 & ~0xFFFFFF00];
+                 (double)(float)(&DAT_80381464)[uVar1 & 0xff];
         pdVar9[1] = dVar22;
         *(double *)((int)pdVar9 + 10) = dVar22;
         *(double *)((int)pdVar9 + 0xc) = dVar22;
@@ -125,9 +125,9 @@ void fn_801E7320(undefined4 * __restrict param_1, int * __restrict param_2) {
         *(double *)((int)pdVar20 + 0xe) = dVar23;
         puVar19 = puVar19 + uVar7 * 2;
         uVar10 = *puVar12 >> 6 & 0x3fc;
-        uVar2 = *puVar12 & ~0xFFFFFF00;
-        uVar16 = *puVar11 >> 6 & 0x3fc;
-        uVar8 = *puVar11 & ~0xFFFFFF00;
+  uVar16 = *puVar11 >> 6 & 0x3fc;
+         uVar2 = *puVar12 & 0xff;
+        uVar8 = *puVar11 & 0xff;
         dVar24 = (double)*(float *)((int)&DAT_80381880 + (*puVar19 >> 0x16 & 0x3fc)) +
                  (double)*(float *)((int)&DAT_80380c64 + uVar16) +
                  (double)*(float *)((int)&DAT_80381464 + uVar10);

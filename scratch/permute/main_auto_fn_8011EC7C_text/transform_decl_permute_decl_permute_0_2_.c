@@ -39,8 +39,8 @@ u32 fn_8011EC7C(u32 arg0) {
 
     f32 temp_f28;
     f32 temp_f31;
-    f32 temp_f30;
     f32 temp_f29;
+    f32 temp_f30;
     s32 *var_r24;
     s32 *var_r28;
     s32 *var_r30;

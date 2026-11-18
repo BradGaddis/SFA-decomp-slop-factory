@@ -65,14 +65,14 @@ __declspec(section ".data") extern M2C_UNK lbl_8_rodata_4F8;
 
 extern "C" void fn_8_33F30(s32 arg0, void *arg1) {
     s32 sp34;
-        goto block_5;
+    void *sp30;
     s32 sp2C;
     u8 *sp28;
     M2C_UNK sp1C;
     s32 sp14;
     u8 sp10;
     s32 spC;
-    M2C_UNK sp8;
+    void *temp_r4;
     s32 temp_r3_4;
     s32 temp_r3_6;
     s32 temp_r6;
@@ -81,7 +81,7 @@ extern "C" void fn_8_33F30(s32 arg0, void *arg1) {
     void *temp_r3_2;
     void *temp_r3_3;
     void *temp_r3_5;
-    void *temp_r4;
+    M2C_UNK sp8;
 
     u8 *sp18;
     temp_r3 = M2C_FIELD(arg1, void ***, 0x2C);
@@ -91,7 +91,7 @@ extern "C" void fn_8_33F30(s32 arg0, void *arg1) {
     }
     temp_r3_3 = fn_8_4AB4(0x28);
     if (temp_r3_3 == NULL) {
-    void *sp30;
+        goto block_5;
     }
     temp_r4 = M2C_FIELD(arg1, void **, 0x28);
     sp30 = (void *) 0;

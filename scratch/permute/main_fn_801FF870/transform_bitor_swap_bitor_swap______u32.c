@@ -98,7 +98,7 @@ block_25:
     if (temp_r4_2 <= 0) {
         goto block_27;
     }
-    sp8 = ((*( u32 *)(void *)&(sp8)) & 0x800FFFFF) | (temp_r4_2 << 0x14);
+    sp8 = (temp_r4_2 << 0x14) | ((*( u32 *)(void *)&(sp8)) & 0x800FFFFF);
     return;
 block_27:
     if (temp_r4_2 > -0x36) {

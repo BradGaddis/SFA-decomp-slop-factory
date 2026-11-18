@@ -12,10 +12,10 @@ u32 fn_8018D354(u32 arg0, u32 arg1, u32 arg2) {
     s32 var_r26;
     s32 var_r28;
     s32 var_r29;
-    void *temp_r3_3;
-    void *temp_r3_2;
     u16 var_r4;
     void *temp_r3;
+    void *temp_r3_2;
+    void *temp_r3_3;
 
     if ((s32) M2C_FIELD(arg0, u8 *, 0) != 0x43) {
         goto block_2;

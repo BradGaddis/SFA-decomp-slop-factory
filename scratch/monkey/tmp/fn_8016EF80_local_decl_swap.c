@@ -11,11 +11,11 @@ u32 fn_8016EF80(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f15;
     f32 temp_f16;
     f32 temp_f17;
-    f32 temp_f18;
+    f32 var_f14;
     f32 var_f11;
     f32 var_f12;
     f32 var_f13;
-    f32 var_f14;
+    f32 temp_f18;
     f64 temp_f0;
     f64 temp_f3;
     f64 temp_f19;

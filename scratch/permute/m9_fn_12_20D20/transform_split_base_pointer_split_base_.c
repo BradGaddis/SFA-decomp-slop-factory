@@ -19,10 +19,10 @@ void fn_12_20D20(u8 * __restrict arg0) {
     f32 temp_f4;
     void *temp_r30;
     f32 phi_f0;
-    u8 phi_r5;
-    f32 phi_f0_2;
     u8 phi_r5_2;
+    f32 phi_f0_2;
     u32 *phi_r6;
+    u8 phi_r5;
 
     M2C_FIELD(self, f32 *, 0xD8) = (f32) (M2C_FIELD(self, f32 *, 0xD8) + M2C_FIELD(self, f32 *, 0xCC));
     M2C_FIELD(self, f32 *, 0xDC) = (f32) (M2C_FIELD(self, f32 *, 0xDC) + M2C_FIELD(self, f32 *, 0xD0));

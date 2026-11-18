@@ -105,7 +105,7 @@ block_10:
     M2C_FIELD(temp_r3, f32 *, 0x114) = (f32) M2C_FIELD(var_r30, f32 *, 0xC);
     M2C_FIELD(temp_r3, s8 *, 0x118) = 0;
     temp_f30 = fn_8015F068(temp_r31);
-    M2C_FIELD(temp_r3, f32 *, 0x11C) = (f32) ((fn_8003C92C + lbl_17_rodata_178((s32) &lbl_17_rodata_17C, (s32) &lbl_17_rodata_C0)) * temp_f30);
+    M2C_FIELD(temp_r3, f32 *, 0x11C) = (f32) ((lbl_17_rodata_178 + fn_8003C92C((s32) &lbl_17_rodata_17C, (s32) &lbl_17_rodata_C0)) * temp_f30);
     temp_f30_2 = fn_8015EFD0(temp_r31);
     M2C_FIELD(temp_r3, f32 *, 0x120) = (f32) ((lbl_17_rodata_178 + fn_8003C92C((s32) &lbl_17_rodata_17C, (s32) &lbl_17_rodata_C0)) * temp_f30_2);
     M2C_FIELD(temp_r3, f32 *, 0x124) = (f32) lbl_17_rodata_180;

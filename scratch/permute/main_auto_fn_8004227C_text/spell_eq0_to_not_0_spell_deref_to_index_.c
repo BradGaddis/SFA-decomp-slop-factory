@@ -1,16 +1,24 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_80226D00;
-extern const f32 lbl_80387620;
-extern const f32 lbl_80387624;
 
-void fn_8004227C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800404F8(void *, void *);
+ M2C_UNK fn_800406C8(M2C_UNK, void *, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80040C8C(f32);
+
+__declspec(section ".data") extern M2C_UNK lbl_80226D00;
+ const f32 lbl_80387620;
+ const f32 lbl_80387624;
+
+ void fn_8004227C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     void __restrict[0] temp_r4;
-    void *__restrict temp_r4_3;
     void *__restrict temp_r4_2;
+    void *__restrict temp_r4_3;
 
     if ((s32) arg1 == 1) {
-        goto block_16;
+    goto block_15;
     }
     if ((s32) arg1 >= 1) {
         goto block_17;
@@ -52,11 +60,11 @@ block_12:
     M2C_FIELD(arg0, f32 *, 0x2D8) = (f32) M2C_FIELD(temp_r4, f32 *, 4);
     M2C_FIELD(arg0, f32 *, 0x2DC) = (f32) M2C_FIELD(temp_r4, f32 *, 4);
     M2C_FIELD(arg0, s16 *, 0x2E0) = (s16) M2C_FIELD(temp_r4, s32 *, 0x10);
-    M2C_FIELD(arg0, s16 *, 0x2E2) = (s16) M2C_FIELD(temp_r4, s32 *, 0x10);
+    M2C_FIELD(arg0, s16 *, 0x2E2) = M2C_FIELD(temp_r4, s32 *, 0x10);
     fn_80040C8C(farg0);
     fn_800406C8(arg0 + 0x17C, (u8 *)&lbl_80226D00 + 0x1B4, (s32) arg3, M2C_ERROR(/* Read from unset register $r6 */));
     fn_800406C8(M2C_FIELD(arg0, s32 *, 0x2E8) + 0x38, (u8 *)&lbl_80226D00 + 0x27C, (s32) arg3, M2C_ERROR(/* Read from unset register $r6 */));
-    goto block_15;
+        goto block_16;
 block_13:
     temp_r4_2 = (u8 *)&lbl_80226D00 + 0x174;
     M2C_FIELD(arg0, f32 *, 0x2D8) = (f32) M2C_FIELD(temp_r4_2, f32 *, 4);

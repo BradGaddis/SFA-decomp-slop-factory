@@ -41,7 +41,7 @@ void fn_800CDEF4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32
     u8 sp_frame[16] __attribute__((aligned(16)));
 
 
-    f32 __attribute__((aligned(16))) spE4;
+    f32 spE4;
     f32 __attribute__((aligned(16))) spE0;
     f32 spDC;
     f32 spD8;

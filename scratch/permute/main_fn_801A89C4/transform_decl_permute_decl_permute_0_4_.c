@@ -60,7 +60,7 @@ block_6:
     if (temp_r3_2 == 3) {
         goto block_13;
     }
-    if (3 <= temp_r3_2) {
+    if (temp_r3_2 >= 3) {
         goto block_10;
     }
     if (temp_r3_2 >= 2) {

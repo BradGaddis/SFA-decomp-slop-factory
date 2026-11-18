@@ -30,9 +30,9 @@ s32 fn_80015AFC(s32);
 u32 *fn_80086940(Obj *a, f32 radius) {
     Ent *e;
     s32 i;
-    s32 n;
-    s32 count;
     f32 r2;
+    s32 count;
+    s32 n;
     f32 dx;
     f32 dy;
     f32 dz;
@@ -40,10 +40,11 @@ u32 *fn_80086940(Obj *a, f32 radius) {
     f32 d2;
     f32 l2;
     f32 len;
-    f32 vec[3];
-    u32 buf[32];
     f32 inv;
     u32 ok;
+    u32 buf[32];
+    f32 vec[3];
+                len = lbl_8038839C;
 
     r2 = radius * radius;
     count = *(s32 *)(lbl_802B2900 + 0x20) + *(s32 *)(lbl_802B2900 + 0x3C)
@@ -84,7 +85,6 @@ u32 *fn_80086940(Obj *a, f32 radius) {
                 vec[2] = dz * inv;
                 len = l2 * inv;
             } else {
-                len = lbl_8038839C;
                 vec[0] = lbl_8038839C;
                 vec[1] = lbl_8038839C;
                 vec[2] = lbl_803883A0;

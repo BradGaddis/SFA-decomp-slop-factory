@@ -20,7 +20,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     s16 temp_ctr;
     s16 temp_r0;
     s16 temp_r0_2;
-    s16 temp_r0_3;
+    s32 temp_r0_3;
     s16 temp_r21;
     s16 temp_r25;
     s16 temp_r26;
@@ -59,7 +59,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     if ((temp_f1 < lbl_80388658) || (((s32)0), ((temp_f1 == lbl_8038864C) != 0))) {
   phi_r3 = fn_80092630((u32) &lbl_802CBFF0, (u32) temp_r4, (u32) M2C_FIELD(arg0, s16 *, 4), M2C_FIELD(arg0, f32 *, 0x18), farg1, farg2, farg3, farg4, farg5, ((s32)0), ((s32)0));
          temp_r4_2 = M2C_FIELD(arg0, s16 *, 6);
-        if (temp_r4_2 >= 0) {
+        if (0 <= temp_r4_2) {
             if (!(M2C_FIELD((M2C_FIELD(arg0, s32 *, 0) + (temp_r4_2 * 0xC)), s16 *, 0xA) & 1)) {
                 M2C_FIELD(&lbl_802CBFF0, f32 *, 0) = (f32) lbl_80388658;
                 M2C_FIELD(&lbl_802CBFF0, f32 *, 4) = (f32) lbl_80388658;
@@ -108,7 +108,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
         phi_r11 = &lbl_802CC4F0;
         phi_r10 = &lbl_802CBFF0;
         phi_ctr = temp_r0;
-        if (0 < temp_r0) {
+        if (temp_r0 > 0) {
             do {
                 temp_r26 = M2C_FIELD(phi_r28, s16 *, 0x10);
                 temp_r25 = M2C_FIELD(phi_r28, s16 *, 0xC);
@@ -142,7 +142,7 @@ u32 fn_80093638(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
                 phi_r11 += 0x14;
                 phi_r10 += 0x14;
                 phi_ctr = temp_ctr;
-            } while (temp_ctr);
+            } while (temp_ctr != 0);
         }
     }
     phi_r23 = 0;

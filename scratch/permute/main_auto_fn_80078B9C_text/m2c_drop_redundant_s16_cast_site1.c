@@ -7,7 +7,7 @@ extern const f32 lbl_80388178;
 extern f32 lbl_80388190;
 extern const f32 lbl_803881A0;
 extern const f32 lbl_803881C0;
-extern f32 lbl_803881C8;
+extern const f32 lbl_803881C8;
 
 u32 fn_80078B9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     M2C_UNK sp14;
@@ -40,9 +40,9 @@ u32 fn_80078B9C(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(arg0, f32 *, 0x150) = (f32) lbl_80388178;
     }
     if (arg2) {
-        M2C_FIELD(arg0, s16 *, 0x154) = (s16) M2C_FIELD(arg2, s16 *, 0);
-        M2C_FIELD(arg0, s16 *, 0x156) = M2C_FIELD(arg2, s16 *, 2);
-        M2C_FIELD(arg0, s16 *, 0x158) = (s16) M2C_FIELD(arg2, s16 *, 4);
+        M2C_FIELD(arg0, s16 *, 0x154) = M2C_FIELD(arg2, s16 *, 0);
+        M2C_FIELD(arg0, s16 *, 0x156) = (s16) M2C_FIELD(arg2, s16 *, 2);
+        M2C_FIELD(arg0, s16 *, 0x158) = M2C_FIELD(arg2, s16 *, 4);
         M2C_FIELD(arg0, s16 *, 0x158) = 0;
         M2C_FIELD(arg0, s16 *, 0x154) = 0;
         M2C_FIELD(arg0, s16 *, 0x15A) = 0;

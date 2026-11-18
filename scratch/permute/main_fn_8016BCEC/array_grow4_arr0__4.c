@@ -10,7 +10,7 @@ extern const f64 lbl_8038ACD0;
 
     extern M2C_UNK fn_8016ADFC;
 void fn_8016BCEC(u32 arg0) {
-    u8 sp_frame[336] __attribute__((aligned(16)));
+    u8 sp_frame[340] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp40 (*(M2C_UNK *)(sp_frame + 0x20))

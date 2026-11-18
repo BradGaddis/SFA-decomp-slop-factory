@@ -83,7 +83,7 @@ void fn_13_7154(u8 *arg0) {
     if (var_r31 == NULL) {
         goto block_3;
     }
-    if ((u32) *var_r31 != (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
+    if ((u32) *var_r31 == (u32) M2C_FIELD(arg0, u32 *, 0x104)) {
         goto block_3;
     }
     goto block_4;

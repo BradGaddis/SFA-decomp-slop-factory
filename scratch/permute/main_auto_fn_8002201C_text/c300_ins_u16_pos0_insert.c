@@ -36,6 +36,7 @@ u32 fn_8002201C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     s32 sp14;
     s32 temp_r0;
     s32 spC;
+    u32 b0;
     s32 *sp8;
     s32 *temp_r3_2;
     s32 *sp10;

@@ -221,7 +221,7 @@ loop_10:
         M2C_FIELD(self_b, f32 *, 0x110) = (f32) ((lbl_17_rodata_150 * lbl_80385B00) + M2C_FIELD(self_b, f32 *, 0x110));
         temp_f0 = M2C_FIELD(self_b, f32 *, 0x110);
         phi_f3 = lbl_17_rodata_C8;
-        if (temp_f0 > lbl_17_rodata_C8) {
+        if (!(temp_f0 <= lbl_17_rodata_C8)) {
 
         } else {
             phi_f3 = temp_f0;

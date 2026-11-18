@@ -271,8 +271,8 @@ extern "C" u32 fn_800DC5BC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3)
     u32 unksp10;
     u32 unkspEC;
     *((s32 *) &var_r3) = arg0;
-    temp_r31 = var_r3;
-    var_f31 = lbl_803894F0;
+  var_f31 = lbl_803894F0;
+     temp_r31 = var_r3;
     temp_f0 = M2C_FIELD(lbl_803861E0, f32 *, 0x68);
     if (!(((u32) ((s32)0) >> 0x1EU) & 1)) {
 
@@ -327,7 +327,7 @@ loop_14:
                             if (M2C_FIELD(var_r28, f32 *, 4)) M2C_FIELD(var_r28, f32 *, 8) = (f32) (((M2C_FIELD(&lbl_802FA270, f32 *, 0x28) * temp_f3) + M2C_FIELD(&lbl_802FA270, f32 *, 0x38)) / temp_f6);
                         } else {
                             M2C_FIELD(var_r28, f32 *, 0) = (f32) lbl_803894F0;
-                            M2C_FIELD(var_r28, f32 *, 4) = (f32) lbl_803894F0;
+                            if (M2C_FIELD(var_r28, f32 *, 0)) M2C_FIELD(var_r28, f32 *, 4) = (f32) lbl_803894F0;
                             M2C_FIELD(var_r28, f32 *, 8) = (f32) lbl_803894F0;
                         }
                         var_r28 += 0xC;
@@ -424,7 +424,7 @@ loop_24:
         unkspBC = temp_f9_4;
         unkspA4 = temp_f7;
         temp_f3_3 = (f32) temp_f5;
-        unksp98 = temp_f5;
+        *((s32 *) &unksp98) = temp_f5;
         temp_f5_2 = (f32) temp_f7 * lbl_803894F0;
         unkspC8 = (f32) temp_f9_4 * lbl_803894F0;
         unkspB0 = temp_f5_2;

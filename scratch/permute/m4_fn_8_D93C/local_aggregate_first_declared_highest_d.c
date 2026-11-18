@@ -50,8 +50,8 @@ void fn_8_D93C(u8 *arg0) {
     void *temp_r4_3;
     void *temp_r4_5;
     s32 phi_r6;
-    s32 phi_r6_2;
     s8 phi_r29;
+    s32 phi_r6_2;
 
     temp_r3 = M2C_FIELD(arg0, void **, 0x138);
     temp_r4 = M2C_FIELD(temp_r3, s32 **, 0xC);

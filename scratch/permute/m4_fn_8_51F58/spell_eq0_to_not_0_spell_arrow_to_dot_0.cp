@@ -1,5 +1,17 @@
 #include "types.h"
 
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 /* One-shot PMF table fix-up plus a pointer-to-member-function dispatch.
  * On the first call the 18-word block at lbl_8_data_2978+0x00 is copied to
  * +0x48 (the live PMF table), four 12-byte slots at +0x90..+0xBC are filled
@@ -41,10 +53,10 @@ typedef struct Self {
     u8 *f_110;
 } Self;
 
-extern s8 lbl_8_bss_4C0;
-extern u8 lbl_8_data_2978[];
-extern u8 lbl_8021C890[];
-extern s32 fn_801EF7D0(void *);
+extern "C" s8 lbl_8_bss_4C0;
+extern "C" u8 lbl_8_data_2978[];
+extern "C" u8 lbl_8021C890[];
+extern "C" s32 fn_801EF7D0(void *);
 
 extern "C" void fn_8_51F58(Self *self, s32 a1, s32 a2) {
     u8 *data = lbl_8_data_2978;
@@ -55,7 +67,7 @@ extern "C" void fn_8_51F58(Self *self, s32 a1, s32 a2) {
     PMF *pmf;
     u8 *obj;
 
-    if ((*self).f_09B != 0) {
+    if (self->f_09B != 0) {
         self->f_0F4 = a1;
         self->f_0F8 = a2;
         n = *(s32 *) (self->f_028 + self->f_0A0 * 8 + 4);
@@ -72,7 +84,7 @@ extern "C" void fn_8_51F58(Self *self, s32 a1, s32 a2) {
                 lbl_8_bss_4C0 = 1;
             }
             pmf = &((PMF *) dst)[*(u32 *) self->f_0B8];
-            if (fn_801EF7D0(pmf) != 0) {
+            if (fn_801EF7D0((void *)((void *)((void *)(pmf)))) != 0) {
                 (((Base *) self)->**pmf)();
             }
         }

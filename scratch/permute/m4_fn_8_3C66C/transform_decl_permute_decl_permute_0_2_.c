@@ -101,7 +101,7 @@ block_10:
 block_12:
     var_r3_2 = 0x1F - CLZ(temp_r0);
     if (var_r3_2 < (s32) lbl_8_bss_34) {
-    goto block_70;
+        goto block_14;
     }
     var_r3_2 = -1;
 block_14:
@@ -225,7 +225,7 @@ block_46:
         goto block_50;
     }
     fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1);
-        goto block_14;
+    goto block_70;
 block_50:
     if ((s32) M2C_FIELD(temp_r3_2, s32 *, 0xC) == 0) {
         goto block_52;

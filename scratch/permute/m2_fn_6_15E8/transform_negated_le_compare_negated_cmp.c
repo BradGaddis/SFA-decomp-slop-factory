@@ -141,7 +141,7 @@ block_19:
     var_r24_2 = 0;
 loop_20:
     var_r4 = 0x176;
-    if (var_r23 >= 0xC) {
+    if (!(var_r23 < 0xC)) {
         goto block_22;
     }
     var_r4 = 0x13D;
@@ -159,7 +159,7 @@ block_25:
         goto block_28;
     }
     fn_800A1160((s8) temp_r0_2 + 0x1002003F, var_r4, var_r22, ((s32)0), ((s32)0), lbl_6_rodata_510, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    if (!(var_r23 >= 0xC)) {
+    if (var_r23 < 0xC) {
         goto block_28;
     }
     fn_800A1160(0x10020048U, 0x166U, var_r22, ((s32)0), ((s32)0), lbl_6_rodata_510, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));

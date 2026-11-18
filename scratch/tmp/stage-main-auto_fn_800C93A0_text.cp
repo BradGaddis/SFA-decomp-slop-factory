@@ -1,211 +1,95 @@
 #include "types.h"
 
+typedef struct {
+    f32 x, y, z;
+} Vec;
 
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+extern const f32 lbl_803892F0;
+extern const f32 lbl_803892F4;
+extern const f32 lbl_803892F8;
+extern const f32 lbl_803892FC;
+extern const f64 lbl_803892E8;
 
-extern "C" const f64 lbl_803892E8;
-extern "C" f32 lbl_803892F0;
-extern "C" const f32 lbl_803892F4;
-extern "C" const f32 lbl_803892F8;
-extern "C" f32 lbl_803892FC;
+ extern "C" void fn_800C93A0(f32 *out, Vec *n, Vec *up) {
+    f32 sq;
+    f32 inv;
+    f32 d;
+    f32 len;
+    f64 dv;
+    Vec right;
 
-extern "C" u32 fn_800C93A0(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7) {
-    f32 sp1C;
-    f32 sp18;
-    f32 sp14;
-    f32 sp10;
-    f32 spC;
-    f32 sp8;
-    f32 temp_f0;
-    f32 temp_f0_2;
-    f32 temp_f0_3;
-    f32 temp_f0_4;
-    f32 temp_f10;
-    f32 temp_f11;
-    f32 temp_f12;
-    f32 temp_f1;
-    f32 temp_f1_2;
-    f32 temp_f1_3;
-    f32 temp_f1_4;
-    f32 temp_f1_5;
-    f32 temp_f1_6;
-    f32 temp_f1_7;
-    f32 temp_f1_8;
-    f32 temp_f2;
-    f32 temp_f2_2;
-    f32 temp_f2_3;
-    f32 temp_f2_4;
-    f32 temp_f2_5;
-    f32 temp_f3;
-    f32 temp_f3_2;
-    f32 temp_f3_3;
-    f32 temp_f3_4;
-    f32 temp_f3_5;
-    f32 temp_f4;
-    f32 temp_f4_2;
-    f32 temp_f5;
-    f32 temp_f5_2;
-    f32 temp_f5_3;
-    f32 temp_f5_4;
-    f32 temp_f6;
-    f32 temp_f6_2;
-    f32 temp_f6_3;
-    f32 temp_f7;
-    f32 temp_f7_2;
-    f32 temp_f8;
-    f32 temp_f8_2;
-    f32 temp_f9;
-    f32 temp_f9_2;
-    f32 phi_f3;
-    f32 phi_f4;
-    f32 phi_f5;
-    f32 phi_f4_2;
-    f32 phi_f4_3;
-    f32 phi_f5_2;
-    u32 phi_f1;
-    f64 phi_f0;
-    f64 phi_f0_2;
-    f64 phi_f0_3;
-
-    temp_f1 = *((u8 *)0);
-    temp_f0 = M2C_FIELD(((u8 *)0), f32 *, 4);
-    temp_f3 = M2C_FIELD(((u8 *)0), f32 *, 8);
-    if (((temp_f3 * temp_f3) + ((temp_f1 * temp_f1) + (temp_f0 * temp_f0))) < lbl_803892F0) {
-        *((u8 *)0) = lbl_803892F4;
-        M2C_FIELD(((u8 *)0), f32 *, 4) = (f32) lbl_803892F4;
-        M2C_FIELD(((u8 *)0), f32 *, 8) = (f32) lbl_803892F8;
+    sq = n->z * n->z + (n->x * n->x + n->y * n->y);
+    if (sq < lbl_803892F0) {
+        n->x = lbl_803892F4;
+        n->y = lbl_803892F4;
+        if (n->y) n->z = lbl_803892F8;
     }
-    temp_f1_2 = *((u8 *)0);
-    temp_f0_2 = M2C_FIELD(((u8 *)0), f32 *, 4);
-    temp_f2 = M2C_FIELD(((u8 *)0), f32 *, 8);
-    temp_f0_3 = (temp_f2 * temp_f2) + ((temp_f1_2 * temp_f1_2) + (temp_f0_2 * temp_f0_2));
-    phi_f3 = lbl_803892F4;
-    if (temp_f0_3 != lbl_803892F4) {
-        phi_f3 = (f32) __frsqrte(temp_f0_3);
+    sq = n->z * n->z + (n->x * n->x + n->y * n->y);
+    inv = lbl_803892F8;
+    if (sq >= lbl_803892F4) {
+        inv = (f32) __frsqrte(sq);
     }
-    temp_f6 = M2C_FIELD(((u8 *)0), f32 *, 4) * phi_f3;
-    temp_f5 = *((u8 *)0) * phi_f3;
-    temp_f7 = M2C_FIELD(((u8 *)0), f32 *, 8) * phi_f3;
-    temp_f8 = (f32) temp_f5;
-    temp_f9 = (f32) temp_f7;
-    *((u8 *)0) = temp_f5;
-    M2C_FIELD(((u8 *)0), f32 *, 4) = temp_f6;
-    M2C_FIELD(((u8 *)0), f32 *, 8) = temp_f7;
-    temp_f2_2 = (M2C_FIELD(((u8 *)0), f32 *, 8) * temp_f9) + ((*((u8 *)0) * temp_f8) + (M2C_FIELD(((u8 *)0), f32 *, 4) * (f32) temp_f6));
-    phi_f4 = temp_f2_2;
-    if ((temp_f2_2 * temp_f2_2) > lbl_803892FC) {
-        if ((lbl_803892F4 != temp_f8) || (lbl_803892F4 != temp_f9)) {
-            *((u8 *)0) = lbl_803892F4;
-            M2C_FIELD(((u8 *)0), f32 *, 4) = (f32) lbl_803892F8;
-            M2C_FIELD(((u8 *)0), f32 *, 8) = (f32) lbl_803892F4;
+    n->x *= inv;
+    n->y *= inv;
+    n->z *= inv;
+    d = up->z * n->z + (up->x * n->x + up->y * n->y);
+    if (d * d > lbl_803892FC) {
+        if (n->x != lbl_803892F4 || lbl_803892F4 != n->z) {
+            up->x = lbl_803892F4;
+            up->y = lbl_803892F8;
+            up->z = lbl_803892F4;
         } else {
-            *((u8 *)0) = lbl_803892F4;
-            M2C_FIELD(((u8 *)0), f32 *, 4) = (f32) lbl_803892F4;
-            M2C_FIELD(((u8 *)0), f32 *, 8) = (f32) lbl_803892F8;
+            up->x = lbl_803892F4;
+            up->y = lbl_803892F4;
+            up->z = lbl_803892F8;
         }
-        phi_f4 = (M2C_FIELD(((u8 *)0), f32 *, 8) * M2C_FIELD(((u8 *)0), f32 *, 8)) + ((*((u8 *)0) * *((u8 *)0)) + (M2C_FIELD(((u8 *)0), f32 *, 4) * M2C_FIELD(((u8 *)0), f32 *, 4)));
+        d = up->z * n->z + (up->x * n->x + up->y * n->y);
     }
-    temp_f3_2 = -((phi_f4 * M2C_FIELD(((u8 *)0), f32 *, 4)) - M2C_FIELD(((u8 *)0), f32 *, 4));
-    temp_f1_3 = -((phi_f4 * *((u8 *)0)) - *((u8 *)0));
-    temp_f6_2 = (f32) temp_f3_2;
-    temp_f4 = -((phi_f4 * M2C_FIELD(((u8 *)0), f32 *, 8)) - M2C_FIELD(((u8 *)0), f32 *, 8));
-    temp_f2_3 = (f32) temp_f1_3;
-    *((u8 *)0) = temp_f1_3;
-    temp_f6_3 = (f32) temp_f4;
-    M2C_FIELD(((u8 *)0), f32 *, 4) = temp_f3_2;
-    M2C_FIELD(((u8 *)0), f32 *, 8) = temp_f4;
-    temp_f1_4 = (temp_f6_3 * temp_f6_3) + ((temp_f2_3 * temp_f2_3) + (temp_f6_2 * temp_f6_2));
-    phi_f5 = lbl_803892F4;
-    phi_f5_2 = lbl_803892F4;
-    if (lbl_803892F4 != temp_f1_4) {
-        if (lbl_803892F4 == temp_f1_4) {
-            phi_f0 = lbl_803892E8;
-        } else {
-            phi_f0 = (f64) temp_f1_4 * __frsqrte(temp_f1_4);
-        }
-        temp_f5_2 = (f32) phi_f0;
-        phi_f5 = temp_f5_2;
-        phi_f5_2 = temp_f5_2;
+    up->x = up->x - d * n->x;
+    up->y = up->y - d * n->y;
+    up->z = up->z - d * n->z;
+    sq = up->z * up->z + (up->x * up->x + up->y * up->y);
+    len = lbl_803892F4;
+    if (sq != lbl_803892F4) {
+        dv = (lbl_803892F4 == sq) ? lbl_803892E8 : (f64) sq * __frsqrte(sq);
+        len = (f32) dv;
     }
-    if (lbl_803892F0 > phi_f5) {
-        temp_f3_3 = M2C_FIELD(((u8 *)0), f32 *, 4);
-        temp_f0_4 = -((temp_f3_3 * temp_f3_3) - lbl_803892F8);
-        temp_f5_3 = (f32) temp_f0_4;
-        M2C_FIELD(((u8 *)0), f32 *, 4) = temp_f0_4;
-        temp_f2_4 = (f32) -(temp_f3_3 * *((u8 *)0));
-        temp_f3_4 = (f32) -(temp_f3_3 * M2C_FIELD(((u8 *)0), f32 *, 8));
-        *((u8 *)0) = temp_f2_4;
-        M2C_FIELD(((u8 *)0), f32 *, 8) = temp_f3_4;
-        temp_f1_5 = (temp_f3_4 * temp_f3_4) + ((temp_f2_4 * temp_f2_4) + (temp_f5_3 * temp_f5_3));
-        phi_f4_2 = lbl_803892F4;
-        if (temp_f1_5 != lbl_803892F4) {
-            if (lbl_803892F4 == temp_f1_5) {
-                phi_f0_2 = lbl_803892E8;
-            } else {
-                phi_f0_2 = (f64) temp_f1_5 * __frsqrte(temp_f1_5);
-            }
-            phi_f4_2 = (f32) phi_f0_2;
+    if (len < lbl_803892F0) {
+        up->x = -n->x * n->y;
+        up->y = lbl_803892F8 - n->y * n->y;
+        up->z = -n->y * n->z;
+        sq = up->z * up->z + (up->x * up->x + up->y * up->y);
+        len = lbl_803892F4;
+        if (sq != lbl_803892F4) {
+            dv = (lbl_803892F4 == sq) ? lbl_803892E8 : (f64) sq * __frsqrte(sq);
+            len = (f32) dv;
         }
-        phi_f5_2 = phi_f4_2;
-        if (lbl_803892F0 > phi_f4_2) {
-            temp_f4_2 = M2C_FIELD(((u8 *)0), f32 *, 8);
-            temp_f2_5 = lbl_803892F8 - (temp_f4_2 * temp_f4_2);
-            temp_f5_4 = (f32) temp_f2_5;
-            M2C_FIELD(((u8 *)0), f32 *, 8) = temp_f2_5;
-            temp_f1_6 = (f32) -(M2C_FIELD * temp_f4_2(((u8 *)0), f32 *, 4));
-            temp_f3_5 = (f32) -(temp_f4_2 * *((u8 *)0));
-            M2C_FIELD(((u8 *)0), f32 *, 4) = temp_f1_6;
-            *((u8 *)0) = temp_f3_5;
-            temp_f1_7 = (temp_f5_4 * temp_f5_4) + ((temp_f3_5 * temp_f3_5) + (temp_f1_6 * temp_f1_6));
-            phi_f4_3 = lbl_803892F4;
-            phi_f1 = (*( u32 *)(void *)&(temp_f1_7));
-            if (temp_f1_7 != lbl_803892F4) {
-                if (lbl_803892F4 == temp_f1_7) {
-                    phi_f0_3 = lbl_803892E8;
-                } else {
-                    phi_f0_3 = (f64) temp_f1_7 * __frsqrte(temp_f1_7);
-                }
-                phi_f4_3 = (f32) phi_f0_3;
+        if (len < lbl_803892F0) {
+            up->x = -n->z * n->x;
+            up->y = -n->z * n->y;
+            up->z = lbl_803892F8 - n->z * n->z;
+            sq = up->z * up->z + (up->x * up->x + up->y * up->y);
+            len = lbl_803892F4;
+            if (sq != lbl_803892F4) {
+                dv = (lbl_803892F4 == sq) ? lbl_803892E8 : (f64) sq * __frsqrte(sq);
+                len = (f32) dv;
             }
-            phi_f5_2 = phi_f4_3;
-            if (!(lbl_803892F0 > phi_f4_3)) {
-                goto block_28;
-            }
-        } else {
-            goto block_28;
         }
-    } else {
-block_28:
-        temp_f7_2 = M2C_FIELD(((u8 *)0), f32 *, 8) / phi_f5_2;
-        temp_f12 = M2C_FIELD(((u8 *)0), f32 *, 4);
-        temp_f10 = M2C_FIELD(((u8 *)0), f32 *, 8);
-        temp_f11 = *((u8 *)0);
-        temp_f9_2 = *((u8 *)0) / phi_f5_2;
-        temp_f1_8 = M2C_FIELD(((u8 *)0), f32 *, 8);
-        M2C_FIELD(((u8 *)0), f32 *, 8) = temp_f7_2;
-        temp_f8_2 = M2C_FIELD(((u8 *)0), f32 *, 4) / phi_f5_2;
-        *((u8 *)0) = temp_f9_2;
-        M2C_FIELD(((u8 *)0), f32 *, 4) = temp_f8_2;
-        sp8 = (temp_f8_2 * temp_f10) - (temp_f7_2 * temp_f12);
-        spC = (temp_f7_2 * temp_f11) - (temp_f10 * temp_f9_2);
-        sp10 = (temp_f9_2 * temp_f12) - (temp_f8_2 * temp_f11);
-        sp14 = sp8;
-        sp18 = spC;
-        sp1C = sp10;
-        *((u8 *)0) = sp14;
-        M2C_FIELD(((u8 *)0), f32 *, 4) = sp18;
-        M2C_FIELD(((u8 *)0), f32 *, 8) = sp1C;
-        M2C_FIELD(((u8 *)0), f32 *, 0xC) = temp_f9_2;
-        M2C_FIELD(((u8 *)0), f32 *, 0x10) = temp_f8_2;
-        M2C_FIELD(((u8 *)0), f32 *, 0x14) = temp_f7_2;
-        M2C_FIELD(((u8 *)0), f32 *, 0x18) = (f32) *((u8 *)0);
-        M2C_FIELD(((u8 *)0), f32 *, 0x1C) = (f32) M2C_FIELD(((u8 *)0), f32 *, 4);
-        M2C_FIELD(((u8 *)0), f32 *, 0x20) = temp_f1_8;
-        M2C_FIELD(((u8 *)0), f32 *, 0x2C) = (f32) lbl_803892F4;
-        M2C_FIELD(((u8 *)0), f32 *, 0x28) = (f32) lbl_803892F4;
-        M2C_FIELD(((u8 *)0), f32 *, 0x24) = (f32) lbl_803892F4;
-        phi_f1 = (*( u32 *)(void *)&(temp_f1_8));
     }
-    return phi_f1;
+    up->x = up->x / len;
+    up->y = up->y / len;
+    up->z = up->z / len;
+    right.x = n->y * up->z - up->y * n->z;
+    right.y = n->z * up->x - up->z * n->x;
+    right.z = n->x * up->y - up->x * n->y;
+    out[0] = right.x;
+    out[1] = right.y;
+    out[2] = right.z;
+    out[3] = up->x;
+    out[4] = up->y;
+    out[5] = up->z;
+    out[6] = n->x;
+    out[7] = n->y;
+    out[8] = n->z;
+    out[9] = out[10] = out[11] = lbl_803892F4;
 }

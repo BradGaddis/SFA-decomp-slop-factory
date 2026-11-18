@@ -4,9 +4,9 @@ extern s32 fn_11_35280();                               /* extern */
 void *fn_11_35370(s32);                             /* extern */
 extern "C" f32 fn_80011C68();                 /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_11_data_1D50;
-__declspec(section ".data") extern f32 lbl_11_rodata_15C8;
+__declspec(section ".data") extern const f32 lbl_11_rodata_15C8;
 __declspec(section ".data") extern f32 lbl_11_rodata_15D8;
-extern void *lbl_80386450;
+extern void lbl_80386450[];
 
 void fn_11_3E04C(u8 *arg0, s32 arg1, M2C_UNK *arg2, u32 arg3, u32 arg4, void *arg5) {
     f32 __m2c_bw1;
@@ -26,8 +26,8 @@ void fn_11_3E04C(u8 *arg0, s32 arg1, M2C_UNK *arg2, u32 arg3, u32 arg4, void *ar
 #define arg_sp98 (*(M2C_UNK *)(sp_frame + 0x78))
 
     M2C_UNK *var_r24;
-    f32 temp_f31;
     f32 var_f1;
+    f32 temp_f31;
     s32 temp_cr0_eq;
     s32 temp_r25;
     s32 temp_r30;
@@ -69,7 +69,7 @@ void fn_11_3E04C(u8 *arg0, s32 arg1, M2C_UNK *arg2, u32 arg3, u32 arg4, void *ar
             }
         }
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) <= 0) {
         M2C_FIELD(lbl_80386450, s8 *, 0x1D8) = 1;
     }
     if (arg5 == NULL) {

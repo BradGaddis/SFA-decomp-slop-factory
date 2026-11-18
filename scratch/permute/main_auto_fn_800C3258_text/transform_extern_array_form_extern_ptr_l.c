@@ -45,7 +45,7 @@ void fn_800C3258(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     f32 temp_f1;
     f32 __attribute__((aligned(16))) temp_f2;
-    s16 temp_r3_4;
+    s16 __attribute__((aligned(16))) temp_r3_4;
     s32 temp_r0;
     s32 temp_r0_2;
     s32 temp_r4;

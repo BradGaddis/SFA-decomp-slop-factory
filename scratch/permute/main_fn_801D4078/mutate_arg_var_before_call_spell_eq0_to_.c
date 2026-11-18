@@ -49,7 +49,7 @@ u32 fn_801D4078(u32 arg0, u32 arg1) {
             temp_r12 = temp_r10 >> 0x1FU;
             temp_r0 = *((u8 *)&lbl_8021A4D0 + (temp_r3 * 4));
             temp_r7 = M2C_FIELD(temp_r4, s32 *, 0x18) + (M2C_FIELD(temp_r4, s32 *, 0x1C) + 1);
-            temp_r5 = (s32) (temp_r10 + temp_r12) >> 1;
+            temp_r5 = (s32) (temp_r12 + temp_r10) >> 1;
             temp_r26 = (s32) (temp_r7 + temp_r5) / temp_r0;
             temp_r8 = M2C_FIELD(temp_r4, s32 *, 0x14);
             temp_r9 = M2C_FIELD(temp_r4, s32 *, 0x10);
@@ -70,7 +70,7 @@ block_8:
                     }
                 }
             }
-            sp20 = temp_r3;
+            *((s32 *) &sp20) = temp_r3;
             sp24 = M2C_FIELD(temp_r4, s32 *, 8);
             sp28 = M2C_FIELD(temp_r4, s32 *, 0xC) + ((temp_r9 + temp_r5_2) / 60);
             sp2C = (temp_r9 + temp_r5_2) % 60;

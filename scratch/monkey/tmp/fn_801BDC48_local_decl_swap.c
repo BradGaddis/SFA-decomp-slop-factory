@@ -49,14 +49,14 @@ extern "C" void fn_801BDC48(void *arg0) {
     u8 *temp_r4_11;
     u8 *temp_r4_12;
     u8 *temp_r4_13;
-    u8 *temp_r4_17;
+    u8 *temp_r4_14;
     u8 *temp_r4_19;
     u8 *temp_r4_16;
-    u8 *temp_r4_14;
+    u8 *temp_r4_17;
     u8 *temp_r4_18;
     void *temp_r4_15;
     u8 *temp_r4_20;
-    u8 *temp_r4_21;
+    u8 *temp_r4_8;
     u8 *temp_r4_22;
     u8 *temp_r4_23;
     u8 *temp_r4_24;
@@ -72,7 +72,7 @@ extern "C" void fn_801BDC48(void *arg0) {
     u8 *temp_r4_5;
     u8 *temp_r4_6;
     u8 *temp_r4_7;
-    u8 *temp_r4_8;
+    u8 *temp_r4_21;
     u8 *temp_r4_9;
     u32 temp_r11_5;
     u8 *temp_r8_2;
@@ -309,7 +309,7 @@ extern "C" void fn_801BDC48(void *arg0) {
             temp_r11_5 = M2C_FIELD(var_r8_3, u32 *, 9);
             M2C_FIELD(var_r7_5, s32 *, 0) = (s32) (((temp_r9_5 >> 8U) & ~0xFF000000) | (M2C_FIELD(var_r8_3, s32 *, -3) << 0x18));
             temp_r8_3 = (unsigned char *) (var_r8_3 + temp_r5_3);
-            M2C_FIELD(var_r7_5, s32 *, 4) = (s32) (((temp_r10_5 >> 8U) & ~0xFF000000) | (temp_r9_5 << 0x18));
+            M2C_FIELD(var_r7_5, s32 *, 4) = (s32) ((temp_r9_5 << 0x18) | ((temp_r10_5 >> 8U)));
             M2C_FIELD(var_r7_5, s32 *, 0x40) = (s32) (((temp_r11_5 >> 8U) & ~0xFF000000) | (temp_r10_5 << 0x18));
             M2C_FIELD(var_r7_5, s32 *, 0x44) = (s32) ((((u32) M2C_FIELD(var_r8_3, u32 *, 0xD) >> 8U) & ~0xFF000000) | (temp_r11_5 << 0x18));
             var_r7_6 = var_r7_5 + 8;

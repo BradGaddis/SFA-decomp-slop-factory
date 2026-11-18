@@ -8,7 +8,7 @@ extern f32 lbl_80385DF4;
 extern const f32 lbl_803895A8;
 extern const f32 lbl_803895B0;
 extern f32 lbl_803895B4;
-extern f32 lbl_80389610;
+extern const f32 lbl_80389610;
 extern const f32 lbl_8038961C;
 extern const f32 lbl_80389650;
 extern const f32 lbl_80389660;
@@ -21,6 +21,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 sp54;
     f32 sp48;
     u32 sp44;
+    u32 b0;
     u32 *sp40;
     s32 sp3C;
     s32 sp38;
@@ -72,7 +73,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     *((s32 *) &var_r29) = arg0;
     var_r27 = 0;
     do {
-        if (var_r30 != 0) {
+        if (var_r30) {
             sp38 = M2C_FIELD(var_r29, s32 *, 0x3C);
             sp3C = M2C_FIELD(var_r29, s32 *, 0x40);
             fn_800D1780((u32) &sp38, 0xFFU, 0xFFU, 0xFFU, 0xFFU, -1U);
@@ -84,7 +85,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
         var_r27 += 1;
         var_r29 += 8;
     } while (var_r27 < 4);
-    if (var_r4) {
+    if (var_r4 != 0) {
         M2C_FIELD(arg0, f32 *, 0x288) = (f32) (M2C_FIELD(arg0, f32 *, 0x288) - lbl_80385B08);
         if (M2C_FIELD(arg0, f32 *, 0x288) < lbl_803895A8) {
             M2C_FIELD(arg0, f32 *, 0x288) = (f32) (M2C_FIELD(arg0, f32 *, 0x288) + (lbl_80389610 + ((lbl_803896A0 * (f32) fn_801F9500()) / lbl_803895B4)));
@@ -115,7 +116,7 @@ void fn_800E6570(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
             if ((var_r3 != NULL) && ((u32) *var_r3 == sp44)) {
                 var_r5 = 1;
             }
-            if (var_r5 != 0) {
+            if (var_r5) {
                 var_r5_2 = 0;
                 if ((var_r3 != NULL) && ((u32) *var_r3 == sp44)) {
                     var_r5_2 = 1;

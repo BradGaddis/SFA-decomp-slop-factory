@@ -88,16 +88,16 @@ u32 fn_801BD788(u32 arg0) {
     u32 temp_r31_3;
     u32 temp_r8_3;
     u32 temp_r8_5;
-    u32 temp_r8_7;
     u32 temp_r8_9;
+    u32 temp_r8_7;
     u8 *var_r4;
     u8 *var_r5_2;
     u8 *var_r5_3;
     u8 *var_r5_4;
     u8 *var_r6;
     u8 *var_r6_2;
-    u8 *var_r6_4;
     u8 *var_r6_3;
+    u8 *var_r6_4;
 
     var_r6 = M2C_FIELD(arg0, void **, 0x28);
     var_r5 = M2C_FIELD(arg0, s32 *, 0x24);

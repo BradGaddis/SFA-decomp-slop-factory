@@ -8,14 +8,14 @@ __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern const f32 lbl_803870B8;
 extern const f64 lbl_803870C0;
 extern f32 lbl_803870C8;
-extern const f32 lbl_803870D8;
+extern f32 lbl_803870D8;
 
 extern M2C_UNK fn_800264B8;
 u32 fn_80027C58(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u16 s0;
     u8 sp3A;
-    s16 sp38;
     s32 sp34;
+    s16 sp38;
     u8 sp30;
     f32 sp20;
     f32 sp1C;

@@ -94,5 +94,5 @@ loop_4:
         M2C_FIELD(arg2, s32 *, 0x30) = var_r0_3;
     }
     fn_80016388(3U, 1U, ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-    return (^*(u32 *) &var_f29);
+    return ( *(u32 *) &var_f29);
 }

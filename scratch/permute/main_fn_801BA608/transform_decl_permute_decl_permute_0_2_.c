@@ -8,7 +8,7 @@ void fn_801BA608(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s16 temp_r0_3;
     s16 temp_r0_2;
     s16 temp_r0;
-    s16 temp_r0_5;
+    s16 __attribute__((aligned(16))) temp_r0_5;
     s16 temp_r0_6;
     s16 temp_r0_7;
     s16 temp_r3;

@@ -29,8 +29,8 @@ extern "C" u32 fn_801201FC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     s32 sp20;
     s16 sp8;
     u32 temp_r3;
-    u32 var_r3;
     u32 temp_ret;
+    u32 var_r3;
     void *temp_r30;
 
     if ((s8) arg3 > 1) {
@@ -51,8 +51,8 @@ extern "C" u32 fn_801201FC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         M2C_FIELD(temp_r30, s32 *, 0x50) = (s32) M2C_FIELD(arg2, s16 *, 0);
         M2C_FIELD(temp_r30, s32 *, 0x54) = (s32) M2C_FIELD(arg2, s16 *, 2);
         M2C_FIELD(temp_r30, s32 *, 0x58) = (s32) M2C_FIELD(arg2, s16 *, 4);
-        sp8 = (s16) M2C_FIELD(temp_r3, s32 *, 0x90);
-        spA = (s16) M2C_FIELD(temp_r3, s32 *, 0x94);
+  spA = (s16) M2C_FIELD(temp_r3, s32 *, 0x94);
+         sp8 = (s16) M2C_FIELD(temp_r3, s32 *, 0x90);
         spC = (s16) M2C_FIELD(temp_r3, s32 *, 0x98);
         fn_80014E84((u32) temp_r30, (u32) &sp8, (u32) M2C_FIELD(temp_r3, u8 *, 0xAC), temp_r3 + 0x80);
         fn_8001F4C0((void *) temp_r3, 0x3E8);

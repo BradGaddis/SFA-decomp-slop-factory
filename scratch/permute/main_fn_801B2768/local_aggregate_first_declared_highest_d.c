@@ -12,8 +12,8 @@ __declspec(section ".data") extern s32 lbl_8036C124;
 __declspec(section ".data") extern s32 lbl_8036C128;
 
 void fn_801B2768(u32 arg0) {
-    M2C_UNK sp48;
     M2C_UNK sp8;
+    M2C_UNK sp48;
     M2C_UNK *temp_r26;
     M2C_UNK *var_r22;
     M2C_UNK *var_r24;
@@ -45,10 +45,10 @@ void fn_801B2768(u32 arg0) {
     u32 temp_r3_5;
     u8 temp_r0_3;
     u8 temp_r17;
-    u8 *var_r25;
-    u8 *var_r23;
     u8 temp_r21;
     s8 temp_r10;
+    u8 *var_r23;
+    u8 *var_r25;
 
     var_r10 = 0;
     if (0 < 0x40) {

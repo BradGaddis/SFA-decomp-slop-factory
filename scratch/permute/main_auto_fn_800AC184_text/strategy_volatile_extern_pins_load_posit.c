@@ -3,7 +3,7 @@
 __declspec(section ".data") extern M2C_UNK lbl_802493F0;
 __declspec(section ".data") extern M2C_UNK lbl_80249420;
 extern s32 lbl_80385B0C;
-extern volatile f32 lbl_80385E08;
+extern f32 lbl_80385E08;
 extern const f32 lbl_80388E88;
 extern const f32 lbl_80388E8C;
 extern const f32 lbl_80388EA0;
@@ -17,7 +17,7 @@ extern const f32 lbl_80388F28;
 extern f32 lbl_80388F2C;
 extern const f32 lbl_80388F30;
 extern const f32 lbl_80388F34;
-extern f32 lbl_80388F38;
+extern volatile f32 lbl_80388F38;
 extern const f32 lbl_80388F3C;
 extern const f32 lbl_80388F40;
 extern const f32 lbl_80388F44;

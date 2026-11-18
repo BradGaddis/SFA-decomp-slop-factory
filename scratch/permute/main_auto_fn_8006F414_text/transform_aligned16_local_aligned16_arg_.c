@@ -137,8 +137,8 @@ void fn_8006F414(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, void *arg_s
         if (temp_f2 > lbl_80387DE8) {
             var_f30 += lbl_80385DD8;
         }
-        temp_r3 = M2C_FIELD(temp_r24, s16 *, 8);
-        var_r27 = 0;
+  var_r27 = 0;
+         temp_r3 = M2C_FIELD(temp_r24, s16 *, 8);
         if (temp_r3 & 0x20) {
             if (temp_r3 & 0x40) {
                 if (temp_r16 >= 2) {

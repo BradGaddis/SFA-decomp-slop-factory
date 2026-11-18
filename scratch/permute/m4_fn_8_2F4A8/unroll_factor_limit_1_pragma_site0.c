@@ -61,7 +61,7 @@ s32 fn_8_2F4A8(void **arg0, void *arg1, void *arg2) {
     *temp_r5 += 1;
 block_2:
     temp_ret = fn_8_2DA58(arg0, arg1, &sp8);
-    *((s32 *) &temp_f1) = temp_ret;
+    temp_f1 = temp_ret;
     if (spC == NULL) {
         goto block_30;
     }
@@ -77,13 +77,13 @@ block_2:
     if (!((s32) temp_r3 & 0xF)) {
         goto block_7;
     }
-    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1);
+    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     goto block_27;
 block_7:
     if ((s32) M2C_FIELD(temp_r3, s32 *, 0xC) == 0) {
         goto block_9;
     }
-    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1);
+    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     goto block_27;
 block_9:
     if ((u32) spC < (u32) (unsigned int) lbl_8_bss_10) {
@@ -93,7 +93,7 @@ block_9:
         goto block_12;
     }
 block_11:
-    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1);
+    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     goto block_27;
 block_12:
     temp_r4 = M2C_FIELD(temp_r3, M2C_UNK ***, 4);
@@ -180,13 +180,13 @@ block_32:
     if (!((s32) temp_r3_3 & 0xF)) {
         goto block_38;
     }
-    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1_2);
+    fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     goto block_58;
 block_38:
     if ((s32) M2C_FIELD(temp_r3_3, s32 *, 0xC) == 0) {
         goto block_40;
     }
-    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1_2);
+    fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     goto block_58;
 block_40:
     if ((u32) temp_r5_2 < (u32) (unsigned int) lbl_8_bss_10) {
@@ -196,7 +196,7 @@ block_40:
         goto block_43;
     }
 block_42:
-    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1_2);
+    fn_801F75F0((u32) &lbl_8_rodata_364, temp_f1_2, ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     goto block_58;
 block_43:
     temp_r4_4 = M2C_FIELD(temp_r3_3, M2C_UNK ***, 4);

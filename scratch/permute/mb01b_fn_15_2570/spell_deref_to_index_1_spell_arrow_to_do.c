@@ -342,7 +342,7 @@ void fn_15_2570(u8 *arg0) {
                 h = (Handle *) ((u8 *) s + 0x104);
                 for (i = 0; i < 0xA; i++) {
                     (*h).p = 0;
-                    h->id = h->p ? *(s32 *) h->p : -1;
+                    h->id = (*h).p ? *(s32 *) h->p : -1;
                     h++;
                 }
                 ((Sub4 *) s)->f20 = fn_15_39F4;

@@ -1,0 +1,62 @@
+[1/50] m8:fn_11_13240: no chain closes it
+[2/50] main:auto_tu_801626CC: no chain closes it
+[3/50] main:tu_c13: no chain closes it
+[4/50] m2:fn_6_4084: no chain closes it
+[5/50] main:auto_fn_800FEFBC_text: no chain closes it
+[6/50] m9:fn_12_2153C: no chain closes it
+[7/50] m3:fn_7_6264: no chain closes it
+[8/50] main:auto_fn_800CC59C_text: no chain closes it
+[9/50] m8:fn_11_24EC4: no chain closes it
+[10/50] main:tu_d10: no chain closes it
+[11/50] m3:fn_7_1AE4: no chain closes it
+[12/50] m8:fn_11_1B6D0: no chain closes it
+[13/50] main:fn_80167BC0: no chain closes it
+[14/50] main:tu_d15: no chain closes it
+[15/50] m10:fn_13_8D0C: no chain closes it
+[16/50] m8:tu_11_2D48: no chain closes it
+[17/50] main:auto_fn_800E7584_text: no chain closes it
+[18/50] m2:tu_6_113E0: no chain closes it
+[19/50] main:fn_80191B34: no chain closes it
+[20/50] main:fn_801E167C: no chain closes it
+[21/50] m3:fn_7_4F30: no chain closes it
+[22/50] m8:fn_11_3607C: no chain closes it
+cand_store: fn_13_3E00: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp7C;) - re-author from the split assembly instead
+[23/50] m10:fn_13_3E00: no chain closes it
+[24/50] main:auto_fn_800B2C9C_text: no chain closes it
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+cand_store: fn_11_17758: refused - frame destroyed: the lift declares a stack slot as a file-scope extern (extern M2C_UNK arg_sp144;) - re-author from the split assembly instead
+[25/50] m8:fn_11_17758: no chain closes it
+[26/50] m8:fn_11_6A50: no chain closes it
+[27/50] m9:fn_12_F560: no chain closes it
+[28/50] main:auto_fn_8004F0FC_text: no chain closes it
+[29/50] main:auto_fn_8010EF00_text: no chain closes it
+[30/50] main:auto_fn_800F6A64_text: no chain closes it
+[31/50] m4:fn_8_10770: no chain closes it
+[32/50] m5:fn_9_19B0: no chain closes it
+[33/50] m2:fn_6_15E8: no chain closes it
+[34/50] m4:fn_8_3CBB0: no chain closes it
+[35/50] m8:fn_11_32938: no chain closes it
+[36/50] main:auto_fn_80053628_text: no chain closes it
+[37/50] m9:fn_12_25C74: no chain closes it
+[38/50] main:auto_fn_8004AE38_text: no chain closes it
+[39/50] m4:fn_8_68C8: no chain closes it
+[40/50] m8:fn_11_19988: no chain closes it
+[41/50] m8:tu_11_500: no chain closes it
+[42/50] mb01a:fn_14_1F38: no chain closes it
+[43/50] mb01b:fn_15_2D18: no chain closes it
+[44/50] mb02:fn_16_433C: no chain closes it
+[45/50] mbg0:fn_19_1088: no chain closes it
+[46/50] mbg1:fn_20_1088: no chain closes it
+[47/50] main:auto_fn_800FD76C_text: no chain closes it
+[48/50] mbg2:fn_21_1088: no chain closes it
+[49/50] m4:fn_8_F240: no chain closes it
+[50/50] main:auto_fn_800355F8_text: no chain closes it
+{
+ "units": 50,
+ "rows": 0,
+ "by_chain": {
+  "none": 50
+ },
+ "manifest": "/var/home/brad/Projects/starfox-decomp-v5/scratch/manifests/chain_variant_04.json",
+ "skipped": []
+}

@@ -8,7 +8,7 @@ extern const f32 lbl_8038AF88;
 extern "C" void fn_801891D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     f32 sp1C;
     f32 sp18;
-    f32 sp14;
+    f32 __attribute__((aligned(16))) sp14;
     f32 sp10;
     f32 spC;
     f32 sp8;
@@ -26,7 +26,7 @@ extern "C" void fn_801891D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3
     s8 *temp_r3_9;
 
     var_f2 = farg1;
-    if (!arg0) {
+    if (arg0 == 0) {
         var_f2 -= lbl_8038AF80;
     }
     temp_r3 = M2C_FIELD(lbl_80386AF0, s8 **, 8);

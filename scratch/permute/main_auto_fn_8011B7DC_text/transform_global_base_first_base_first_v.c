@@ -25,10 +25,11 @@ u32 fn_8011B7DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1) {
     u32 temp_ret;
     void *temp_r3_2;
     u32 temp_ret_2;
+            var_f0 = lbl_8038A71C;
 
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret = fn_8003D1D4((u32) &lbl_802B2900, arg0, -1U, 0x120U);
     temp_r3 = temp_ret;
-            var_f0 = lbl_8038A71C;
     if (temp_r3 != 0) {
         fn_8002010C(temp_r3, 1U, M2C_BITWISE(f32, temp_ret), M2C_ERROR(/* Read from unset register $f2 */));
         M2C_FIELD(temp_r3, u32 (**)(u32, f32), 0x20) = (unsigned int (*)(unsigned int, float))(fn_8011BA1C);
@@ -58,7 +59,7 @@ u32 fn_8011B7DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1) {
         if ((s32) arg3 != 0) {
             M2C_FIELD(temp_r3_2, f32 *, 0x44) = (f32) M2C_FIELD(temp_r3, f32 *, 0xD0);
         }
-        sp8 = (s16) M2C_FIELD(temp_r3, s32 *, 0x90);
+        sp8 = M2C_FIELD(temp_r3, s32 *, 0x90);
         spA = M2C_FIELD(temp_r3, s32 *, 0x94);
         spC = (s16) M2C_FIELD(temp_r3, s32 *, 0x98);
         fn_80014E84((u32) temp_r3_2, (u32) &sp8, (u32) M2C_FIELD(temp_r3, u8 *, 0xAC), temp_r3 + 0x80);

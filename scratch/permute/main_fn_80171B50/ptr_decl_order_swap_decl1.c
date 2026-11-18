@@ -17,8 +17,8 @@ extern f32 lbl_8038AD64;
 
 u32 fn_80171B50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2) {
     s32 sp3C;
-    s32 sp38;
     s32 sp34;
+    s32 sp38;
     M2C_UNK *sp30;
     u8 sp2C;
     M2C_UNK sp28;
@@ -47,8 +47,8 @@ u32 fn_80171B50(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     u8 *temp_r3_5;
     u8 *temp_r3_6;
     u8 *temp_r3_7;
-    u8 var_r5;
     u8 *temp_r3_8;
+    u8 var_r5;
 
     sp38 = fn_8017528C();
     fn_801884DC((u32) &lbl_802FA1B0, 1U);
@@ -121,8 +121,8 @@ loop_15:
         goto loop_15;
     }
     fn_801818A4();
-    sp3C = fn_8017528C() - sp38;
-    temp_f31 = var_f31 / (f32) arg1;
+  temp_f31 = var_f31 / (f32) arg1;
+     sp3C = fn_8017528C() - sp38;
     if ((s32) temp_r31 != 0xD) {
         sp30 = &lbl_802FAA00;
         sp34 = lbl_8038698C;

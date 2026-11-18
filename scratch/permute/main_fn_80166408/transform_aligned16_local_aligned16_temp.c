@@ -4,9 +4,9 @@ extern u32 lbl_80385790;
 
 u32 fn_80166408(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 temp_r3;
-    s32 temp_r3_2;
+    s32 __attribute__((aligned(16))) temp_r3_2;
     s32 temp_r3_3;
-    s32 __attribute__((aligned(16))) temp_r3_4;
+    s32 temp_r3_4;
     s32 temp_r4_2;
     s32 temp_r5_2;
     s32 temp_r5_3;

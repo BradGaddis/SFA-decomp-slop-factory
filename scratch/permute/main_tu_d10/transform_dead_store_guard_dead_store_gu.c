@@ -517,7 +517,7 @@ block_219:
                             if (var_f1 > lbl_80389068) {
                                 var_f1 = fn_800C25B8(0x522);
                                 M2C_FIELD(var_r23, f32 *, 0x1C) = (f32) lbl_80389038;
-                                M2C_FIELD(var_r23, u8 *, 0xF) = (u8) (M2C_FIELD(var_r23, u8 *, 0xF) + 1);
+                                if (M2C_FIELD(var_r23, f32 *, 0x1C)) M2C_FIELD(var_r23, u8 *, 0xF) = (u8) (M2C_FIELD(var_r23, u8 *, 0xF) + 1);
                             }
                         } else {
                             var_f1 = M2C_FIELD(var_r23, f32 *, 0x1C);
@@ -750,7 +750,7 @@ block_324:
                     }
                 } else if (temp_f2 > lbl_80389074) {
                     M2C_FIELD(var_r23, f32 *, 0x1C) = (f32) lbl_80389038;
-                    if (M2C_FIELD(var_r23, f32 *, 0x1C)) M2C_FIELD(var_r23, u8 *, 0xF) = 0U;
+                    M2C_FIELD(var_r23, u8 *, 0xF) = 0U;
                 }
                 break;
             case 0x226:                             /* switch 1 */

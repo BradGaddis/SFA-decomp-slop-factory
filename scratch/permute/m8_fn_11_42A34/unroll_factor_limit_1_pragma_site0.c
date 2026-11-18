@@ -3,7 +3,7 @@
 
 extern u64 memset();                  /* extern */
 extern void fn_11_42C64();
-extern void fn_11_42CAC();
+extern void fn_11_42CAC(...);
 extern void fn_11_42CB0();
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_16B8;
 __declspec(section ".data") extern const f32 lbl_11_rodata_16D0;
@@ -11,10 +11,10 @@ __declspec(section ".data") extern f32 lbl_11_rodata_16D4;
 extern M2C_UNK lbl_802B2900;
 
 void fn_11_42A34(void *arg0, void *arg1, void *arg2, u16 arg3, f32 farg0) {
-    f32 sp10;
+    f32 __attribute__((aligned(16))) sp10;
     f32 spC;
-    f32 sp8;
     u32 temp_r3;
+    f32 sp8;
     u32 temp_r3_2;
     u32 temp_r4;
     u32 temp_ret;
@@ -63,7 +63,7 @@ void fn_11_42A34(void *arg0, void *arg1, void *arg2, u16 arg3, f32 farg0) {
     M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) & 0xFFFFFFFD);
     M2C_FIELD(temp_r3, s32 *, 0x34) = 0;
     ((s32)0);
-    if (farg0 >= lbl_11_rodata_16D0) {
+    if (lbl_11_rodata_16D0 <= farg0) {
         goto block_3;
     }
     M2C_FIELD(temp_r3, u16 *, 6) = (u16) (M2C_FIELD(temp_r3, u16 *, 6) | 2);

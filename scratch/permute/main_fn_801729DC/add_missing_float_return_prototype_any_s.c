@@ -80,11 +80,11 @@ u32 fn_801729DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
         if ((s32) M2C_FIELD(&lbl_802FA090, s32 *, 4) != 0) {
             var_r3 = lbl_80386950;
         }
-        fn_80184CB0(var_r3, (u32) &sp20, lbl_80386954, M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_8038694C, lbl_80386948, lbl_80386904, lbl_80386900, M2C_ERROR(/* Read from unset register $f5 */));
+        fn_80184CB0(var_r3, (u32) &sp20, lbl_80386954, lbl_8038694C, lbl_80386948, lbl_80386904, lbl_80386900);
         fn_80189A30((u32) M2C_FIELD(&lbl_802FA440, u8 *, 0), (u32) M2C_FIELD(&lbl_802FA440, u16 *, 2));
     } else {
         sp1C = lbl_8038591C;
-        fn_80184CB0(0U, (u32) &sp1C, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), lbl_8038AD88, lbl_8038AD8C, lbl_8038AD90, lbl_8038AD8C, M2C_ERROR(/* Read from unset register $f5 */));
+        fn_80184CB0(0U, (u32) &sp1C, lbl_8038AD88, lbl_8038AD8C, lbl_8038AD90, lbl_8038AD8C);
     }
     if (M2C_FIELD(&lbl_802FA1F0, f32 *, 0x3C) != lbl_8038AD88) {
         fn_801884DC((u32) &lbl_802FA1F0, 1U);
@@ -106,6 +106,7 @@ u32 fn_801729DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     temp_f30 = lbl_8038AD8C / (f32) sp34;
     temp_f29 = lbl_8038AD8C / (f32) sp30;
     fn_8016F2BC(arg3);
+  /* add `extern f32 fn_8017F550(s32);` at file scope if retail shows a bare `bl` with no conversion */
   temp_r30 = fn_8017F550(0, (s32) arg2, sp2C, sp28);
      var_f31 = lbl_8038AD88;
     fn_8017B684(arg2, 0U, 0U, (u32) &sp24);
@@ -114,7 +115,7 @@ u32 fn_801729DC(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     } else {
         fn_80172EF8(2U, arg3, 0U, sp24, 0U);
     }
-    fn_8018898C((u32) &lbl_802FA0B0, 0U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+    fn_8018898C((u32) &lbl_802FA0B0, 0U);
     var_r26 = arg0;
     var_r24 = 0U;
     var_r23 = 0;
@@ -184,7 +185,6 @@ loop_24:
     }
     fn_801818A4();
   temp_f31 = var_f31 / (f32) var_r23;
-     /* add `extern f32 fn_8017528C(s32);` at file scope if retail shows a bare `bl` with no conversion */
      sp50 = fn_8017528C() - sp4C;
     if ((s32) temp_r30 != 0xD) {
         sp44 = &lbl_802FAC00;

@@ -28,10 +28,10 @@ u32 fn_80081174(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 #define arg_sp13C (*(f32 *)(sp_frame + 0x11C))
 #define arg_sp140 (*(f32 *)(sp_frame + 0x120))
 
-    f32 __attribute__((aligned(16))) var_f31;
+    f32 var_f31;
     f32 var_f31_2;
-    s32 temp_r3_5;
-    s32 __attribute__((aligned(16))) temp_r30;
+    s32 __attribute__((aligned(16))) temp_r3_5;
+    s32 temp_r30;
     u16 temp_r0;
     u32 temp_r3_2;
     u8 temp_r28;

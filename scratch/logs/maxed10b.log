@@ -1,0 +1,85 @@
+PASS main:auto_03_80029520_text (post=recorded)
+PASS main:fn_80198B1C (post=recorded)
+PASS main:auto_03_8003E580_text (post=recorded)
+FAIL main:auto_fn_801EF850_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_8003D47C_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_8003B000_text: .text: candidate 536 B, retail 520 B  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_80011798_text: .text: candidate 488 B, retail 484 B  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_800EA6A0_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_800C6DA0_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_800A1E78_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_8009B9E8_text: .text: candidate 616 B, retail 596 B  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_8006EB8C_text: .text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]
+FAIL main:auto_fn_8002478C_text: .sdata2: candidate 8 B, not in retail  [SOURCE: needs a source change whatever .text does]
+{
+ "checked": 13,
+ "pass": 3,
+ "refused": 10,
+ "manifest": "scratch/manifests/proof_maxed10.json",
+ "refused_examples": [
+  {
+   "unit": "main:auto_fn_801EF850_text",
+   "why": [
+    ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extab: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "relocations differ from retail  [DOWNSTREAM: resolves once .text is byte-exact]"
+   ]
+  },
+  {
+   "unit": "main:auto_fn_8003D47C_text",
+   "why": [
+    ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extab: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "relocations differ from retail  [DOWNSTREAM: resolves once .text is byte-exact]"
+   ]
+  },
+  {
+   "unit": "main:auto_fn_8003B000_text",
+   "why": [
+    ".text: candidate 536 B, retail 520 B  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extab: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "extabindex: contents differ  [SOURCE: needs a source change whatever .text does]"
+   ]
+  },
+  {
+   "unit": "main:auto_fn_80011798_text",
+   "why": [
+    ".text: candidate 488 B, retail 484 B  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extabindex: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "relocations differ from retail  [DOWNSTREAM: resolves once .text is byte-exact]"
+   ]
+  },
+  {
+   "unit": "main:auto_fn_800EA6A0_text",
+   "why": [
+    ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extab: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "relocations differ from retail  [DOWNSTREAM: resolves once .text is byte-exact]"
+   ]
+  },
+  {
+   "unit": "main:auto_fn_800C6DA0_text",
+   "why": [
+    ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extab: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "relocations differ from retail  [DOWNSTREAM: resolves once .text is byte-exact]"
+   ]
+  },
+  {
+   "unit": "main:auto_fn_800A1E78_text",
+   "why": [
+    ".text: contents differ  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extab: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "extabindex: contents differ  [SOURCE: needs a source change whatever .text does]"
+   ]
+  },
+  {
+   "unit": "main:auto_fn_8009B9E8_text",
+   "why": [
+    ".text: candidate 616 B, retail 596 B  [DOWNSTREAM: resolves once .text is byte-exact]",
+    "extab: contents differ  [SOURCE: needs a source change whatever .text does]",
+    "extabindex: contents differ  [SOURCE: needs a source change whatever .text does]"
+   ]
+  }
+ ]
+}

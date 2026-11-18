@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern M2C_UNK memcpy();                  /* extern */
@@ -7,7 +8,6 @@ extern const f32 lbl_80388F78;
 void fn_800B0074(u32 arg0, s32 arg1, u32 arg2) {
     u16 s0;
     f32 sp48;
-    u32 b0;
     void *sp2C;
     f32 sp24;
     void *sp8;

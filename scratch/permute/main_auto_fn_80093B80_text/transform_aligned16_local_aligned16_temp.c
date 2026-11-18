@@ -12,9 +12,9 @@ u32 fn_80093B80(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     M2C_UNK *var_r3;
     M2C_UNK *var_r9;
     f32 temp_f0;
-    f32 temp_f0_2;
+    f32 __attribute__((aligned(16))) temp_f0_2;
     f32 temp_f1;
-    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 temp_f1_2;
     s16 temp_r0;
     s32 temp_r0_2;
     s16 temp_r0_3;

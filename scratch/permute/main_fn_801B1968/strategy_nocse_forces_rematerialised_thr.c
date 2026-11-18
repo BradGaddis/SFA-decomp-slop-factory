@@ -37,7 +37,7 @@ u32 fn_801B1968(u32 arg0, u32 arg1) {
     var_r8 = M2C_FIELD(temp_r4, u32 *, 4);
     var_r4 = (unsigned int *)(temp_r4 + 8);
     temp_r7 = M2C_FIELD(temp_r4, s32 *, 0) << temp_r6;
-    if (temp_r6 >= 0x1E) {
+    keep the source, add -opt nocse so 0x1E is reloaded per chain {
         var_r6 = temp_r6 - 0x1E;
         if (var_r6 != 0) {
             var_r9 = (u32) (temp_r7 | (var_r8 >> 1U)) >> 0x1EU;
@@ -145,7 +145,7 @@ u32 fn_801B1968(u32 arg0, u32 arg1) {
     } else {
         var_r7_9 = var_r7_8 * 2;
     }
-    keep the source, add -opt nocse so 0xA is reloaded per chain {
+    if (var_r6_9 >= 0xA) {
         if ((var_r6_9 - 0xA) != 0) {
             var_r8_2 = (u32) (var_r7_9 | (var_r8 >> (0x16 - (var_r6_9 - 0xA)))) >> 0xAU;
         } else {

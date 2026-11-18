@@ -17,9 +17,9 @@ void fn_16_1040(s32 arg0) {
 #define arg_sp18 (*(f32 *)(sp_frame - 0x8))
 
     s32 *temp_r3_4;
-    s32 temp_r0;
     u32 temp_r3;
     s32 var_r28;
+    s32 temp_r0;
     u32 temp_r3_2;
     u32 temp_r3_3;
     u32 temp_ret;
@@ -97,7 +97,7 @@ block_12:
     if (3 <= temp_r0) {
         goto block_18;
     }
-    if (temp_r0 >= 2) {
+    if (!(temp_r0 < 2)) {
         goto block_17;
     }
     goto block_18;

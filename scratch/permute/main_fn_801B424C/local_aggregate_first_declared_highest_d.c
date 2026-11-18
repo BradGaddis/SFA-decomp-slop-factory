@@ -22,8 +22,8 @@ void fn_801B424C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
     s32 temp_r7;
     s32 temp_r7_2;
     s32 temp_r8;
-    s32 var_r8;
     s32 var_r5;
+    s32 var_r8;
     u32 *var_r7;
     u32 var_r0;
     u32 var_r3;

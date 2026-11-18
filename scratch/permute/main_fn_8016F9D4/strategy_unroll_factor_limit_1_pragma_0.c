@@ -16,8 +16,8 @@ extern const f32 lbl_8038AD34;
 void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6) {
     s32 sp94;
     s32 sp90;
-    s32 sp8C;
     M2C_UNK *sp88;
+    s32 sp8C;
     u32 sp84;
     u32 sp80;
     u32 sp7C;
@@ -94,7 +94,7 @@ void fn_8016F9D4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     u32 temp_r31;
 
     temp_f1 = fn_8016F3CC((s32) arg0);
-    if (temp_f1 < lbl_8038AD20) {
+    if (lbl_8038AD20 > temp_f1) {
         return;
     }
     if (fn_801700C0((void *) arg0) < 0) {

@@ -1,0 +1,760 @@
+{"priors": {"units_with_wall": 7, "fixers_measured": 30}}
+{"wave": "lane_prep_061050", "selected": 7, "workers": 4, "jobs": 6, "concurrent_compiles": 24, "cores": 16, "order": "size-asc"}
+resolve_recipe: m8:fn_11_11AF0 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+{"tu_profile": {"clusters": 208, "complete": 37}}
+{
+ "wave": "lane_prep_061050",
+ "selected": 7,
+ "done": 7,
+ "built": 7,
+ "installable": 0,
+ "new_installable": 0,
+ "failed": 0,
+ "cost_s": 1303.67,
+ "compiles": 699,
+ "skipped_claimed": 0,
+ "skipped_repeat": 0,
+ "memo_hits": 98,
+ "cache_hits": 0,
+ "elapsed_s": 474.8,
+ "report": {
+  "wave": {
+   "wave": "lane_prep_061050",
+   "started": 1794741050.844541,
+   "finished": 1794741554.3194845,
+   "units": 7,
+   "exact": 0,
+   "installable": 0,
+   "frontier": 7,
+   "compiles": 699,
+   "cpu_s": 1303.67,
+   "params_json": "{\"status\": \"all\", \"module\": null, \"class\": null, \"budget_s\": 1800.0, \"shape_budget\": 48, \"spell_budget\": 24, \"workers\": 4, \"jobs\": 6, \"concurrent_compiles\": 24, \"order\": \"size-asc\", \"rounds\": 2, \"include_claimed\": true}",
+   "new_installable": 0,
+   "memo_hits": 98,
+   "skipped_repeat": 0,
+   "cache_hits": 0
+  },
+  "improved": {
+   "seq": 3,
+   "folded": 2,
+   "size": 0,
+   "seq_gain": 29.49
+  },
+  "units": {
+   "n": 7,
+   "built": 7,
+   "size_equal": 4,
+   "installable": 0,
+   "avg_seq": 85.10142857142857,
+   "avg_cost": 186.23857142857145,
+   "cost": 1303.67,
+   "trials": 431
+  },
+  "new_installable": 0,
+  "cpp": {
+   "suffixes": [
+    {
+     "suffix": ".c",
+     "n": 5,
+     "installable": 0
+    },
+    {
+     "suffix": ".cp",
+     "n": 2,
+     "installable": 0
+    }
+   ],
+   "stage": [],
+   "classes_recovered": 35,
+   "units_with_a_class": 184,
+   "units_with_a_symbol": 6984
+  },
+  "tuple_buckets": [
+   {
+    "bucket": "size-equal/bag",
+    "n": 4,
+    "avg_seq": 82.9
+   },
+   {
+    "bucket": "seq 75-99",
+    "n": 3,
+    "avg_seq": 88.04
+   }
+  ],
+  "stage_yield": [
+   {
+    "stage": "spell1",
+    "trials": 93,
+    "built": 86,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 16.8,
+    "sec_per_trial": 0.181,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape1",
+    "trials": 92,
+    "built": 85,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 51.3,
+    "sec_per_trial": 0.558,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "recipe",
+    "trials": 59,
+    "built": 47,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 26.4,
+    "sec_per_trial": 0.448,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "classlever",
+    "trials": 53,
+    "built": 46,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 13.6,
+    "sec_per_trial": 0.256,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "acquire",
+    "trials": 42,
+    "built": 42,
+    "improved": 14,
+    "installable": 0,
+    "cost_s": 14.0,
+    "sec_per_trial": 0.334,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "flags",
+    "trials": 35,
+    "built": 35,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 60.2,
+    "sec_per_trial": 1.721,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "walllever",
+    "trials": 24,
+    "built": 15,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 4.9,
+    "sec_per_trial": 0.203,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape2",
+    "trials": 16,
+    "built": 15,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.1,
+    "sec_per_trial": 0.003,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "post",
+    "trials": 14,
+    "built": 14,
+    "improved": 7,
+    "installable": 0,
+    "cost_s": 593.7,
+    "sec_per_trial": 42.406,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "lift",
+    "trials": 3,
+    "built": 2,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 5.0,
+    "sec_per_trial": 1.657,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   }
+  ],
+  "stage_yield_alltime": [
+   {
+    "stage": "experiment",
+    "trials": 474,
+    "built": 450,
+    "improved": 148,
+    "installable": 6,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": 0.0,
+    "installs_per_1000s": 1000000000.0
+   },
+   {
+    "stage": "acquire",
+    "trials": 397825,
+    "built": 368243,
+    "improved": 97582,
+    "installable": 222,
+    "cost_s": 242965.9,
+    "sec_per_trial": 0.611,
+    "sec_per_install": 1094.4,
+    "installs_per_1000s": 0.9137
+   },
+   {
+    "stage": "cxx",
+    "trials": 2183,
+    "built": 672,
+    "improved": 12,
+    "installable": 1,
+    "cost_s": 1139.0,
+    "sec_per_trial": 0.522,
+    "sec_per_install": 1139.0,
+    "installs_per_1000s": 0.8779
+   },
+   {
+    "stage": "post",
+    "trials": 80234,
+    "built": 80234,
+    "improved": 2485,
+    "installable": 150,
+    "cost_s": 433138.5,
+    "sec_per_trial": 5.398,
+    "sec_per_install": 2887.6,
+    "installs_per_1000s": 0.3463
+   },
+   {
+    "stage": "flags",
+    "trials": 220636,
+    "built": 206891,
+    "improved": 7269,
+    "installable": 24,
+    "cost_s": 149376.9,
+    "sec_per_trial": 0.677,
+    "sec_per_install": 6224.0,
+    "installs_per_1000s": 0.1607
+   },
+   {
+    "stage": "recipe",
+    "trials": 235840,
+    "built": 218505,
+    "improved": 5003,
+    "installable": 20,
+    "cost_s": 175884.5,
+    "sec_per_trial": 0.746,
+    "sec_per_install": 8794.2,
+    "installs_per_1000s": 0.1137
+   },
+   {
+    "stage": "post-repair",
+    "trials": 1059,
+    "built": 1059,
+    "improved": 1059,
+    "installable": 2,
+    "cost_s": 30081.1,
+    "sec_per_trial": 28.405,
+    "sec_per_install": 15040.5,
+    "installs_per_1000s": 0.0665
+   },
+   {
+    "stage": "spell1",
+    "trials": 307745,
+    "built": 300405,
+    "improved": 1934,
+    "installable": 4,
+    "cost_s": 150425.1,
+    "sec_per_trial": 0.489,
+    "sec_per_install": 37606.3,
+    "installs_per_1000s": 0.0266
+   },
+   {
+    "stage": "shape1",
+    "trials": 240992,
+    "built": 227919,
+    "improved": 4404,
+    "installable": 2,
+    "cost_s": 115732.1,
+    "sec_per_trial": 0.48,
+    "sec_per_install": 57866.1,
+    "installs_per_1000s": 0.0173
+   },
+   {
+    "stage": "lift",
+    "trials": 156705,
+    "built": 148542,
+    "improved": 4803,
+    "installable": 0,
+    "cost_s": 147135.3,
+    "sec_per_trial": 0.939,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "classlever",
+    "trials": 45455,
+    "built": 37775,
+    "improved": 362,
+    "installable": 0,
+    "cost_s": 4328.5,
+    "sec_per_trial": 0.095,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "walllever",
+    "trials": 45145,
+    "built": 23374,
+    "improved": 528,
+    "installable": 0,
+    "cost_s": 5727.0,
+    "sec_per_trial": 0.127,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape2",
+    "trials": 21999,
+    "built": 21252,
+    "improved": 362,
+    "installable": 0,
+    "cost_s": 8207.6,
+    "sec_per_trial": 0.373,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "cpp",
+    "trials": 7127,
+    "built": 7127,
+    "improved": 422,
+    "installable": 0,
+    "cost_s": 4442.2,
+    "sec_per_trial": 0.623,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "recombine",
+    "trials": 5632,
+    "built": 5395,
+    "improved": 30,
+    "installable": 0,
+    "cost_s": 64699.8,
+    "sec_per_trial": 11.488,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape3",
+    "trials": 4904,
+    "built": 4800,
+    "improved": 106,
+    "installable": 0,
+    "cost_s": 1901.0,
+    "sec_per_trial": 0.388,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape4",
+    "trials": 1480,
+    "built": 1444,
+    "improved": 32,
+    "installable": 0,
+    "cost_s": 412.0,
+    "sec_per_trial": 0.278,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape",
+    "trials": 732,
+    "built": 732,
+    "improved": 11,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape5",
+    "trials": 617,
+    "built": 596,
+    "improved": 21,
+    "installable": 0,
+    "cost_s": 78.8,
+    "sec_per_trial": 0.128,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape6",
+    "trials": 422,
+    "built": 405,
+    "improved": 7,
+    "installable": 0,
+    "cost_s": 31.1,
+    "sec_per_trial": 0.074,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "spell",
+    "trials": 359,
+    "built": 359,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "extablever",
+    "trials": 307,
+    "built": 229,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 14.0,
+    "sec_per_trial": 0.046,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape7",
+    "trials": 169,
+    "built": 162,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 4.9,
+    "sec_per_trial": 0.029,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape8",
+    "trials": 119,
+    "built": 114,
+    "improved": 5,
+    "installable": 0,
+    "cost_s": 4.9,
+    "sec_per_trial": 0.041,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape9",
+    "trials": 119,
+    "built": 114,
+    "improved": 4,
+    "installable": 0,
+    "cost_s": 5.9,
+    "sec_per_trial": 0.049,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape10",
+    "trials": 91,
+    "built": 87,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 6.0,
+    "sec_per_trial": 0.066,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape11",
+    "trials": 68,
+    "built": 65,
+    "improved": 3,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.071,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape12",
+    "trials": 68,
+    "built": 65,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.7,
+    "sec_per_trial": 0.069,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "repair",
+    "trials": 36,
+    "built": 11,
+    "improved": 11,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape13",
+    "trials": 19,
+    "built": 18,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.252,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape14",
+    "trials": 19,
+    "built": 18,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.252,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape15",
+    "trials": 19,
+    "built": 18,
+    "improved": 1,
+    "installable": 0,
+    "cost_s": 4.8,
+    "sec_per_trial": 0.255,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   },
+   {
+    "stage": "shape16",
+    "trials": 1,
+    "built": 0,
+    "improved": 0,
+    "installable": 0,
+    "cost_s": 0.0,
+    "sec_per_trial": 0.0,
+    "sec_per_install": null,
+    "installs_per_1000s": 0.0
+   }
+  ],
+  "post_bodies": [
+   {
+    "body": "best-body",
+    "chains": 24178,
+    "installable": 109,
+    "cost_s": 178251.2,
+    "sec_per_install": 1635.3
+   },
+   {
+    "body": "alternate-body",
+    "chains": 18758,
+    "installable": 23,
+    "cost_s": 254917.3,
+    "sec_per_install": 11083.4
+   }
+  ],
+  "budget_advice": [
+   "fund `acquire`: 222 installs from 397825 trials at 0.611 s/trial (1094.4 s per install) - the best measured rate of any stage with >= 1000 trials",
+   "cut `lift`: 156705 trials, 147135.3 s of stage cost, 4803 improvements and ZERO installs ever",
+   "cut `walllever`: 45145 trials, 5727.0 s of stage cost, 528 improvements and ZERO installs ever",
+   "cut `shape2`: 21999 trials, 8207.6 s of stage cost, 362 improvements and ZERO installs ever",
+   "cut `recombine`: 5632 trials, 64699.8 s of stage cost, 30 improvements and ZERO installs ever",
+   "post-on-alternate-bodies: 23 installs from 18758 chains at 254917.3 s; best-body chains install 109/24178"
+  ],
+  "blockers": [
+   {
+    "blocker": "bag",
+    "n": 4,
+    "needs_tu": 0
+   },
+   {
+    "blocker": "text",
+    "n": 3,
+    "needs_tu": 0
+   }
+  ],
+  "residual_classes": [
+   {
+    "residual_class": "semantic, displacement, extra-word, missing-word",
+    "n": 2
+   },
+   {
+    "residual_class": "semantic, missing-word, displacement, extra-word, register-home",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, missing-word, displacement, extra-word",
+    "n": 1
+   },
+   {
+    "residual_class": "semantic, extra-word, displacement, missing-word",
+    "n": 1
+   },
+   {
+    "residual_class": "missing-word, extra-word, semantic, displacement",
+    "n": 1
+   },
+   {
+    "residual_class": "displacement, semantic, extra-word, missing-word",
+    "n": 1
+   }
+  ],
+  "next_levers": [
+   {
+    "next_lever": "inspect semantic | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 2
+   },
+   {
+    "next_lever": "inspect semantic | wall body-mismatch: base_mat, mr_addi, insdel_word",
+    "n": 1
+   },
+   {
+    "next_lever": "inspect displacement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 1
+   },
+   {
+    "next_lever": "ARTEFACT SCORE: this body compiles only under GC/3.0a3, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. inspect semantic | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 1
+   },
+   {
+    "next_lever": "ARTEFACT SCORE: this body compiles only under GC/3.0a3, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. ins_word / base_mat / addr_form_pre | wall instruction-placement: reg_split, mr_addi, insdel_word",
+    "n": 1
+   },
+   {
+    "next_lever": "ARTEFACT SCORE: this body compiles only under GC/2.6, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. inspect semantic | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+    "n": 1
+   }
+  ],
+  "new_fixer_gaps": [],
+  "residual_cells": [
+   {
+    "class": "semantic, displacement, extra-word, missing-word",
+    "module": "m8",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "m8:fn_11_11AF0"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "displacement, semantic, extra-word, missing-word",
+    "module": "main",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_800B2C9C_text"
+    ],
+    "levers": [
+     [
+      "inspect displacement | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, missing-word, displacement, extra-word, register-home",
+    "module": "m9",
+    "band": ">2048",
+    "count": 1,
+    "examples": [
+     "m9:fn_12_2153C"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "missing-word, extra-word, semantic, displacement",
+    "module": "main",
+    "band": "<=2048",
+    "count": 1,
+    "examples": [
+     "main:fn_8019F850"
+    ],
+    "levers": [
+     [
+      "ARTEFACT SCORE: this body compiles only under GC/3.0a3, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. ins_word / base_mat / addr_form_pre | wall instruction-placement: reg_split, mr_addi, insdel_word",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, missing-word, displacement, extra-word",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_80076DC0_text"
+    ],
+    "levers": [
+     [
+      "inspect semantic | wall body-mismatch: base_mat, mr_addi, insdel_word",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, displacement, extra-word, missing-word",
+    "module": "main",
+    "band": "<=1024",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_8008D558_text"
+    ],
+    "levers": [
+     [
+      "ARTEFACT SCORE: this body compiles only under GC/3.0a3, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. inspect semantic | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      1
+     ]
+    ]
+   },
+   {
+    "class": "semantic, extra-word, displacement, missing-word",
+    "module": "main",
+    "band": "<=2048",
+    "count": 1,
+    "examples": [
+     "main:auto_fn_800EDDC4_text"
+    ],
+    "levers": [
+     [
+      "ARTEFACT SCORE: this body compiles only under GC/2.6, outside retail's .comment family (GC/1.2.5n, GC/1.0); it cannot install - re-measure it at the family compiler before spending shape work. inspect semantic | wall no-compiling-body: base_mat, insdel_word, stack_subobj",
+      1
+     ]
+    ]
+   }
+  ],
+  "tu_progress": [],
+  "tu_complete": []
+ }
+}

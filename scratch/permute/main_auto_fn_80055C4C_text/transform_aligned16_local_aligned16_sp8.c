@@ -121,8 +121,8 @@ u32 fn_80055C4C(u32 arg0) {
                 temp_f2 = M2C_FIELD(temp_r31, f32 *, 0x5C);
                 temp_r25 = temp_r3_2 * 0x10;
                 temp_ret = fn_8003C92C(temp_r3_2, temp_f2 * lbl_80387A08, temp_f2);
-                temp_f1 = M2C_BITWISE(f32, temp_ret);
-                temp_ret_2 = fn_8015F068(temp_r25, (u32) (u64) temp_ret, temp_f1);
+  temp_ret_2 = fn_8015F068(temp_r25, (u32) (u64) temp_ret, temp_f1);
+                 temp_f1 = M2C_BITWISE(f32, temp_ret);
                 M2C_FIELD(temp_r3, f32 *, 0xF0) = (f32) ((temp_f1 * M2C_BITWISE(f32, temp_ret_2)) + M2C_FIELD(temp_r31, f32 *, 0x50));
                 temp_f2_2 = M2C_FIELD(temp_r31, f32 *, 0x60);
                 temp_ret_3 = fn_8003C92C(temp_ret_2, -temp_f2_2 * lbl_80387A08, temp_f2_2 * lbl_80387A08);

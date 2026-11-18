@@ -3,7 +3,7 @@
 void *fn_801B788C();                                /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8036CE28;
 
-    extern M2C_UNK fn_801D12D8;
+    extern M2C_UNK __attribute__((aligned(16))) fn_801D12D8;
 u32 fn_801D16A4(u32 arg0) {
     s32 temp_r3;
     s32 temp_r6;
@@ -12,6 +12,7 @@ u32 fn_801D16A4(u32 arg0) {
     s32 var_r5;
     u32 temp_r30;
     u32 temp_r3_3;
+    u32 b0;
     void *temp_r3_2;
     u8 *var_r8;
 

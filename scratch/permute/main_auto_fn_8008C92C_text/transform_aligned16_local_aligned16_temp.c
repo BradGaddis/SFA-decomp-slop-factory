@@ -52,9 +52,9 @@ u32 fn_8008C92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 #define arg_spF8 (*(f32 *)(sp_frame + 0xD8))
 #define arg_spFC (*(f32 *)(sp_frame + 0xDC))
 
-    f32 temp_f0;
+    f32 __attribute__((aligned(16))) temp_f0;
     f32 temp_f0_2;
-    f32 __attribute__((aligned(16))) temp_f0_3;
+    f32 temp_f0_3;
     f32 temp_f13;
     f32 temp_f1;
     f32 temp_f1_2;

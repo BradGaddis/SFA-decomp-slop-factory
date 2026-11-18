@@ -32,8 +32,8 @@ void fn_801BAC04(void) {
     s16 temp_r7_2;
     s16 temp_r7_3;
     s16 temp_r7_4;
-    s16 temp_r7_5;
     s16 temp_r8_6;
+    s16 temp_r7_5;
     u8 *phi_r3;
     s16 temp_r8_8;
     s16 temp_r8_9;
@@ -55,8 +55,8 @@ void fn_801BAC04(void) {
     s16 temp_r8_7;
     s32 phi_ctr;
     s32 phi_r5;
-    s32 phi_ctr_2;
     u8 *phi_r3_2;
+    s32 phi_ctr_2;
 
     M2C_FIELD(&lbl_8036BC50, s16 *, 0) = 0x240;
     M2C_FIELD(&lbl_8036BC50, s16 *, 2) = 0x240;

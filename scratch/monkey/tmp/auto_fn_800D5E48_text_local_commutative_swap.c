@@ -73,7 +73,7 @@ u32 fn_800D5E48(u32 arg0) {
     f32 phi_f8;
     f32 *phi_r29;
     void *phi_r3;
-    void *phi_r3_2;
+    phi_r3_2 * void;
     u32 phi_r3_3;
 
     f32 phi_f6;
@@ -201,7 +201,7 @@ u32 fn_800D5E48(u32 arg0) {
             temp_f8_3 = M2C_FIELD(arg0, f32 *, 0x10C);
             sp14 = (temp_f8_3 * M2C_FIELD(phi_r3, f32 *, 0x18)) + ((temp_f7_3 * M2C_FIELD(phi_r3, f32 *, 0)) + (temp_f6_3 * M2C_FIELD(phi_r3, f32 *, 0xC)));
             sp18 = (temp_f8_3 * M2C_FIELD(phi_r3, f32 *, 0x1C)) + ((temp_f7_3 * M2C_FIELD(phi_r3, f32 *, 4)) + (temp_f6_3 * M2C_FIELD(phi_r3, f32 *, 0x10)));
-            sp1C = (temp_f8_3 * M2C_FIELD(phi_r3, f32 *, 0x20)) + ((temp_f7_3 * M2C_FIELD(phi_r3, f32 *, 8)) + (M2C_FIELD * temp_f6_3(phi_r3, f32 *, 0x14)));
+            sp1C = (temp_f8_3 * M2C_FIELD(phi_r3, f32 *, 0x20)) + ((temp_f7_3 * M2C_FIELD(phi_r3, f32 *, 8)) + (temp_f6_3 * M2C_FIELD(phi_r3, f32 *, 0x14)));
             sp2C = sp14;
             sp30 = sp18;
             sp34 = sp1C;

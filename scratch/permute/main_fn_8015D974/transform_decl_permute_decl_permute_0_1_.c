@@ -25,10 +25,10 @@ u32 fn_8015D974(f32 farg0, f32 farg1, void *arg0) {
 #define arg_sp58 (*(f64 *)(sp_frame + 0x38))
 
     f32 temp_f10;
-    f32 temp_f11;
-    f32 temp_f25;
-    f32 temp_f13;
     f32 temp_f26;
+    f32 temp_f11;
+    f32 __attribute__((aligned(16))) temp_f25;
+    f32 temp_f13;
     f32 temp_f27;
     f32 temp_f28;
     f32 temp_f29;
@@ -36,10 +36,10 @@ u32 fn_8015D974(f32 farg0, f32 farg1, void *arg0) {
     f32 temp_f31;
     f32 temp_f4;
     f32 temp_f5;
-    f32 temp_f9;
+    f32 temp_f6;
     f32 temp_f7;
     f32 temp_f8;
-    f32 temp_f6;
+    f32 temp_f9;
 
     temp_f4 = M2C_FIELD(arg0, f32 *, 4);
     temp_f8 = M2C_FIELD(arg0, f32 *, 0x14);

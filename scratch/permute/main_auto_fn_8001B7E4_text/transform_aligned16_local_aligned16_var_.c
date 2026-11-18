@@ -21,9 +21,9 @@ extern const M2C_UNK lbl_80386E98;
 M2C_UNK *fn_8001B7E4(void) {
     M2C_UNK *var_r6;
     s32 var_r29;
-    s32 __attribute__((aligned(16))) var_r10;
+    s32 var_r10;
     s32 var_ctr;
-    s32 var_r3;
+    s32 __attribute__((aligned(16))) var_r3;
     u32 var_r30;
     void *temp_r28;
     u8 *var_r5;

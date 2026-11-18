@@ -61,7 +61,7 @@ u32 fn_801FDCA8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     M2C_FIELD(arg0, f64 *, 8) = (f64) lbl_8038B498;
     return 0U;
 block_2:
-    if (temp_r6 >= 0x4002D97C) {
+    if (!(temp_r6 < 0x4002D97C)) {
         goto block_12;
     }
     if (temp_r31 <= 0) {
@@ -99,7 +99,7 @@ block_10:
 block_11:
     return -1U;
 block_12:
-    if (!(temp_r6 <= 0x413921FB)) {
+    if (temp_r6 > 0x413921FB) {
         goto block_22;
     }
   var_r3 = (s32) ((lbl_8038B4C8 * temp_f4) + lbl_8038B4C0);

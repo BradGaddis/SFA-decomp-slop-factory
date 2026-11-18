@@ -17,7 +17,7 @@ extern f32 lbl_80387380;
 extern const f32 lbl_80387394;
 extern const f32 lbl_803873AC;
 extern const f32 lbl_80387414;
-extern f32 lbl_80387418;
+extern volatile f32 lbl_80387418;
 extern const f32 lbl_8038741C;
 extern const f32 lbl_80387420;
 extern f32 lbl_80387424;
@@ -46,8 +46,8 @@ u32 fn_800372E0(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
 
     f32 temp_f31;
     f32 temp_f31_2;
-    f32 temp_f31_3;
     f32 temp_f31_4;
+    f32 temp_f31_3;
     f32 var_f0;
     f32 var_f0_2;
     f32 var_f30;
@@ -243,7 +243,7 @@ block_28:
     }
     var_r8_3 = 1;
 block_30:
-    fn_80039918(arg1, arg2, (u32) temp_r0, temp_r25, 2U, var_r8_3, 1U, lbl_80387370, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+    fn_80039918(arg1, arg2, (u32) temp_r0, temp_r25, 2U, var_r8_3, 1U, lbl_80387370);
     var_r3 = (u32) &lbl_802B2530;
     temp_r5_2 = (unsigned char *)((u32) ((u8 *)&lbl_802B2530 + temp_r29_2));
     if ((u8) M2C_FIELD(temp_r5_2, u8 *, 0x1E) == 0) {
@@ -268,7 +268,7 @@ block_34:
     }
     var_r8_4 = 1;
 block_36:
-    fn_80038E68(arg1, arg2, (u32) (s16) (temp_r0 + var_r27), temp_r25, 2U, var_r8_4, 1U, lbl_80387370, var_f30, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */));
+    fn_80038E68(arg1, arg2, (u32) (s16) (temp_r0 + var_r27), temp_r25, 2U, var_r8_4, 1U, lbl_80387370, var_f30);
     var_f30 *= temp_f31;
     var_r27 += var_r0_2;
     var_r23 += 1;

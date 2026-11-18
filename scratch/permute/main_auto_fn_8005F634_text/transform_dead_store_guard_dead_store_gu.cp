@@ -87,8 +87,8 @@ extern "C" u32 fn_8005F634(u32 *arg0, u32 *arg1, u32 *arg2, u32 arg3, u32 arg4, 
     var_f8 = lbl_80385DA0;
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
     if ((sp8 == lbl_80387DA4) && (sp8 < var_f8)) {
-        var_f8 = sp8;
-        var_r0 = 0;
+  var_r0 = 0;
+         var_f8 = sp8;
     }
     M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
     if ((spC == lbl_80387DA4) && (spC < var_f8)) {

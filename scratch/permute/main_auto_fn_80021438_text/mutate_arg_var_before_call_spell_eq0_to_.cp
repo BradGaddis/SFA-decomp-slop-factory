@@ -49,7 +49,7 @@ extern "C" void fn_80021438(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
             }
         } else {
             temp_r3 = (u8 *)&lbl_802A2E54 + 0x14;
-            temp_r31 = *(temp_r3 + arg0);
+            temp_r31 = *(arg0 + temp_r3);
             if (var_r30 < 4U) {
                 var_r7 = *(temp_r3 + var_r30);
             } else {

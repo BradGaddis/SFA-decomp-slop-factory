@@ -183,7 +183,7 @@ loop_12:
     if (var_r9 == 0) {
         goto block_6;
     }
-    if ((var_r4 < 4) != 0) {
+    if (var_r4 < 4) {
         goto block_15;
     }
     var_r3 = fn_80171A34((u32) (temp_r1 + 0xFFFF40C8), (u32) var_r4, 0x100005E2U, 0x01000204U);

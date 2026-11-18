@@ -314,7 +314,7 @@ block_76:
     var_r4_4 = 0;
     goto block_89;
 block_77:
-    if (var_r4_4 >= 0x1D) {
+    if ((var_r4_4 >= 0x1D) != 0) {
         goto block_79;
     }
     goto block_89;

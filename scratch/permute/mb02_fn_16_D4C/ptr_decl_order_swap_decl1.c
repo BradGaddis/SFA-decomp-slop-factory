@@ -14,13 +14,13 @@ extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
 void fn_16_D4C(u8 *arg0) {
-    s32 temp_r0;
     u16 temp_r0_2;
+    s32 temp_r0;
     u32 *var_r30;
     u32 *var_r4;
     u32 temp_r3;
-    void *temp_r4;
     u32 temp_ret;
+    void *temp_r4;
 
     var_r4 = M2C_FIELD(arg0, u32 **, 0xC8);
     if (var_r4 == NULL) {

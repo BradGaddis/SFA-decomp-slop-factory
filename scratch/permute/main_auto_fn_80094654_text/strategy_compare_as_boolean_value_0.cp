@@ -25,15 +25,15 @@ extern "C" u32 fn_80094654(f32 farg0, f32 farg1, f32 farg2) {
     s16 temp_r4;
     s16 temp_r4_2;
     s16 temp_r6_2;
-    s32 temp_r7;
+    s16 temp_r7;
     s16 temp_r7_3;
     s16 temp_r8;
     s32 temp_r4_3;
     s32 temp_r5_2;
     s32 var_r5;
+    s8 var_r7;
     u32 temp_r5;
     u32 temp_r6;
-    s8 var_r7;
     u32 temp_r7_2;
 
     if ((u32) *((u8 *)&lbl_802C9640 + (M2C_FIELD(((u8 *)0), s16 *, 0xA) * 4)) != 0U) {

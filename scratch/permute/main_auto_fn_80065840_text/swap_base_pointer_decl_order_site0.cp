@@ -148,10 +148,10 @@ u32 fn_80065840(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     f32 __m2c_bw2;
     u8 *unksp10;
     u8 *unksp1C;
-  sp8 = arg2;
-     lbl_80385D84 = -1;
-    var_r29 = -1;
-    lbl_80385D88 = -1;
+    lbl_80385D84 = -1;
+    *((s32 *) &sp8) = arg2;
+  lbl_80385D88 = -1;
+     var_r29 = -1;
     lbl_80385D8C = -1U;
     if ((arg0 < 0) || ((s32) arg0 >= 0x2D0)) {
         return (*( u32 *)(void *)&(lbl_80387DB4));

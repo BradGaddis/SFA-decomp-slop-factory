@@ -28,10 +28,10 @@ s32 fn_6_9954(void *arg0, u32 arg6, u32 arg7) {
     u8 temp_r29;
     u8 temp_r3_2;
     u8 temp_r3_4;
-    u8 temp_r4_2;
-    u8 temp_r4_3;
     u8 temp_r3_6;
     u8 temp_r4;
+    u8 temp_r4_2;
+    u8 temp_r4_3;
 
     temp_r29 = M2C_FIELD(arg0, u8 *, 0x13D);
     temp_r30 = (s8) M2C_FIELD(arg0, u8 *, 0x142) * 8;

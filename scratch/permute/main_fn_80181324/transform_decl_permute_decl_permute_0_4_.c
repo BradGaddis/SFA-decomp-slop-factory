@@ -6,12 +6,12 @@ extern f32 lbl_8038AEE4;
 
 void fn_80181324(u32 arg0) {
     f32 temp_f1;
-    s32 temp_r4;
-    f32 temp_f2;
-    s32 temp_r0;
+    f32 __attribute__((aligned(16))) temp_f2;
+    s32 __attribute__((aligned(16))) temp_r0;
+    s32 __attribute__((aligned(16))) temp_r4;
+    u16 var_r0_2;
     s32 temp_r5;
     u16 var_r0;
-    u16 var_r0_2;
     u16 var_r0_3;
     u16 var_r0_4;
     u16 var_r0_5;
@@ -21,13 +21,13 @@ void fn_80181324(u32 arg0) {
     u8 temp_r0_3;
     u8 temp_r0_4;
     u8 temp_r0_5;
-    u8 temp_r3_2;
     u8 temp_r4_2;
+    u8 temp_r3_2;
     void *temp_r3;
 
     M2C_FIELD(arg0, s32 *, 4) = 0;
-  temp_r3 = (u8 *)&lbl_802FCB08 + (M2C_FIELD(arg0, s32 *, 0x38) * 0xC);
-     temp_r5 = M2C_FIELD(arg0, s32 *, 0x10);
+    temp_r5 = M2C_FIELD(arg0, s32 *, 0x10);
+    temp_r3 = (u8 *)&lbl_802FCB08 + (M2C_FIELD(arg0, s32 *, 0x38) * 0xC);
     M2C_FIELD(arg0, s32 *, 0x10) = (s32) M2C_FIELD(temp_r3, u16 *, 0);
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x10);
     M2C_FIELD(arg0, s32 *, 0x14) = (s32) ~(temp_r0 | temp_r0);
@@ -130,8 +130,8 @@ block_29:
     var_r0_6 = ((temp_r3_2 - 0x1E) << 8) / 150;
 block_30:
     M2C_FIELD(arg0, u16 *, 0x32) = var_r0_6;
-    var_r30 = 0U;
-    temp_f2 = M2C_FIELD(arg0, f32 *, 0x3C);
+  temp_f2 = M2C_FIELD(arg0, f32 *, 0x3C);
+     var_r30 = 0U;
     if (!(temp_f2 < lbl_8038AEE0)) {
         goto block_32;
     }

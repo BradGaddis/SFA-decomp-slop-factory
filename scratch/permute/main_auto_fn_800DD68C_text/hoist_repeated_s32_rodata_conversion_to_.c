@@ -549,8 +549,8 @@ block_43:
                         var_f3 = M2C_FIELD(temp_r29, f32 *, 0x24);
                         temp_f0_6 = (f32) temp_r5 + (((*(f32 *)arg0) * (f32) M2C_FIELD(var_r7, u8 *, 0x84)) + (f32) M2C_FIELD(arg0, u8 *, 6));
                         var_f28 = var_f3 * (f32) ((s32) ((s32) temp_f0_6 % var_r8) / (s32) temp_r9);
-                        var_f27 = var_f28 + var_f3;
-                        var_f31_3 = temp_f6 * (f32) (((s32) temp_f0_6 % var_r8) % temp_r9);
+  var_f31_3 = temp_f6 * (f32) (((s32) temp_f0_6 % var_r8) % temp_r9);
+                         var_f27 = var_f28 + var_f3;
                         var_f29 = var_f31_3 + temp_f6;
                     } else {
                         var_f3 = lbl_80389528;
@@ -614,7 +614,7 @@ block_56:
                     var_r5_2 = (s8) ((f32) (u8) arg_sp128 * var_f30);
                     arg_sp128 = var_r5_2;
                     if ((u32) (M2C_FIELD(&lbl_803861C4, s32 *, 0) + 0x10000) != -1U) {
-                        var_r5_2 = (s8) (u8) var_r5_2;
+                        var_r5_2 = (s8) (var_r5_2 & 0xFF);
                         var_r7 = (u8 *)(s32)(u8)(s16)arg_sp128;
                         temp_r8 = (u8) arg_sp128 * M2C_FIELD(&lbl_803861C4, u8 *, 1);
                         arg_sp128 = (s8) ((s32) ((u8) arg_sp128 * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
@@ -632,7 +632,7 @@ block_56:
                         switch (temp_r0_4) {        /* irregular */
                         case 1:
                             fn_800D9E0C((s32) arg0, (s32) arg1, (s32) &arg_sp170, arg_sp144, arg_sp148);
-                            fn_8018898C((s32) lbl_80212980, 0U);
+                            fn_8018898C(a = (s32) lbl_80212980;   /* once, before the first call that uses it */, 0U);
                             arg_sp118 = var_f31_3;
                             temp_r4_2 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
                             arg_sp114 = var_f28;
@@ -891,10 +891,10 @@ loop_89:
                                         *(u32 *)temp_r11_4 = *(u32 *)&(arg_spA8);
                                         arg_sp9C = var_f27_2;
                                         temp_r11_5 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
-                                        arg_sp98 = arg_sp144 * temp_f2_5 * temp_f0_9;
+                                        arg_sp98 = arg_sp144 * (temp_f2_5 * temp_f0_9);
                                         M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r11_5 + 4);
                                         *(u32 *)temp_r11_5 = *(u32 *)&(arg_spA4);
-                                        arg_sp94 = arg_sp148 * temp_f2_5 * temp_f2_6;
+                                        arg_sp94 = arg_sp148 * (temp_f2_5 * temp_f2_6);
                                         temp_r11_6 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
                                         arg_sp90 = arg_sp14C * M2C_FIELD(var_r7_2, f32 *, 4);
                                         M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r11_6 + 4);
@@ -1030,7 +1030,7 @@ loop_94:
                             break;
                         default:
                             arg_sp148 *= M2C_FIELD(temp_r29, f32 *, 0x28);
-                            fn_8018898C(a = (s32) lbl_802FA0B0;   /* once, before the first call that uses it */, 0U);
+                            fn_8018898C((s32) lbl_802FA0B0, 0U);
                             temp_r3_6 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
                             temp_f3_4 = -arg_sp144;
                             M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r3_6 + 1);

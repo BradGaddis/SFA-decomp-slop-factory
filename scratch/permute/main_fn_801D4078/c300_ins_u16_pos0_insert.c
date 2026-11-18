@@ -71,7 +71,7 @@ block_8:
                     }
                 }
             }
-            sp20 = temp_r3;
+            *((s32 *) &sp20) = temp_r3;
             sp24 = M2C_FIELD(temp_r4, s32 *, 8);
             sp28 = M2C_FIELD(temp_r4, s32 *, 0xC) + ((temp_r9 + temp_r5_2) / 60);
             sp2C = (temp_r9 + temp_r5_2) % 60;

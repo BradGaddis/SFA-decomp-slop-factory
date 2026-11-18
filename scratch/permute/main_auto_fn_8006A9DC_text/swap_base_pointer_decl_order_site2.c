@@ -64,8 +64,8 @@ block_11:
     return var_r3;
 block_14:
   *((s32 *) &arg_sp1C) = lbl_80387DEC;
-  var_r27 = -1;
-   arg_sp18 = lbl_80387DEC;
+  arg_sp18 = lbl_80387DEC;
+   var_r27 = -1;
     arg_sp20 = lbl_80387DEC;
     arg_sp10 = 0;
   arg_sp14 = 0;

@@ -2,9 +2,9 @@
 
 typedef struct S_fn_801DF00C_0 {
     s32 f_000;
-    s32 f_004;
+    s32 __attribute__((aligned(16))) f_004;
     s32 f_008;
-    s32 __attribute__((aligned(16))) f_00C;
+    s32 f_00C;
 } S_fn_801DF00C_0;
 typedef struct S_fn_801DF00C_1 {
     s32 f_000;

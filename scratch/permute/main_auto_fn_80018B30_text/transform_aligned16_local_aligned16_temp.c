@@ -15,10 +15,10 @@ u32 fn_80018B30(u32 arg0) {
     M2C_UNK sp8;
     M2C_UNK *var_r10;
     M2C_UNK *var_r10_2;
-    s32 temp_r0;
+    s32 __attribute__((aligned(16))) temp_r0;
     s32 temp_r28;
     s32 __attribute__((aligned(16))) temp_r4;
-    s32 __attribute__((aligned(16))) temp_r4_2;
+    s32 temp_r4_2;
     s32 temp_r5;
     s32 temp_r5_2;
     s32 temp_r6;

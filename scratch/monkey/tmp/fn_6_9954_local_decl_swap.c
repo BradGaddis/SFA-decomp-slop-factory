@@ -105,7 +105,7 @@ block_18:
     }
     temp_r3_4 = M2C_FIELD(arg0, u8 *, 0x141);
     if (temp_r3_4 >= 0x64U) {
-        goto block_25;
+        goto block_34;
     }
     if (temp_r27 != 0xB) {
         goto block_22;
@@ -145,7 +145,7 @@ block_31:
 block_32:
     temp_r3_5 = fn_800A0984((u32) (s8) temp_r29, 8U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */), M2C_ERROR(/* Read from unset register $r10 */));
     if (temp_r3_5 == 0) {
-        goto block_34;
+        goto block_25;
     }
     M2C_FIELD(lbl_6_bss_260, s32 *, 0xB0) = 0;
 block_34:

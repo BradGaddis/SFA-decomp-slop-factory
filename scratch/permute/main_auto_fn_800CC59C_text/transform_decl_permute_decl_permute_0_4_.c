@@ -500,7 +500,7 @@ u32 fn_800CC59C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
                     fn_800D6560((void *) var_r3_7, (void *) var_r30);
                 }
             }
-            if (farg1 > lbl_8038938C) {
+            if (!(farg1 <= lbl_8038938C)) {
                 var_r3_8 = 0;
                 arg_spE8 = arg_sp108;
                 arg_spEC = arg_sp10C;
@@ -954,7 +954,7 @@ u32 fn_800CC59C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 
             }
             break;
         case 0xC7:                                  /* switch 2 */
-            if ((farg0 > lbl_8038940C) != 0) {
+            if (farg0 > lbl_8038940C) {
                 var_r3_34 = 0;
                 arg_spA8 = arg_sp108;
                 arg_spAC = arg_sp10C;

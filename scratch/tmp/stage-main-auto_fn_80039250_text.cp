@@ -7,29 +7,29 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8001DB04(M2C_UNK);
-extern "C" M2C_UNK fn_8016F89C(M2C_UNK);
+ M2C_UNK fn_8001DB04(M2C_UNK);
+ extern "C" M2C_UNK fn_8016F89C(M2C_UNK);
 
 __declspec(section ".data") extern M2C_UNK lbl_80225D50;
 __declspec(section ".data") extern M2C_UNK lbl_802B2530;
-extern "C" M2C_UNK lbl_803851D8;
-extern "C" s32 lbl_80385AFC;
-extern "C" f32 lbl_80385B00;
-extern "C" f32 lbl_80385CE8;
-extern "C" f32 lbl_80385CEC;
-extern "C" s32 lbl_80385D00;
-extern "C" const f32 lbl_80387370;
-extern "C" const f32 lbl_80387380;
-extern "C" const f32 lbl_803873A8;
-extern "C" f32 lbl_803873AC;
-extern "C" f32 lbl_803873D0;
-extern "C" const f32 lbl_80387418;
-extern "C" const f32 lbl_8038741C;
-extern "C" const f32 lbl_8038742C;
-extern "C" const f32 lbl_80387430;
-extern "C" f32 lbl_80387434;
+ M2C_UNK lbl_803851D8;
+ s32 lbl_80385AFC;
+ f32 lbl_80385B00;
+ f32 lbl_80385CE8;
+ f32 lbl_80385CEC;
+ s32 lbl_80385D00;
+ const f32 lbl_80387370;
+ const f32 lbl_80387380;
+ const f32 lbl_803873A8;
+ f32 lbl_803873AC;
+ f32 lbl_803873D0;
+ const f32 lbl_80387418;
+ const f32 lbl_8038741C;
+ const f32 lbl_8038742C;
+ const f32 lbl_80387430;
+ f32 lbl_80387434;
 
-extern "C" void fn_80039250(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2) {
+ void fn_80039250(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2) {
     u8 sp_frame[192] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -70,7 +70,7 @@ extern "C" void fn_80039250(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f3
     s32 temp_r4_2;
     s32 var_r17;
     s32 var_r24;
-    s32 var_r27;
+    u8 *temp_r18;
     s32 var_r3;
     u16 temp_r5;
     u16 temp_r6;
@@ -84,7 +84,7 @@ extern "C" void fn_80039250(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f3
     u8 *temp_r29;
     u8 *temp_r3_2;
     u8 *temp_r3_3;
-    u8 *temp_r18;
+    s32 var_r27;
     u8 *temp_r4_4;
     u8 *temp_r5_2;
     u8 *temp_r8;
@@ -167,7 +167,7 @@ block_17:
                     temp_r0_2 = var_r24 * 0x10;
                     arg_sp4C = lbl_80387380;
                     temp_r3_3 = (u8 *)&lbl_80225D50 + temp_r0_2;
-                    arg_sp40 = *((u8 *)&temp_r0_2 + lbl_80225D50);
+                    arg_sp40 = *((u8 *)&lbl_80225D50 + temp_r0_2);
                     arg_sp44 = M2C_FIELD(temp_r3_3, f32 *, 4);
                     arg_sp48 = M2C_FIELD(temp_r3_3, f32 *, 8);
                 }

@@ -65,7 +65,7 @@ void fn_13_79E0(u8 * __restrict arg0) {
             var_r23 = 0;
             do {
   temp_f0 = temp_f30 * fn_8015EFD0(*var_r24);
-                 temp_f28 = temp_f29 * fn_8015F068(*var_r24);
+   temp_f28 = temp_f29 * fn_8015F068(*var_r24);
                 M2C_FIELD(var_r27, f32 *, 0xD0) = temp_f28;
                 var_r23 += 1;
                 var_r24 += 4;

@@ -6,6 +6,7 @@ __declspec(section ".data") extern s32 lbl_80327A60;
 
 u32 fn_8018D354(u32 arg0, u32 arg1, u32 arg2) {
     s16 var_r6;
+    u32 b0;
     s32 *temp_r27;
     s32 *var_r3;
     s32 var_ctr;
@@ -16,7 +17,6 @@ u32 fn_8018D354(u32 arg0, u32 arg1, u32 arg2) {
     void *temp_r3;
     void *temp_r3_2;
     void *temp_r3_3;
-    u32 b0;
 
     if ((s32) M2C_FIELD(arg0, u8 *, 0) != 0x43) {
         goto block_2;

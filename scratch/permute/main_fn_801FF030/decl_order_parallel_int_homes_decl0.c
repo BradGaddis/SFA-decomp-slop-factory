@@ -28,8 +28,8 @@ u32 fn_801FF030(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     s32 temp_r6;
     s32 temp_r7;
 
-    var_f2 = farg1;
-    sp8 = (f64) farg0;
+  sp8 = (f64) farg0;
+     var_f2 = farg1;
     temp_r7 = M2C_BITWISE(s32, sp8);
     temp_r6 = temp_r7 & ~0x80000000;
     if ((temp_r6 < 0x3E300000) && ((s32) !farg0)) {
@@ -42,7 +42,7 @@ u32 fn_801FF030(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
         return M2C_BITWISE(u32, (lbl_8038B5B8 / (f64) farg0));
     }
     if (0x3FE59428 <= temp_r6) {
-        if (temp_r7 < 0) {
+        if (!(temp_r7 >= 0)) {
             var_f2 = -var_f2;
             sp8 = -sp8;
         }

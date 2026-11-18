@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 u64 fn_6_C1B8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK *); /* extern */
@@ -14,6 +15,7 @@ __declspec(section ".data") extern M2C_UNK lbl_6_rodata_CFC;
 
 void fn_6_150DC(void const *__restrict arg0, s32 arg2, s32 arg3) {
     M2C_UNK __attribute__((aligned(16))) sp8;
+    u32 b0;
     f32 *var_r3;
     u8 temp_r0;
     f32 temp_f26;

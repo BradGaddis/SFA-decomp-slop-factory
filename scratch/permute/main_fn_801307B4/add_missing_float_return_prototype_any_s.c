@@ -77,6 +77,7 @@ loop_18:
             fn_801437FC(0);
         }
     }
+    /* add `extern f32 fn_8012EE04(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r30 = fn_8012EE04(0x20U, 0x20U, 0);
     fn_80130638(temp_r30, 0x20U, fn_801306F0());
     fn_80130638(0x81200000U, (M2C_FIELD(temp_r30, s32 *, 0x14) + 0x1F) & 0xFFFFFFE0, fn_801306F0() + 0x20);
@@ -127,7 +128,6 @@ loop_46:
             goto loop_47;
         }
         temp_r28 = spC8();
-        /* add `extern f32 fn_8012EE04(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r3_5 = fn_8012EE04(0x1CU, 1U, 0);
         memcpy(temp_r3_5, temp_r3, 0x1C);
         *(u32 *)0x800030F0 = temp_r3_5;

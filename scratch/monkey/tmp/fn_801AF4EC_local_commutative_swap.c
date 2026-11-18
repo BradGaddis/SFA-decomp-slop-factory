@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 u32 fn_801AF4EC(u32 arg0, u32 arg1, u32 arg2) {
@@ -62,7 +64,7 @@ u32 fn_801AF4EC(u32 arg0, u32 arg1, u32 arg2) {
         fn_801E7828((s32) &sp8, (s32) &sp24, 0);
     }
     temp_r5 = M2C_FIELD(arg1, s32 *, 8);
-    temp_r4 = M2C_FIELD * temp_r5(arg1, s32 *, 0xC);
+    temp_r4 = temp_r5 * M2C_FIELD(arg1, s32 *, 0xC);
     temp_r3_3 = (s32) ((temp_r4 >> 0x1FU) + temp_r4) >> 1;
     sp54 = M2C_FIELD(arg1, s32 *, 4) + temp_r3_3;
     temp_r4_2 = (s32) (((u32) temp_r3_3 >> 0x1FU) + temp_r3_3) >> 1;
@@ -77,11 +79,11 @@ u32 fn_801AF4EC(u32 arg0, u32 arg1, u32 arg2) {
     sp44 = (s32) ((temp_r3_4 >> 0x1FU) + temp_r3_4) >> 1;
     temp_r3_5 = M2C_FIELD(arg0, s32 *, 0xC);
     if (temp_r3_5 == 0) {
-        sp48 = temp_r5 * 4;
+        sp48 = 4 * temp_r5;
     } else if ((s32) M2C_FIELD(arg0, s32 *, 0x14) == 0) {
         sp48 = temp_r3_5 / 4;
     } else {
-        sp48 = temp_r3_5;
+        *((s32 *) &sp48) = temp_r3_5;
     }
     if (fn_801ADC34() == 1) {
         var_r5 = M2C_FIELD(arg0, s32 *, 0x40);

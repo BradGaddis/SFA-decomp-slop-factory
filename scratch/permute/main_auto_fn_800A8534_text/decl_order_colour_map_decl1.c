@@ -1,20 +1,29 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800A7084(void *);
+ M2C_UNK fn_800A70F4(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801EFB1C(f32, f32);
 
 __declspec(section ".data") extern M2C_UNK lbl_802D1C40;
 __declspec(section ".data") extern M2C_UNK lbl_802D1CA0;
 
-u32 fn_800A8534(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
+ u32 fn_800A8534(u32 arg0, u32 arg1, u32 arg2, f32 farg0, f32 farg1, f32 farg2) {
     s16 sp8;
     s32 temp_r3_2;
     s32 temp_r4;
     u32 temp_r0;
     u32 temp_r3;
     u32 temp_r3_3;
-    u32 temp_r3_4;
     u32 temp_r5;
+    u32 temp_r3_4;
     u32 *phi_r29;
-    s32 phi_r3;
     u32 phi_r28;
+    s32 phi_r3;
 
     phi_r3 = (s32) arg0;
     if (arg0 == 0) {
@@ -30,8 +39,8 @@ loop_21:
         return phi_r28;
     }
     if ((s32) temp_r0 != -1) {
-        sp8 = (s16) temp_r0;
-        temp_r4 = temp_r0 & 0xE0000000;
+  sp8 = (s16) temp_r0;
+   temp_r4 = temp_r0 & 0xE0000000;
         temp_r5 = ((u32) *phi_r29 >> 0x10U) & 0x1FFF;
         if (temp_r4 != 0) {
             if (temp_r4 < 0) {

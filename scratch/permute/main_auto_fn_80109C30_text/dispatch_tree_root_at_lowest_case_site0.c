@@ -55,8 +55,7 @@ u32 fn_80109C30(u32 arg0) {
                     temp_r0_2 = M2C_FIELD(phi_r30, s32 *, 0x60);
                     switch (temp_r0_2) {            /* switch 1; irregular */
                     case 0:
-    case 0:
-    default:                        /* switch 1 */
+                    default:                        /* switch 1 */
                         M2C_FIELD(arg0, s32 *, 0x84) = (s32) *phi_r28;
                         break;
                     case 2:                         /* switch 1 */

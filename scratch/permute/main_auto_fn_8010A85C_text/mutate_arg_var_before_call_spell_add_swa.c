@@ -49,8 +49,8 @@ u32 fn_8010A85C(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 *temp_r4_3;
     u8 *temp_r4_4;
 
-    var_r3 = arg0;
-    temp_r28 = var_r3;
+  temp_r28 = var_r3;
+     var_r3 = arg0;
     if (M2C_FIELD(&lbl_802A2B60, u16 *, 0x14A) & 0x10) {
         goto block_14;
     }
@@ -91,7 +91,7 @@ block_4:
     M2C_FIELD(temp_r28, f32 *, 0x78) = (f32) M2C_FIELD(temp_r4, f32 *, 8);
     M2C_FIELD(temp_r28, f32 *, 0x7C) = (f32) M2C_FIELD(temp_r4, f32 *, 0xC);
     fn_8016F89C(temp_r28 + 0x40);
-    fn_800FADE0(lbl_8038A0EC, lbl_8038A0FC + temp_f25, temp_f26, lbl_8038A0F8, lbl_8038A100);
+    fn_800FADE0(lbl_8038A0EC, temp_f25 + lbl_8038A0FC, temp_f26, lbl_8038A0F8, lbl_8038A100);
     fn_8016F89C(temp_r28 + 0x40);
     fn_800FADE0(lbl_8038A104, (lbl_8038A108 + temp_f25) - lbl_8038A10C, temp_f26, lbl_8038A110, lbl_8038A0EC);
     var_r3 = fn_8016F89C(temp_r28 + 0x40);
@@ -104,7 +104,7 @@ block_7:
     fn_800FADE0(lbl_8038A118, temp_f25_2, temp_f27 + temp_f26, lbl_8038A0F8, lbl_8038A0FC);
     temp_r4_2 = (u8 *)&lbl_8025EEA0 + (M2C_FIELD(var_r30, s32 *, 0x1C) * 0x10);
     M2C_FIELD(temp_r28, f32 *, 0x70) = (f32) M2C_FIELD(temp_r4_2, f32 *, 0);
-    M2C_FIELD(temp_r28, f32 *, 0x74) = (f32) M2C_FIELD(temp_r4_2, f32 *, 4);
+    if (M2C_FIELD(temp_r28, f32 *, 0x70)) M2C_FIELD(temp_r28, f32 *, 0x74) = (f32) M2C_FIELD(temp_r4_2, f32 *, 4);
     M2C_FIELD(temp_r28, f32 *, 0x78) = (f32) M2C_FIELD(temp_r4_2, f32 *, 8);
     M2C_FIELD(temp_r28, f32 *, 0x7C) = (f32) M2C_FIELD(temp_r4_2, f32 *, 0xC);
     M2C_FIELD(temp_r28, f32 *, 0x60) = (f32) lbl_8038A11C;
@@ -143,7 +143,7 @@ block_11:
     fn_8016F89C(temp_r28 + 0x40);
     fn_800FADE0(lbl_8038A118, lbl_8038A0FC + temp_f25_4, temp_f26, lbl_8038A0F8, lbl_8038A100);
     fn_8016F89C(temp_r28 + 0x40);
-    fn_800FADE0(lbl_8038A120, (temp_f25_4 + lbl_8038A108) - lbl_8038A10C, temp_f26, lbl_8038A110, lbl_8038A0EC);
+    fn_800FADE0(lbl_8038A120, (lbl_8038A108 + temp_f25_4) - lbl_8038A10C, temp_f26, lbl_8038A110, lbl_8038A0EC);
     var_r3 = fn_8016F89C(temp_r28 + 0x40);
 block_12:
     var_r30 += 0x20;

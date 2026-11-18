@@ -88,7 +88,7 @@ loop_15:
   temp_r0_2 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80261350, void **, 8) + temp_r5_2);
              temp_r5_2 = 4 + temp_r5;
             if (temp_r0_2 != 0U) {
-                *(u32 *) ((u8 *) M2C_FIELD(&lbl_80261350, void **, 8) + temp_r5_2) = (u32) ((u8 *)&temp_r0_2 + lbl_80261350);
+                *(u32 *) ((u8 *) M2C_FIELD(&lbl_80261350, void **, 8) + temp_r5_2) = (u32) ((u8 *)&lbl_80261350 + temp_r0_2);
                 temp_r6_2 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80261350, void **, 8) + temp_r5_2);
                 if ((u8) M2C_FIELD(temp_r6_2, u8 *, 2) == 0) {
                     M2C_FIELD(temp_r6_2, u32 *, 8) = (u32) ((u8 *)&lbl_80261350 + M2C_FIELD(temp_r6_2, u32 *, 8));
@@ -116,8 +116,8 @@ loop_15:
         M2C_FIELD(&lbl_80260490, void **, 8) = (void *) ((u32) M2C_FIELD(&lbl_80260490, void **, 8) + (u32) &lbl_80260490);
 loop_29:
         if (var_r3_2 < (u32) M2C_FIELD(&lbl_80260490, u32 *, 4)) {
-            temp_r5_3 = (var_r3_2 * 8) & 0x7FFF8;
-            temp_r0_3 = *(M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_3);
+  temp_r0_3 = *(M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_3);
+             temp_r5_3 = (var_r3_2 * 8) & 0x7FFF8;
             if (temp_r0_3 != 0U) {
                 *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_3) = (u32) ((u8 *) &lbl_80260490 + temp_r0_3);
                 temp_r6_3 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_3);
@@ -129,7 +129,7 @@ loop_29:
             temp_r5_4 = 4 + temp_r5_3;
             temp_r0_4 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_4);
             if (temp_r0_4 != 0U) {
-                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_4) = (u32) ((u8 *) &temp_r0_4 + lbl_80260490);
+                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_4) = (u32) ((u8 *) &lbl_80260490 + temp_r0_4);
                 temp_r6_4 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_4);
                 if ((u8) M2C_FIELD(temp_r6_4, u8 *, 2) == 0) {
                     M2C_FIELD(temp_r6_4, u32 *, 8) = (u32) ((u8 *) &lbl_80260490 + M2C_FIELD(temp_r6_4, u32 *, 8));

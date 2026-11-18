@@ -12,7 +12,7 @@ extern s32 lbl_80386278;
 extern u32 lbl_8038627C;
 extern u8 lbl_80386280;
 extern const f32 lbl_80389940;
-extern const f32 lbl_80389948;
+extern f32 lbl_80389948;
 extern const f32 lbl_8038994C;
 extern const f32 lbl_80389954;
 extern const f32 lbl_80389978;
@@ -53,7 +53,6 @@ u32 fn_800F0708(u32 arg0, u32 arg1) {
     u32 temp_ret_2;
     u32 var_r25;
     u32 var_r4;
-    temp_f27 = lbl_8038994C;
 
     fn_800D6DF4();
     if ((s8) !lbl_80386280) {
@@ -78,7 +77,7 @@ u32 fn_800F0708(u32 arg0, u32 arg1) {
         spC = 0;
         sp10 = 0;
         sp14 = 0;
-        fn_801855BC(0U, 7U, 4U, 5U, 7U, 0U);
+        fn_801855BC(0U, 7U, 4U, 5U, 7U, 0U, 0U);
         fn_801861BC(7U, 0U, 0U, 7U, 0U);
         fn_80184F1C(1U, 4U, 1U, 0U, M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */), M2C_ERROR(/* Read from unset register $r9 */));
         fn_8018507C(1U, 3U, 0U);
@@ -94,6 +93,7 @@ u32 fn_800F0708(u32 arg0, u32 arg1) {
     var_r27 = 0;
     var_r26 = 0;
     var_r25 = arg0;
+    temp_f27 = lbl_8038994C;
     temp_f28 = lbl_80389990;
     temp_f29 = lbl_80389948;
     var_f1 = (f32) temp_ret / lbl_80389988;

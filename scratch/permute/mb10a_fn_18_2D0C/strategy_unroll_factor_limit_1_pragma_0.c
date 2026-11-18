@@ -14,7 +14,7 @@ extern void fn_18_5E3C();
 __declspec(section ".data") extern M2C_UNK lbl_18_data_14;
 __declspec(section ".data") extern f32 lbl_18_rodata_114;
 __declspec(section ".data") extern f32 lbl_18_rodata_118;
-__declspec(section ".data") extern f32 lbl_18_rodata_11C;
+__declspec(section ".data") extern const f32 lbl_18_rodata_11C;
 __declspec(section ".data") extern const f32 lbl_18_rodata_74;
 __declspec(section ".data") extern f32 lbl_18_rodata_90;
 extern M2C_UNK lbl_802B2900;

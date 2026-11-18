@@ -1,87 +1,77 @@
 #include "types.h"
 
+typedef struct TempObject {
+    void *vtable;
+    s32 unk04;
+    u32 unk08;
+    u16 unk0C;
+    u16 unk0E;
+    u32 unk10;
+    u32 unk14;
+    s32 unk18;
+    s32 unk1C;
+    s16 unk20;
+    s16 unk22;
+    s16 unk24;
+    s16 unk26;
+} TempObject;
 
+typedef struct S_fn_8017DE44_0 {
+    u8 pad_000[0xC];
+    u8 *f_00C;
+    u8 pad_010[0x3C];
+    s16 f_04C;
+} S_fn_8017DE44_0;
 
+typedef struct S_fn_8017DE44_1 {
+    u8 pad_000[0x64];
+    u32 f_064;
+    u32 f_068;
+} S_fn_8017DE44_1;
 
+extern "C" s32 fn_8017F3E0(s32, s32, s32, s32, s32);
+extern "C" u8 *fn_8017C340(s32);
+extern "C" void fn_8017D254(s32);
+extern "C" u8 lbl_80295AFC[];
+extern "C" u8 lbl_80295B6C[];
 
+extern "C" u8 *fn_8017DE44(S_fn_8017DE44_0 *arg0, s32 arg1) {
+    u8 *item;
+    u8 *result;
+    TempObject tmp;
+    S_fn_8017DE44_1 *cfg;
+    void **vtable;
+    u32 rv;
 
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8017C340(void *);
-extern "C" M2C_UNK fn_8017D254(M2C_UNK);
-extern "C" M2C_UNK fn_8017F3E0(M2C_UNK);
-
-class CUnit {
-public:
-    virtual void v0();
-    virtual M2C_UNK v1(u32, u32);
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual u32 v7(void *);
-};
-
-__declspec(section ".data") extern M2C_UNK lbl_80295AFC;
-__declspec(section ".data") extern M2C_UNK lbl_80295B6C;
-
-extern "C" u32 fn_8017DE44(u32 arg0, u32 arg1) {
-    s16 sp2C;
-    s16 sp28;
-    s32 sp24;
-    s32 sp20;
-    s16 sp16;
-    s16 sp14;
-    s32 spC;
-    M2C_UNK *sp8;
-    u32 temp_r30;
-    u32 temp_r3_3;
-    void *temp_r3;
-    void *temp_r3_2;
-    void *var_r30;
-
-  var_r30 = temp_r3;
-     temp_r3 = (void *) (fn_8017C340((void *)((void *)((void *)((void *)(M2C_FIELD(arg0, u8 **, 0xC) + 0x70))))));
-    if (temp_r3 == NULL) {
-        var_r30 = (void *) (arg0 + 0x4C);
+  item = (u8 *) rv;
+     rv = (u32) fn_8017C340((s32) (arg0->f_00C + 0x70));
+    if (rv == 0U) {
+        item = (u8 *) arg0 + 0x4C;
     }
-    if (((CUnit *)(var_r30))->v7(var_r30) == 0U) {
-        M2C_FIELD(var_r30, s16 *, 0x20) = (s16) (M2C_FIELD(var_r30, s16 *, 0x20) + 1);
-        return (u32) var_r30;
+    vtable = (void **) M2C_FIELD(item, void **, 0);
+    if (((u32 (*)(void *)) vtable[9])(item) == 0U) {
+        M2C_FIELD(item, s16 *, 0x20) = (s16) (M2C_FIELD(item, s16 *, 0x20) + 1);
+        return item;
     }
-    temp_r3_2 = M2C_FIELD(arg0, void **, 0xC);
-    if ((u32) M2C_FIELD(temp_r3_2, u32 *, 0x68) >= (u32) M2C_FIELD(temp_r3_2, u32 *, 0x64)) {
-        return 0U;
+    cfg = (S_fn_8017DE44_1 *) arg0->f_00C;
+    if (cfg->f_064 <= cfg->f_068) {
+        return (u8 *) 0;
     }
-    sp8 = &lbl_80295B6C;
-    spC = -1;
-    sp14 = 0;
-    sp16 = 0;
-    sp20 = -1;
-    sp24 = 0;
-    sp28 = 0;
-    sp8 = &lbl_80295AFC;
-    sp2C = 0;
-    temp_r3_3 = fn_8017F3E0((u32) temp_r3_2);
-    temp_r30 = temp_r3_3;
-    sp8 = &lbl_80295AFC;
-    sp8 = &lbl_80295B6C;
-    fn_8017D254((s32) temp_r3_3);
-    ((CUnit *)(temp_r30))->v1(temp_r30, arg1);
-    M2C_FIELD(temp_r30, s16 *, 0x20) = (s16) (M2C_FIELD(temp_r30, s16 *, 0x20) + 1);
-    return temp_r30;
+    tmp.vtable = lbl_80295B6C;
+    tmp.unk04 = -1;
+    tmp.unk0C = 0;
+    tmp.unk0E = 0;
+    tmp.unk18 = -1;
+    tmp.unk1C = 0;
+    tmp.unk20 = 0;
+    tmp.vtable = lbl_80295AFC;
+    tmp.unk24 = 0;
+    result = (u8 *) fn_8017F3E0((s32) arg0->f_00C, arg1, (s32) &tmp, 0, -1);
+    tmp.vtable = lbl_80295AFC;
+    tmp.vtable = lbl_80295B6C;
+    fn_8017D254((s32) result);
+    vtable = (void **) M2C_FIELD(result, void **, 0);
+    ((void (*)(void *, s32)) vtable[3])(result, arg1);
+    M2C_FIELD(result, s16 *, 0x20) = (s16) (M2C_FIELD(result, s16 *, 0x20) + 1);
+    return result;
 }

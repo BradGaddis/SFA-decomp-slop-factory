@@ -16,7 +16,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_88C;
 extern M2C_UNK lbl_802B2900;
 
 u32 fn_11_8DC0(s32 arg0, s32 arg1) {
-    u8 sp_frame[20] __attribute__((aligned(16)));
+    u8 sp_frame[24] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(s32 *)(sp_frame - 0x10))
 #define arg_sp14 (*(u16 *)(sp_frame - 0xC))

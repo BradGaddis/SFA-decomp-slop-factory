@@ -5,13 +5,14 @@
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
 __declspec(section ".data") extern M2C_UNK lbl_802D1C40;
-extern "C" void *__restrict lbl_80386AF0;
+ void *__restrict lbl_80386AF0;
 
-extern "C" u32 fn_800A7478(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0, f32 farg1, f32 farg2) {
-    s32 temp_r3_2;
+ extern "C" u32 fn_800A7478(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, f32 farg0, f32 farg1, f32 farg2) {
+    u16 s0;
+    s32 __attribute__((aligned(16))) temp_r3_2;
     s16 temp_r4_2;
-    s32 temp_r7;
     s32 temp_r9_3;
+    s32 temp_r7;
     s8 *temp_r25;
     s8 *temp_r27;
     s8 *temp_r27_2;
@@ -64,7 +65,7 @@ extern "C" u32 fn_800A7478(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r6 + 2);
     *temp_r6 = temp_r3_2;
     temp_r6_2 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
-    M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (2 + temp_r6_2);
+    M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r6_2 + 2);
     *temp_r6_2 = (u16) (s16) arg1;
     temp_r6_3 = M2C_FIELD(lbl_80386AF0, s8 **, 8);
     M2C_FIELD(lbl_80386AF0, s8 **, 8) = (s8 *) (temp_r6_3 + 2);

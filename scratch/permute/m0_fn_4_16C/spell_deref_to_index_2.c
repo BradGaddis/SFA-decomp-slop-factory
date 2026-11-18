@@ -82,13 +82,13 @@ s32 fn_4_16C(void) {
     sp24 = 0;
     sp28 = 0;
     sp2C = 0;
-    phi_r24 = &lbl_802A2E54;
-    phi_r23 = &lbl_802A2E54;
-    phi_r22 = &lbl_802A2E54;
     *((s32 *) &sp8) = lbl_4_rodata_70;
     phi_r26 = &spC;
     phi_r20 = 0U;
     phi_r25 = &lbl_802A2B60;
+    phi_r24 = &lbl_802A2E54;
+    phi_r23 = &lbl_802A2E54;
+    phi_r22 = &lbl_802A2E54;
     phi_r21 = &spC;
     phi_r28 = 0;
     phi_r28_2 = 0;

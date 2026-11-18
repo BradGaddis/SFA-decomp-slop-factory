@@ -3,7 +3,7 @@ extern u32 saved_reg_lr;
 
 f32 fn_80011C68(M2C_UNK *);                         /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802C0370;
-extern void *lbl_80385EEC;
+extern void lbl_80385EEC[];
 extern const f32 lbl_80388508;
 extern f32 lbl_8038850C;
 extern const f32 lbl_80388510;
@@ -121,7 +121,7 @@ loop_35:
                         temp_f2 = M2C_FIELD(arg0, f32 *, 0) - M2C_FIELD(var_r3, f32 *, 0x24);
                         temp_f4_2 = M2C_FIELD(arg0, f32 *, 8) - M2C_FIELD(var_r3, f32 *, 0x2C);
                         temp_f5 = (temp_f4_2 * temp_f4_2) + ((temp_f2 * temp_f2) + (temp_f3 * temp_f3));
-                        if (temp_f6 > temp_f5) {
+                        if (temp_f5 < temp_f6) {
                             var_f1 = lbl_80388508;
                             temp_f8 = M2C_FIELD(var_r30, f32 *, 0xD0);
                             temp_f0 = var_f1 - ((temp_f5 * temp_f5) / (temp_f6 * temp_f6));

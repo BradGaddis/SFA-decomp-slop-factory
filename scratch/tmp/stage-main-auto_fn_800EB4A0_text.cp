@@ -1,16 +1,20 @@
 #include "types.h"
 
 
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_800135E8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" f32 lbl_80385B08;
-extern "C" const f32 lbl_803897F8;
-extern "C" f32 lbl_803897FC;
-extern "C" const f32 lbl_80389800;
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800135E8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" u32 fn_800EB4A0(u32 arg0) {
+ f32 lbl_80385B08;
+ const f32 lbl_803897F8;
+ f32 lbl_803897FC;
+ const f32 lbl_80389800;
+
+ extern "C" u32 fn_800EB4A0(u32 arg0) {
     f32 sp44;
     f32 sp40;
     f32 sp3C;
@@ -73,6 +77,8 @@ extern "C" u32 fn_800EB4A0(u32 arg0) {
 
     u8 *spC;
     u8 *unksp12;
+                    phi_f2_2 = lbl_80389800;
+                    phi_f2 = lbl_803897F8;
     if ((u8) M2C_FIELD(arg0, u8 *, 0x3A) != 0) {
         temp_r0 = M2C_FIELD(arg0, u8 *, 0x48);
         if (temp_r0 != 0) {
@@ -127,7 +133,6 @@ loop_53:
                 }
                 if (phi_r4 != 0) {
                     temp_f3 = *phi_r28;
-                    phi_f2 = lbl_803897F8;
                     if (temp_f3 < lbl_803897F8) {
                         temp_f0 = (M2C_FIELD(arg0, f32 *, 0x40) * lbl_80385B08) + temp_f3;
                         if (temp_f0 > lbl_803897F8) {
@@ -156,14 +161,13 @@ loop_53:
                     M2C_FIELD(phi_r25, f32 *, 4) = sp40;
                     M2C_FIELD(phi_r25, f32 *, 8) = sp44;
                     fn_800135E8((s32) &sp18, (s32) &sp8, 4, 0);
-                    sp10 = sp8;
+                    *((s32 *) &sp10) = sp8;
                     M2C_FIELD(phi_r24, s16 *, 0) = (s16) sp10;
                     M2C_FIELD(phi_r24, s16 *, 2) = (short) (unksp12);
                     sp14 = (unsigned short) (spC);
                     M2C_FIELD(phi_r24, u16 *, 4) = (unsigned short) (spC);
                 } else {
                     temp_f3_2 = *phi_r28;
-                    phi_f2_2 = lbl_80389800;
                     if (temp_f3_2 > lbl_80389800) {
                         temp_f0_2 = -((M2C_FIELD(arg0, f32 *, 0x44) * lbl_80385B08) - temp_f3_2);
                         if (temp_f0_2 < lbl_80389800) {

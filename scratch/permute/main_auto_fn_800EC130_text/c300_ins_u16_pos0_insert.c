@@ -38,8 +38,8 @@ void fn_800EC130(void) {
     f32 temp_f29;
     u32 var_r4;
 
-  sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
-   var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
     spC = M2C_FIELD(&lbl_8021524C, s32 *, 4);
     sp10 = M2C_FIELD(&lbl_8021524C, s32 *, 8);
     sp14 = M2C_FIELD(&lbl_8021524C, s32 *, 0xC);

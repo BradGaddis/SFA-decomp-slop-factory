@@ -250,7 +250,7 @@ loop_56:
                     if (var_r21 == 0) {
                         var_r3 = 0x10020023;
                     }
-                    var_r4 = (f32 *) (u32) (u64) fn_800A1160(var_r3, temp_r30 + ((var_r24 * temp_r25) + var_r28 + 3), 0xF3U, var_f27);
+                    var_r4 = (f32 *) (u32) (u64) fn_800A1160(var_r3, temp_r30 + ((var_r24 * temp_r25) + 3 + var_r28), 0xF3U, var_f27);
                 } else {
                     var_r4 = (f32 *) (u32) (u64) fn_800A1160(var_r21 + 0x10020013, temp_r30 + ((var_r24 * temp_r25) + var_r28 + 3), 0xF3U, var_f27);
                 }

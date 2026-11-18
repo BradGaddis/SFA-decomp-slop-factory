@@ -9,7 +9,7 @@ void fn_801091AC(void) {
     return;
 }
 
-u32 fn_801091B8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
+extern "C" u32 fn_801091B8(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 temp_r4;
     s32 temp_r7;
     s32 var_ctr;
@@ -82,12 +82,12 @@ loop_10:
     temp_r4 = var_r7 + 1;
     var_r4_2 = 8 - temp_r4;
     var_r5_2 = (unsigned char *) (arg0 + (temp_r4 * 0x50));
-    if (temp_r4 >= 8) {
+    if (8 <= temp_r4) {
         goto block_18;
     }
     temp_r0 = var_r4_2 >> 3U;
     var_ctr_2 = temp_r0;
-    if (temp_r0 == 0) {
+    if (!temp_r0) {
         goto block_16;
     }
 loop_14:
@@ -229,7 +229,7 @@ block_13:
     return var_r7;
 }
 
-extern "C" u32 fn_801094CC(u32 arg0, u32 arg1) {
+u32 fn_801094CC(u32 arg0, u32 arg1) {
     s32 temp_r0;
     s32 temp_r3;
 

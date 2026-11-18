@@ -18,7 +18,7 @@ extern const f32 lbl_803893A0;
 void fn_800CA5C4(u32 arg0, u32 arg1) {
     u32 var_r29;
     f32 sp2C;
-    s32 sp28;
+    s32 __attribute__((aligned(16))) sp28;
     u16 sp24;
     s32 sp20;
     u32 sp1C;
@@ -79,7 +79,7 @@ void fn_800CA5C4(u32 arg0, u32 arg1) {
             } else {
                 fn_800D664C(temp_r3, lbl_803862B4 + (temp_r30 * 4), (u32) (temp_r28 + 0x58), (u32) (temp_r28 + 0x38), 1U, (*( f32 *)(void *)&(temp_ret)));
                 if ((u8) M2C_FIELD(var_r29, u8 *, 0x1D6) == 0) {
-                    if (var_r29) {
+                    if (var_r29 != 0) {
                         fn_800D65BC(var_r29);
                     }
                     var_r29 = 0;
@@ -142,7 +142,7 @@ void fn_800CA5C4(u32 arg0, u32 arg1) {
         }
         var_r3_3 = 0;
         sp10 = (u32 *) M2C_FIELD(&lbl_80386170, u32 *, 0);
-        sp14 = lbl_80386174;
+        *((s32 *) &sp14) = lbl_80386174;
         if (((u32) M2C_FIELD(&lbl_80386170, u8 ***, 0) != 0) && ((u32) M2C_FIELD(M2C_FIELD(&lbl_80386170, u32 *, 0), M2C_UNK *, 0) == (u32) lbl_80386174)) {
             var_r3_3 = 1;
         }
@@ -183,7 +183,7 @@ void fn_800CA5C4(u32 arg0, u32 arg1) {
         if ((u32) lbl_8038617C == 0U) {
             var_r3_7 = 0;
             sp8 = (u32 *) M2C_FIELD(&lbl_80386170, u32 *, 0);
-            spC = lbl_80386174;
+            *((s32 *) &spC) = lbl_80386174;
             if (((u32) M2C_FIELD(&lbl_80386170, u8 ***, 0) != 0) && ((u32) M2C_FIELD(M2C_FIELD(&lbl_80386170, u32 *, 0), M2C_UNK *, 0) == (u32) lbl_80386174)) {
                 var_r3_7 = 1;
             }

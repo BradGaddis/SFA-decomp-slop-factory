@@ -38,6 +38,7 @@ void fn_8007323C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 sp28;
     f32 sp24;
     f32 sp18;
+    u32 b0;
     u8 *var_r22_4;
     s16 sp12;
     s16 sp10;
@@ -97,7 +98,6 @@ void fn_8007323C(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u8 *var_r4;
     u32 var_r23_3;
     u8 *var_r9;
-    u32 b0;
 
     u8 *sp20;
     u8 *sp1C;

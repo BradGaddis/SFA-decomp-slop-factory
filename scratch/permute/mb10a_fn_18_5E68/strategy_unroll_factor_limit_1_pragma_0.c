@@ -9,8 +9,8 @@ __declspec(section ".data") extern f32 lbl_18_rodata_74;
 void fn_18_5E68(u8 *arg0) {
     f32 sp30;
     s32 sp2C;
-    s32 sp28;
     f32 sp20;
+    s32 sp28;
     M2C_UNK sp1C;
     f32 sp18;
     f32 sp14;

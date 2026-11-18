@@ -14,7 +14,7 @@ extern "C" M2C_UNK fn_801E7964(M2C_UNK);
 extern "C" M2C_UNK fn_801E7B8C(M2C_UNK, M2C_UNK);
 
 typedef struct {
-    u8 f00;
+    u8 __attribute__((aligned(16))) f00;
     u8 f01;
     u8 f02;
     u8 f03;
@@ -233,7 +233,7 @@ block_45:
     ((CObj *)(temp_r3))->f0F = 0;
 block_47:
     var_r4 = 0x10;
-    if (0xEB < 0x10) {
+    if (!(0x10 <= 0xEB)) {
         goto block_52;
     }
     var_ctr = 0x1B;
@@ -262,7 +262,7 @@ loop_49:
     }
     var_r5 = (signed char *) (temp_r3 + var_r4);
     var_ctr_2 = 0xEC - var_r4;
-    if (var_r4 > 0xEB) {
+    if (0xEB < var_r4) {
         goto block_52;
     }
 loop_51:

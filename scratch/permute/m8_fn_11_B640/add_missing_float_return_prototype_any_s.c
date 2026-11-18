@@ -14,9 +14,9 @@ extern f32 lbl_80385B08;
 void fn_11_B640(u8 * __restrict arg0, void * __restrict arg_sp0, M2C_UNK arg_sp10) {
     u8 *self = arg0;
     f32 var_f1;
+    s32 temp_r0;
     u8 *temp_r30;
     s16 temp_r5;
-    s32 temp_r0;
     s32 temp_r3;
     u32 temp_ret;
     void *temp_r29;

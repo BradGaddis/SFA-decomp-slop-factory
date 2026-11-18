@@ -146,7 +146,7 @@ block_1:
     if (var_r15 == 8) {
         goto block_102;
     }
-    if (var_r15 >= 8) {
+    if (!(var_r15 < 8)) {
         goto block_12;
     }
     if (var_r15 == 3) {
@@ -158,7 +158,7 @@ block_1:
     if (var_r15 == 1) {
         goto block_30;
     }
-    if (!(var_r15 < 1)) {
+    if (var_r15 >= 1) {
         goto block_87;
     }
     goto loop_214;

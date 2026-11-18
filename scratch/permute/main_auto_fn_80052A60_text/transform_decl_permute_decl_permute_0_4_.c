@@ -129,14 +129,14 @@ void fn_80052A60(S_auto_fn_80052A60_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
         var_f1 = temp_f2;
     }
     var_f3 = sp8;
-    if (var_f3 < lbl_80387918) {
+    if ((var_f3 < lbl_80387918) != 0) {
         var_f3 = -var_f3;
     }
     if (var_f3 < var_f1) {
         sp8 = temp_f2;
     }
     temp_f4 = lbl_80387964 * fn_80054C98(arg0, temp_f30, sp8) * lbl_80385B00;
-    var_f2 = lbl_80387990 * arg0->f_13C * lbl_80385B00;
+    var_f2 = lbl_80387990 * (arg0->f_13C * lbl_80385B00);
     if (temp_f4 < lbl_80387918) {
         var_f1_2 = -temp_f4;
     } else {

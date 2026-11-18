@@ -27,10 +27,10 @@ u32 fn_80023498(u32 arg0) {
 #define arg_sp24 (*(f32 *)(sp_frame + 0x4))
 #define arg_sp28 (*(f32 *)(sp_frame + 0x8))
 
-    u8 temp_r3;
     f32 temp_f1;
-    s16 __attribute__((aligned(16))) temp_r4;
     M2C_UNK *var_r3;
+    s16 __attribute__((aligned(16))) temp_r4;
+    u8 __attribute__((aligned(16))) temp_r3;
     u8 temp_r3_2;
 
     M2C_FIELD(arg0, s32 *, 0x94) = (s32) (M2C_FIELD(arg0, s32 *, 0x94) + (s32) ((lbl_80387020 * (lbl_80387014 * lbl_80385B08)) / lbl_80387010));

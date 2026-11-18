@@ -1,21 +1,7 @@
 #include "types.h"
 
-
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-
-#undef M2C_FIELD
-#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_80016388(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_80016560(M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_80106134(M2C_UNK);
-extern "C" M2C_UNK fn_801066A0(M2C_UNK);
-extern "C" M2C_UNK fn_80106A28(M2C_UNK);
-extern "C" M2C_UNK fn_8015D1C4();
-
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
-extern "C" const f32 lbl_80389F70;
+extern const f32 lbl_80389F70;
 
 extern "C" u32 fn_80105D4C(u32 arg0) {
     f32 temp_f2;
@@ -83,7 +69,7 @@ block_14:
     fn_80106134(var_r3);
     temp_r0 = M2C_FIELD(var_r3, u8 *, 0x28B);
     if ((s32) temp_r0 == 2) {
-        goto block_47;
+    goto block_48;
     }
     if ((s32) temp_r0 >= 2) {
         goto block_19;
@@ -132,7 +118,7 @@ block_29:
     if ((s32) var_r30 <= 0) {
         goto block_32;
     }
-    var_r30 = (u16) (s32) ((f32) temp_f3 + var_r30);
+    var_r30 = (u16) (s32) ((f32) var_r30 + temp_f3);
     if ((s32) var_r30 >= 0) {
         goto block_48;
     }
@@ -166,7 +152,7 @@ block_38:
         goto block_48;
     }
     var_r30 = var_r4;
-    goto block_48;
+        goto block_47;
 block_40:
     var_r30 = (u16) (s32) ((f32) var_r30 + temp_f2);
     if (var_r30 != 0) {
@@ -197,7 +183,7 @@ block_49:
     fn_80106134(var_r3);
 block_50:
     M2C_FIELD(var_r3, s32 *, 0x1BC) = (s32) M2C_FIELD(var_r3, s32 *, 0x1C0);
-    var_r3 = fn_80016388(6U, 1U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */));
+    var_r3 = fn_80016388(6U, 1U);
 block_51:
     return var_r3;
 }

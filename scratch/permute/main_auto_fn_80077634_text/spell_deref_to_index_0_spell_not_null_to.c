@@ -62,10 +62,10 @@ block_10:
         goto block_17;
     }
     var_r4 = M2C_FIELD(arg0, u32 **, 0x38C);
-    if (var_r4 == NULL) {
+    if ((var_r4 == 0)) {
         goto block_14;
     }
-    if ((u32) *var_r4 != (u32) M2C_FIELD(arg0, u32 *, 0x390)) {
+    if ((u32) var_r4[0] != (u32) M2C_FIELD(arg0, u32 *, 0x390)) {
         goto block_53;
     }
     goto block_15;
@@ -87,7 +87,7 @@ block_17:
     if ((s8) temp_r3_3 >= 2) {
         goto block_53;
     }
-    if ((s8) !temp_r3_3) {
+    if ((s8) temp_r3_3 == NULL) {
         goto block_23;
     }
     if ((s8) temp_r3_3 >= 0) {

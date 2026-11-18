@@ -105,7 +105,7 @@ block_2:
     if ((s32) M2C_FIELD(temp_r30, s32 *, 4) < 0) {
         goto block_11;
     }
-    if (arg0 == 0) {
+    if (!arg0) {
         goto block_6;
     }
     fn_800C3D54(arg0);

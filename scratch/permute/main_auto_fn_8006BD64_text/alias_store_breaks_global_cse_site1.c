@@ -37,9 +37,9 @@ void fn_8006BD64(u32 arg0, u32 arg1) {
 #define arg_spD0 (*(M2C_UNK *)(sp_frame + 0xB0))
 
     f32 temp_f1;
-    f32 temp_f2;
-    f32 temp_f2_2;
     f32 temp_f3;
+    f32 temp_f2_2;
+    f32 temp_f2;
     s32 temp_r0;
     s32 temp_r30;
     s32 temp_r31;

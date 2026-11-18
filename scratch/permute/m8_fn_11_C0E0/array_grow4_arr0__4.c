@@ -15,7 +15,7 @@ __declspec(section ".data") extern const f32 lbl_11_rodata_990;
 __declspec(section ".data") extern f32 lbl_11_rodata_994;
 __declspec(section ".data") extern f32 lbl_11_rodata_998;
 __declspec(section ".data") extern const f32 lbl_11_rodata_99C;
-extern f32 lbl_80385B08;
+extern const f32 lbl_80385B08;
 
 void fn_11_C0E0(u8 *arg0) {
     u8 sp_frame[132] __attribute__((aligned(16)));
@@ -56,7 +56,7 @@ void fn_11_C0E0(u8 *arg0) {
 #define arg_spA8 (*(f32 *)(sp_frame + 0x88))
 
     f32 temp_f1;
-    f32 temp_f2;
+    f32 __attribute__((aligned(16))) temp_f2;
     s32 temp_r0;
     s32 temp_r0_3;
     s32 temp_r3_2;
@@ -138,7 +138,7 @@ loop_9:
         var_r31_2 = 0;
         if ((s32) M2C_FIELD(arg0, s32 *, 0x120) == 1) {
             temp_r3_2 = M2C_FIELD(arg0, s32 *, 0x11C);
-            if (temp_r3_2 != 0) {
+            if (temp_r3_2) {
                 if ((u16) M2C_FIELD(arg0, u16 *, 8) != 0) {
                     if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) < temp_r3_2) {
                         fn_11_3C2E4(M2C_FIELD(arg0, s16 *, 0xF4));
@@ -158,7 +158,6 @@ loop_21:
                             temp_r0_3 = M2C_FIELD((arg0 + temp_r3_5), s32 *, 0x144);
                             arg_sp18 = 0xFF;
                             switch (temp_r0_3) {    /* switch 2; irregular */
-                            case 0:
                             default:                /* switch 2 */
                                 arg_sp18 = 0xFF;
                                 arg_sp18 = 0;

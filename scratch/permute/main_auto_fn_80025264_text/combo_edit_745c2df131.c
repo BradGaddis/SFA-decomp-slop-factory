@@ -8,6 +8,7 @@ extern const f32 lbl_803870A0;
 extern f32 lbl_803870B0;
 
 u32 fn_80025264(u32 arg0, f32 farg0) {
+    f32 __m2c_bw1;
     u8 sp_frame[96] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
@@ -26,31 +27,26 @@ u32 fn_80025264(u32 arg0, f32 farg0) {
 #define arg_sp80 (*(f32 *)(sp_frame + 0x60))
 #define arg_sp84 (*(u8 *)(sp_frame + 0x64))
 
-    M2C_UNK *var_r4;
     f32 temp_f1;
-    f32 temp_f3;
-    s32 temp_r26;
+    s16 temp_r26;
     s32 var_r25;
     s32 var_r27;
     u32 (*temp_r12)(u32, u32 *);
     u32 temp_r24;
     u32 temp_ret;
-    u32 temp_ret_2;
-    u32 temp_ret_3;
     u32 var_r28;
     u8 *temp_r30;
     u8 *var_r29;
 
     var_r3 = arg0;
-    var_r4 = &lbl_80223480;
     arg_sp64 = 0U;
     var_r29 = M2C_FIELD(&lbl_802A65A0, void **, 0);
     temp_r24 = var_r3;
     arg_sp68 = lbl_80387088;
     temp_r26 = M2C_FIELD(&lbl_802A65A0, s16 *, 8);
     var_r25 = 0;
-  var_r27 = 0;
-     var_r28 = 0;
+    var_r28 = 0;
+    var_r27 = 0;
     goto loop_19;
 block_1:
     temp_r30 = M2C_FIELD(var_r29, void **, 0);
@@ -72,12 +68,10 @@ block_1:
     arg_sp24 = M2C_FIELD(var_r29, f32 *, 0x44);
     arg_sp28 = M2C_FIELD(var_r29, f32 *, 0x48);
     fn_8015E8A8(&arg_sp10, &arg_sp20, temp_r24 + 4);
-    temp_ret = fn_8015ECE4(((s32)0), ((s32)0), ((s32)0), ((s32)0));
+    temp_ret = fn_8015ECE4();
     temp_f1 = (*( f32 *)(void *)&(temp_ret));
     var_r3 = temp_ret;
-    var_r4 = (M2C_UNK *) (u32) (u64) temp_ret;
-    temp_f3 = M2C_FIELD(temp_r24, f32 *, 0x10);
-    if (!(temp_f1 < temp_f3)) {
+    if (!(temp_f1 < M2C_FIELD(temp_r24, f32 *, 0x10))) {
         goto block_18;
     }
     if (!(temp_f1 > lbl_803870B0)) {
@@ -86,13 +80,12 @@ block_1:
     if (var_r25 != 0) {
         goto block_9;
     }
-    fn_80067828(M2C_FIELD(temp_r24, f32 *, 4), M2C_FIELD(temp_r24, f32 *, 0xC), temp_f3);
+    fn_80067828(M2C_FIELD(temp_r24, f32 *, 4), M2C_FIELD(temp_r24, f32 *, 0xC));
     var_r25 = 1;
 block_9:
-    fn_8015E8DC(&arg_sp10, &arg_sp10, ((s32)0));
-    temp_ret_2 = fn_80061F84(temp_r24 + 4, (u32) &arg_sp10, (u32) &arg_sp30, M2C_FIELD(temp_r24, u32 *, 0), 1U, lbl_8038709C, temp_f1, ((s32)0), ((s32)0), ((s32)0));
-    var_r4 = (M2C_UNK *) (u32) (u64) temp_ret_2;
-    if (!((*( f32 *)(void *)&(temp_ret_2)) > lbl_80387088)) {
+    fn_8015E8DC(&arg_sp10, &arg_sp10);
+    __m2c_bw1 = (fn_80061F84(temp_r24 + 4, (u32) &arg_sp10, (u32) &arg_sp30, M2C_FIELD(temp_r24, u32 *, 0), 1U, lbl_8038709C, temp_f1));
+    if (!((*( f32 *)(void *)&__m2c_bw1) > lbl_80387088)) {
         goto block_12;
     }
     var_r3 = (u32) M2C_FIELD(var_r29, void **, 0);
@@ -103,15 +96,14 @@ block_9:
         goto block_18;
     }
 block_12:
-    var_r4 = &lbl_80223480;
     var_r3 = (u32) M2C_FIELD(var_r29, void **, 0);
     var_r28 += 1;
     arg_sp64 = var_r3;
     arg_sp6C = arg_sp20;
-  arg_sp74 = arg_sp28;
-     arg_sp70 = arg_sp24;
-  arg_sp78 = M2C_FIELD(&lbl_80223480, f32 *, 0);
-   arg_sp7C = M2C_FIELD(&lbl_80223480, f32 *, 4);
+    arg_sp70 = arg_sp24;
+    arg_sp74 = arg_sp28;
+    arg_sp78 = M2C_FIELD(&lbl_80223480, f32 *, 0);
+    arg_sp7C = M2C_FIELD(&lbl_80223480, f32 *, 4);
     arg_sp80 = M2C_FIELD(&lbl_80223480, f32 *, 8);
     arg_sp68 = lbl_803870A0;
     arg_sp84 = M2C_FIELD(temp_r30, u8 *, 0xCC);
@@ -121,8 +113,7 @@ block_12:
     if (!(M2C_FIELD(var_r3, u8 *, 5) & 2)) {
         goto block_18;
     }
-    var_r4 = M2C_FIELD(var_r3, M2C_UNK **, 0);
-    if ((void *) (var_r4 + 0x10000) == (void *)-1U) {
+    if ((u32) (M2C_FIELD(var_r3, s32 *, 0) + 0x10000) == 0xFFFF) {
         goto block_18;
     }
     temp_r12 = M2C_FIELD(var_r3, u32 (**)(u32, u32 *), 0xC4);
@@ -132,9 +123,7 @@ block_12:
     if ((u16) M2C_FIELD(temp_r24, u16 *, 0x28) >= 0xA8U) {
         goto block_18;
     }
-    temp_ret_3 = temp_r12(temp_r24, &arg_sp64);
-    var_r3 = temp_ret_3;
-    var_r4 = (M2C_UNK *) (u32) (u64) temp_ret_3;
+    var_r3 = temp_r12(temp_r24, &arg_sp64);
 block_18:
     var_r27 += 1;
     var_r29 += 0xA0;
@@ -145,7 +134,7 @@ loop_19:
     if (var_r25 == 0) {
         goto block_22;
     }
-    fn_80067728(var_r3, (u32) var_r4, ((s32)0), ((s32)0));
+    fn_80067728(var_r3);
 block_22:
     return var_r28;
 }

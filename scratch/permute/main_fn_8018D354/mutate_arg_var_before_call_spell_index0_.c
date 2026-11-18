@@ -42,7 +42,7 @@ loop_6:
         goto block_8;
     }
     var_r4 = var_r6 * 0xC;
-    *((u8 *)&var_r4 + lbl_80327A60) = (s32) M2C_FIELD(arg0, s16 *, 6);
+    *((u8 *)&lbl_80327A60 + var_r4) = (s32) M2C_FIELD(arg0, s16 *, 6);
     temp_r3 = (u8 *)&lbl_80327A60 + var_r4;
     M2C_FIELD(temp_r3, u32 *, 4) = arg1;
     M2C_FIELD(temp_r3, u32 *, 8) = arg0;

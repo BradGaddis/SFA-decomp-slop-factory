@@ -19,7 +19,7 @@ u32 fn_8011C034(u32 arg0, f32 farg0) {
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 
-    f32 temp_f31;
+    f32 __attribute__((aligned(16))) temp_f31;
     f32 var_f1;
     s32 temp_r3;
     s32 temp_r3_2;
@@ -69,7 +69,7 @@ block_11:
     goto loop_15;
 block_12:
     var_r3 = M2C_FIELD(var_r30_2, s32 *, 0x1C0);
-    if ((var_r3 < 0) != 0) {
+    if (var_r3 < 0) {
         goto block_14;
     }
     var_r3 = fn_80067A14((u32) var_r3);

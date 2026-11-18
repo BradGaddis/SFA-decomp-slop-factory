@@ -189,7 +189,7 @@ L: ;
 #define CREATE(self, off)                                         \
     {                                                             \
         Link* s_ = (self)->unk10;                                 \
-        if ((*s_).unk88 == 0) {                                     \
+        if (s_->unk88 == 0) {                                     \
             s_->unk88 = (Link*)fn_8001A938(s_, base + (off), 0, 0); \
         }                                                         \
     }
@@ -202,7 +202,7 @@ L: ;
 extern "C" void fn_8000ECC8(Actor* self) {
     u8* base = lbl_80200B40;
     int i;
-    u32 j;
+    int j;
     const Tbl* p;
     int out;
     u32 args[3];
@@ -388,7 +388,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         }
     }
     case 13:
-        if (!self->unk8) {
+        if (self->unk8 == 0) {
             self->unk80 = 0;
             self->unk5b = 1;
             fn_8001D398(0);
@@ -583,7 +583,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         return;
     }
     case 19:
-        if (lbl_802A2B60.unk142 < 8) {
+        if ((lbl_802A2B60.unk142 < 8) != 0) {
             break;
         }
         fn_800AA0B8((int*)(&out));
@@ -689,7 +689,7 @@ extern "C" void fn_8000ECC8(Actor* self) {
         break;
     }
     case 22:
-        if ((lbl_802A2B60.unk142 < 7) != 0) {
+        if (lbl_802A2B60.unk142 < 7) {
             break;
         }
         fn_8003CE84((const void*)(lbl_802B2900),self);

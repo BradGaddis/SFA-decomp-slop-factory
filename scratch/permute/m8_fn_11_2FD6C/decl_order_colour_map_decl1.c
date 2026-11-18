@@ -22,7 +22,7 @@ __declspec(section ".data") extern M2C_UNK lbl_11_rodata_146C;
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_1474;
 extern M2C_UNK lbl_802A2B60;
 extern M2C_UNK lbl_802B2900;
-extern f32 lbl_80385AF8;
+extern volatile f32 lbl_80385AF8;
 extern u8 lbl_80385C90;
 extern s32 lbl_80385CD8;
 extern u32 lbl_80385F88;
@@ -70,8 +70,8 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
     f32 temp_f3_2;
     f32 temp_f3_3;
     f32 temp_f4;
-    f32 temp_f7;
     f64 var_f0;
+    f32 temp_f7;
     s16 *var_r22;
     s32 var_r24;
     s32 var_r24_3;
@@ -90,8 +90,8 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
     void *temp_r5;
     u8 *temp_r7;
     u8 *var_r25;
-    u8 *var_r27_2;
     u8 *var_r25_2;
+    u8 *var_r27_2;
 
     __typeof__(fn_80013454(temp_f1_2, temp_f2, ((s32)0), ((s32)0), ((s32)0), ((s32)0))) __m2c_bw1;
     __typeof__(fn_80066520((u32) &sp24, 0U, M2C_FIELD(temp_r3, u32 *, 0x100), 0x20U, temp_f1_3)) __m2c_bw2;
@@ -191,10 +191,10 @@ u32 fn_11_2FD6C(s32 arg0, s16 arg1, void *arg2, void *arg3) {
              temp_f1_2 = (temp_f25 * (f32) M2C_FIELD(temp_r3, s16 *, 0x124)) / temp_f27;
             __m2c_bw1 = (fn_80013454(temp_f1_2, temp_f2, ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
             fn_80013454((*( f32 *)(void *)&__m2c_bw1), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
-  temp_r5 = (void *) (temp_r3 + ((1 - var_r24) * 0x84));
-   temp_f7 = (temp_f29 * lbl_80385AF8) / temp_f30;
+  temp_f7 = (temp_f29 * lbl_80385AF8) / temp_f30;
+             temp_r5 = (void *) (temp_r3 + ((1 - var_r24) * 0x84));
             temp_f3 = M2C_FIELD(temp_r5, f32 *, 0x240) - sp30;
-            *((s32 *) &sp30) = temp_f3;
+            sp30 = temp_f3;
             temp_f3_2 = (temp_f28 * temp_f3) + sp24;
             temp_f2_2 = M2C_FIELD(temp_r5, f32 *, 0x244) - sp34;
             sp34 = temp_f2_2;

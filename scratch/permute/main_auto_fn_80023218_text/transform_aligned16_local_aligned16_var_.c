@@ -46,8 +46,8 @@ void fn_80023218(u32 arg0) {
     }
     arg_sp50 = M2C_FIELD(&lbl_8020A030, f64 *, 0);
     arg_sp58 = M2C_FIELD(&lbl_8020A030, f64 *, 8);
-    arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
-    arg_sp68 = M2C_FIELD(&lbl_8020A030, f64 *, 0x18);
+  arg_sp68 = M2C_FIELD(&lbl_8020A030, f64 *, 0x18);
+     arg_sp58 = M2C_FIELD(temp_r3, f32 *, 0xB0);
     arg_sp50 = M2C_FIELD(temp_r3, f32 *, 0x90);
     arg_sp54 = M2C_FIELD(temp_r3, f32 *, 0xA0);
     arg_sp68 = M2C_FIELD(temp_r3, f32 *, 0xB4);

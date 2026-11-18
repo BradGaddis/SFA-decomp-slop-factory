@@ -18,7 +18,7 @@ u32 fn_8018AB98(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 temp_r3_4;
     u32 temp_r7;
 
-    spC * u8;
+    u8 *spC;
     temp_r31 = M2C_FIELD(arg1, s32 *, 0);
     if ((temp_r31 < 0) || (temp_r31 >= 0x100)) {
         return 0x80000019U;
@@ -43,7 +43,7 @@ u32 fn_8018AB98(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     }
     OSRestoreInterrupts(temp_r27_2);
     fn_801944B8(arg1);
-    temp_r3_3 = fn_8018CE38((s32) M2C_FIELD(arg1, u32 *, 8), temp_r31 + 1);
+    temp_r3_3 = fn_8018CE38((s32) M2C_FIELD(arg1, u32 *, 8), 1 + temp_r31);
     if (temp_r3_3 >= 0) {
         temp_r26_2 = temp_r3_3 * 0x48;
         temp_r3 = fn_8018A130((s32) (s8) M2C_FIELD(((u8 *)&temp_r26_2 + lbl_802FD048), u8 *, 0x34), (s32) &sp8);

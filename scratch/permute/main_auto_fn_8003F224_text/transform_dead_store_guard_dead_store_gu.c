@@ -2,11 +2,11 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 extern f32 lbl_80385AA8;
-extern f32 lbl_80385B00;
+extern const f32 lbl_80385B00;
 extern const f32 lbl_80387540;
 extern const f32 lbl_80387544;
-extern f32 lbl_80387560;
-extern f64 lbl_80387578;
+extern const f32 lbl_80387560;
+extern const f64 lbl_80387578;
 extern const f64 lbl_80387580;
 extern const f32 lbl_80387588;
 extern const f32 lbl_8038758C;
@@ -237,9 +237,9 @@ block_25:
     fn_8003C614(temp_r30 + 0x180, (s32) &arg_sp34);
     M2C_FIELD(temp_r30, s32 *, 0x180) = (s32) (M2C_FIELD(temp_r30, s32 *, 0x180) - M2C_FIELD(M2C_FIELD(temp_r29_4, void **, 0x88), s32 *, 4));
     M2C_FIELD(temp_r30, s32 *, 0x190) = arg_spB0;
-    M2C_FIELD(temp_r30, s32 *, 0x194) = (s32) (arg_spB4 - M2C_FIELD(M2C_FIELD(temp_r29_4, void **, 0x88), s32 *, 4));
+    if (M2C_FIELD(temp_r30, s32 *, 0x190)) M2C_FIELD(temp_r30, s32 *, 0x194) = (s32) (arg_spB4 - M2C_FIELD(M2C_FIELD(temp_r29_4, void **, 0x88), s32 *, 4));
     M2C_FIELD(temp_r30, s32 *, 0x198) = arg_spB8;
-    if (M2C_FIELD(temp_r30, s32 *, 0x198)) M2C_FIELD(temp_r30, f32 *, 0x19C) = arg_spBC;
+    M2C_FIELD(temp_r30, f32 *, 0x19C) = arg_spBC;
     M2C_FIELD(temp_r30, f32 *, 0x1A0) = arg_spC0;
     M2C_FIELD(temp_r30, f32 *, 0x1B4) = (f32) M2C_FIELD(temp_r30, f32 *, 0x1C8);
     M2C_FIELD(temp_r30, f32 *, 0x1B8) = (f32) M2C_FIELD(temp_r30, f32 *, 0x1CC);

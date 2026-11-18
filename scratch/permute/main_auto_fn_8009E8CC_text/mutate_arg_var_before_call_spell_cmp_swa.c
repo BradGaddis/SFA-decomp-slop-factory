@@ -12,7 +12,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8020B8D0;
 __declspec(section ".data") extern M2C_UNK lbl_80234F00;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 extern u32 lbl_80385FB8;
-extern f32 lbl_803889DC;
+extern const f32 lbl_803889DC;
 extern const M2C_UNK lbl_80388A3C;
 extern const M2C_UNK lbl_80388A44;
 
@@ -36,7 +36,7 @@ extern u32 fn_8009E8C8();
     void *temp_r22;
     u8 *var_r22;
 
-    if ((u32) lbl_80385FB8) {
+    if ((u32) lbl_80385FB8 != 0) {
         fn_8003CFD0((u32) &lbl_802B2900, lbl_80385FB8);
         lbl_80385FB8 = 0;
     }

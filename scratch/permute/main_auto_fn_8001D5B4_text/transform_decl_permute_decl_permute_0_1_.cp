@@ -13,9 +13,9 @@ __declspec(section ".data") extern M2C_UNK lbl_802A2D0C;
 extern "C" u32 fn_8001D5B4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
     s32 temp_r30;
     u32 var_r3;
-    u8 var_r6;
-    u8 __attribute__((aligned(16))) temp_r7;
+    u8 temp_r7;
     u8 temp_r3;
+    u8 var_r6;
     u8 *temp_r7_2;
     u8 *temp_r7_3;
     void *temp_r7_4;

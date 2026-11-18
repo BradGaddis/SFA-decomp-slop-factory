@@ -20,14 +20,14 @@ s32 fn_8_30444(u8 * __restrict arg0, s32 arg1, s32 arg3) {
     u8 *self = arg0;
     M2C_UNK *sp10;
     void **spC;
-    void *sp8;
+    s32 temp_r5;
     M2C_UNK **temp_r4;
-    f32 temp_f1_2;
+    M2C_UNK *temp_r0;
     M2C_UNK *temp_r3;
     M2C_UNK *temp_r4_2;
     f32 temp_f1;
-    M2C_UNK *temp_r0;
-    s32 temp_r5;
+    f32 temp_f1_2;
+    void *sp8;
     s32 temp_r6;
     u32 temp_r7;
     s32 var_r6;

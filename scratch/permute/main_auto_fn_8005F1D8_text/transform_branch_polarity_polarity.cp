@@ -65,7 +65,7 @@ extern "C" P *fn_8005F1D8(void *arg0) {
         return p;
     }
         p->f0e = 0x50;
-        (*p).f1c = lbl_8020A750;
+        p->f1c = lbl_8020A750;
         fn_8001A8AC();
         fn_80016FA8();
         fn_80018960();

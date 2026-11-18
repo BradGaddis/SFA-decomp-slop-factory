@@ -25,10 +25,10 @@ extern const f32 lbl_803896E4;
 extern void *memcpy(...);
 void fn_800E6A80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
     M2C_UNK spF0;
-    M2C_UNK spE4;
     s32 spE0;
-    s32 spDC;
-    s32 spD8;
+    M2C_UNK spE4;
+    s32 __attribute__((aligned(16))) spDC;
+    s32 __attribute__((aligned(16))) spD8;
     s32 spD4;
     s32 spD0;
     s32 spCC;
@@ -95,8 +95,8 @@ void fn_800E6A80(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     void *temp_r5_3;
     void *temp_r5_4;
     u8 phi_r4;
-    u32 *phi_r5;
     u8 phi_r4_2;
+    u32 *phi_r5;
 
     spB8 = NULL;
     spBC = -1U;

@@ -26,7 +26,7 @@ void fn_801AC364(u32 arg0, u32 arg1) {
     s32 phi_r8_4;
 
     temp_cr0_eq = arg0 == 0;
-    if (temp_cr0_eq == 0) {
+    if (temp_cr0_eq != 0) {
         if (temp_cr0_eq != 0) {
             phi_r0 = -1;
         } else {
@@ -65,8 +65,8 @@ loop_8:
                 return;
             }
             if ((s32) arg1 == 0) {
-  phi_r4 = (void *) arg0;
-                 phi_r7 = 0;
+                phi_r7 = 0;
+                phi_r4 = (void *) arg0;
 loop_29:
                 if (phi_r7 >= (s8) M2C_FIELD(arg0, u8 *, 3)) {
                     M2C_FIELD(arg0, u8 *, 1) = (u8) (M2C_FIELD(arg0, u8 *, 1) & 2);

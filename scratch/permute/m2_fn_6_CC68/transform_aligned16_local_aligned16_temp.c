@@ -8,9 +8,9 @@ extern M2C_UNK lbl_8029E460;
 
 void fn_6_CC68(u8 *arg0) {
     u16 s0;
-    s32 temp_ctr;
+    s32 __attribute__((aligned(16))) temp_ctr;
     s32 temp_ctr_2;
-    s32 __attribute__((aligned(16))) temp_r0_9;
+    s32 temp_r0_9;
     s32 temp_r27;
     s8 temp_r3_5;
     u8 temp_r0;
@@ -36,10 +36,10 @@ void fn_6_CC68(u8 *arg0) {
     s32 phi_ctr;
     M2C_UNK *phi_r3_2;
     M2C_UNK *phi_r5;
-    u32 b0;
+    s32 phi_ctr_2;
     u8 *phi_r26;
     s32 phi_r27;
-    s32 phi_ctr_2;
+    u32 b0;
 
     fn_80177900(0x80000001U);
     memcpy(arg0 + 0x2DC, &lbl_802995E0 + 0x44, 0xF0);

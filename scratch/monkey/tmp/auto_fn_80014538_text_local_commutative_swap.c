@@ -2,7 +2,7 @@
 
 
 extern "C" {
-void fn_80014538(void * __restrict arg0, void * __restrict arg1, void * __restrict arg2) {
+void fn_80014538(__restrict * void arg0, void * __restrict arg1, void * __restrict arg2) {
     u16 s0;
     void *self = arg0;
     f32 sp34;
@@ -80,7 +80,7 @@ void fn_80014538(void * __restrict arg0, void * __restrict arg1, void * __restri
     temp_f2 = (temp_f9 * temp_f28) + ((temp_f27 * temp_f8) + (temp_f13 * temp_f1));
     M2C_FIELD(self, f32 *, 0xC) = temp_f3;
     M2C_FIELD(self, f32 *, 0x10) = temp_f2;
-    temp_f1_2 = (temp_f28 * temp_f6) + ((temp_f27 * temp_f5) + (temp_f0 * temp_f13));
+    temp_f1_2 = (temp_f28 * temp_f6) + ((temp_f27 * temp_f5) + (temp_f13 * temp_f0));
     temp_f0_2 = (temp_f29 * temp_f12) + ((temp_f13_2 * temp_f11) + (temp_f30 * temp_f26));
     M2C_FIELD(self, f32 *, 0x14) = temp_f1_2;
     temp_f13_3 = (temp_f29 * temp_f9) + ((temp_f13_2 * temp_f8) + (temp_f30 * temp_f1));

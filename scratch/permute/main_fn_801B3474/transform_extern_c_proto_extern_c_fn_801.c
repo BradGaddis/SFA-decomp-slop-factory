@@ -6,7 +6,7 @@ __declspec(section ".data") extern u8 lbl_8036C148[];
 __declspec(section ".data") extern u8 lbl_8036C150[];
 __declspec(section ".data") extern u8 lbl_8036C154[];
 
-u32 fn_801B3474(u32 arg0, u32 arg1) {
+extern "C" u32 fn_801B3474(u32 arg0, u32 arg1) {
     M2C_UNK sp10;
     M2C_UNK sp8;
     s32 temp_r3_4;
@@ -96,7 +96,7 @@ block_11:
 block_12:
     temp_r3_2 = var_r5_2 & 0xF;
     var_r31 += temp_r3_2;
-    if (var_r31 < 0x20) {
+    if ((var_r31 < 0x20) != 0) {
         goto block_14;
     }
     var_r31 -= 0x20;
@@ -346,5 +346,5 @@ block_66:
     temp_r6_5 = (void *) (M2C_FIELD(arg1, M2C_UNK *, 0));
     M2C_FIELD(temp_r6_5, M2C_UNK (**)(u32, M2C_UNK, s32, void *), 0x20)(arg1, 0, arg0 + 0x1308, temp_r6_5);
     temp_r6 = (void *) (M2C_FIELD(arg1, M2C_UNK *, 0));
-    extern "C" return fn_801B5A58(arg1, (u32) M2C_FIELD(temp_r6, u64 (**)(u32, M2C_UNK, M2C_UNK *, void *), 0x1C)(arg1, 1, &sp8, temp_r6), ((s32)0));
+    return fn_801B5A58(arg1, (u32) M2C_FIELD(temp_r6, u64 (**)(u32, M2C_UNK, M2C_UNK *, void *), 0x1C)(arg1, 1, &sp8, temp_r6), ((s32)0));
 }

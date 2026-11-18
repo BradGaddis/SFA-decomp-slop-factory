@@ -3,7 +3,7 @@
 __declspec(section ".data") extern M2C_UNK lbl_80223560;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802C07B0;
-extern f32 lbl_80385F24;
+extern volatile f32 lbl_80385F24;
 extern const f32 lbl_803885C8;
 extern const f32 lbl_803885E8;
 extern const f32 lbl_803885EC;
@@ -52,7 +52,7 @@ u32 fn_80090470(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     var_f2 = farg1;
     var_f3 = farg2;
     var_f4 = farg3;
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x38) == 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x38) == 0) {
         var_r3_2 = &lbl_802C07B0;
         var_ctr = 0x10;
         do {

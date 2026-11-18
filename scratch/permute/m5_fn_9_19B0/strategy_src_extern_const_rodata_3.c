@@ -41,8 +41,8 @@ void fn_9_19B0(void *arg0) {
     u32 temp_r31;
     u32 temp_r3_9;
     u32 temp_r5_2;
-    u32 temp_r5_5;
     u32 temp_r5_4;
+    u32 temp_r5_5;
     void *temp_r3_2;
     void *temp_r3_3;
     void *temp_r3_4;

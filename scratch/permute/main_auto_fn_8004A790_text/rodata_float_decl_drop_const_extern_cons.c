@@ -14,9 +14,9 @@ extern f32 lbl_80387818;
 extern f32 lbl_8038781C;
 
     extern M2C_UNK fn_8004AB50;
-    extern M2C_UNK fn_8004AC68;
-    extern M2C_UNK fn_8004ADD8;
-    extern M2C_UNK fn_8004AE38;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8004AC68;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8004ADD8;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8004AE38;
     extern M2C_UNK fn_80050DD8;
     extern M2C_UNK fn_80050DB0;
 u32 fn_8004A790(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
@@ -28,8 +28,8 @@ u32 fn_8004A790(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     f32 spC;
     f32 sp8;
     f32 temp_f2;
-    f32 var_f1;
     f32 temp_f4;
+    f32 var_f1;
     s32 *temp_r3_3;
     s32 var_r6;
     u32 temp_r3;

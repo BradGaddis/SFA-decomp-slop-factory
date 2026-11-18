@@ -10,9 +10,9 @@ extern u8 *lbl_80386450;
 
 s32 fn_11_31198(void) {
     s32 temp_ctr;
-    s32 temp_ctr_2;
+    s32 __attribute__((aligned(16))) temp_ctr_2;
     s32 temp_r24;
-    s32 __attribute__((aligned(16))) temp_r25;
+    s32 temp_r25;
     s32 temp_r8;
     u32 temp_r31;
     void *temp_r3;

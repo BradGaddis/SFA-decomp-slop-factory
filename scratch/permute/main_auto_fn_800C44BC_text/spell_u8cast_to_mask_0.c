@@ -5,7 +5,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8029A8B0;
 __declspec(section ".data") extern M2C_UNK lbl_8029E460;
 __declspec(section ".data") extern M2C_UNK lbl_802B2900;
 __declspec(section ".data") extern u8 lbl_802D26D0;
-extern void *lbl_80386140;
+extern void lbl_80386140[];
 extern const u8 lbl_80389188;
 extern const u8 lbl_80389190;
 
@@ -54,11 +54,11 @@ void fn_800C44BC(u32 arg0) {
         return;
     default:                                        /* switch 1 */
     case 1:                                         /* switch 1 */
-  phi_r24 = &lbl_8029A8B0;
-         phi_r23 = 0;
+  phi_r23 = 0;
+   phi_r24 = &lbl_8029A8B0;
         phi_ctr = 4;
         do {
-  temp_r8 = temp_r22 & 0x40004;
+  temp_r8 = temp_r22 & ~0xFFFBFFFB;
              temp_r22 = M2C_FIELD(phi_r24, u32 *, 8);
             temp_r20 = temp_r22 & 0x810;
             temp_r21 = temp_r22 & 0x80008;

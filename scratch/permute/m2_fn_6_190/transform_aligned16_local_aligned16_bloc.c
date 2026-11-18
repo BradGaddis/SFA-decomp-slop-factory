@@ -33,10 +33,10 @@ void fn_6_190(u8 *arg0, void *arg1, s32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     s32 __attribute__((aligned(16))) var_r27;
     s32 __attribute__((aligned(16))) var_r27_2;
     u16 *temp_r4;
-    u32 __attribute__((aligned(16))) temp_r4_2;
+    u32 temp_r4_2;
     u32 temp_ret;
-    u32 var_r26;
-    u32 var_r26_2;
+    u32 __attribute__((aligned(16))) var_r26;
+    u32 __attribute__((aligned(16))) var_r26_2;
 
     fn_801775E4();
     fn_8015D1C4();
@@ -44,9 +44,9 @@ void fn_6_190(u8 *arg0, void *arg1, s32 arg2, f32 farg0, f32 farg1, f32 farg2, f
     fn_8017703C(farg0, farg1, farg2, farg3, lbl_6_rodata_78, lbl_6_rodata_7C);
     fn_801800C4(arg0 + 0xD0, arg0 + 0xE0, arg0 + 0xF0);
     if (!(M2C_FIELD(arg0, f32 *, 0x74) < lbl_6_rodata_80)) {
-        goto __attribute__((aligned(16))) block_2;
+        goto block_2;
     }
-    goto block_3;
+    goto __attribute__((aligned(16))) block_3;
 block_2:
 block_3:
     fn_8009F818(M2C_FIELD(arg0, s32 *, 0x2AC), (arg2 * 2) + ((s8) M2C_FIELD(arg1, u8 *, 0x11) * 5) + (s8) M2C_FIELD(arg1, u8 *, 0x12) + 3);

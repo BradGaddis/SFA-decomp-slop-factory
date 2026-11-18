@@ -1,39 +1,45 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_8001CDA4();
 
 __declspec(section ".data") extern M2C_UNK lbl_80223560;
 __declspec(section ".data") extern M2C_UNK lbl_8022A350;
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802BD0B0;
 __declspec(section ".data") extern M2C_UNK lbl_802BD0D8;
-extern f32 lbl_80385B00;
-extern s32 lbl_80385B04;
-extern u32 lbl_80385B30;
-extern u32 lbl_80385B34;
-extern s32 lbl_80385DCC;
-extern f32 lbl_80385DE0;
-extern s32 lbl_80385DE4;
-extern u8 lbl_80385E30;
-extern f32 lbl_80385E34;
-extern s32 lbl_80385E38;
-extern s32 lbl_80385E44;
-extern s16 lbl_80385E6A;
-extern const f32 lbl_80387DE8;
-extern const f32 lbl_80387DEC;
-extern const f32 lbl_80387E28;
-extern const f32 lbl_80387E68;
-extern const f32 lbl_80387EC8;
-extern const f32 lbl_80387FA8;
-extern const f32 lbl_80387FAC;
-extern const f32 lbl_80387FB0;
-extern f32 lbl_80387FB4;
-extern f32 lbl_80387FB8;
+ f32 lbl_80385B00;
+ s32 lbl_80385B04;
+ u32 lbl_80385B30;
+ u32 lbl_80385B34;
+ s32 lbl_80385DCC;
+ f32 lbl_80385DE0;
+ s32 lbl_80385DE4;
+ u8 lbl_80385E30;
+ f32 lbl_80385E34;
+ s32 lbl_80385E38;
+ s32 lbl_80385E44;
+ s16 lbl_80385E6A;
+ const f32 lbl_80387DE8;
+ const f32 lbl_80387DEC;
+ const f32 lbl_80387E28;
+ const f32 lbl_80387E68;
+ const f32 lbl_80387EC8;
+ const f32 lbl_80387FA8;
+ const f32 lbl_80387FAC;
+ const f32 lbl_80387FB0;
+ f32 lbl_80387FB4;
+ f32 lbl_80387FB8;
 
-u32 fn_80071288(f32 farg0, f32 farg1, f32 farg2, M2C_UNK *arg1) {
+ u32 fn_80071288(f32 farg0, f32 farg1, f32 farg2, M2C_UNK *arg1) {
     M2C_UNK (*temp_r12)(M2C_UNK *);
     M2C_UNK *var_r4;
     f32 temp_f2;
-    f32 temp_f3;
     f32 var_f2;
+    f32 temp_f3;
     u32 var_r5;
 
     *((s32 *) &var_r4) = arg1;
@@ -49,8 +55,8 @@ u32 fn_80071288(f32 farg0, f32 farg1, f32 farg2, M2C_UNK *arg1) {
     }
     var_r5 = lbl_80385B34;
 block_4:
-    var_r4 = (M2C_UNK *)0x43300000;
-    var_f2 = (lbl_80387EC8 * (f32) var_r5) / (f32) (*(u32 *)0x800000F8 / 240);
+  var_f2 = (lbl_80387EC8 * (f32) var_r5) / (f32) (*(u32 *)0x800000F8 / 240);
+     var_r4 = (M2C_UNK *)0x43300000;
     if (!(lbl_80385B00 > lbl_80387DE8)) {
         goto block_6;
     }

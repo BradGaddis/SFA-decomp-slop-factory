@@ -9,22 +9,21 @@ extern const f32 lbl_8038A790;
 extern const f32 lbl_8038A794;
 
 u32 fn_8011E9A4(u32 arg0) {
-    u8 sp_frame[28] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x20))
-#define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
-#define arg_sp18 (*(M2C_UNK *)(sp_frame - 0x8))
-#define arg_sp20 (*(f32 *)(sp_frame + 0x0))
-#define arg_sp24 (*(f32 *)(sp_frame + 0x4))
-#define arg_sp28 (*(f32 *)(sp_frame + 0x8))
-#define arg_sp30 (*(f32 *)(sp_frame + 0x10))
-#define arg_sp34 (*(f32 *)(sp_frame + 0x14))
-#define arg_sp38 (*(f32 *)(sp_frame + 0x18))
 
     s32 var_r3;
     s32 var_r3_2;
     u8 temp_r0;
     u32 *temp_r4;
     u8 temp_r3;
+    f32 arg_sp38;
+    f32 arg_sp34;
+    f32 arg_sp30;
+    f32 arg_sp28;
+    f32 arg_sp24;
+    f32 arg_sp20;
+    M2C_UNK arg_sp18;
+    M2C_UNK arg_sp10;
+    void* arg_sp0;
 
     temp_r4 = M2C_FIELD(arg0, u32 **, 0x10);
     if ((u32) M2C_FIELD(arg0, u32 *, 0x110) != (u32) temp_r4) {
@@ -90,7 +89,7 @@ block_18:
     arg_sp34 = M2C_FIELD(arg0, f32 *, 0x74);
     arg_sp38 = M2C_FIELD(arg0, f32 *, 0x78);
 block_19:
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) > 0) {
         goto block_25;
     }
     temp_r3 = M2C_FIELD(arg0, u8 *, 0x10E);

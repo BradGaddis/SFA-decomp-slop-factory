@@ -1,3 +1,5 @@
+#pragma ppc_unroll_factor_limit 1
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 u32 fn_801AF4EC(u32 arg0, u32 arg1, u32 arg2) {
@@ -14,18 +16,18 @@ u32 fn_801AF4EC(u32 arg0, u32 arg1, u32 arg2) {
     s32 sp30;
     s32 sp2C;                                       /* compiler-managed */
     s32 sp28;
-    s32 temp_r5;
+    u32 sp24;
     s32 sp1C;
-    s32 sp18;
+    s32 temp_r3_3;
     s32 sp14;
     s32 sp10;
     s32 spC;
     s32 sp8;
     s32 temp_r3_2;
-    s32 temp_r3_3;
+    s32 sp18;
     s32 temp_r3_5;
     s32 temp_r4_2;
-    u32 sp24;
+    s32 temp_r5;
     s32 var_r5;
     u32 temp_r3;
     u32 temp_r3_4;
@@ -81,7 +83,7 @@ u32 fn_801AF4EC(u32 arg0, u32 arg1, u32 arg2) {
     } else if ((s32) M2C_FIELD(arg0, s32 *, 0x14) == 0) {
         sp48 = temp_r3_5 / 4;
     } else {
-        sp48 = temp_r3_5;
+        *((s32 *) &sp48) = temp_r3_5;
     }
     if (fn_801ADC34() == 1) {
         var_r5 = M2C_FIELD(arg0, s32 *, 0x40);

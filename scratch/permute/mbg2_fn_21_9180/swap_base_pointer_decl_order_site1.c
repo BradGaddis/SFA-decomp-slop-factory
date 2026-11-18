@@ -1,13 +1,13 @@
 #include "types.h"
 
-extern M2C_UNK fn_21_6060();                /* extern */
-extern M2C_UNK fn_21_7C80(); /* extern */
-extern M2C_UNK fn_21_8980();           /* extern */
-extern M2C_UNK fn_21_8E40();                               /* extern */
+M2C_UNK fn_21_6060(void *, M2C_UNK);                /* extern */
+M2C_UNK fn_21_7C80(M2C_UNK, void *, void *, void *, void *, void *, void *, void *); /* extern */
+M2C_UNK fn_21_8980(M2C_UNK *, M2C_UNK *);           /* extern */
+M2C_UNK fn_21_8E40();                               /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_21_bss_18;
 __declspec(section ".data") extern M2C_UNK lbl_21_data_7390;
-__declspec(section ".data") extern const f32 lbl_21_rodata_174;
-__declspec(section ".data") extern const f32 lbl_21_rodata_178;
+__declspec(section ".data") extern f32 lbl_21_rodata_174;
+__declspec(section ".data") extern f32 lbl_21_rodata_178;
 
 void fn_21_9180(M2C_UNK arg_sp0) {
     s32 temp_r3;
@@ -71,32 +71,27 @@ void fn_21_9180(M2C_UNK arg_sp0) {
     fn_21_7C80(0, temp_r4, temp_r5, temp_r6, temp_r7, temp_r8, temp_r9, temp_r10);
     fn_21_8E40();
     temp_r3 = VIGetTvFormat();
-    if (temp_r3 == 2) {
+    if (temp_r3 != 2) {
+        if (temp_r3 < 2) {
+            if (temp_r3 != 0) {
+                goto block_7;
+            }
+            goto block_6;
+        }
+        if (temp_r3 != 5) {
+block_7:
+            M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3B4) = 2;
+            M2C_FIELD(&lbl_21_data_7390, f32 *, 0x3B8) = (f32) lbl_21_rodata_178;
+            M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3A8) = 0x280;
+            M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3AC) = 0x280;
+            M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3B0) = 0xA0;
+            M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3BC) = 0x32;
+            return;
+        }
         goto block_6;
     }
-    if (temp_r3 >= 2) {
-        goto block_4;
-    }
-    if (temp_r3 == 0) {
-        goto block_6;
-    }
-    goto block_7;
-block_4:
-    if (temp_r3 == 5) {
-        goto block_6;
-    }
-    goto block_7;
 block_6:
     M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3B4) = 2;
     M2C_FIELD(&lbl_21_data_7390, f32 *, 0x3B8) = (f32) lbl_21_rodata_174;
     M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3BC) = 0x3C;
-    return;
-block_7:
-    M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3B4) = 2;
-    M2C_FIELD(&lbl_21_data_7390, f32 *, 0x3B8) = (f32) lbl_21_rodata_178;
-    M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3A8) = 0x280;
-    M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3AC) = 0x280;
-    M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3B0) = 0xA0;
-    M2C_FIELD(&lbl_21_data_7390, s32 *, 0x3BC) = 0x32;
-    return;
 }

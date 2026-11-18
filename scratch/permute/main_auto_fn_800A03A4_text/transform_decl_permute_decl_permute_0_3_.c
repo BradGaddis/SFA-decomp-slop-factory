@@ -131,12 +131,12 @@ block_23:
 block_25:
     __m2c_bw1 = (fn_800A8E6C(0x46, temp_r30_2));
     temp_ret = fn_800A8278(0x1F4U, temp_r3, (u32) var_r29, (*( f32 *)(void *)&__m2c_bw1));
-    var_r3 = temp_ret;
+    *((s32 *) &var_r3) = temp_ret;
     var_r4_2 = (u32) (u64) temp_ret;
     goto block_27;
 block_26:
-    temp_ret_2 = fn_800A6FE8((void *) arg1);
-    temp_r3_2 = temp_ret_2;
+  temp_r3_2 = temp_ret_2;
+   temp_ret_2 = fn_800A6FE8((void *) arg1);
     temp_r3_3 = fn_800A8534(temp_r3, (u32) (u64) temp_ret_2, (*( f32 *)(void *)&(temp_ret_2)));
     temp_r3_4 = (0x1E0 - temp_r3_2) - temp_r3_3;
     temp_r31 = ((s32) ((temp_r3_4 >> 0x1FU) + temp_r3_4) >> 1) + 0x38;

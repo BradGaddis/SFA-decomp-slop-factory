@@ -7,7 +7,7 @@ __declspec(section ".data") extern f32 lbl_11_rodata_A98;
 __declspec(section ".data") extern const f32 lbl_11_rodata_AA0;
 __declspec(section ".data") extern f32 lbl_11_rodata_AA4;
 __declspec(section ".data") extern f32 lbl_11_rodata_AA8;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 
 void fn_11_F298(u8 *arg0) {
                     arg_sp30 = lbl_11_rodata_A88;
@@ -58,9 +58,9 @@ void fn_11_F298(u8 *arg0) {
                     arg_sp34 = lbl_11_rodata_A98 * temp_f3;
                     arg_sp38 = lbl_11_rodata_AA8 * temp_f3;
                     fn_8015D1C4();
-                    temp_ret = fn_8015D484(M2C_FIELD(arg0, u32 *, 0x94));
-                    temp_ret_2 = fn_8015D2A4(M2C_FIELD(arg0, u32 *, 0x90), (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret)));
-                    fn_8015D660(M2C_FIELD(arg0, u32 *, 0x98), (u32) (u64) temp_ret_2, (*( f32 *)(void *)&(temp_ret_2)));
+                    fn_8015D484(M2C_FIELD(arg0, u32 *, 0x94));
+                    fn_8015D2A4(M2C_FIELD(arg0, u32 *, 0x90));
+                    fn_8015D660(M2C_FIELD(arg0, u32 *, 0x98));
                     fn_8015EAE8(&arg_sp30, &arg_sp30);
                     fn_8015E874(&arg_sp30, arg0 + 0x80, &arg_sp30);
                     fn_800D335C((u32) &arg_sp10, 0U, 0U, 0x229U, (u32) &arg_sp30, 0U, 0U, 1U, lbl_11_rodata_AA4);

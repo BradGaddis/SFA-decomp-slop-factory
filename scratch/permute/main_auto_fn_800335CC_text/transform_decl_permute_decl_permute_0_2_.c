@@ -31,8 +31,8 @@ extern const f32 lbl_803873DC;
 
 u32 fn_800335CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 __m2c_bw1;
-    f32 __m2c_bw3;
     f32 __m2c_bw4;
+    f32 __m2c_bw3;
     f32 __m2c_bw2;
     f32 __m2c_bw5;
     f32 __m2c_bw6;
@@ -197,8 +197,8 @@ u32 fn_800335CC(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     if (((s32) var_r22 < 0) || ((s32) var_r22 >= 0x81)) {
         var_r22 = 0;
     }
-    M2C_FIELD(arg1, u8 *, 0x22) = (var_r22 & 0xFF);
-    temp_r31_2 = (unsigned char *) (temp_r31 + (var_r22 * 4));
+    M2C_FIELD(arg1, u8 *, 0x22) = (u8) var_r22;
+    temp_r31_2 = (unsigned char *)(temp_r31 + (var_r22 * 4));
     temp_r21 = (u8 *)&lbl_802A3050 + (var_r22 * 0x28);
     fn_80176FD8(&lbl_80385CF0, &lbl_80385CF4, &lbl_80385CF8, &lbl_80385CFC, NULL, NULL);
     var_f3 = lbl_80385CF8;
@@ -264,8 +264,8 @@ block_41:
         if ((s16) M2C_FIELD(arg1, s16 *, 0x20) >= 0) {
             arg_sp24 = lbl_80387380;
             if ((s16) var_r23 > 0) {
-                arg_sp8 = (int) (&arg_sp80);
-                arg_spC = (int) (&arg_sp24);
+                arg_sp8 = (int)(&arg_sp80);
+                arg_spC = (int)(&arg_sp24);
                 arg_sp10 = ((u32) ((s32)0) >> 0x1DU) & 1;
                 var_r30 = fn_8003488C(arg0, (u32) temp_r21, (u32) M2C_FIELD(arg1, s16 *, 0x1C), (u32) M2C_FIELD(arg1, s16 *, 0x1E), (u32) var_r23, arg2, arg1 + 0x10, arg1 + 4, (f32) M2C_FIELD(temp_r21, s16 *, 2));
             } else {
@@ -410,7 +410,7 @@ block_71:
                 if (temp_r4_4 == (u32) M2C_FIELD(temp_r22, u32 *, 4)) {
                     temp_r3_5 = fn_80025BE4((s32) temp_r3_4, (s32) temp_r4_4);
                     if (temp_r3_5 != 0) {
-                        var_r6_2 = (unsigned char *) (temp_r3_5 + 0x40);
+                        var_r6_2 = (unsigned char *)(temp_r3_5 + 0x40);
                     } else {
                         var_r6_2 = NULL;
                     }

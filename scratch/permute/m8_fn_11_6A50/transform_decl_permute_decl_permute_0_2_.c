@@ -11,7 +11,7 @@ extern M2C_UNK fn_11_42A0C(); /* extern */
 extern M2C_UNK fn_11_78E0(); /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_11_data_C0;
 __declspec(section ".data") extern f32 lbl_11_rodata_7A8;
-__declspec(section ".data") extern f32 lbl_11_rodata_7AC;
+__declspec(section ".data") extern const f32 lbl_11_rodata_7AC;
 __declspec(section ".data") extern f32 lbl_11_rodata_7B0;
 __declspec(section ".data") extern f32 lbl_11_rodata_7B4;
 __declspec(section ".data") extern f32 lbl_11_rodata_7B8;
@@ -28,79 +28,83 @@ extern f32 lbl_80385B08;
 extern u8 lbl_80385C90;
 
 void fn_11_6A50(u8 *arg0) {
-    u8 sp_frame[384] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x40))
-#define arg_sp10 (*(s32 *)(sp_frame - 0x30))
-#define arg_sp14 (*(s32 *)(sp_frame - 0x2C))
-#define arg_sp18 (*(M2C_UNK *)(sp_frame - 0x28))
-#define arg_sp20 (*(s32 *)(sp_frame - 0x20))
-#define arg_sp24 (*(s32 *)(sp_frame - 0x1C))
-#define arg_sp28 (*(M2C_UNK *)(sp_frame - 0x18))
-#define arg_sp30 (*(s32 *)(sp_frame - 0x10))
-#define arg_sp34 (*(s32 *)(sp_frame - 0xC))
-#define arg_sp38 (*(s32 *)(sp_frame - 0x8))
-#define arg_sp3C (*(s32 *)(sp_frame - 0x4))
-#define arg_sp40 (*(s32 *)(sp_frame + 0x0))
-#define arg_sp44 (*(s32 *)(sp_frame + 0x4))
-#define arg_sp48 (*(s32 *)(sp_frame + 0x8))
-#define arg_sp4C (*(s32 *)(sp_frame + 0xC))
-#define arg_sp50 (*(M2C_UNK *)(sp_frame + 0x10))
-#define arg_sp58 (*(s32 *)(sp_frame + 0x18))
-#define arg_sp5C (*(s32 *)(sp_frame + 0x1C))
-#define arg_sp60 (*(M2C_UNK *)(sp_frame + 0x20))
-#define arg_sp68 (*(s32 *)(sp_frame + 0x28))
-#define arg_sp6C (*(s32 *)(sp_frame + 0x2C))
-#define arg_sp70 (*(s32 *)(sp_frame + 0x30))
-#define arg_sp74 (*(s32 *)(sp_frame + 0x34))
-#define arg_sp78 (*(s32 *)(sp_frame + 0x38))
-#define arg_sp7C (*(s32 *)(sp_frame + 0x3C))
-#define arg_sp80 (*(f32 *)(sp_frame + 0x40))
-#define arg_sp84 (*(f32 *)(sp_frame + 0x44))
-#define arg_sp88 (*(f32 *)(sp_frame + 0x48))
-#define arg_sp8C (*(f32 *)(sp_frame + 0x4C))
-#define arg_sp90 (*(f32 *)(sp_frame + 0x50))
-#define arg_sp94 (*(f32 *)(sp_frame + 0x54))
-#define arg_sp98 (*(f32 *)(sp_frame + 0x58))
-#define arg_sp9C (*(f32 *)(sp_frame + 0x5C))
-#define arg_spA0 (*(f32 *)(sp_frame + 0x60))
-#define arg_spA4 (*(f32 *)(sp_frame + 0x64))
-#define arg_spA8 (*(f32 *)(sp_frame + 0x68))
-#define arg_spAC (*(f32 *)(sp_frame + 0x6C))
-#define arg_spB0 (*(M2C_UNK *)(sp_frame + 0x70))
-#define arg_spC0 (*(f32 *)(sp_frame + 0x80))
-#define arg_spC4 (*(f32 *)(sp_frame + 0x84))
-#define arg_spC8 (*(f32 *)(sp_frame + 0x88))
-#define arg_spD0 (*(f32 *)(sp_frame + 0x90))
-#define arg_spD4 (*(f32 *)(sp_frame + 0x94))
-#define arg_spD8 (*(f32 *)(sp_frame + 0x98))
-#define arg_spE0 (*(u32 *)(sp_frame + 0xA0))
-#define arg_spE4 (*(s32 *)(sp_frame + 0xA4))
-#define arg_spE8 (*(s32 *)(sp_frame + 0xA8))
-#define arg_spF0 (*(M2C_UNK *)(sp_frame + 0xB0))
-#define arg_sp100 (*(f32 *)(sp_frame + 0xC0))
-#define arg_sp104 (*(f32 *)(sp_frame + 0xC4))
-#define arg_sp108 (*(f32 *)(sp_frame + 0xC8))
-#define arg_sp110 (*(f32 *)(sp_frame + 0xD0))
-#define arg_sp114 (*(f32 *)(sp_frame + 0xD4))
-#define arg_sp118 (*(f32 *)(sp_frame + 0xD8))
-#define arg_sp120 (*(M2C_UNK *)(sp_frame + 0xE0))
-#define arg_sp130 (*(f32 *)(sp_frame + 0xF0))
-#define arg_sp134 (*(f32 *)(sp_frame + 0xF4))
-#define arg_sp138 (*(f32 *)(sp_frame + 0xF8))
-#define arg_sp140 (*(M2C_UNK *)(sp_frame + 0x100))
-#define arg_sp150 (*(M2C_UNK *)(sp_frame + 0x110))
-#define arg_sp184 (*(M2C_UNK *)(sp_frame + 0x144))
-#define arg_sp18C (*(f32 *)(sp_frame + 0x14C))
-#define arg_sp190 (*(f32 *)(sp_frame + 0x150))
-#define arg_sp194 (*(f32 *)(sp_frame + 0x154))
-#define arg_sp198 (*(f32 *)(sp_frame + 0x158))
-#define arg_sp19C (*(f32 *)(sp_frame + 0x15C))
-#define arg_sp1A0 (*(f32 *)(sp_frame + 0x160))
-
+    f32 __m2c_bw1;
+    f32 __attribute__((aligned(16))) __m2c_bw2;
     f32 temp_f1;
-    f32 temp_f2_2;
-    f32 temp_f2;
+    f32 __m2c_bw4;
+    u8 sp_frame[400] __attribute__((aligned(16)));
+#define arg_sp0 (*(void* *)(sp_frame - 0x30))
+#define arg_sp10 (*(s32 *)(sp_frame - 0x20))
+#define arg_sp14 (*(s32 *)(sp_frame - 0x1C))
+#define arg_sp18 (*(M2C_UNK *)(sp_frame - 0x18))
+#define arg_sp20 (*(s32 *)(sp_frame - 0x10))
+#define arg_sp24 (*(s32 *)(sp_frame - 0xC))
+#define arg_sp28 (*(M2C_UNK *)(sp_frame - 0x8))
+#define arg_sp30 (*(s32 *)(sp_frame + 0x0))
+#define arg_sp34 (*(s32 *)(sp_frame + 0x4))
+#define arg_sp38 (*(s32 *)(sp_frame + 0x8))
+#define arg_sp3C (*(s32 *)(sp_frame + 0xC))
+#define arg_sp40 (*(s32 *)(sp_frame + 0x10))
+#define arg_sp44 (*(s32 *)(sp_frame + 0x14))
+#define arg_sp48 (*(s32 *)(sp_frame + 0x18))
+#define arg_sp4C (*(s32 *)(sp_frame + 0x1C))
+#define arg_sp50 (*(M2C_UNK *)(sp_frame + 0x20))
+#define arg_sp58 (*(s32 *)(sp_frame + 0x28))
+#define arg_sp5C (*(s32 *)(sp_frame + 0x2C))
+#define arg_sp60 (*(M2C_UNK *)(sp_frame + 0x30))
+#define arg_sp68 (*(s32 *)(sp_frame + 0x38))
+#define arg_sp6C (*(s32 *)(sp_frame + 0x3C))
+#define arg_sp70 (*(s32 *)(sp_frame + 0x40))
+#define arg_sp74 (*(s32 *)(sp_frame + 0x44))
+#define arg_sp78 (*(s32 *)(sp_frame + 0x48))
+#define arg_sp7C (*(s32 *)(sp_frame + 0x4C))
+#define arg_sp80 (*(f32 *)(sp_frame + 0x50))
+#define arg_sp84 (*(f32 *)(sp_frame + 0x54))
+#define arg_sp88 (*(f32 *)(sp_frame + 0x58))
+#define arg_sp8C (*(f32 *)(sp_frame + 0x5C))
+#define arg_sp90 (*(f32 *)(sp_frame + 0x60))
+#define arg_sp94 (*(f32 *)(sp_frame + 0x64))
+#define arg_sp98 (*(f32 *)(sp_frame + 0x68))
+#define arg_sp9C (*(f32 *)(sp_frame + 0x6C))
+#define arg_spA0 (*(f32 *)(sp_frame + 0x70))
+#define arg_spA4 (*(f32 *)(sp_frame + 0x74))
+#define arg_spA8 (*(f32 *)(sp_frame + 0x78))
+#define arg_spAC (*(f32 *)(sp_frame + 0x7C))
+#define arg_spB0 (*(M2C_UNK *)(sp_frame + 0x80))
+#define arg_spC0 (*(f32 *)(sp_frame + 0x90))
+#define arg_spC4 (*(f32 *)(sp_frame + 0x94))
+#define arg_spC8 (*(f32 *)(sp_frame + 0x98))
+#define arg_spD0 (*(f32 *)(sp_frame + 0xA0))
+#define arg_spD4 (*(f32 *)(sp_frame + 0xA4))
+#define arg_spD8 (*(f32 *)(sp_frame + 0xA8))
+#define arg_spE0 (*(u32 *)(sp_frame + 0xB0))
+#define arg_spE4 (*(s32 *)(sp_frame + 0xB4))
+#define arg_spE8 (*(s32 *)(sp_frame + 0xB8))
+#define arg_spF0 (*(M2C_UNK *)(sp_frame + 0xC0))
+#define arg_sp100 (*(f32 *)(sp_frame + 0xD0))
+#define arg_sp104 (*(f32 *)(sp_frame + 0xD4))
+#define arg_sp108 (*(f32 *)(sp_frame + 0xD8))
+#define arg_sp110 (*(f32 *)(sp_frame + 0xE0))
+#define arg_sp114 (*(f32 *)(sp_frame + 0xE4))
+#define arg_sp118 (*(f32 *)(sp_frame + 0xE8))
+#define arg_sp120 (*(M2C_UNK *)(sp_frame + 0xF0))
+#define arg_sp130 (*(f32 *)(sp_frame + 0x100))
+#define arg_sp134 (*(f32 *)(sp_frame + 0x104))
+#define arg_sp138 (*(f32 *)(sp_frame + 0x108))
+#define arg_sp140 (*(M2C_UNK *)(sp_frame + 0x110))
+#define arg_sp150 (*(M2C_UNK *)(sp_frame + 0x120))
+#define arg_sp184 (*(M2C_UNK *)(sp_frame + 0x154))
+#define arg_sp18C (*(f32 *)(sp_frame + 0x15C))
+#define arg_sp190 (*(f32 *)(sp_frame + 0x160))
+#define arg_sp194 (*(f32 *)(sp_frame + 0x164))
+#define arg_sp198 (*(f32 *)(sp_frame + 0x168))
+#define arg_sp19C (*(f32 *)(sp_frame + 0x16C))
+#define arg_sp1A0 (*(f32 *)(sp_frame + 0x170))
+
+    f32 __m2c_bw3;
     f32 temp_f1_2;
+    f32 temp_f2;
+    f32 temp_f2_2;
     f32 temp_f2_3;
     f32 temp_f2_4;
     f32 temp_f2_5;
@@ -130,10 +134,6 @@ void fn_11_6A50(u8 *arg0) {
     u8 *temp_r3_2;
     u8 *temp_r3_4;
 
-    f32 __m2c_bw1;
-    f32 __m2c_bw2;
-    f32 __m2c_bw3;
-    f32 __m2c_bw4;
     temp_r31 = (u8 *)&lbl_11_data_C0 + (M2C_FIELD(arg0, s32 *, 0x114) * 0x50);
     fn_801269FC(NULL, &arg_sp140);
     temp_r0 = M2C_FIELD(arg0, u32 *, 0x90);
@@ -183,8 +183,7 @@ block_9:
     __m2c_bw1 = (fn_80065284((u32) &arg_spD0, (u32) &arg_sp184, 0U, 0x20U, lbl_11_rodata_7B0));
     temp_f1 = (*( f32 *)(void *)&__m2c_bw1);
     M2C_FIELD(arg0, u32 *, 0x94) = 0U;
-    M2C_ERROR(/* unknown instruction: cror eq, gt, eq */);
-    if (temp_f1 != lbl_11_rodata_7AC) {
+    if (!(temp_f1 >= lbl_11_rodata_7AC)) {
         goto block_11;
     }
     temp_r3 = arg0 + 0x90;
@@ -245,23 +244,22 @@ block_21:
 block_23:
     temp_f2_2 = M2C_FIELD(arg0, f32 *, 0x1DC);
     var_r31 = 0;
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (temp_f2_2 != lbl_11_rodata_7AC) {
+    if (!(temp_f2_2 <= lbl_11_rodata_7AC)) {
         goto block_31;
     }
-    if (fn_80126A4C(var_f1, var_f1, M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */)) >= 0) {
+    if (fn_80126A4C(var_f1, var_f1) >= 0) {
         goto block_32;
     }
     arg_sp100 = lbl_11_rodata_7AC;
     arg_sp104 = lbl_11_rodata_7BC;
     arg_sp108 = lbl_11_rodata_7AC;
     fn_8015D1C4();
-    temp_ret = fn_8015D484(M2C_FIELD(arg0, u32 *, 0x94), M2C_ERROR(/* Read from unset register $r4 */), M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
-    temp_ret_2 = fn_8015D2A4(M2C_FIELD(arg0, u32 *, 0x90), (u32) (u64) temp_ret, M2C_ERROR(/* Read from unset register $r5 */), (*( f32 *)(void *)&(temp_ret)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
-    fn_8015D660(M2C_FIELD(arg0, u32 *, 0x98), (u32) (u64) temp_ret_2, M2C_ERROR(/* Read from unset register $r5 */), (*( f32 *)(void *)&(temp_ret_2)), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */), M2C_ERROR(/* Read from unset register $f7 */), M2C_ERROR(/* Read from unset register $f8 */));
+    temp_ret = fn_8015D484(M2C_FIELD(arg0, u32 *, 0x94));
+    temp_ret_2 = fn_8015D2A4(M2C_FIELD(arg0, u32 *, 0x90), (u32) (u64) temp_ret, (*( f32 *)(void *)&(temp_ret)));
+    fn_8015D660(M2C_FIELD(arg0, u32 *, 0x98), (u32) (u64) temp_ret_2, (*( f32 *)(void *)&(temp_ret_2)));
     fn_8015EAE8(&arg_sp100, &arg_sp100);
     fn_8015E874(&arg_sp100, arg0 + 0x80, &arg_sp100);
-    temp_ret_3 = fn_80061EE4(lbl_11_rodata_7C0, M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */), M2C_ERROR(/* Read from unset register $f5 */), M2C_ERROR(/* Read from unset register $f6 */));
+    temp_ret_3 = fn_80061EE4(lbl_11_rodata_7C0);
     if (!((*( f32 *)(void *)&(temp_ret_3)) < lbl_11_rodata_7AC)) {
         goto block_30;
     }
@@ -281,7 +279,7 @@ block_30:
 block_31:
     M2C_FIELD(arg0, f32 *, 0x1DC) = (f32) (temp_f2_2 - lbl_80385B08);
 block_32:
-    if ((s16) M2C_FIELD(arg0, s16 *, 0xDE) == (s32) M2C_FIELD(arg0, s32 *, 0x100)) {
+    if (M2C_FIELD(arg0, s16 *, 0xDE) == (s32) M2C_FIELD(arg0, s32 *, 0x100)) {
         goto block_34;
     }
     var_r31 = 1;
@@ -310,7 +308,7 @@ block_34:
     fn_800D24DC(&arg_sp70);
     arg_sp78 = arg_sp48;
     arg_sp7C = arg_sp4C;
-    fn_800D32DC(&arg_sp78, 0, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+    fn_800D32DC(&arg_sp78, 0);
     M2C_FIELD(arg0, f32 *, 0x124) = (f32) lbl_11_rodata_7C4;
     goto block_115;
 block_40:
@@ -399,8 +397,8 @@ block_60:
     goto block_115;
 block_61:
     fn_8015E8A8(&arg_spF0, &arg_sp140, &arg_sp130);
-    __m2c_bw3 = (fn_80020510(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */)));
-    __m2c_bw2 = (fn_800319F0((u32) (arg0 + 0x104), (u32) (arg0 + 0x108), (u32) &arg_spF0, (*( f32 *)(void *)&__m2c_bw3), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    __m2c_bw3 = (fn_80020510());
+    __m2c_bw2 = (fn_800319F0((u32) (arg0 + 0x104), (u32) (arg0 + 0x108), (u32) &arg_spF0, (*( f32 *)(void *)&__m2c_bw3)));
     var_f1_2 = (*( f64 *)(void *)&__m2c_bw2);
     if ((s32) M2C_FIELD(arg0, s32 *, 0x114) == 0) {
         goto block_68;
@@ -579,12 +577,11 @@ block_102:
     fn_800D24DC(&arg_sp38);
     arg_sp40 = arg_sp10;
     arg_sp44 = arg_sp14;
-    fn_800D32DC(&arg_sp40, 0, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */));
+    fn_800D32DC(&arg_sp40);
     M2C_FIELD(arg0, s32 *, 0x110) = 1;
 block_111:
     M2C_FIELD(arg0, f32 *, 0x124) = (f32) (M2C_FIELD(arg0, f32 *, 0x124) - lbl_80385B08);
-    M2C_ERROR(/* unknown instruction: cror eq, lt, eq */);
-    if (M2C_FIELD(arg0, f32 *, 0x124) != lbl_11_rodata_7AC) {
+    if (!(M2C_FIELD(arg0, f32 *, 0x124) <= lbl_11_rodata_7AC)) {
         goto block_115;
     }
     M2C_FIELD(arg0, s32 *, 0x11C) = 1;
@@ -619,7 +616,7 @@ block_119:
 block_120:
     fn_11_41E04(&arg_spB0, M2C_FIELD(arg0, s32 *, 0xC0), arg0 + 0x40);
     fn_8015E8A8(&arg_sp120, &arg_sp140, &arg_spB0);
-    __m2c_bw4 = (fn_8015ECE4(M2C_ERROR(/* Read from unset register $f1 */), M2C_ERROR(/* Read from unset register $f2 */), M2C_ERROR(/* Read from unset register $f3 */), M2C_ERROR(/* Read from unset register $f4 */)));
+    __m2c_bw4 = (fn_8015ECE4());
     if (!((*( f32 *)(void *)&__m2c_bw4) < var_f31)) {
         goto block_122;
     }

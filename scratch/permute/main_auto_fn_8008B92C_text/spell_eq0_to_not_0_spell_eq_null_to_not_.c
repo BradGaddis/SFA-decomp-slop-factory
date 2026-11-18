@@ -81,8 +81,8 @@ u32 fn_8008B92C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
 
     var_f31 = lbl_8038850C;
     var_f19 = var_f31;
-    var_f17 = var_f31;
-    var_r31 = M2C_FIELD(lbl_80385EEC, void **, 0x18);
+  var_r31 = M2C_FIELD(lbl_80385EEC, void **, 0x18);
+     var_f17 = var_f31;
     var_f16 = var_f31;
     var_f23 = var_f31;
     var_f25 = var_f31;
@@ -307,8 +307,8 @@ block_46:
     if (!(temp_f2_4 > lbl_8038850C)) {
         goto block_48;
     }
-    temp_f0_6 = (f32) __frsqrte(temp_f2_4);
-    var_f23_2 = var_f23 * temp_f0_6;
+  var_f23_2 = var_f23 * temp_f0_6;
+     temp_f0_6 = (f32) __frsqrte(temp_f2_4);
     var_f25_2 = var_f25 * temp_f0_6;
     var_f27_2 = temp_f0_6 * var_f27;
     goto block_49;

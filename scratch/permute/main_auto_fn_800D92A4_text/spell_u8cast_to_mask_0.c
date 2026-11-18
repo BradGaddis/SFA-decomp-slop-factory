@@ -162,7 +162,7 @@ block_24:
         if ((u32) (M2C_FIELD(&lbl_803861C4, s32 *, 0) + 0x10000) != 0xFFFF) {
             temp_r5_2 = (u8) (s16) arg_sp10;
             temp_r6 = (arg_sp10 & 0xFF) * M2C_FIELD(&lbl_803861C4, u8 *, 1);
-            arg_sp10 = (s8) ((s32) ((u8) arg_sp10 * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
+            arg_sp10 = (s8) ((s32) ((arg_sp10 & 0xFF) * (u8) M2C_FIELD(&lbl_803861C4, s32 *, 0)) >> 8);
             arg_sp10 = (s8) (temp_r6 >> 8);
             arg_sp10 = (s8) ((s32) (temp_r5_2 * M2C_FIELD(&lbl_803861C4, u8 *, 2)) >> 8);
             arg_sp10 = (s8) ((s32) ((u8) temp_r3_3 * M2C_FIELD(&lbl_803861C4, u8 *, 3)) >> 8);

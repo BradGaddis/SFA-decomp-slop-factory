@@ -59,7 +59,7 @@ s32 fn_8_D61C(u8 *arg0) {
         if ((temp_r29 != -1) && (temp_r30 != 0U)) {
             temp_ret = fn_8_50610(temp_r30, temp_r29);
             var_f1 = temp_ret;
-            var_r31 = (^*(s32 *) &temp_ret);
+            var_r31 = ( *(s32 *) &temp_ret);
         }
     } else {
         temp_ret_2 = M2C_FIELD(*sp10, f32 (**)(void **), 0x60)(sp10);

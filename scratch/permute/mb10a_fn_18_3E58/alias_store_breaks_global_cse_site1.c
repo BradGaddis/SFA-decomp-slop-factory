@@ -118,6 +118,7 @@ block_11:
     M2C_FIELD(temp_r3, f32 *, 0x16C) = (f32) lbl_18_rodata_74;
     M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_18_47F0);
     M2C_FIELD(temp_r3, void (**)(void *), 0x24) = fn_18_47A4;
+    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_ret_2 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x100);
     *((s32 *) &temp_r3_2) = temp_ret_2;
     if (temp_r3_2 == 0) {

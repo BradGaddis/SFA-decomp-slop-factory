@@ -23,8 +23,8 @@ u32 fn_800FD76C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
     u16 s0;
     f32 sp58;
     f32 sp54;
-    f32 sp50;
     f32 sp4C;
+    f32 sp50;
     f32 sp48;
     f32 sp44;
     f32 sp40;
@@ -79,7 +79,6 @@ u32 fn_800FD76C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
      var_r3 = &lbl_802D94D0;
             temp_f31 = lbl_80389D50;
                 var_ctr = lbl_80386318;
-            var_r30 = &lbl_802D80D0;
     if ((u32) lbl_80386338 != 0U) {
         var_r3 = &lbl_802A2B60;
         if (!(M2C_FIELD(&lbl_802A2B60, u16 *, 0x14A) & 0x10) && ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x168) == 0) && ((s32) lbl_80385B14 < 4) && ((s8) M2C_FIELD(temp_r29, u8 *, 0x28) != 0) && ((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13F) != 1) && (((u8) M2C_FIELD(&lbl_802A2B60, u8 *, 0x13D) != 1) || (var_r3 = &lbl_802A2E40, (((u8) M2C_FIELD(&lbl_802A2E40, u8 *, 8) == 0) == 0)))) {
@@ -89,6 +88,7 @@ u32 fn_800FD76C(u32 arg0, u32 arg1, f32 farg0, f32 farg1) {
                 fn_8015D660(M2C_FIELD(temp_r29, s32 *, 0x14) + 0x8000);
             }
             fn_8015D840();
+            var_r30 = &lbl_802D80D0;
             var_r25 = 0;
             var_r28 = &lbl_802D80D0;
 loop_12:

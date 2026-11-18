@@ -63,8 +63,8 @@ extern void fn_8008B610(void);
         M2C_FIELD(temp_r3, f32 *, 0xC0) = (f32) lbl_8038850C;
         if ((void *) lbl_80385DD0 != NULL) {
             *((s32 *) &temp_f28) = lbl_8038853C;
-  temp_f30 = lbl_80388540;
-   lbl_80385EEA = M2C_FIELD(M2C_FIELD(lbl_80385DD0, void **, 0x1C), s16 *, 0x10);
+            lbl_80385EEA = M2C_FIELD(M2C_FIELD(lbl_80385DD0, void **, 0x1C), s16 *, 0x10);
+            temp_f30 = lbl_80388540;
             var_r27 = M2C_FIELD(lbl_80385DD0, void **, 0x18);
 loop_25:
             if ((s16) M2C_FIELD(var_r27, s16 *, 0) >= 0) {

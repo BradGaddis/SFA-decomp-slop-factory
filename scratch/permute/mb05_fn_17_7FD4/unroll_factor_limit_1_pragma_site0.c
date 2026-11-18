@@ -76,7 +76,7 @@ loop_9:
             temp_f26 = temp_f27 * (f32) var_r26;
             fn_800D2718(&sp20, temp_f26 * temp_f29);
             temp_f1 = temp_f26 + temp_f30;
-            *((s32 *) &sp28) = sp8;
+            sp28 = sp8;
             *((s32 *) &sp2C) = spC;
             fn_800D32DC(&sp28, 0U, temp_f29 * temp_f1, temp_f29 * (temp_f31 + temp_f1));
             sp30 = sp8;

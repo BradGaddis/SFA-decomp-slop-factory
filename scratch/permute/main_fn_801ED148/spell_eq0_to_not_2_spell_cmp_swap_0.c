@@ -5,13 +5,13 @@ __declspec(section ".data") extern M2C_UNK lbl_8021C500;
 u32 fn_801ED148(u32 arg0, u32 arg1, u32 arg2) {
     u32 *temp_r28;
     u32 temp_r27;
-    u32 temp_r30_2;
     u32 temp_r30;
+    u32 temp_r30_2;
     u32 temp_r3;
     u32 temp_r3_2;
     u32 var_r5;
-    u32 var_r6;
     u32 var_r6_2;
+    u32 var_r6;
 
     temp_r27 = arg1 + (arg0 - 1);
     var_r5 = 0x700;
@@ -26,7 +26,7 @@ u32 fn_801ED148(u32 arg0, u32 arg1, u32 arg2) {
             if (arg0 < (u32) M2C_FIELD(&lbl_8021C500, u32 *, 0)) {
                 var_r6 = 0x700;
                 temp_r30 = ((M2C_FIELD(&lbl_8021C500, u32 *, 0) - arg0) + arg0) - 1;
-                if (temp_r30 < arg0) {
+                if (!(temp_r30 >= arg0)) {
 
                 } else if ((arg0 <= (u32) M2C_FIELD(&lbl_8021C500, u32 *, 4)) && (temp_r30 >= (u32) M2C_FIELD(&lbl_8021C500, u32 *, 0))) {
                     if ((((s32) arg2 == 0) && ((s32) M2C_FIELD(&lbl_8021C500, s32 *, 8) == 0)) || (((s32) arg2 == 1) && ((s32) M2C_FIELD(&lbl_8021C500, s32 *, 0xC) == 0))) {
@@ -46,7 +46,7 @@ u32 fn_801ED148(u32 arg0, u32 arg1, u32 arg2) {
             if ((s32) var_r5 == 0) {
                 temp_r28 = (unsigned int *)((u8 *)&lbl_8021C500 + 4);
                 temp_r3 = *temp_r28;
-                if (temp_r27 > temp_r3) {
+                if (!(temp_r27 <= temp_r3)) {
                     var_r6_2 = 0x700;
                     temp_r30_2 = ((temp_r27 - temp_r3) + temp_r3) - 1;
                     if (temp_r30_2 < temp_r3) {

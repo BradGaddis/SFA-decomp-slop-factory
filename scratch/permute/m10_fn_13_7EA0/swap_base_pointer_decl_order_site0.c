@@ -14,6 +14,8 @@ extern M2C_UNK lbl_802A2B50;
 extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 
+extern f32 fn_8015EFD0();
+extern f32 fn_8015F068();
 void fn_13_7EA0(u8 *arg0) {
     M2C_UNK sp34;
     M2C_UNK sp28;
@@ -79,17 +81,17 @@ block_4:
     if (!(M2C_FIELD(arg0, f32 *, 0x180) <= lbl_13_rodata_6A0)) {
         goto block_79;
     }
-  var_r29 = 0;
-     var_r27 = arg0;
+  var_r27 = arg0;
+   var_r29 = 0;
 loop_7:
-    temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x400);
-    temp_r3 = temp_ret;
+  temp_r3 = temp_ret;
+     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) arg0, -1, 0x400);
     if (temp_r3 == 0) {
         goto block_13;
     }
     fn_8002010C(temp_r3, 4U, (*( f32 *)(void *)&(temp_ret)));
-    M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *)(&fn_13_7154);
-    M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = (int *)(&fn_13_7070);
+    M2C_FIELD(temp_r3, M2C_UNK **, 0x20) = (int *) (&fn_13_7154);
+    M2C_FIELD(temp_r3, M2C_UNK **, 0x2C) = (int *) (&fn_13_7070);
     M2C_FIELD(temp_r3, s8 *, 0xAC) = 2;
     M2C_FIELD(temp_r3, s16 *, 0x168) = 1;
     M2C_FIELD(temp_r3, s16 *, 0x16A) = var_r29;
@@ -123,7 +125,7 @@ loop_11:
     fn_800D2EF8(&sp10, temp_r3 + 0x40);
     sp18 = M2C_FIELD(temp_r3, s32 *, 0x18C);
     sp1C = M2C_FIELD(temp_r3, s32 *, 0x190);
-    fn_800D18C8((s32) &sp18, 0x1633);
+    fn_800D18C8((s32) &sp18, 0x1633, 0);
     sp20 = M2C_FIELD(temp_r3, s32 *, 0x18C);
     sp24 = M2C_FIELD(temp_r3, s32 *, 0x190);
     fn_800D1780((u32) &sp20, 0xFFU, 0xFFU, 0xFFU, 0x80U, -1U);
@@ -253,11 +255,11 @@ block_47:
     if (var_r27_2 > 0) {
         goto block_66;
     }
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x1B6) <= 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x1B6) <= 0) {
         goto block_66;
     }
     M2C_FIELD(arg0, s16 *, 0x178) = (s16) (M2C_FIELD(arg0, s16 *, 0x178) - 1);
-    if ((s16) M2C_FIELD(arg0, s16 *, 0x178) > 0) {
+    if (M2C_FIELD(arg0, s16 *, 0x178) > 0) {
         goto block_66;
     }
     var_r3 = fn_800203E4(5);
@@ -385,7 +387,7 @@ block_77:
     var_r24_3 = 0;
     var_r23_4 = arg0;
 loop_78:
-    fn_8015EA1C(var_r23_4 + 0x120, var_r23_4 + 0xD0);
+    fn_8015EA1C(var_r23_4 + 0x120, var_r23_4 + 0xD0, ((s32)0), ((s32)0), ((s32)0));
     var_r24_3 += 1;
     var_r23_4 += 0xC;
     if (var_r24_3 < 6) {

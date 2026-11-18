@@ -6,7 +6,7 @@ __declspec(section ".data") extern M2C_UNK lbl_8036BF10;
 void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     M2C_UNK *var_r7;
     s16 temp_r0;
-    s32 temp_r0_2;
+    s16 temp_r0_2;
     s16 temp_r0_3;
     s16 temp_r0_4;
     s16 temp_r0_5;
@@ -77,7 +77,7 @@ void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     M2C_FIELD(var_r7, s16 *, 0) = 0x23B;
     M2C_FIELD(var_r7, s16 *, 2) = 0x23B;
     var_r7_2 = (unsigned char *) (var_r7 + 4);
-    if (0 < 0xC) {
+    if (0xC > 0) {
         M2C_FIELD(var_r7, s16 *, 4) = 0x240;
         M2C_FIELD(var_r7_2, s16 *, 2) = 0x240;
         M2C_FIELD(var_r7_2, s16 *, 4) = 0x240;
@@ -237,7 +237,8 @@ void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
         var_ctr_2 -= 1;
     } while (var_ctr_2 != 0);
     var_r3 = 0x90;
-    for (var_ctr_3 = 0; var_ctr_3 < 2; var_ctr_3++) {
+    var_ctr_3 = 2;
+    do {
         temp_r0_4 = var_r3 | 0x4409;
         if (0 < 0x10) {
             M2C_FIELD(var_r7_4, s16 *, 0) = temp_r0_4;
@@ -279,7 +280,8 @@ void fn_801BB384(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
             var_r7_4 += 0x20;
         }
         var_r3 -= 0x10;
-    }
+        var_ctr_3 -= 1;
+    } while (var_ctr_3 != 0);
     M2C_FIELD(&lbl_8036BE90, s16 *, 0) = 0x240;
     M2C_FIELD(&lbl_8036BE90, s16 *, 2) = 0x240;
     temp_r30 = (u8 *)&lbl_8036BE90 + 0xC;

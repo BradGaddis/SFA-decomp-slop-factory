@@ -4,17 +4,17 @@
 extern s32 fn_11_3B674();                       /* extern */
 extern M2C_UNK fn_11_3C7F8();       /* extern */
 extern f32 fn_11_3E4E8();                               /* extern */
-__declspec(section ".data") extern f32 lbl_11_rodata_9E8;
+__declspec(section ".data") extern const f32 lbl_11_rodata_9E8;
 __declspec(section ".data") extern f32 lbl_11_rodata_9EC;
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_9F0;
 __declspec(section ".data") extern const f32 lbl_11_rodata_9FC;
-__declspec(section ".data") extern f32 lbl_11_rodata_A00;
+__declspec(section ".data") extern const f32 lbl_11_rodata_A00;
 __declspec(section ".data") extern const f32 lbl_11_rodata_A04;
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_A08;
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_A14;
 __declspec(section ".data") extern M2C_UNK lbl_11_rodata_A20;
-__declspec(section ".data") extern f32 lbl_11_rodata_A2C;
-__declspec(section ".data") extern f32 lbl_11_rodata_A30;
+__declspec(section ".data") extern const f32 lbl_11_rodata_A2C;
+__declspec(section ".data") extern const f32 lbl_11_rodata_A30;
 __declspec(section ".data") extern f32 lbl_11_rodata_A34;
 __declspec(section ".data") extern f32 lbl_11_rodata_A38;
 extern M2C_UNK lbl_80223480;
@@ -59,12 +59,12 @@ void fn_11_D3A8(u8 *arg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
     if (temp_r0 == 0) {
         goto block_7;
     }
-    if (temp_r0 >= 0) {
+    if (!(temp_r0 < 0)) {
         goto block_8;
     }
     goto block_27;
 block_5:
-    if (!(temp_r0 < 4)) {
+    if (temp_r0 >= 4) {
         goto block_27;
     }
     goto block_19;

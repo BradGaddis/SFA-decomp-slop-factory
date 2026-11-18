@@ -189,6 +189,7 @@ block_32:
     temp_f30 = M2C_FIELD(temp_r30, f32 *, 0x160);
     temp_f31 = M2C_FIELD(temp_r30, f32 *, 0x168);
     temp_f29 = (lbl_11_rodata_103C * ((f32) fn_80015AB8(3) / lbl_11_rodata_1040)) + lbl_11_rodata_1028;
+    /* add `extern f32 fn_80015AB8(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_2 = fn_80015AB8(3);
     arg_sp60 = (temp_f29 * fn_8015F068(temp_r3_2)) + temp_f30;
     arg_sp68 = (temp_f29 * fn_8015EFD0(temp_r3_2)) + temp_f31;

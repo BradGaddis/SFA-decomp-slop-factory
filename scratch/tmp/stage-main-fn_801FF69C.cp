@@ -1,73 +1,96 @@
 #include "types.h"
 
 extern const f64 lbl_8038B628;
-extern f64 lbl_8038B630;
+extern const f64 lbl_8038B630;
 
-extern "C" void fn_801FF69C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0) {
-    u8 *unkspC;
-    f64 sp8;                                        /* compiler-managed */
-    s32 temp_r4;
-    s32 temp_r7;
-    u32 temp_r0;
-    u32 temp_r4_2;
-    u32 var_r5;
-    u32 var_r6;
+typedef union {
+    f64 d;
+    struct {
+        u32 hi;
+        u32 lo;
+    } w;
+} DU;
 
-    sp8 = (f64) farg0;
-    var_r5 = (*( u32 *)(void *)&(sp8));
-    var_r6 = (unsigned int) (unkspC);
-    temp_r7 = ((var_r5 >> 0x14U) & 0x7FF) - 0x3FF;
-    if (temp_r7 < 0x14) {
-        if (temp_r7 < 0) {
-            if ((f32) (lbl_8038B628 + (f64) farg0) > (f32) lbl_8038B630) {
-                if ((s32) var_r5 >= 0) {
-                    var_r6 = 0;
-                    var_r5 = 0;
-                } else if (((var_r5 & 0x7FFFFFFF) | var_r6) != 0) {
-                    var_r5 = 0xBFF00000;
-                    var_r6 = 0;
-                }
-            }
-            goto block_26;
-        }
-        temp_r4 = 0xFFFFF >> temp_r7;
-        if ((var_r6 | (var_r5 & temp_r4)) == 0) {
-            return;
-        }
-        if ((f32) (lbl_8038B628 + (f64) farg0) > (f32) lbl_8038B630) {
-            if ((s32) var_r5 < 0) {
-                var_r5 += 0x100000 >> temp_r7;
-            }
-            var_r5 &= ~temp_r4;
-            var_r6 = 0;
-        }
-        goto block_26;
-    }
-    if (temp_r7 > 0x33) {
-        if (temp_r7 == 0x400) {
+extern "C" f64 fn_801FF69C(f64 x)
+{
+    DU u;
+    u32 hi;
+    u32 lo;
+    s32 mask;
+    u32 t;
+    s32 e;
 
+    u.d = x;
+    hi = u.w.hi;
+    lo = u.w.lo;
+    e = (s32) ((hi >> 20) & 0x7FF) - 0x3FF;
+
+    if (e < 0) {
+        if (!(lbl_8038B628 + x > lbl_8038B630)) {
+            goto ret_stage;
         }
+        if ((s32) hi >= 0) {
+            hi = 0;
+            lo = 0;
+            goto ret_stage;
+        }
+        if (((hi << 1) | lo) == 0) {
+            goto ret_stage;
+        }
+        hi = 0xBFF00000;
+        lo = 0;
+        goto ret_stage;
+    } else if (e < 0x14) {
+        mask = (s32) 0xFFFFF >> e;
+        if ((lo | (hi & mask)) == 0) {
+            goto ret_x;
+        } else {
+        }
+        if (!(lbl_8038B628 + x > lbl_8038B630)) {
+            goto ret_stage;
+        }
+        if ((s32) hi < 0) {
+            hi = hi + ((u32) ((s32) 0x100000 >> e));
+        }
+        hi &= ~mask;
+        lo = 0;
+        goto ret_stage;
     } else {
-        temp_r4_2 = -1U >> (temp_r7 - 0x14);
-        if (!(var_r6 & temp_r4_2)) {
-            return;
-        }
-        if ((f32) (lbl_8038B628 + (f64) farg0) > (f32) lbl_8038B630) {
-            if ((s32) var_r5 < 0) {
-                if (temp_r7 == 0x14) {
-                    var_r5 += 1;
-                } else {
-                    temp_r0 = var_r6 + (1 << (0x34 - temp_r7));
-                    if (temp_r0 < var_r6) {
-                        var_r5 += 1;
-                    }
-                    var_r6 = temp_r0;
-                }
+        if (e > 0x33) {
+            if (e != 0x400) {
+                goto ret_x;
             }
-            var_r6 &= ~temp_r4_2;
+            x = x + x;
+            goto ret_x;
         }
-block_26:
-        sp8 = var_r5;
-        unkspC = (unsigned char *) (var_r6);
+        mask = (s32) 0xFFFFFFFFu >> (e - 0x14);
+        if ((lo & mask) == 0) {
+            goto ret_x;
+        } else {
+        }
+        if (!(lbl_8038B628 + x > lbl_8038B630)) {
+            goto ret_stage;
+        }
+        if ((s32) hi < 0) {
+            if (e == 0x14) {
+                hi = hi + 1;
+            } else {
+                t = lo + (1u << (0x34 - e));
+                if (t < lo) {
+                    hi = hi + 1;
+                }
+                lo = t;
+            }
+        }
+        lo &= ~mask;
+        goto ret_stage;
     }
+
+ret_stage:
+    u.w.hi = hi;
+    u.w.lo = lo;
+    return u.d;
+
+ret_x:
+    return x;
 }

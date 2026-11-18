@@ -52,8 +52,8 @@ void fn_801D2C84(u32 param_1, u32 param_2, int param_3, int param_4, int param_5
     iVar4 = iVar6 / 0x3c + (iVar6 >> 0x1f);
     iVar1 = iVar4 - (iVar4 >> 0x1f);
     iVar9 = uVar2 - iVar3 * iVar9;
-  iVar6 = iVar6 + (iVar4 - (iVar4 >> 0x1f)) * -0x3c;
-     iVar3 = iVar3 + (iVar7 - (iVar7 >> 0x1f)) * -0x3c;
+  iVar3 = iVar3 + (iVar7 - (iVar7 >> 0x1f)) * -0x3c;
+   iVar6 = iVar6 + (iVar4 - (iVar4 >> 0x1f)) * -0x3c;
   }
   else {
     piVar5 = (int *) (&lbl_8021A514);

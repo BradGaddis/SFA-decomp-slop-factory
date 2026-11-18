@@ -43,8 +43,8 @@ u32 fn_80067098(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
                 M2C_FIELD(arg2, f32 *, 8) = (f32) ((sp10 * M2C_FIELD(temp_r8, f32 *, 0x20)) + ((sp8 * M2C_FIELD(temp_r8, f32 *, 8)) + (spC * M2C_FIELD(temp_r8, f32 *, 0x14))));
             } else if (temp_r9 != NULL) {
                 M2C_FIELD(arg2, f32 *, 0) = (f32) ((sp10 * M2C_FIELD(temp_r9, f32 *, 0x20)) + ((sp8 * M2C_FIELD(temp_r9, f32 *, 0)) + (spC * M2C_FIELD(temp_r9, f32 *, 0x10))));
-                M2C_FIELD(arg2, f32 *, 4) = (f32) ((sp10 * M2C_FIELD(temp_r9, f32 *, 0x24)) + ((sp8 * M2C_FIELD(temp_r9, f32 *, 4)) + (spC * M2C_FIELD(temp_r9, f32 *, 0x14))));
-                M2C_FIELD(arg2, f32 *, 8) = (f32) ((M2C_FIELD * sp10(temp_r9, f32 *, 0x28)) + ((sp8 * M2C_FIELD(temp_r9, f32 *, 8)) + (spC * M2C_FIELD(temp_r9, f32 *, 0x18))));
+                M2C_FIELD(arg2, f32 *, 4) = (f32) ((M2C_FIELD * sp10(temp_r9, f32 *, 0x24)) + ((sp8 * M2C_FIELD(temp_r9, f32 *, 4)) + (spC * M2C_FIELD(temp_r9, f32 *, 0x14))));
+                M2C_FIELD(arg2, f32 *, 8) = (f32) ((sp10 * M2C_FIELD(temp_r9, f32 *, 0x28)) + ((sp8 * M2C_FIELD(temp_r9, f32 *, 8)) + (spC * M2C_FIELD(temp_r9, f32 *, 0x18))));
             } else {
                 M2C_FIELD(arg2, f32 *, 0) = sp8;
                 M2C_FIELD(arg2, f32 *, 4) = spC;

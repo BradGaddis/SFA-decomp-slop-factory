@@ -11,7 +11,7 @@ extern M2C_UNK fn_8_4DDC();                             /* extern */
 extern void fn_6_153D8();
 extern void fn_6_6918();
 extern void fn_6_FA40();
-__declspec(section ".data") extern f32 lbl_6_rodata_980;
+__declspec(section ".data") extern const f32 lbl_6_rodata_980;
 __declspec(section ".data") extern f32 lbl_6_rodata_984;
 __declspec(section ".data") extern f32 lbl_6_rodata_988;
 __declspec(section ".data") extern f32 lbl_6_rodata_98C;

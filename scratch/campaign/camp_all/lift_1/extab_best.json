@@ -1,0 +1,42 @@
+[
+ {
+  "unit": "auto_fn_80069E38_text",
+  "pct": 8.661417322834646,
+  "compiler": "GC/3.0a3",
+  "flags": [
+   "-O1,p",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "first_diff": 0,
+  "extra_sections": [
+   ".sdata2"
+  ],
+  "reloc_equal": false,
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/liftbatch/main__auto_fn_80069E38_text__best.c",
+  "suffix": ".c"
+ },
+ {
+  "unit": "auto_fn_8006C058_text",
+  "pct": 6.319702602230484,
+  "compiler": "GC/3.0a3",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-func_align",
+   "8",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "first_diff": 0,
+  "extra_sections": [
+   ".rodata"
+  ],
+  "reloc_equal": false,
+  "src": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/liftbatch/main__auto_fn_8006C058_text__best.c",
+  "suffix": ".c"
+ }
+]

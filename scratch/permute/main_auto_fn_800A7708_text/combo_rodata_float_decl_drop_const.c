@@ -15,13 +15,13 @@ extern f32 lbl_80386910;
 extern f32 lbl_80386914;
 extern f32 lbl_80386918;
 extern f32 lbl_8038691C;
-extern void *lbl_803869E0;
+extern void lbl_803869E0[];
 extern f32 lbl_80388E50;
 
 u32 fn_800A7708(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
     u16 s0;
-    u8 var_r3;
     s32 sp28;
+    u8 var_r3;
     s32 sp24;
     s32 sp20;
     s32 sp1C;

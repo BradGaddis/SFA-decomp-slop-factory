@@ -177,7 +177,7 @@ block_43:
     if (arg1 >= 2) {
         goto block_48;
     }
-    if (!arg1) {
+    if (arg1 == 0) {
         goto block_53;
     }
     if ((arg1 >= 0) != 0) {

@@ -8,7 +8,7 @@ __declspec(section ".data") extern const f32 lbl_13_rodata_1A4;
 __declspec(section ".data") extern f32 lbl_13_rodata_1AC;
 extern f32 lbl_80385B08;
 
-void fn_13_21A8(u8 const *arg0, s32 arg3) {
+void fn_13_21A8(u8 const arg0[0], s32 arg3) {
     u8 sp_frame[24] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -20,8 +20,8 @@ void fn_13_21A8(u8 const *arg0, s32 arg3) {
 #define arg_sp38 (*(f32 *)(sp_frame + 0x18))
 
     f32 temp_f1;
-    f32 temp_f5;
     f32 temp_f6;
+    f32 temp_f5;
     u32 *var_r29;
     u32 *var_r5;
     u8 *temp_r3;
@@ -34,14 +34,14 @@ void fn_13_21A8(u8 const *arg0, s32 arg3) {
     if (!var_r29) {
         goto block_3;
     }
-    if ((u32) var_r29[0] != (u32) M2C_FIELD(((u8 *)&lbl_13_bss_190 + 0x2C0), u32 *, 4)) {
+    if ((u32) *var_r29 != (u32) M2C_FIELD(((u8 *)&lbl_13_bss_190 + 0x2C0), u32 *, 4)) {
         goto block_3;
     }
     goto block_4;
 block_3:
     var_r29 = NULL;
 block_4:
-    if (!var_r29) {
+    if (var_r29 == NULL) {
         goto block_15;
     }
     temp_f1 = (lbl_13_rodata_18C * lbl_80385B08) + M2C_FIELD(&lbl_13_bss_190, f32 *, 0x2B4);

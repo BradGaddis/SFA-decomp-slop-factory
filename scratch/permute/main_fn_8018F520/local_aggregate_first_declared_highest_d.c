@@ -16,17 +16,17 @@ u32 fn_8018F520(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     u32 temp_ret_2;
     u32 temp_ret_3;
     u32 temp_r27;
-    u32 temp_ret_5;
-    f32 phi_f1;
-    u32 phi_r30;
     u32 temp_ret_6;
+    u32 temp_ret_5;
     void *temp_r29;
+    u32 phi_r30;
+    f32 phi_f1;
 
     temp_r29 = (u8 *)&lbl_80328460 + (arg0 * 0x114);
     M2C_FIELD(temp_r29, s32 *, 0xB4) = (s32) (M2C_FIELD(temp_r29, s32 *, 0xB4) == 0);
     if ((s32) M2C_FIELD(temp_r29, s32 *, 0xB4) == 1) {
-  phi_r30 = M2C_FIELD(temp_r29, u32 *, 0xA0) + ((s32) ((temp_r3 >> 0x1FU) + temp_r3) >> 1);
-   temp_r3 = M2C_FIELD(temp_r29, u32 *, 0x98);
+        temp_r3 = M2C_FIELD(temp_r29, u32 *, 0x98);
+        phi_r30 = M2C_FIELD(temp_r29, u32 *, 0xA0) + ((s32) ((temp_r3 >> 0x1FU) + temp_r3) >> 1);
     } else {
         phi_r30 = M2C_FIELD(temp_r29, u32 *, 0xA0);
     }

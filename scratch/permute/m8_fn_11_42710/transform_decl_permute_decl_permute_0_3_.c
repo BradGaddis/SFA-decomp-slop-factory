@@ -7,19 +7,12 @@ __declspec(section ".data") extern f32 lbl_11_rodata_1704;
 __declspec(section ".data") extern f32 lbl_11_rodata_1708;
 
 void fn_11_42710(s32 arg0, void *arg1, s32 arg2, s32 arg3) {
-    f32 __m2c_bw1;
-    u8 sp_frame[24] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x30))
-#define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x20))
-#define arg_sp20 (*(s32 *)(sp_frame - 0x10))
-#define arg_sp24 (*(s32 *)(sp_frame - 0xC))
-#define arg_sp28 (*(s32 *)(sp_frame - 0x8))
-#define arg_sp30 (*(M2C_UNK *)(sp_frame + 0x0))
+    f32 __attribute__((aligned(16))) __m2c_bw1;
 
-    s32 temp_r25;
     f32 temp_f1;
-    s32 temp_r30;
     s32 temp_r31;
+    s32 temp_r30;
+    s32 temp_r25;
     s32 temp_r3_2;
     s32 temp_r3_3;
     s32 temp_r3_4;
@@ -38,6 +31,12 @@ void fn_11_42710(s32 arg0, void *arg1, s32 arg2, s32 arg3) {
     u32 temp_ret_4;
     u32 temp_ret_5;
     u32 temp_ret_6;
+    M2C_UNK arg_sp30;
+    s32 arg_sp28;
+    s32 arg_sp24;
+    s32 arg_sp20;
+    M2C_UNK arg_sp10;
+    void* arg_sp0;
 
     var_r31 = 0;
     arg_sp20 = M2C_FIELD(&lbl_11_rodata_16C4, s32 *, 0);

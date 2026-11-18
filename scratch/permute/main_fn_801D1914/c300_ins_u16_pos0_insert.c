@@ -48,8 +48,8 @@ u32 fn_801D1914(u32 arg0, u32 arg1, u32 arg2) {
         }
         memcpy(&sp8, (sp14 + sp10) - var_r29, var_r29);
         memcpy(&sp8 + var_r29, sp18, var_r31_2);
-        var_r28 = &sp8;
-        var_r31_3 = 0;
+  var_r28 = &sp8;
+   var_r31_3 = 0;
 loop_18:
         if (var_r31_3 >= (s32) (var_r29 + (var_r31_2 - 3))) {
             var_r27 = fn_801B46BC(sp18, (u32) sp1C, arg2);

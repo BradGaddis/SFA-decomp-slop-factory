@@ -9,8 +9,8 @@ __declspec(section ".data") extern u8 lbl_8036C15C[];
 u32 fn_801B3C78(u32 arg0, u32 arg1) {
     M2C_UNK sp10;
     M2C_UNK sp8;
-    s32 temp_r3_4;
-    s32 temp_r3_5;
+    s16 temp_r3_4;
+    s16 temp_r3_5;
     s16 var_r5_2;
     s32 temp_r0;
     s32 temp_r0_2;
@@ -67,7 +67,7 @@ block_2:
     var_r30 = (M2C_FIELD(temp_r28, s32 *, 0) << temp_r31) << temp_r3;
 loop_3:
     var_r3 = var_r30 >> 9U;
-    if (var_r31 <= 9) {
+    if (!(var_r31 > 9)) {
         goto block_5;
     }
     var_r3 |= var_r29 >> (0x29 - var_r31);
@@ -93,7 +93,7 @@ block_11:
 block_12:
     temp_r3_2 = var_r5_2 & 0xF;
     var_r31 += temp_r3_2;
-    if (!(var_r31 >= 0x20)) {
+    if (var_r31 < 0x20) {
         goto block_14;
     }
     var_r31 -= 0x20;
@@ -192,12 +192,12 @@ block_35:
     if (var_r31 == 0) {
         goto block_39;
     }
-  var_r30 = var_r29 << var_r31;
-   var_r0 = (u32) (var_r30 | (var_r29 >> (5 - var_r31))) >> 0x1BU;
+    var_r0 = (u32) (var_r30 | (var_r29 >> (5 - var_r31))) >> 0x1BU;
+    var_r30 = var_r29 << var_r31;
     goto block_40;
 block_39:
     var_r0 = var_r30 >> 0x1BU;
-    *((s32 *) &var_r30) = var_r29;
+    var_r30 = var_r29;
 block_40:
     var_r29 = *var_r28;
     var_r28 += 4;

@@ -283,7 +283,7 @@ void fn_800514B8(S_auto_fn_800514B8_text_0 *arg0, f32 farg0, f32 farg1, f32 farg
                 fn_80044E8C((u32) arg0);
             }
             temp_r6 = arg0->f_300;
-            fn_8008C92C((s32) &arg0->pad_07C[16], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) arg0, 6, 0);
+            fn_8008C92C((s32) &arg0->pad_07C[20], temp_r6 + 0x50, temp_r6 + 0x80, temp_r6 + 0x40, (s32) arg0, 6, 0);
             temp_r5_2 = arg0->f_300;
             fn_8008C92C((s32) &arg0->pad_07C[4], temp_r5_2 + 0x68, temp_r5_2 + 0x8C, (s32) &arg_sp30, (s32) arg0, 6, 1);
 block_65:

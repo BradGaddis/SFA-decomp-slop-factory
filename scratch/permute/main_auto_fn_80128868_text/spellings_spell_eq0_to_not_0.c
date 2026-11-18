@@ -8,9 +8,9 @@ void fn_80128868(u32 arg0) {
 extern u8 jumptable_8026221C[];
     s32 temp_r3;
     s32 __attribute__((aligned(16))) temp_r3_2;
-    s32 __attribute__((aligned(16))) temp_r3_3;
-    s32 __attribute__((aligned(16))) temp_r3_4;
-    s32 __attribute__((aligned(16))) temp_r3_5;
+    s32 temp_r3_3;
+    s32 temp_r3_4;
+    s32 temp_r3_5;
     s32 temp_r6;
     u32 temp_r0;
     u32 temp_r0_2;

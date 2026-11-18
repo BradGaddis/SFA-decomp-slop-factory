@@ -1,3 +1,4 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 __declspec(section ".data") extern f32 lbl_17_rodata_140;
@@ -106,7 +107,7 @@ s32 fn_17_328C(u8 *arg0) {
             }
         }
     }
-    if (var_r31 >= 0) {
+    if (!(var_r31 < 0)) {
         M2C_FIELD((arg0 + var_r31), s8 *, 0x168) = 3;
         M2C_FIELD(arg0, u8 *, 0x170) = (u8) (M2C_FIELD(arg0, u8 *, 0x170) + 1);
         M2C_FIELD(arg0, u8 *, 0x174) = (u8) (M2C_FIELD(arg0, u8 *, 0x174) + 1);

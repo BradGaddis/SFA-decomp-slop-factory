@@ -1,12 +1,20 @@
 #include "types.h"
 
+
+
+ M2C_UNK memcpy(M2C_UNK, M2C_UNK, M2C_UNK);
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_80066520(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+
 __declspec(section ".data") extern M2C_UNK lbl_802152B0;
 __declspec(section ".data") extern s8 lbl_802D3010;
-extern const f32 lbl_80389864;
-extern const f32 lbl_80389868;
-extern const f32 lbl_8038986C;
+ const f32 lbl_80389864;
+ const f32 lbl_80389868;
+ const f32 lbl_8038986C;
 
-u32 fn_800ED048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
+ u32 fn_800ED048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     M2C_UNK sp20;
     u16 sp1C;
     s32 sp18;
@@ -14,6 +22,7 @@ u32 fn_800ED048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
     f32 sp10;
     s32 spC;
     f32 sp8;
+    u32 b0;
     M2C_UNK *var_r9;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -39,7 +48,7 @@ u32 fn_800ED048(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0) {
 
     var_r28 = &lbl_802D3010;
     temp_f30 = lbl_80389868;
-    temp_f31 = lbl_80389864;
+    *((s32 *) &temp_f31) = lbl_80389864;
     var_r27 = -0x60;
     do {
         var_r26 = -0x48;
@@ -71,7 +80,7 @@ loop_3:
             var_f0 = temp_f31;
         } else {
             var_f0 = lbl_8038986C;
-            if (var_f28 > var_f0) {
+            if (var_f0 < var_f28) {
 
             } else {
                 var_f0 = var_f28;
@@ -80,7 +89,7 @@ loop_3:
         var_r26 += 3;
         *var_r29 = (s8) (temp_f30 * var_f0);
         var_r29 += 1;
-        if (var_r26 < 0x48) {
+        if (0x48 > var_r26) {
             goto loop_2;
         }
         var_r27 += 3;
@@ -108,6 +117,6 @@ loop_3:
         temp_r3 = &(&lbl_802D3010)[temp_r5_3];
         temp_r3[temp_r0] = temp_r7;
         var_ctr -= 1;
-    } while (var_ctr != 0);
+    } while (var_ctr);
     return (u32) temp_r3;
 }

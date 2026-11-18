@@ -55,7 +55,7 @@ u32 fn_80071874(f32 farg0, f32 farg1) {
     f32 temp_f29;
     f32 temp_f30;
     f32 temp_f31;
-    f32 var_f0;
+    s32 var_r22;
     f64 temp_f24;
     f64 temp_f25;
     s16 *var_r28;
@@ -69,7 +69,7 @@ u32 fn_80071874(f32 farg0, f32 farg1) {
     s32 var_r0_2;
     s32 var_r0_3;
     s32 var_r20_2;
-    s32 var_r22;
+    f32 var_f0;
     s32 var_r22_2;
     s32 var_r23;
     s32 var_r23_2;
@@ -119,11 +119,11 @@ u32 fn_80071874(f32 farg0, f32 farg1) {
         M2C_FIELD(var_r4_2, s16 *, 6) = 0;
         if (M2C_FIELD(var_r4_2, s16 *, 6)) M2C_FIELD(var_r4_2, s16 *, 8) = 0;
         M2C_FIELD(var_r4_2, s16 *, 0xA) = 0;
-        M2C_FIELD(var_r4_2, s16 *, 0xC) = 0;
+        if (M2C_FIELD(var_r4_2, s16 *, 0xA)) M2C_FIELD(var_r4_2, s16 *, 0xC) = 0;
         M2C_FIELD(var_r4_2, s16 *, 0xE) = 0;
-        M2C_FIELD(var_r4_2, s16 *, 0x10) = 0;
+        if (M2C_FIELD(var_r4_2, s16 *, 0xE)) M2C_FIELD(var_r4_2, s16 *, 0x10) = 0;
         M2C_FIELD(var_r4_2, s16 *, 0x12) = 0;
-        M2C_FIELD(var_r4_2, s16 *, 0x14) = 0;
+        if (M2C_FIELD(var_r4_2, s16 *, 0x12)) M2C_FIELD(var_r4_2, s16 *, 0x14) = 0;
         M2C_FIELD(var_r4_2, s16 *, 0x16) = 0;
         M2C_FIELD(var_r4_2, s16 *, 0x18) = 0;
         M2C_FIELD(var_r4_2, s16 *, 0x1A) = 0;

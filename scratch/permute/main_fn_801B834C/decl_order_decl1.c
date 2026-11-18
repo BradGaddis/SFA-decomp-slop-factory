@@ -11,8 +11,8 @@ void fn_801B834C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
     s32 temp_r28_2;
     s32 temp_r28_3;
     s32 temp_r28_4;
-    s32 temp_r28_5;
     s32 temp_r29;
+    s32 temp_r28_5;
     u8 *var_r5_4;
     s32 temp_r29_3;
     s32 temp_r29_4;
@@ -61,8 +61,8 @@ void fn_801B834C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
     s32 temp_r29_2;
     u8 *var_r6;
     u8 *var_r6_2;
-    u8 *var_r6_4;
     u8 *var_r6_3;
+    u8 *var_r6_4;
 
     var_r5 = M2C_FIELD(arg0, s32 *, 0x24);
     var_r6 = M2C_FIELD(arg0, void **, 0x28);
@@ -105,7 +105,7 @@ void fn_801B834C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32
             temp_r11 = M2C_FIELD(var_r5_2, u32 *, 4);
             temp_r30 = M2C_FIELD(var_r6_2, u32 *, 4);
             temp_r3 = ((temp_r11 >> 0x18U) & ~0xFFFFFF00) | (M2C_FIELD(var_r5_2, s32 *, 0) << 8);
-            temp_r9_3 = ((temp_r30 >> 0x18U) & ~0xFFFFFF00) | (M2C_FIELD(var_r6_2, s32 *, 0) << 8);
+            temp_r9_3 = (M2C_FIELD(var_r6_2, s32 *, 0) << 8) | ((temp_r30 >> 0x18U) & ~0xFFFFFF00);
             temp_r29_3 = (M2C_FIELD(var_r5_2, u8 *, 8) & ~0xFFFFFF00) | (temp_r11 << 8);
             temp_r8_3 = temp_r3 ^ temp_r9_3;
             temp_r28_3 = (M2C_FIELD(var_r6_2, u8 *, 8) & ~0xFFFFFF00) | (temp_r30 << 8);

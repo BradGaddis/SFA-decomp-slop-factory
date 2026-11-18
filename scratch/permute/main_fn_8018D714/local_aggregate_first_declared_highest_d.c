@@ -43,8 +43,8 @@ void fn_8018D714(int param_1)
   u32 *puVar2;
   int unaff_r13;
   u16 *puVar3;
-    u32 b0;
   int iVar4;
+    u32 b0;
   
   puVar3 = &lbl_80326960;
   fn_80144230(unaff_r13 + -0x6604,2);

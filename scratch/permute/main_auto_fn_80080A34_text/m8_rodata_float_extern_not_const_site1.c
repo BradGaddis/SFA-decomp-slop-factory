@@ -6,7 +6,7 @@ extern s32 lbl_80385AFC;
 extern const f32 lbl_803882D0;
 extern f32 lbl_803882D4;
 extern const f32 lbl_80388310;
-extern f32 lbl_80388314;
+extern volatile f32 lbl_80388314;
 
 void fn_80080A34(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     u8 sp_frame[96] __attribute__((aligned(16)));

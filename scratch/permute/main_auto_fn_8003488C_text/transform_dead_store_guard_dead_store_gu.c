@@ -297,7 +297,7 @@ block_59:
     fn_8015E904((void *) arg7, &arg_sp70);
     M2C_FIELD(temp_r29, f32 *, 0) = (f32) M2C_FIELD(arg7, f32 *, 0);
     M2C_FIELD(temp_r29, f32 *, 4) = (f32) M2C_FIELD(arg7, f32 *, 4);
-    M2C_FIELD(temp_r29, f32 *, 8) = (f32) M2C_FIELD(arg7, f32 *, 8);
+    if (M2C_FIELD(temp_r29, f32 *, 4)) M2C_FIELD(temp_r29, f32 *, 8) = (f32) M2C_FIELD(arg7, f32 *, 8);
     if (temp_r31 == 0) {
         goto block_65;
     }
@@ -315,7 +315,7 @@ block_59:
 block_63:
     M2C_FIELD(arg7, f32 *, 0) = (f32) M2C_FIELD(temp_r29, f32 *, 0);
     M2C_FIELD(arg7, f32 *, 4) = (f32) M2C_FIELD(temp_r29, f32 *, 4);
-    if (M2C_FIELD(arg7, f32 *, 4)) M2C_FIELD(arg7, f32 *, 8) = (f32) M2C_FIELD(temp_r29, f32 *, 8);
+    M2C_FIELD(arg7, f32 *, 8) = (f32) M2C_FIELD(temp_r29, f32 *, 8);
     return -1U;
 block_64:
     return -1U;

@@ -5,12 +5,12 @@
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
 __declspec(section ".data") extern M2C_UNK lbl_802C9640;
-extern "C" f32 lbl_80385B00;
-extern "C" f32 lbl_8038864C;
-extern "C" const f32 lbl_80388658;
-extern "C" f32 lbl_8038865C;
+ f32 lbl_80385B00;
+ f32 lbl_8038864C;
+ const f32 lbl_80388658;
+ f32 lbl_8038865C;
 
-extern "C" u32 fn_80094654(f32 farg0, f32 farg1, f32 farg2) {
+ extern "C" u32 fn_80094654(f32 farg0, f32 farg1, f32 farg2) {
     s32 spC;
     s32 sp8;
     f32 temp_f1;
@@ -25,15 +25,15 @@ extern "C" u32 fn_80094654(f32 farg0, f32 farg1, f32 farg2) {
     s16 temp_r4;
     s16 temp_r4_2;
     s16 temp_r6_2;
-    s32 temp_r7;
+    s16 temp_r7;
     s16 temp_r7_3;
     s16 temp_r8;
     s32 temp_r4_3;
     s32 temp_r5_2;
     s32 var_r5;
+    s8 var_r7;
     u32 temp_r5;
     u32 temp_r6;
-    s8 var_r7;
     u32 temp_r7_2;
 
     if ((u32) *((u8 *)&lbl_802C9640 + (M2C_FIELD(((u8 *)0), s16 *, 0xA) * 4)) != 0U) {
@@ -107,7 +107,7 @@ block_17:
     }
     temp_f3_2 = M2C_FIELD(((u8 *)0), f32 *, 0x18) - temp_f3;
     M2C_FIELD(((u8 *)0), f32 *, 0x18) = (f32) lbl_80388658;
-    if (!(temp_f3_2 < (f32) M2C_FIELD(*((u8 *)&temp_r5_2 + lbl_802C9640), s16 *, 4))) {
+    if (!(temp_f3_2 < (f32) M2C_FIELD(*((u8 *)&lbl_802C9640 + temp_r5_2), s16 *, 4))) {
         goto block_20;
     }
     M2C_FIELD(((u8 *)0), f32 *, 0x18) = temp_f3_2;

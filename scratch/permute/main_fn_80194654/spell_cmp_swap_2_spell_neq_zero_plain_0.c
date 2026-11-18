@@ -119,7 +119,7 @@ block_21:
     if ((temp_r4 >= 4) != 0) {
         goto block_35;
     }
-    if (2 <= temp_r4) {
+    if (!(2 > temp_r4)) {
         goto block_32;
     }
     if (temp_r4 >= 0) {
@@ -132,11 +132,11 @@ block_26:
     }
     return -1U;
 block_28:
-    temp_r27 = (u8 *)&temp_r25 + lbl_803358E8;
+    temp_r27 = (u8 *)&lbl_803358E8 + temp_r25;
     M2C_FIELD(temp_r27, s32 *, 0x3C) = DVDConvertPathToEntrynum((void *) var_r26);
     temp_r3_3 = DVDConvertPathToEntrynum((void *) var_r26);
     M2C_FIELD(temp_r27, s32 *, 0x3C) = temp_r3_3;
-    if (0 > temp_r3_3) {
+    if (temp_r3_3 < 0) {
         goto block_30;
     }
     if (DVDFastOpen(M2C_FIELD(temp_r27, s32 *, 0x3C), (u8 *)&temp_r25 + lbl_803358E8) == 1) {
@@ -148,12 +148,12 @@ block_31:
     return (u32) var_r31;
 block_32:
     temp_r3 = fn_80196FC8(var_r31, temp_r4 - 2, var_r26, (s32) arg1, (s32) arg2);
-    if (temp_r3 >= 0) {
+    if (0 <= temp_r3) {
         goto block_34;
     }
     return (u32) temp_r3;
 block_34:
-    M2C_FIELD(((u8 *)&lbl_803358E8 + temp_r25), s32 *, 0x3C) = temp_r3;
+    M2C_FIELD(((u8 *)&temp_r25 + lbl_803358E8), s32 *, 0x3C) = temp_r3;
     return (u32) var_r31;
 block_35:
     return (u32) var_r31;

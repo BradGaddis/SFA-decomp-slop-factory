@@ -51,12 +51,12 @@ extern void fn_8012A7F4(void);
     u8 *var_r30;
 
     temp_r3_2 = fn_8015FFD4(0xA000);
-    if (!temp_r3_2) {
+    if (temp_r3_2 == 0) {
         return 0U;
     }
     temp_r28 = (((s32) (arg3 + 0x2027) / 8192) << 0xE) + 0x2000;
     temp_r3_3 = fn_8015FFD4(temp_r28);
-    if (temp_r3_3 == 0) {
+    if (!temp_r3_3) {
         return 0U;
     }
     memset(0, temp_r28);
@@ -79,7 +79,7 @@ loop_15:
             if (temp_r0 != 0U) {
                 *((u32 *) M2C_FIELD(&lbl_80261350, u32 *, 8) + temp_r5) = (u32) ((u8 *)&lbl_80261350 + temp_r0);
                 temp_r6 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80261350, void **, 8) + temp_r5);
-                if ((M2C_FIELD & 0xFF)(temp_r6, u8 *, 0x23) == 0) {
+                if ((u8) M2C_FIELD(temp_r6, u8 *, 0x23) == 0) {
                     M2C_FIELD(temp_r6, u32 *, 8) = (u32) ((u8 *)&lbl_80261350 + M2C_FIELD(temp_r6, u32 *, 8));
                     M2C_FIELD(*(u32 *) ((u8 *) M2C_FIELD(&lbl_80261350, void **, 8) + temp_r5), s8 *, 0x23) = 1;
                 }
@@ -128,7 +128,7 @@ loop_29:
             temp_r5_4 = temp_r5_3 + 4;
             temp_r0_4 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_4);
             if (temp_r0_4 != 0U) {
-                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_4) = (u32) ((u8 *) &temp_r0_4 + lbl_80260490);
+                *(u32 *) (M2C_FIELD(&lbl_80260490, u32 **, 8) + temp_r5_4) = (u32) ((u8 *) &lbl_80260490 + temp_r0_4);
                 temp_r6_4 = *(u32 *) ((u8 *) M2C_FIELD(&lbl_80260490, void **, 8) + temp_r5_4);
                 if ((u8) M2C_FIELD(temp_r6_4, u8 *, 2) == 0) {
                     M2C_FIELD(temp_r6_4, u32 *, 8) = (u32) ((u8 *) &lbl_80260490 + M2C_FIELD(temp_r6_4, u32 *, 8));

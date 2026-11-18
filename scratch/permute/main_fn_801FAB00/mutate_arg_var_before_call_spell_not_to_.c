@@ -390,7 +390,7 @@ block_79:
 block_81:
     var_r19_2 += 1;
 block_82:
-    if (!var_r14) {
+    if ((var_r14 == 0)) {
         goto block_84;
     }
     var_f1_2 = -lbl_80385AA8;
@@ -505,7 +505,7 @@ block_115:
     if (var_r4 != 0x30) {
         goto block_118;
     }
-    if ((u8) (sp30 == 0)) {
+    if ((u8) !sp30) {
         goto block_119;
     }
 block_118:
@@ -905,7 +905,7 @@ block_232:
     return (*( u32 *)(void *)&(lbl_8038B118));
 block_235:
     if (var_r14 == 0) {
-        goto block_237;
+    goto loop_251;
     }
     __m2c_bw1 = (-lbl_80385AC0);
     return (*( u32 *)(void *)&__m2c_bw1);
@@ -947,7 +947,7 @@ block_247:
         goto loop_251;
     }
     var_r22 = -var_r22;
-    goto loop_251;
+        goto block_237;
 block_250:
     temp_r4_3 = (*( u32 *)(void *)&(sp18));
     var_r22 += 1;

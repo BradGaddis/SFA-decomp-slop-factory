@@ -21,13 +21,13 @@ extern "C" u32 fn_80094654(f32 farg0, f32 farg1, f32 farg2) {
     f32 temp_f3_3;
     f32 temp_f3_4;
     f32 temp_f4;
-    s32 temp_r0;
+    s16 temp_r0;
     s16 temp_r4;
     s16 temp_r4_2;
     s16 temp_r6_2;
     s32 temp_r7;
     s16 temp_r7_3;
-    s16 temp_r8;
+    s32 temp_r8;
     s32 temp_r4_3;
     s32 temp_r5_2;
     s32 var_r5;

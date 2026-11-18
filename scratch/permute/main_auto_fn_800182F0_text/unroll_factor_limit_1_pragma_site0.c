@@ -1,7 +1,10 @@
 #pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
-extern M2C_UNK fn_80011C68();           /* extern */
+extern M2C_UNK fn_80011C68();
+extern f32 fn_8015F1BC(f32, f32);
+extern f32 fn_8015F068(s32);
+extern f32 fn_8015EFD0(s32);           /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_8029B2F0;
 extern u8 *lbl_80385190;
 extern s32 lbl_80385194;
@@ -61,7 +64,7 @@ block_5:
 block_6:
     temp_f31 = fn_8015F068((s16) M2C_FIELD(temp_r29, s16 *, 0x14) >> 1);
     temp_f1_2 = fn_8015EFD0((s16) M2C_FIELD(temp_r29, s16 *, 0x14) >> 1);
-    if (!(fabs(temp_f31) > (f32) lbl_80386D88)) {
+    if (!(fabsf(temp_f31) > lbl_80386D88)) {
         goto block_8;
     }
     var_f3 = (lbl_80386D60 * temp_f1_2) / temp_f31;
@@ -71,7 +74,7 @@ block_8:
     var_f3 = lbl_80386D5C;
     M2C_FIELD(temp_r29, f32 *, 0x8C) = var_f3;
 block_9:
-    if (!(fabs(var_f3) > (f32) lbl_80386D88)) {
+    if (!(fabsf(var_f3) > lbl_80386D88)) {
         goto block_11;
     }
     M2C_FIELD(temp_r29, f32 *, 0x90) = __fres(var_f3);
@@ -79,10 +82,10 @@ block_9:
 block_11:
     M2C_FIELD(temp_r29, f32 *, 0x90) = (f32) lbl_80386D5C;
 block_12:
-    temp_f2 = fabs(temp_f31);
+    temp_f2 = fabsf(temp_f31);
     M2C_FIELD(temp_r29, f32 *, 0x94) = temp_f31;
     M2C_FIELD(temp_r29, f32 *, 0x98) = temp_f1_2;
-    if (!(temp_f2 > (f32) lbl_80386D88)) {
+    if (!(temp_f2 > lbl_80386D88)) {
         goto block_14;
     }
     M2C_FIELD(temp_r29, f32 *, 0x9C) = __fres(temp_f31);
@@ -90,7 +93,7 @@ block_12:
 block_14:
     M2C_FIELD(temp_r29, f32 *, 0x9C) = (f32) lbl_80386D5C;
 block_15:
-    if (!(fabs(temp_f1_2) > (f32) lbl_80386D88)) {
+    if (!(fabsf(temp_f1_2) > lbl_80386D88)) {
         goto block_17;
     }
     M2C_FIELD(temp_r29, f32 *, 0xA0) = __fres(temp_f1_2);
@@ -100,7 +103,7 @@ block_17:
 block_18:
     temp_r30 = lbl_80385190;
     temp_f31_2 = fn_8015F068((s16) M2C_FIELD(temp_r30, s16 *, 0x14) >> 1);
-    if ((lbl_80386D50 * (lbl_80386D6C * (f32) fn_8015F1BC(temp_f31_2 * M2C_FIELD(temp_r30, f32 *, 0x20), fn_8015EFD0((s16) M2C_FIELD(temp_r30, s16 *, 0x14) >> 1)))) <= lbl_80386D64) {
+    if ((lbl_80386D50 * (lbl_80386D6C * fn_8015F1BC(temp_f31_2 * M2C_FIELD(temp_r30, f32 *, 0x20), fn_8015EFD0((s16) M2C_FIELD(temp_r30, s16 *, 0x14) >> 1)))) <= lbl_80386D64) {
         goto block_20;
     }
     fn_8013B160((u32) &sp8);

@@ -24,7 +24,7 @@ u32 fn_80023914(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 
     f32 temp_f0;
     f32 temp_f2;
     f32 temp_f29;
-    f32 __attribute__((aligned(16))) temp_f2_2;
+    f32 temp_f2_2;
     f32 temp_f2_3;
     f32 temp_f2_4;
     f32 temp_f30;

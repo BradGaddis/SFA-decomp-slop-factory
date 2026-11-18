@@ -45,7 +45,7 @@ extern "C" s32 fn_6_9F14(void *arg0, s32 arg1) {
     s32 var_r30;
     s32 var_r31;
     s32 var_r4_2;
-    s8 var_r26;
+    goto loop_65;
     s8 var_r26_2;
     s8 var_r26_3;
     s8 var_r26_4;
@@ -82,7 +82,7 @@ extern "C" s32 fn_6_9F14(void *arg0, s32 arg1) {
     u32 temp_ret_5;
     u32 temp_ret_6;
     u32 var_r4;
-    goto block_60;
+    u32 var_r4_3;
     u32 var_r4_4;
     u32 var_r4_5;
 
@@ -159,7 +159,7 @@ block_18:
 block_20:
     var_r0_3 = temp_r29 >> 0x1F;
 block_21:
-    var_r4 = var_r0_3 + var_r26 + 8;
+    var_r4 = var_r26 + var_r0_3 + 8;
     temp_r3_2 = var_r4 >> 0x1FU;
     temp_r0_4 = (var_r4 << 0x1D) - temp_r3_2;
     var_r26 = ((temp_r0_4 << 3) | (temp_r0_4 >> 0x1DU)) + temp_r3_2;
@@ -308,7 +308,7 @@ block_57:
         goto block_59;
     }
     var_r0_10 = 1;
-    u32 var_r4_3;
+    goto block_60;
 block_59:
     var_r0_10 = temp_r30 >> 0x1F;
 block_60:
@@ -316,7 +316,7 @@ block_60:
     temp_r3_12 = var_r4_4 >> 0x1FU;
     temp_r0_9 = (var_r4_4 << 0x1D) - temp_r3_12;
     var_r26_3 = ((temp_r0_9 << 3) | (temp_r0_9 >> 0x1DU)) + temp_r3_12;
-    goto loop_65;
+    s8 var_r26;
 block_61:
     if (temp_r30 <= 0) {
         goto block_63;

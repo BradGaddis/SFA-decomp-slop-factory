@@ -2,7 +2,7 @@
 
 __declspec(section ".data") extern M2C_UNK lbl_80215A48;
 __declspec(section ".data") extern M2C_UNK lbl_8025F4F0;
-extern Elem51344 lbl_802A2B60[];
+__declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802D7E28;
 __declspec(section ".data") extern M2C_UNK lbl_802D7E38;
 extern s32 lbl_80385AF4;
@@ -36,6 +36,7 @@ extern f32 lbl_8038A404;
 extern f32 lbl_8038A408;
 extern f32 lbl_8038A40C;
 
+extern f32 fn_8015EFD0();
 u32 fn_80111718(u32 arg0, f32 farg0) {
     u8 sp_frame[16] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x60))
@@ -45,8 +46,8 @@ u32 fn_80111718(u32 arg0, f32 farg0) {
 #define arg_sp1C (*(f32 *)(sp_frame - 0x44))
 
     f32 temp_f1;
-    f32 temp_f1_2;
-    f32 temp_f1_3;
+    f32 __attribute__((aligned(16))) temp_f1_2;
+    f32 __attribute__((aligned(16))) temp_f1_3;
     f32 temp_f1_4;
     f32 temp_f1_5;
     f32 temp_f1_6;
@@ -54,7 +55,6 @@ u32 fn_80111718(u32 arg0, f32 farg0) {
     f32 var_f31_2;
     s32 temp_r29;
     u32 temp_r28;
-    u32 var_r3;
 
     var_r3 = arg0;
     temp_r28 = var_r3;

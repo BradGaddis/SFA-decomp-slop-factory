@@ -180,7 +180,7 @@ void fn_800F44A4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f
             sp84 = temp_f4;
             sp88 = temp_f5;
             M2C_FIELD(var_r4, f32 *, 0x44) = (f32) ((f32) temp_f1 * lbl_80389AD4);
-            M2C_FIELD(var_r4, f32 *, 0x48) = (f32) ((f32) temp_f4 * lbl_80389AD4);
+            if (M2C_FIELD(var_r4, f32 *, 0x44)) M2C_FIELD(var_r4, f32 *, 0x48) = (f32) ((f32) temp_f4 * lbl_80389AD4);
             M2C_FIELD(var_r4, f32 *, 0x4C) = (f32) ((f32) temp_f5 * lbl_80389AD4);
             var_r4 += 0x18;
         }

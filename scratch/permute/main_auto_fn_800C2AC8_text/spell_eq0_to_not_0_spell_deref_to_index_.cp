@@ -11,6 +11,7 @@ extern "C" u8 *lbl_80386118;
 extern "C" s32 lbl_80386124;
 
 extern "C" s32 fn_800C2AC8(u32 arg0, void arg5[0], void **arg6) {
+    s32 s32c_386124 = (s32) lbl_80386124;
     void **sp14;
     s32 sp10;
     s32 spC;
@@ -40,7 +41,7 @@ extern "C" s32 fn_800C2AC8(u32 arg0, void arg5[0], void **arg6) {
 
     var_r8 = arg5;
     var_r9 = arg6;
-    if ((s32) lbl_80386124 != 0) {
+    if (s32c_386124 != 0) {
         goto block_2;
     }
     return 0;
@@ -138,7 +139,7 @@ loop_26:
     }
     sp8 = var_r11;
 block_29:
-    spC = var_r10;
+    *((s32 *) &spC) = var_r10;
     goto block_33;
 block_30:
     var_r10 += 1;
@@ -196,7 +197,7 @@ loop_41:
     }
 block_42:
     var_r8 = (void *) 0;
-    if (sp10 < sp8) {
+    if (sp8 > sp10) {
         goto block_45;
     }
     if (sp10 != sp8) {
@@ -228,7 +229,7 @@ block_51:
     var_r31 += 1;
     var_r30 += 4;
 loop_52:
-    if (var_r31 < (s32) lbl_80386124) {
+    if (var_r31 < s32c_386124) {
         goto block_3;
     }
     return 0;

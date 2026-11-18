@@ -90,7 +90,7 @@ s32 fn_8001957C(void) {
             *var_r4_2 = 0;
             var_r4_2 += 4;
             var_ctr_2 -= 1;
-        } while (var_ctr_2 != 0);
+        } while (var_ctr_2);
     }
     lbl_80385C14 = 0;
     lbl_80385C0C = 0x28000;

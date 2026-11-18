@@ -1,0 +1,15 @@
+[
+ {
+  "unit": "main:auto_fn_8012BC34_text",
+  "src": "scratch/cand/corpus/main/089121070a9f.c",
+  "compiler": "GC/1.3",
+  "flags": [
+   "-O4,p",
+   "-Cpp_exceptions",
+   "on",
+   "-opt",
+   "nocse"
+  ],
+  "post": "all,insdel_to_fixpoint,addr_form_pre,reg_copy,order_adopt,reloc_adopt_equal,all"
+ }
+]

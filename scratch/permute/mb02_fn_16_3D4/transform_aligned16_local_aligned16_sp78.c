@@ -3,7 +3,7 @@
 extern void fn_16_384();
 __declspec(section ".data") extern M2C_UNK lbl_16_data_0;
 __declspec(section ".data") extern u8 lbl_16_rodata_234;
-__declspec(section ".data") extern const f32 lbl_16_rodata_23C;
+__declspec(section ".data") extern f32 lbl_16_rodata_23C;
 __declspec(section ".data") extern f32 lbl_16_rodata_264;
 __declspec(section ".data") extern f32 lbl_16_rodata_268;
 __declspec(section ".data") extern f32 lbl_16_rodata_26C;
@@ -39,8 +39,8 @@ void fn_16_3D4(u8 *arg0, s32 arg3) {
     s32 var_r28;
     u32 temp_r27;
     u8 *var_r21;
-    void *temp_r26;
     void *temp_r25;
+    void *temp_r26;
 
     u32 saved_reg_f31;
     u32 saved_reg_f30;

@@ -6,9 +6,9 @@ __declspec(section ".data") extern M2C_UNK lbl_8021C2F0;
 
 u32 fn_801EA35C(u32 arg0) {
     s8 sp94;
-    s8 sp90;
     s32 sp8C;
-    s8 sp54;
+    s8 sp90;
+    s8 __attribute__((aligned(16))) sp54;
     s8 sp50;
     s32 sp4C;
     s8 sp14;
@@ -19,8 +19,8 @@ u32 fn_801EA35C(u32 arg0) {
     s8 var_r31_2;
     u16 temp_r29;
     u16 temp_r30;
-    u8 temp_r31_2;
     u32 var_r31;
+    u8 temp_r31_2;
 
     temp_r31_2 = M2C_FIELD(arg0, u8 *, 0x18);
     temp_r30 = M2C_FIELD(arg0, u16 *, 0x1C);

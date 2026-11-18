@@ -24,6 +24,8 @@ extern const f32 lbl_8038A68C;
 extern const f32 lbl_8038A690;
 extern const f32 lbl_8038A694;
 
+extern f32 fn_80063274();
+extern f32 fn_8015ECE4();
 u32 fn_801196B0(u32 arg0) {
     f32 __m2c_bw1;
     f32 __m2c_bw2;
@@ -96,6 +98,7 @@ u32 fn_801196B0(u32 arg0) {
     u8 temp_r0_2;
     u8 temp_r0_3;
     u8 temp_r0_4;
+    f32 *pv;
     u8 *temp_r3_2;
     u8 *temp_r4_2;
 
@@ -114,13 +117,10 @@ block_3:
     if (temp_r0 == 0) {
         goto block_6;
     }
-    temp_cr0_eq = temp_r0 == 5;
-    if (temp_cr0_eq != 0) {
+    if (temp_r0 == 5) {
         goto block_6;
     }
-    if (temp_cr0_eq == 0) {
-        goto block_7;
-    }
+    goto block_7;
 block_6:
     M2C_FIELD(arg0, f32 *, 0x80) = (f32) M2C_FIELD(M2C_FIELD(arg0, u32 **, 0x10), f32 *, 0x80);
     M2C_FIELD(arg0, f32 *, 0x84) = (f32) M2C_FIELD(M2C_FIELD(arg0, u32 **, 0x10), f32 *, 0x84);
@@ -387,6 +387,7 @@ block_71:
     fn_8009145C(0x82U, arg0 + 0x80, 0U, 0U, lbl_8038A5D4, lbl_8038A5D8);
     fn_800CDEF4(0U, 0xEU, 0U, arg0 + 0x80, 0U, 1U, lbl_8038A5D4);
     arg_sp50 = arg0;
+    pv = &arg_sp54;
     arg_sp74 = 0xF70;
     arg_sp78 = 0xE;
     arg_sp70 = 1;
@@ -401,7 +402,7 @@ block_71:
     }
     arg_sp7C = -1;
     arg_spAC = 0U;
-    fn_80065284((u32) &arg_sp54, (u32) &arg_sp7C, arg0, 0x1FFU, arg_sp60);
+    fn_80065284((u32) pv, (u32) &arg_sp7C, arg0, 0x1FFU, arg_sp60);
     if (arg_spAC == 0U) {
         goto block_76;
     }

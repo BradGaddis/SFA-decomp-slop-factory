@@ -27,7 +27,7 @@ u32 fn_801D131C(u32 arg0, u32 arg1) {
             phi_r0 = -1;
         } else {
             temp_r0_2 = M2C_FIELD(temp_r4, s32 *, 0x1C);
-            phi_r3 = (unsigned int *) ((u8 *)&lbl_8036CE28 + 0x10);
+            phi_r3 = (unsigned int *)((u8 *)&lbl_8036CE28 + 0x10);
             phi_ctr = temp_r0_2;
             if (temp_r0_2 > 0) {
 loop_10:
@@ -78,7 +78,7 @@ block_13:
     M2C_FIELD(arg1, s32 *, 0x16C) = 0;
     M2C_FIELD(arg1, s32 *, 0x170) = 0;
     M2C_FIELD(arg1, s32 *, 0x174) = 0;
-    phi_r29 = (unsigned char *) (arg1 + 0x180);
+    phi_r29 = (unsigned char *)(arg1 + 0x180);
     phi_r28 = (void *) arg1;
     phi_r30 = 0;
     do {

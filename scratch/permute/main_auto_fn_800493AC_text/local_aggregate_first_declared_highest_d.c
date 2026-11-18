@@ -20,8 +20,8 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 sp20;
     s32 sp1C;
     u32 sp18;
-    f32 sp10;
     f32 sp8;
+    f32 sp10;
     M2C_UNK *var_r0;
     M2C_UNK *var_r29_2;
     f32 *var_r28;
@@ -53,8 +53,8 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u32 temp_ret_4;
     u32 var_r28_2;
     u32 var_r30;
-    u8 var_r25;
     void *temp_r31;
+    u8 var_r25;
 
     u32 saved_reg_f28;
     u32 saved_reg_f29;
@@ -106,7 +106,7 @@ void fn_800493AC(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
             temp_f26 = (var_f1 - lbl_803877A0) - lbl_803877A4;
             do {
                 temp_f2 = M2C_FIELD(var_r30, f32 *, 0x284);
-                if (temp_f2 > temp_f31) {
+                if (temp_f31 < temp_f2) {
                     var_f3 = lbl_80387784 * M2C_BITWISE(f32, fn_8003C8C4(lbl_803877A8 * (temp_f2 / lbl_80387768)));
                     if (var_f3 > lbl_80387770) {
                         var_f3 = lbl_80387784 - var_f3;

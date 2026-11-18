@@ -5,10 +5,10 @@ extern s32 lbl_80386BE0;
 extern const f64 lbl_8038B678;
 
 u32 fn_801FFD60(u32 arg0, u32 arg1, u32 arg2, f32 farg0) {
-    u8 *unkspC;
     u8 *unksp14;
-    f64 sp10;                                       /* compiler-managed */
     f64 sp8;
+    f64 sp10;                                       /* compiler-managed */
+    u8 *unkspC;
     s32 temp_r4_4;
     s32 temp_r7;
     s32 var_r11;
@@ -161,7 +161,7 @@ loop_33:
     if (var_r6_3 != 0) {
         goto block_23;
     }
-    if ((var_r5_2 | var_r0_2) == 0) {
+    if ((var_r0_2) | var_r5_2 == 0) {
         goto block_38;
     }
     sp10 = lbl_8038B678;

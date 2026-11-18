@@ -17,10 +17,10 @@ void fn_20_9160(M2C_UNK arg_sp0) {
     void *temp_r30;
     void *temp_r4;
     void *temp_r5;
-    void *temp_r8;
-    void *temp_r9;
     void *temp_r6;
     void *temp_r7;
+    void *temp_r9;
+    void *temp_r8;
 
     fn_20_8960(&lbl_20_bss_18, &lbl_20_data_B388);
     fn_20_6040((u8 *)&lbl_20_bss_18 + 0x24, 0x4C);

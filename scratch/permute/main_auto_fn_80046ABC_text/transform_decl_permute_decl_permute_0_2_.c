@@ -12,8 +12,8 @@ extern f32 fn_80026E48();
 extern f32 fn_80028700();
 u32 fn_80046ABC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     M2C_UNK spDC;
-    M2C_UNK sp88;
     M2C_UNK sp94;
+    M2C_UNK sp88;
     M2C_UNK spB8;
     M2C_UNK sp7C;
     f32 sp78;
@@ -260,6 +260,6 @@ u32 fn_80046ABC(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
         phi_r0 = -1U;
     }
     M2C_FIELD(arg0, u32 *, 0x244) = phi_r0;
-    M2C_FIELD(arg0, f32 *, 0x14C) = (f32) lbl_803876A8;
+    if (M2C_FIELD(arg0, u32 *, 0x244)) M2C_FIELD(arg0, f32 *, 0x14C) = (f32) lbl_803876A8;
     return phi_r3;
 }

@@ -1,0 +1,30 @@
+[
+ {
+  "unit": "main:auto_fn_8007B510_text",
+  "src": "scratch/work/w_orch/landed/main__auto_fn_8007B510_text.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-opt",
+   "nocse",
+   "-Cpp_exceptions",
+   "on"
+  ],
+  "post": "all,insdel_to_fixpoint,addr_form_pre,reg_copy,order_adopt,reloc_adopt_equal,insdel_to_fixpoint,addr_form_pre,reg_copy,order_adopt,reloc_adopt_equal,all"
+ },
+ {
+  "unit": "m8:fn_11_10FFC",
+  "src": "scratch/work/w_orch/landed/m8__fn_11_10FFC.c",
+  "compiler": "GC/2.6",
+  "flags": [
+   "-O4,p",
+   "-sdata",
+   "0",
+   "-sdata2",
+   "0",
+   "-Cpp_exceptions",
+   "off"
+  ],
+  "post": "all"
+ }
+]

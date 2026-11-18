@@ -1,4 +1,3 @@
-#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern f32 fn_80047A80();                            /* extern */
@@ -10,7 +9,7 @@ __declspec(section ".data") extern f32 lbl_4_rodata_17C;
 __declspec(section ".data") extern const f32 lbl_4_rodata_184;
 __declspec(section ".data") extern const f32 lbl_4_rodata_188;
 extern M2C_UNK lbl_8029A8B0;
-extern s32 lbl_80385AFC;
+extern volatile s32 lbl_80385AFC;
 
 void fn_4_43E4(u8 *arg0) {
     u8 sp_frame[48] __attribute__((aligned(16)));
@@ -61,7 +60,7 @@ void fn_4_43E4(u8 *arg0) {
         goto block_8;
     }
     temp_r0 = M2C_FIELD(temp_r4_2, u8 *, 4);
-    if ((s32) temp_r0 == 7) {
+    if ((u32) temp_r0 == 7) {
         goto block_7;
     }
     if ((s32) temp_r0 >= 7) {
@@ -114,7 +113,7 @@ block_13:
     }
 block_17:
     M2C_FIELD(arg0, f32 *, 0x124) = (f32) lbl_4_rodata_174;
-        goto block_35;
+    goto block_20;
 block_18:
     M2C_FIELD(arg0, f32 *, 0x124) = (f32) lbl_4_rodata_178;
     goto block_20;
@@ -127,7 +126,7 @@ block_21:
     temp_r6 = var_r3 << 5;
     temp_r30_2 = M2C_FIELD(arg0, s32 *, 0x11C);
     temp_r31 = M2C_FIELD(arg0, s32 *, 0x120);
-    fn_80040C8C(arg0 + 0x110, (u8 *)&temp_r6 + lbl_4_data_22C, 1, temp_r6);
+    fn_80040C8C(arg0 + 0x110, (u8 *)&lbl_4_data_22C + temp_r6, 1, temp_r6);
     M2C_FIELD(arg0, s32 *, 0x13C) = temp_r30_2;
     M2C_FIELD(arg0, s32 *, 0x140) = temp_r31;
 block_22:
@@ -155,7 +154,7 @@ block_25:
 block_27:
     temp_r0_3 = (s32) (lbl_80385AFC * (M2C_FIELD(temp_r31_2, s16 *, 0x5C) * 0x140)) >> 0x10;
     if (fn_801F6038((s32) (s16) temp_r0_3, (s32) (u32) (u64) temp_ret) <= 0x20) {
-    goto block_20;
+        goto block_35;
     }
     var_r0 = -0x1000;
     M2C_FIELD(arg0, s32 *, 0x140) = (s32) (M2C_FIELD(arg0, s32 *, 0x140) + (s16) temp_r0_3);
@@ -202,7 +201,7 @@ block_38:
     fn_80040898((u32) temp_r3_2, (u32) temp_r3_2, (u32) (arg0 + 0x2FC), (u32) (arg0 + 0x17C), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0));
     arg_sp28 = 0;
     arg_sp20 = -arg_sp34;
-    *((s32 *) &arg_sp24) = arg_sp30;
+    arg_sp24 = arg_sp30;
     fn_8003FC40((u32) &arg_sp20, (u32) &arg_sp20, (u32) (arg0 + 0x2B8));
     M2C_FIELD(arg0, f32 *, 0x40) = (f32) (arg_sp3C + (M2C_FIELD(arg0, f32 *, 0x308) + arg_sp48));
     M2C_FIELD(arg0, f32 *, 0x44) = (f32) (arg_sp40 + (M2C_FIELD(arg0, f32 *, 0x30C) + arg_sp4C));

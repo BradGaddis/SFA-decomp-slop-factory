@@ -1,19 +1,19 @@
 #include "types.h"
 
 extern f32 lbl_80385AA8;
-extern const f32 lbl_80387308;
+extern f32 lbl_80387308;
 extern f64 lbl_80387310;
 extern const f64 lbl_80387318;
 extern f32 lbl_80387334;
-extern const f32 lbl_80387338;
+extern f32 lbl_80387338;
 extern f32 lbl_8038733C;
-extern const f32 lbl_80387340;
-extern const f32 lbl_80387344;
-extern const f32 lbl_80387348;
+extern f32 lbl_80387340;
+extern f32 lbl_80387344;
+extern f32 lbl_80387348;
 
 u32 fn_80030E34(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5) {
-    f32 __m2c_bw1;
     f32 __m2c_bw2;
+    f32 __m2c_bw1;
     u8 sp_frame[16] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(f32 *)(sp_frame - 0x10))
@@ -52,8 +52,8 @@ u32 fn_80030E34(u32 arg0, u32 arg1, u32 arg2, u32 arg3, f32 farg0, f32 farg1, f3
     goto block_48;
 block_2:
     fn_8015E8A8(&arg_sp18, (void *) arg3, (void *) arg1);
-  temp_f30 = (*( f32 *)(void *)&__m2c_bw2);
-     __m2c_bw2 = (fn_80020510());
+  __m2c_bw2 = (fn_80020510());
+   temp_f30 = (*( f32 *)(void *)&__m2c_bw2);
   temp_f5 = lbl_80387338 * temp_f30 * (temp_f1 * fn_8015ECBC(&arg_sp18, &arg_sp30));
    temp_f6 = (farg0 * farg0) - (temp_f1 * temp_f1);
     var_f0 = (temp_f5 * temp_f5) - (lbl_8038733C * temp_f6 * (-temp_f30 * temp_f30));
@@ -143,7 +143,7 @@ block_26:
     if (temp_r3_2 == 0x7F800000) {
         goto block_30;
     }
-    if (temp_r3_2 >= 0x7F800000) {
+    if ((temp_r3_2 >= 0x7F800000) != 0) {
         goto block_36;
     }
     if (temp_r3_2 == 0) {

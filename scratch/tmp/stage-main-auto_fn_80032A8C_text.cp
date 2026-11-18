@@ -7,7 +7,7 @@
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 
 extern "C" u32 fn_80032A8C(u32 arg0, u32 arg1) {
-    u32 temp_r4_2;
+    f32 sp18;
     f32 sp14;
     f32 sp10;
     s16 spC;
@@ -16,7 +16,7 @@ extern "C" u32 fn_80032A8C(u32 arg0, u32 arg1) {
     M2C_UNK (*temp_r12)(u32, f32 *, s16 *, M2C_UNK);
     s32 var_r0;
     s32 var_r3;
-    f32 sp18;
+    u32 temp_r4_2;
     u8 temp_r0;
     u8 temp_r4;
 
@@ -57,7 +57,7 @@ extern "C" u32 fn_80032A8C(u32 arg0, u32 arg1) {
             sp18 = M2C_FIELD(arg1, f32 *, 0x88);
             sp8 = (s16) M2C_FIELD(arg1, s32 *, 0x90);
             spA = (s16) M2C_FIELD(arg1, s32 *, 0x94);
-            spC = (s16) M2C_FIELD(arg1, s32 *, 0x98);
+            spC = M2C_FIELD(arg1, s32 *, 0x98);
             temp_r12(arg1, &sp10, &sp8, 0);
             temp_r0 = M2C_FIELD(arg1, u8 *, 4);
             switch ((s32) temp_r0) {                /* irregular */

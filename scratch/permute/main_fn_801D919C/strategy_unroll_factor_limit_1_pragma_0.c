@@ -21,7 +21,7 @@ u32 fn_801D919C(u32 arg0) {
     void *temp_r29_2;
 
     var_r3 = arg0;
-    temp_r31 = var_r3;
+    *((s32 *) &temp_r31) = var_r3;
     if ((void *) M2C_FIELD(var_r3, void **, 0x34C8) == NULL) {
         goto block_30;
     }

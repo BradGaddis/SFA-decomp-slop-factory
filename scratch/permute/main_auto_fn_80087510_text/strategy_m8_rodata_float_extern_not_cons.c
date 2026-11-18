@@ -1,13 +1,14 @@
+#pragma ppc_unroll_factor_limit 1
 #include "types.h"
 
 extern const f32 lbl_8038839C;
 extern f64 lbl_803883B0;
-extern f32 lbl_803883C8;
+extern const f32 lbl_803883C8;
 extern f32 lbl_803883D0;
 extern const f32 lbl_803883D4;
 extern f32 lbl_803883D8;
 extern const f32 lbl_803883DC;
-extern const f32 lbl_803883E4;
+extern f32 lbl_803883E4;
 
 u32 fn_80087510(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f1;

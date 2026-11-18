@@ -38,10 +38,9 @@ void fn_14_1060(s32 arg0) {
 
     temp_r3 = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x270);
     if (temp_r3 != 0) {
-        /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_ret = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3, -1, 0x188);
         temp_r3_2 = temp_ret;
-        if (temp_r3_2 != 0) {
+        if (temp_r3_2) {
             fn_8002010C(temp_r3, 1U, (*( f32 *)(void *)&(temp_ret)), ((s32)0));
             M2C_FIELD(temp_r3, s32 *, 0xA8) = 0;
             M2C_FIELD(temp_r3, s8 *, 0xAC) = 0;
@@ -88,6 +87,7 @@ void fn_14_1060(s32 arg0) {
                 phi_r27 = &lbl_14_data_19C;
                 phi_r29 = 0;
                 do {
+                    /* add `extern f32 fn_8003D1D4(s32);` at file scope if retail shows a bare `bl` with no conversion */
                     temp_ret_3 = fn_8003D1D4((s32) &lbl_802B2900, (s32) temp_r3_3, -1, 0xD0);
                     temp_r3_4 = temp_ret_3;
                     if (temp_r3_4 != 0) {

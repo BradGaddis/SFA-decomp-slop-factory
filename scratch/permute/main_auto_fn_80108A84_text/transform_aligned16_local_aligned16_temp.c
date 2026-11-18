@@ -32,9 +32,9 @@ u32 fn_80108A84(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
 #define arg_sp48 (*(f32 *)(sp_frame + 0x28))
 
     f32 temp_f0;
+    f32 __attribute__((aligned(16))) temp_f30;
     f32 temp_f0_2;
     f32 temp_f29;
-    f32 __attribute__((aligned(16))) temp_f30;
     f32 temp_f31;
     f32 temp_f5;
     f32 temp_f6;

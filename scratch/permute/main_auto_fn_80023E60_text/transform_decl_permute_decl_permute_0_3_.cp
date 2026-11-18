@@ -147,7 +147,7 @@ block_20:
     var_f4 = temp_f6;
 block_21:
     temp_f28 = (-temp_f5_2 - var_f4) / (lbl_80387068 * temp_f0_2);
-    if (temp_f28 < lbl_80387074) {
+    if (!(temp_f28 >= lbl_80387074)) {
         goto block_23;
     }
     ((s32)0);

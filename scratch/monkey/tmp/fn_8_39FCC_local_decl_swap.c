@@ -20,20 +20,20 @@ void fn_8_39FCC(u8 *arg0, void *arg1) {
     u32 temp_r31;
     u32 temp_r7;
     u8 temp_r3;
-    void *phi_r30;
+    u8 temp_r3_3;
     u8 temp_ret;
     u8 temp_ret_2;
     void **temp_r3_2;
     void **temp_r3_4;
     void **temp_r4_2;
-    void *temp_r25;
+                    goto loop_37;
     void *temp_r29;
     void *temp_r30;
     void *temp_r30_2;
     u8 *temp_r3_5;
     void *temp_r4;
     void *temp_r4_3;
-    u8 temp_r3_3;
+    void *phi_r30;
     void *phi_r29;
     u8 *phi_r30_2;
     f32 phi_f1;
@@ -135,7 +135,7 @@ loop_37:
                         }
                     }
                     M2C_FIELD(arg0, s32 *, 0) = (s32) (M2C_FIELD(arg0, s32 *, 0) - 1);
-                    goto loop_37;
+    void *temp_r25;
                 }
             }
             phi_r30_3 = phi_r29;

@@ -19,7 +19,7 @@ extern s32 lbl_80385AF4;
 
 u32 fn_13_4E14(s32 arg0, void *arg1, s32 arg2) {
     s32 sp1C;
-    u16 spC;
+    u16 __attribute__((aligned(16))) spC;
     M2C_UNK sp10;
     s32 __attribute__((aligned(16))) sp18;
     s32 sp8;

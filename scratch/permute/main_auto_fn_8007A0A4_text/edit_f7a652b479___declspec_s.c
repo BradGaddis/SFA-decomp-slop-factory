@@ -6,7 +6,7 @@ extern Elem51344 lbl_802A2B60[];
 extern const f64 lbl_80388170;
 extern const f32 lbl_80388178;
 extern f32 lbl_80388190;
-extern const f32 lbl_803881A0;
+extern f32 lbl_803881A0;
 extern const f32 lbl_803881A8;
 extern const f32 lbl_803881C8;
 
@@ -19,13 +19,13 @@ u32 fn_8007A0A4(u32 arg0, u32 arg1, u32 arg2) {
     f64 var_f0;
     s32 var_ctr;
     s32 var_r31;
-    u8 *var_r25;
+    s32 var_r6;
     u32 var_r4;
-    u8 *var_r24;
+    u8 temp_r5;
     void *temp_r29;
     void *temp_r3;
-    u8 temp_r5;
-    s32 var_r6;
+    u8 *var_r24;
+    u8 *var_r25;
     u8 *var_r26;
     u32 b0;
 
@@ -86,7 +86,7 @@ u32 fn_8007A0A4(u32 arg0, u32 arg1, u32 arg2) {
     fn_8007FE10((void *) arg0);
     M2C_FIELD(arg0, s8 *, 0x1FE) = 1;
     M2C_FIELD(arg0, s8 *, 0x1FF) = 2;
-    *((s32 *) &var_r4) = arg0;
+    var_r4 = arg0;
     var_r6 = 0;
     M2C_FIELD(arg0, s8 *, 0x367) = 0;
     M2C_FIELD(arg0, f32 *, 0x260) = (f32) lbl_80388178;

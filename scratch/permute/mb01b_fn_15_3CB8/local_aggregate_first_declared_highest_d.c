@@ -29,9 +29,9 @@ extern M2C_UNK lbl_80386170;
 void fn_15_3CB8(u8 * __restrict arg0) {
     u8 *self = arg0;
     M2C_UNK spF0;
-    f32 spD0;
-    M2C_UNK spBC;
     f32 spB8;
+    M2C_UNK spBC;
+    f32 spD0;
     f32 spB4;
     f32 spB0;
     f32 spAC;

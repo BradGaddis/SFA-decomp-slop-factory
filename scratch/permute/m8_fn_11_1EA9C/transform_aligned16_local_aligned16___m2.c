@@ -25,9 +25,8 @@ extern f32 fn_8015ECE4();
 extern f32 fn_8015EFD0();
 extern f32 fn_8015F068();
 s32 fn_11_1EA9C(void *arg0, u32 arg1, s32 *arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
-    u16 s0;
-    f32 __attribute__((aligned(16))) __m2c_bw1;
-    f32 __m2c_bw2;
+    f32 __m2c_bw1;
+    f32 __attribute__((aligned(16))) __m2c_bw2;
     f32 __m2c_bw3;
     u8 sp_frame[80] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
@@ -190,6 +189,7 @@ block_32:
     temp_f30 = M2C_FIELD(temp_r30, f32 *, 0x160);
     temp_f31 = M2C_FIELD(temp_r30, f32 *, 0x168);
     temp_f29 = (lbl_11_rodata_103C * ((f32) fn_80015AB8(3) / lbl_11_rodata_1040)) + lbl_11_rodata_1028;
+    /* add `extern f32 fn_80015AB8(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_r3_2 = fn_80015AB8(3);
     arg_sp60 = (temp_f29 * fn_8015F068(temp_r3_2)) + temp_f30;
     arg_sp68 = (temp_f29 * fn_8015EFD0(temp_r3_2)) + temp_f31;

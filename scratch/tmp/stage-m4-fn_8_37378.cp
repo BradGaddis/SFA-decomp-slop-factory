@@ -1,6 +1,18 @@
 #include "types.h"
 
 
+
+
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_801F75F0(M2C_UNK, M2C_UNK);
@@ -31,8 +43,8 @@ extern "C" void fn_8_37378(void *arg0, s32 arg1) {
     s32 *sp1C;
     void **sp18;
     s32 __attribute__((aligned(16))) sp14;
-    M2C_UNK sp10;
     s32 spC;
+    M2C_UNK sp10;
     M2C_UNK sp8;
     f32 temp_f1;
     f32 temp_f1_2;
@@ -59,16 +71,16 @@ extern "C" void fn_8_37378(void *arg0, s32 arg1) {
         M2C_FIELD(temp_r3, s32 *, 4) = 0;
         M2C_FIELD(temp_r3, M2C_UNK **, 0) = &lbl_8_data_183C;
     }
-    fn_8_7634(&sp20, (void *)(M2C_UNK)(temp_r3) );
+    fn_8_7634((void *)((void *)((void *)(&sp20))),(void *)((void *)((void *)((void *)(M2C_UNK)(temp_r3)))));
     sp14 = arg1 + 4;
-    temp_f1 = fn_8_4131C(&sp10, arg1, &sp14, &sp20);
+    temp_f1 = fn_8_4131C((void *)((void *)((void *)(&sp10))),arg1,(void *)((void *)((void *)(&sp14))),(void *)((void *)((void *)(&sp20))));
     if (sp24 != NULL) {
         temp_r0 = *sp24 - 1;
         *sp24 = temp_r0;
         if (temp_r0 == 0) {
             if (sp24 != NULL) {
                 temp_r3_2 = (unsigned char *) (sp24 - 0x10);
-                if ((s32) temp_r3_2 & 0xF) {
+                if ((u32) temp_r3_2 & 0xF) {
                     fn_801F75F0((u32) &lbl_8_rodata_304, temp_f1);
                 } else if ((s32) M2C_FIELD(temp_r3_2, s32 *, 0xC) != 0) {
                     fn_801F75F0((u32) &lbl_8_rodata_330, temp_f1);
@@ -125,9 +137,9 @@ loop_62:
             M2C_FIELD(temp_r3_3, M2C_UNK **, 0) = &lbl_8_data_1E2C;
             M2C_FIELD(temp_r3_3, u32 *, 8) = phi_r28;
         }
-        fn_8_7634(&sp18, (void *)(M2C_UNK)(temp_r3_3) );
+        fn_8_7634((void *)((void *)((void *)(&sp18))),(void *)((void *)((void *)((void *)(M2C_UNK)(temp_r3_3)))));
         spC = arg1 + 4;
-        temp_f1_2 = fn_8_4131C(&sp8, arg1, &spC, &sp18);
+        temp_f1_2 = fn_8_4131C((void *)((void *)((void *)(&sp8))),arg1,(void *)((void *)((void *)(&spC))),(void *)((void *)((void *)(&sp18))));
         if (sp1C != NULL) {
             temp_r0_2 = *sp1C - 1;
             *sp1C = temp_r0_2;
@@ -168,7 +180,7 @@ loop_62:
                             M2C_FIELD(temp_r3_4, void **, 0) = (void *) lbl_8_bss_28;
                             lbl_8_bss_28 = temp_r3_4;
                         } else {
-                            M2C_FIELD(temp_r3_4, void **, 0) = (void *) M2C_FIELD(lbl_8_bss_24 + (4 * temp_r7_2), M2C_UNK *, 0);
+                            M2C_FIELD(temp_r3_4, void **, 0) = (void *) M2C_FIELD(lbl_8_bss_24 + (temp_r7_2 * 4), M2C_UNK *, 0);
                             *(lbl_8_bss_24 + (M2C_FIELD((u32) temp_r3_4, u32 *, 8) * 4)) = (unsigned char) (temp_r3_4);
                         }
                     }

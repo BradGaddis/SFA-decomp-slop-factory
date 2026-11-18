@@ -1,24 +1,48 @@
 #include "types.h"
 
-extern M2C_UNK fn_800D6DF4();                              /* extern */
-extern M2C_UNK fn_801819CC();                     /* extern */
+
+
+ M2C_UNK DCFlushRange(void *, M2C_UNK);
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+ M2C_UNK fn_800F5414(M2C_UNK);
+ M2C_UNK fn_8015EFD0(M2C_UNK);
+ M2C_UNK fn_8015F068(M2C_UNK);
+ M2C_UNK fn_80181810(M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80181854();
+ M2C_UNK fn_80181D70(M2C_UNK);
+ M2C_UNK fn_80182218(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80182604(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801849A4(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80184F1C(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8018507C(M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80185370(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801855BC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801861BC(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801862C0(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_80188110(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_801F9500();
+
+ M2C_UNK fn_800D6DF4();                              /* extern */
+ M2C_UNK fn_801819CC(void *);                     /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_80215610;
 __declspec(section ".data") extern M2C_UNK lbl_8025B360;
 __declspec(section ".data") extern M2C_UNK lbl_802D3BC0;
-extern s32 lbl_80385640;
-extern M2C_UNK *lbl_80386274;
-extern s32 lbl_80386278;
-extern u32 lbl_8038627C;
-extern u8 lbl_80386280;
-extern const f32 lbl_80389940;
-extern const f32 lbl_80389948;
-extern const f32 lbl_8038994C;
-extern const f32 lbl_80389954;
-extern f32 lbl_80389988;
-extern const f32 lbl_8038998C;
-extern const f32 lbl_80389990;
+ s32 lbl_80385640;
+ M2C_UNK *lbl_80386274;
+ s32 lbl_80386278;
+ u32 lbl_8038627C;
+ u8 lbl_80386280;
+ const f32 lbl_80389940;
+ const f32 lbl_80389948;
+ const f32 lbl_8038994C;
+ const f32 lbl_80389954;
+ f32 lbl_80389988;
+ const f32 lbl_8038998C;
+ const f32 lbl_80389990;
 
-u32 fn_800F1234(u32 arg0) {
+ u32 fn_800F1234(u32 arg0) {
     s32 sp14;
     s32 sp10;
     s32 spC;
@@ -31,8 +55,10 @@ u32 fn_800F1234(u32 arg0) {
     s32 temp_r3;
     s32 temp_r3_2;
     s32 phi_r28;
-    u8 *phi_r26;
     s32 phi_r27;
+    u8 *phi_r26;
+    temp_f27 = lbl_8038994C;
+    temp_f28 = lbl_80389990;
 
     fn_800D6DF4();
     if ((s8) lbl_80386280 == 0) {
@@ -68,8 +94,6 @@ u32 fn_800F1234(u32 arg0) {
     }
     M2C_FIELD(arg0, u32 *, 0x20) = fn_800F5414((u32) &lbl_80215610);
     M2C_FIELD(arg0, f32 *, 0x10) = (f32) lbl_80389940;
-    temp_f27 = lbl_8038994C;
-    temp_f28 = lbl_80389990;
     temp_f29 = lbl_80389948;
     temp_f30 = lbl_80389954;
     M2C_FIELD(arg0, f32 *, 0x18) = (f32) ((f32) fn_801F9500() / lbl_80389988);
@@ -77,7 +101,7 @@ u32 fn_800F1234(u32 arg0) {
     M2C_FIELD(arg0, s32 *, 0x14) = (s32) lbl_80385640;
     phi_r28 = 0;
     phi_r27 = 0;
-    phi_r26 = (void *) arg0;
+    phi_r26 = (unsigned char *) ((void *) arg0);
 loop_6:
     temp_r3 = M2C_FIELD(arg0, s32 *, 0x14);
     if (temp_r3 > phi_r28) {

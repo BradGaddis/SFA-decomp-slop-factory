@@ -81,7 +81,7 @@ loop_3:
     }
 block_12:
     var_r0 = 0x10;
-    if (0x10 > var_r3) {
+    if (!(0x10 <= var_r3)) {
         goto block_14;
     }
     var_r0 = 0x20;
@@ -104,7 +104,7 @@ block_17:
     return -3U;
 block_19:
     var_r28 = var_r3_2;
-    if ((var_r3_2 >= 0x10000000U) != 0) {
+    if (var_r3_2 >= 0x10000000U) {
         goto block_21;
     }
     var_r28 = var_r3_2 + lbl_80386AA0;
@@ -149,7 +149,7 @@ block_32:
     var_r27 += 1;
     var_r26 += M2C_FIELD(var_r26, s32 *, 0);
 loop_33:
-    if (var_r27 < temp_r3) {
+    if ((var_r27 < temp_r3) != 0) {
         goto block_15;
     }
     lbl_80386AA8 = 1;

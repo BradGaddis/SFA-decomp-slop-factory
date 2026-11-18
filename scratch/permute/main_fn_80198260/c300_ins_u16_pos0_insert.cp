@@ -4,7 +4,7 @@
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_8019870C(void *);
-extern "C" M2C_UNK fn_80198B1C(M2C_UNK, M2C_UNK, M2C_UNK);
+extern "C" M2C_UNK fn_80198B1C(M2C_UNK);
 extern "C" M2C_UNK fn_8019BBFC(void *);
 extern "C" M2C_UNK fn_8019C1D4(void *);
 extern "C" M2C_UNK fn_8019C1DC(void *);
@@ -20,8 +20,8 @@ extern "C" M2C_UNK memset(M2C_UNK, M2C_UNK, M2C_UNK);                  /* extern
 
 extern "C" void fn_80198260(u32 arg0, u32 arg1, u32 arg2) {
     u16 s0;
-    s32 sp20;
     M2C_UNK sp18;
+    s32 sp20;
     M2C_UNK sp10;
     s32 sp8;
     u8 *sp1C;
@@ -232,7 +232,7 @@ block_31:
     if ((s8) temp_r0 != 1) {
         goto block_33;
     }
-    fn_80198B1C(arg0, ((s32)0), ((s32)0));
+    fn_80198B1C(arg0);
 block_33:
     if ((s32) M2C_FIELD(arg0, s32 *, 0xA4) <= 0) {
         goto block_45;

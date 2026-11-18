@@ -104,7 +104,7 @@ u32 fn_8007FE88(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
         spC = 0;
         fn_800135E8((u32) &spAC, (u32) &sp8, 4U, 0U);
         temp_r10 = spA + 0x8000;
-        *((s32 *) &spA) = temp_r10;
+        spA = temp_r10;
         temp_r27 = (u8 *)&lbl_8029B2F0 + ((s8) M2C_FIELD(arg0, u8 *, 0x1FA) * 0xBC);
         M2C_FIELD(temp_r27, f32 *, 0) = sp10;
         M2C_FIELD(temp_r27, f32 *, 4) = sp14;

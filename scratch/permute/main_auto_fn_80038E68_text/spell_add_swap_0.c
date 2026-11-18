@@ -1,114 +1,107 @@
 #include "types.h"
 
-__declspec(section ".data") extern M2C_UNK lbl_80225D50;
-extern M2C_UNK lbl_803851D8;
-extern f32 lbl_80385CE8;
-extern f32 lbl_80385CEC;
+typedef struct {
+    u32 unk0;
+    s16 unk4;
+    s16 unk6;
+    f32 unk8;
+    f32 unkC;
+    f32 unk10;
+    f32 unk14;
+    f32 unk18;
+    f32 unk1C;
+} Entry;
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 unk0C;
+    f32 unk10;
+    f32 unk14;
+    f32 unk18;
+    f32 unk1C;
+    f32 unk20;
+    f32 unk24;
+    void *unk28;
+    s32 unk2C;
+    f32 unk30;
+    f32 unk34;
+    f32 unk38;
+    f32 unk3C;
+    u32 unk40;
+    u32 unk44;
+} Scratch;
+
+extern Entry *lbl_803851D8[];
 extern s32 lbl_80385D00;
 extern const f32 lbl_80387370;
 extern const f32 lbl_80387380;
-extern f32 lbl_803873A8;
-extern f32 lbl_8038741C;
+extern const f32 lbl_803873A8;
+extern const f32 lbl_8038741C;
+extern const f64 lbl_80387378;
+extern f32 lbl_80385CE8;
+extern f32 lbl_80385CEC;
+extern f32 lbl_80225D50[];
 
-u32 fn_80038E68(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4) {
-    u8 sp_frame[128] __attribute__((aligned(16)));
-#define arg_sp0 (*(void* *)(sp_frame - 0x20))
-#define arg_sp10 (*(f32 *)(sp_frame - 0x10))
-#define arg_sp14 (*(f32 *)(sp_frame - 0xC))
-#define arg_sp18 (*(f32 *)(sp_frame - 0x8))
-#define arg_sp20 (*(f32 *)(sp_frame + 0x0))
-#define arg_sp24 (*(f32 *)(sp_frame + 0x4))
-#define arg_sp28 (*(f32 *)(sp_frame + 0x8))
-#define arg_sp2C (*(f32 *)(sp_frame + 0xC))
-#define arg_sp30 (*(f32 *)(sp_frame + 0x10))
-#define arg_sp34 (*(f32 *)(sp_frame + 0x14))
-#define arg_sp38 (*(u32 *)(sp_frame + 0x18))
-#define arg_sp3C (*(s32 *)(sp_frame + 0x1C))
-#define arg_sp40 (*(f32 *)(sp_frame + 0x20))
-#define arg_sp44 (*(f32 *)(sp_frame + 0x24))
-#define arg_sp48 (*(f32 *)(sp_frame + 0x28))
-#define arg_sp4C (*(f32 *)(sp_frame + 0x2C))
-#define arg_sp50 (*(s32 *)(sp_frame + 0x30))
-#define arg_sp54 (*(s32 *)(sp_frame + 0x34))
+extern f32 fn_8015F068(void *);
+extern f32 fn_8015EFD0(void *);
+extern void fn_8016F89C(f32 *);
 
-    f32 temp_f0;
-    f32 temp_f0_2;
-    f32 temp_f1;
-    f32 temp_f28;
-    f32 temp_f30;
-    f32 temp_f31;
-    f32 var_f2;
-    s16 temp_r5;
-    s32 temp_r0;
-    s32 var_r28;
-    u32 temp_r3;
-    u8 *temp_r10;
-    u8 *temp_r5_2;
+void fn_80038E68(s16 arg0, s16 arg1, s16 arg2, void *arg3, s32 arg4, s32 arg5, s32 arg6, f32 farg0, f32 farg1) {
+    Scratch s __attribute__((aligned(16)));
+    Entry *e;
+    f32 cosA;
+    f32 sinA;
+    s32 i;
 
-    var_f2 = farg1;
-    temp_r5 = -(s16) arg2;
-    arg_sp10 = (f32) (s16) arg0;
-    temp_r10 = (unsigned char *) (*((u8 *)&lbl_803851D8 + (lbl_80385D00 * 4)) + (arg4 << 5));
-    arg_sp18 = lbl_803873A8;
-    arg_sp14 = (f32) (s16) arg1;
-    arg_sp20 = lbl_80387370;
-    arg_sp24 = lbl_80387370;
-    arg_sp28 = (f32) M2C_FIELD(temp_r10, s16 *, 4);
-    temp_f31 = (f32) temp_r5 * lbl_80385CE8;
-    temp_f30 = (f32) temp_r5 * lbl_80385CEC;
-    arg_sp2C = (f32) M2C_FIELD(temp_r10, s16 *, 6);
-    if ((s32) arg6 != 0) {
-        goto block_2;
+    e = lbl_803851D8[lbl_80385D00] + arg4;
+    s.x = (f32) arg0;
+    s.z = lbl_803873A8;
+    s.y = (f32) arg1;
+    s.unk10 = lbl_80387370;
+    s.unk14 = lbl_80387370;
+    s.unk18 = (f32) e->unk4;
+    cosA = (f32) -arg2 * lbl_80385CE8;
+    sinA = (f32) -arg2 * lbl_80385CEC;
+    s.unk1C = (f32) e->unk6;
+    if (arg6 == 0) {
+        s.unk20 = e->unk8 * lbl_80385CE8;
+        s.unk24 = e->unk8 * lbl_80385CEC;
+    } else {
+        s.unk20 = e->unk8;
+        s.unk24 = e->unk8;
     }
-    temp_f0 = M2C_FIELD(temp_r10, f32 *, 8);
-    arg_sp30 = temp_f0 * lbl_80385CE8;
-    arg_sp34 = temp_f0 * lbl_80385CEC;
-    goto block_3;
-block_2:
-    temp_f0_2 = M2C_FIELD(temp_r10, f32 *, 8);
-    arg_sp30 = temp_f0_2;
-    arg_sp34 = temp_f0_2;
-block_3:
-    arg_sp38 = 0U;
-    arg_sp3C = 0;
-    arg_sp40 = M2C_FIELD(temp_r10, f32 *, 0x10);
-    arg_sp44 = M2C_FIELD(temp_r10, f32 *, 0x14);
-    arg_sp48 = M2C_FIELD(temp_r10, f32 *, 0x18);
-    arg_sp4C = M2C_FIELD(temp_r10, f32 *, 0x1C);
-    arg_sp50 = 0x01020004;
-    arg_sp54 = M2C_FIELD(temp_r10, s32 *, 0);
-    if ((s32) arg5 < 0) {
-        goto block_5;
+    s.unk28 = NULL;
+    s.unk2C = 0;
+    s.unk30 = e->unk10;
+    s.unk34 = e->unk14;
+    s.unk38 = e->unk18;
+    s.unk3C = e->unk1C;
+    s.unk40 = 0x01020004;
+    s.unk44 = e->unk0;
+    if (arg5 >= 0) {
+        s.unk3C = lbl_80387380;
+        s.unk30 = lbl_80225D50[arg5 * 4];
+        s.unk34 = lbl_80225D50[arg5 * 4 + 1];
+        s.unk38 = lbl_80225D50[arg5 * 4 + 2];
     }
-    temp_r0 = arg5 * 0x10;
-    arg_sp4C = lbl_80387380;
-    temp_r5_2 = (u8 *)&temp_r0 + lbl_80225D50;
-    arg_sp40 = *((u8 *)&lbl_80225D50 + temp_r0);
-    arg_sp44 = M2C_FIELD(temp_r5_2, f32 *, 4);
-    arg_sp48 = M2C_FIELD(temp_r5_2, f32 *, 8);
-block_5:
-    ((s32)0);
-    if (var_f2 != lbl_80387370) {
-        goto block_7;
+    if (farg1 <= lbl_80387370) {
+        farg1 = lbl_80387380;
     }
-    var_f2 = lbl_80387380;
-block_7:
-    arg_sp4C = var_f2;
-    arg_sp3C = 0;
-    var_r28 = 0;
-    arg_sp38 = arg3;
-    arg_sp18 -= lbl_8038741C + farg0;
-loop_8:
-    temp_f28 = fn_8015F068((s32) arg_sp38);
-    temp_f1 = fn_8015EFD0((s32) arg_sp38);
-    arg_sp10 = -((temp_f28 * temp_f30) - ((temp_f1 * temp_f31) + (f32) (s16) arg0));
-    arg_sp14 = (temp_f1 * temp_f30) + ((temp_f28 * temp_f31) + (f32) (s16) arg1);
-    fn_8016F89C((u32) &arg_sp10);
-    temp_r3 = arg_sp38;
-    var_r28 += 1;
-    arg_sp38 = temp_r3 + 0x4000;
-    if (var_r28 < 4) {
-        goto loop_8;
+    s.unk3C = farg1;
+    s.unk2C = 0;
+    s.unk28 = arg3;
+    s.z = s.z - (farg0 + lbl_8038741C);
+    for (i = 0; i < 4; i++) {
+        f32 c;
+        f32 d;
+
+        c = fn_8015F068(s.unk28);
+        d = fn_8015EFD0(s.unk28);
+        s.x = (f32) arg0 + d * cosA - c * sinA;
+        s.y = (f32) arg1 + c * cosA + d * sinA;
+        fn_8016F89C(&s.x);
+        s.unk28 = (u8 *) s.unk28 + 0x4000;
     }
-    return temp_r3;
 }

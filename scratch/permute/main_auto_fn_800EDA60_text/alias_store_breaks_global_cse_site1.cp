@@ -3,6 +3,10 @@
 
 
 
+
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 
@@ -67,7 +71,7 @@ extern "C" u32 fn_800EDA60(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3)
     u8 var_r3;
     u32 temp_r4;
 
-    if (fn_800D38E4((void *)(((CObj *)(arg0))->f04)) != 0U) {
+    if (fn_800D38E4((void *)((void *)(((CObj *)(arg0))->f04))) != 0U) {
         ((CObj *)(arg0))->f10 = (f32) lbl_8038988C;
     }
     var_r3 = M2C_FIELD(M2C_FIELD(arg0, void **, 0), u8 (*)(u32), 0xC)(arg0);

@@ -37,8 +37,8 @@ void fn_800EC130(void) {
     f32 temp_f29;
     u32 var_r4;
 
-  var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
-   sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
+    var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
     spC = M2C_FIELD(&lbl_8021524C, s32 *, 4);
     sp10 = M2C_FIELD(&lbl_8021524C, s32 *, 8);
     sp14 = M2C_FIELD(&lbl_8021524C, s32 *, 0xC);
@@ -75,9 +75,9 @@ void fn_800EC130(void) {
     } while (var_r27 < 0xC);
     M2C_FIELD(&lbl_802D2B7C, f32 *, 0x30) = (f32) M2C_FIELD(&lbl_802D2B7C, f32 *, 0);
     M2C_FIELD(&lbl_802D2B7C, f32 *, 4) = (f32) ((lbl_80389824 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0));
-    M2C_FIELD(&lbl_802D2B7C, f32 *, 8) = (f32) ((lbl_80389828 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0));
+    if (M2C_FIELD(&lbl_802D2B7C, f32 *, 4)) M2C_FIELD(&lbl_802D2B7C, f32 *, 8) = (f32) ((lbl_80389828 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0));
     M2C_FIELD(&lbl_802D2B7C, f32 *, 0x10) = (f32) ((lbl_80389824 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0x18) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC));
-    if (M2C_FIELD(&lbl_802D2B7C, f32 *, 0x10)) M2C_FIELD(&lbl_802D2B7C, f32 *, 0x14) = (f32) ((lbl_80389828 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0x18) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC));
+    M2C_FIELD(&lbl_802D2B7C, f32 *, 0x14) = (f32) ((lbl_80389828 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0x18) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0xC));
     M2C_FIELD(&lbl_802D2B7C, f32 *, 0x1C) = (f32) ((lbl_80389824 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0x24) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0x18))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0x18));
     M2C_FIELD(&lbl_802D2B7C, f32 *, 0x20) = (f32) ((lbl_80389828 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0x24) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0x18))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0x18));
     M2C_FIELD(&lbl_802D2B7C, f32 *, 0x28) = (f32) ((lbl_80389824 * (M2C_FIELD(&lbl_802D2B7C, f32 *, 0x30) - M2C_FIELD(&lbl_802D2B7C, f32 *, 0x24))) + M2C_FIELD(&lbl_802D2B7C, f32 *, 0x24));

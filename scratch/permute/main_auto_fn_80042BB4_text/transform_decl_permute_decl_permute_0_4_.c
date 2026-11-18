@@ -4,10 +4,11 @@ extern u32 sp20;
 
 
 u32 fn_80042BB4(u32 arg0) {
+    u16 s0;
+    f32 sp2C;
     M2C_UNK sp34;
     f32 sp28;
     f32 sp30;
-    f32 sp2C;
     f32 sp1C;
     f32 sp18;
     s32 sp14;
@@ -68,6 +69,7 @@ block_3:
     M2C_FIELD(arg0, f32 *, 0x30C) = (f32) M2C_FIELD(arg0, f32 *, 0x40);
     M2C_FIELD(arg0, f32 *, 0x310) = (f32) M2C_FIELD(arg0, f32 *, 0x44);
     M2C_FIELD(arg0, f32 *, 0x314) = (f32) M2C_FIELD(arg0, f32 *, 0x48);
+    /* add `extern f32 fn_80040028(s32);` at file scope if retail shows a bare `bl` with no conversion */
     var_r3 = fn_80040028(arg0, 0U);
 block_4:
     return (u32) var_r3;

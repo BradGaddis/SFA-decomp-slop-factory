@@ -8,9 +8,9 @@ extern const f32 lbl_8038B038;
 
 u32 fn_8018E1B8(u32 arg0, u32 arg1) {
     u8 *temp_r5;
-    M2C_UNK *var_r23_2;
-    M2C_UNK *var_r31;
     u32 temp_ret_2;
+    M2C_UNK *var_r31;
+    M2C_UNK *var_r23_2;
     M2C_UNK *var_r4_6;
     f32 temp_f31;
     s32 temp_r0_3;
@@ -36,8 +36,8 @@ u32 fn_8018E1B8(u32 arg0, u32 arg1) {
     void *__restrict temp_r3_2;
     M2C_UNK *var_r23;
     u8 *var_r3;
-    void *__restrict var_r5;
     void *__restrict var_r4_5;
+    void *__restrict var_r5;
 
     if ((s32) arg0 == -1) {
         var_r31 = &lbl_80328460;

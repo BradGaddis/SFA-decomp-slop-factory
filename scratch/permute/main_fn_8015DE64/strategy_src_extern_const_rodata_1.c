@@ -36,7 +36,7 @@ void fn_8015DE64(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg
 #define arg_sp88 (*(f32 *)(sp_frame + 0x68))
 
     f32 temp_f0;
-    f32 temp_f1;
+    f32 __attribute__((aligned(16))) temp_f1;
     f32 temp_f2;
     f32 temp_f3;
     f32 temp_f4;

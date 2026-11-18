@@ -20,9 +20,10 @@ extern f32 lbl_80388E50;
 
 u32 fn_800A7708(u32 arg0, u32 arg1, f32 farg0, f32 farg1, f32 farg2) {
     u16 s0;
+    s32 sp28;
     u8 var_r3;
-    s32 sp28Arr[5];p28Arr[3];
-    s32 sp28Arr[4];
+    s32 sp24Arr[4];[2];
+    s32 sp24Arr[3];
     u32 temp_r30;
     s32 sp10;
     s32 spC;
@@ -72,36 +73,36 @@ block_10:
     fn_80186A80(0, 0xC0000, 2);
     goto block_14;
 block_11:
-    fn_8017BAAC(0x10002A2AU, (u32) &sp28Arr[0], (u32) &sp28Arr[1]);
-    fn_8017B684(0x10002A2A, &sp28Arr[2], &sp28Arr[3], NULL);
+    fn_8017BAAC(0x10002A2AU, (u32) &sp28, (u32) &sp24Arr[0]);
+    fn_8017B684(0x10002A2A, &sp24Arr[1], &sp24Arr[2], NULL);
     fn_8018687C(0U, 0U, 0U, 0x40000U, 0U);
-    fn_80186694(0, (s32) (u16) sp28Arr[2], (s32) (u16) sp28Arr[3], 8);
+    fn_80186694(0, (s32) (u16) sp24Arr[1], (s32) (u16) sp24Arr[2], 8);
     fn_80186430(0U, 0U, 0U, 5U, 1U, 1U, 1U, 0U, lbl_80388E50, lbl_80388E50, lbl_80388E50);
     fn_80186B70(0U, 1U, 0U, 0U, 1U, 0U, 0U);
-    fn_80186794(0, sp28Arr[0]);
-    fn_80186E00(sp28Arr[1], 0xC0000, 1);
+    fn_80186794(0, sp28);
+    fn_80186E00(sp24Arr[0], 0xC0000, 1);
     fn_80186A80(0, 0xC0000, 2);
     goto block_14;
 block_12:
-    fn_8017BAAC(0x100029F9U, (u32) &sp28Arr[0], (u32) &sp28Arr[1]);
-    fn_8017B684(0x100029F9, &sp28Arr[2], &sp28Arr[3], NULL);
+    fn_8017BAAC(0x100029F9U, (u32) &sp28, (u32) &sp24Arr[0]);
+    fn_8017B684(0x100029F9, &sp24Arr[1], &sp24Arr[2], NULL);
     fn_8018687C(0U, 0U, 0U, 0x40000U, 0U);
-    fn_80186694(0, (s32) (u16) sp28Arr[2], (s32) (u16) sp28Arr[3], 8);
+    fn_80186694(0, (s32) (u16) sp24Arr[1], (s32) (u16) sp24Arr[2], 8);
     fn_80186430(0U, 0U, 0U, 5U, 1U, 1U, 1U, 0U, lbl_80388E50, lbl_80388E50, lbl_80388E50);
     fn_80186B70(0U, 1U, 0U, 0U, 1U, 0U, 0U);
-    fn_80186794(0, sp28Arr[0]);
-    fn_80186E00(sp28Arr[1], 0xC0000, 1);
+    fn_80186794(0, sp28);
+    fn_80186E00(sp24Arr[0], 0xC0000, 1);
     fn_80186A80(0, 0xC0000, 2);
     goto block_14;
 block_13:
-    fn_8017BAAC(0x10002AF9U, (u32) &sp28Arr[0], (u32) &sp28Arr[1]);
-    fn_8017B684(0x10002AF9, &sp28Arr[2], &sp28Arr[3], NULL);
+    fn_8017BAAC(0x10002AF9U, (u32) &sp28, (u32) &sp24Arr[0]);
+    fn_8017B684(0x10002AF9, &sp24Arr[1], &sp24Arr[2], NULL);
     fn_8018687C(0U, 0U, 0U, 0x40000U, 0U);
-    fn_80186694(0, (s32) (u16) sp28Arr[2], (s32) (u16) sp28Arr[3], 8);
+    fn_80186694(0, (s32) (u16) sp24Arr[1], (s32) (u16) sp24Arr[2], 8);
     fn_80186430(0U, 0U, 0U, 5U, 1U, 1U, 1U, 0U, lbl_80388E50, lbl_80388E50, lbl_80388E50);
     fn_80186B70(0U, 1U, 0U, 0U, 1U, 0U, 0U);
-    fn_80186794(0, sp28Arr[0]);
-    fn_80186E00(sp28Arr[1], 0xC0000, 1);
+    fn_80186794(0, sp28);
+    fn_80186E00(sp24Arr[0], 0xC0000, 1);
     fn_80186A80(0, 0xC0000, 2);
 block_14:
     if ((u32) lbl_802D1CA0 == 0U) {
@@ -125,8 +126,8 @@ block_19:
     PSMTXIdentity((s32) &sp2C);
     fn_80187990((u32) &sp2C, 0U, 1U, ((s32)0));
     fn_80187260((u32) &sp2C, 0U);
-    sp28Arr[4] = M2C_FIELD(arg1, M2C_UNK *, 0);
-    fn_80184810(4, &sp28Arr[4]);
+    sp24Arr[3] = M2C_FIELD(arg1, M2C_UNK *, 0);
+    fn_80184810(4, &sp24Arr[3]);
     sp8 = 0x3C;
     fn_80188110(0, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, ((s32)0));
     fn_80181D70(0U);

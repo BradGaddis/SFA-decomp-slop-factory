@@ -45,7 +45,7 @@ u32 fn_80110E74(u32 arg0, f32 farg0, f32 farg1, f32 farg2) {
     s16 temp_r0;
     s32 temp_r3_2;
     s32 temp_r6;
-    u16 temp_r3_5;
+    u16 __attribute__((aligned(16))) temp_r3_5;
     u32 temp_r3;
     u32 temp_r3_3;
     u32 temp_ret;

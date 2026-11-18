@@ -37,9 +37,9 @@ void fn_8006BD64(u32 arg0, u32 arg1) {
 #define arg_spD0 (*(M2C_UNK *)(sp_frame + 0xB0))
 
     f32 temp_f1;
-    f32 temp_f2;
-    f32 temp_f2_2;
     f32 temp_f3;
+    f32 temp_f2_2;
+    f32 temp_f2;
     s32 temp_r0;
     s32 temp_r30;
     s32 temp_r31;
@@ -77,7 +77,7 @@ block_10:
     }
     goto block_23;
 block_12:
-    if ((s32 *) !lbl_80385DD0) {
+    if ((s32 *) lbl_80385DD0 == NULL) {
         goto block_30;
     }
     temp_r30 = *lbl_80385DD0;
@@ -107,10 +107,10 @@ block_14:
     if (temp_r0 == 1) {
         goto block_20;
     }
-    if (temp_r0 >= 1) {
+    if (1 <= temp_r0) {
         goto block_21;
     }
-    if (temp_r0 >= 0) {
+    if (0 <= temp_r0) {
         goto block_19;
     }
     goto block_21;

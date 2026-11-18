@@ -184,7 +184,7 @@ block_49:
     fn_80106134(var_r3);
 block_50:
     M2C_FIELD(var_r3, s32 *, 0x1BC) = (s32) M2C_FIELD(var_r3, s32 *, 0x1C0);
-    var_r3 = fn_80016388(6U, 1U, M2C_ERROR(/* Read from unset register $r5 */), M2C_ERROR(/* Read from unset register $r6 */), M2C_ERROR(/* Read from unset register $r7 */), M2C_ERROR(/* Read from unset register $r8 */));
+    var_r3 = fn_80016388(6U, 1U);
 block_51:
     return var_r3;
 }

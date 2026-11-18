@@ -22,10 +22,10 @@ extern const f32 lbl_8038A45C;
 extern f32 fn_8015F068();
 void fn_80112690(u32 arg0) {
     M2C_UNK sp20;
-    s32 sp14;
     s32 sp1C;
-    s32 sp18;
     s32 sp10;
+    s32 __attribute__((aligned(16))) sp14;
+    s32 sp18;
     s32 spC;
     s32 sp8;
     f32 temp_f0;
@@ -188,6 +188,7 @@ block_23:
 block_24:
     M2C_FIELD(arg0, f32 *, 0x1A0) = var_f2;
     fn_800FAC34(arg0 + 0x90, arg0 + 0x1B0, arg0 + 0x1C0, arg0 + 0x1D0, ((s32)0));
+    /* add `extern f32 fn_8015EFD0(s32);` at file scope if retail shows a bare `bl` with no conversion */
     temp_f1 = fn_8015EFD0(M2C_FIELD(arg0, s32 *, 0x1E4));
     var_f4 = lbl_8038A454;
     M2C_FIELD(arg0, s32 *, 0x1E4) = (s32) (M2C_FIELD(arg0, s32 *, 0x1E4) + (lbl_80385AFC * 0xA));

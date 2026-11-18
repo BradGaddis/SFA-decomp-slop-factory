@@ -62,7 +62,7 @@ loop_12:
     }
     ((s32)0);
     if (var_f30 == lbl_80388238) {
-        return M2C_BITWISE(u32, lbl_803881EC);
+        return ( *(u32 *) &lbl_803881EC);
     }
     if (lbl_803881EC == var_f30) {
         var_f1 = lbl_80388220;

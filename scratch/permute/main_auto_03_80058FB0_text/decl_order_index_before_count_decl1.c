@@ -18,8 +18,8 @@ u32 fn_80058FB0(u32 arg0, u32 arg1, u32 arg2) {
     var_r4 = arg1;
     var_r5 = arg2;
     if ((s32) var_r5 > 0) {
-        temp_r0 = var_r5 >> 1U;
-        var_ctr = temp_r0;
+  var_ctr = temp_r0;
+         temp_r0 = var_r5 >> 1U;
         if (temp_r0 != 0) {
             do {
                 M2C_FIELD(var_r3, s32 *, 0x44) = (s32) (M2C_FIELD(var_r4, s32 *, 0) | 0x10000000);

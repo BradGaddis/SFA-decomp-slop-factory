@@ -77,7 +77,7 @@ void fn_8007C2C8(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     }
     temp_f4 = lbl_80385B00 * lbl_80385B00;
     M2C_FIELD(arg0, s16 *, 0x1E0) = var_r30;
-    if (M2C_FIELD(arg0, s16 *, 0x1E0)) M2C_FIELD(arg0, s16 *, 0x1E2) = M2C_FIELD(arg0, s16 *, 0x156);
+    M2C_FIELD(arg0, s16 *, 0x1E2) = M2C_FIELD(arg0, s16 *, 0x156);
     temp_f1_3 = lbl_80388214 * temp_f4;
     M2C_FIELD(arg0, s16 *, 0x1E4) = var_r4;
     M2C_FIELD(arg0, s16 *, 0x15C) = (s16) (lbl_80388218 * (temp_f4 * (f32) (s16) (M2C_FIELD(arg0, s16 *, 0x156) - M2C_FIELD(arg0, s16 *, 0x156))));

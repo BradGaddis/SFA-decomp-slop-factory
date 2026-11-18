@@ -22,7 +22,7 @@ u32 fn_801E27F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 sp84;
     u32 sp80;
     s32 sp7C;
-    s32 sp78;
+    s32 temp_r0;
     s32 sp60;
     s32 sp5C;
     s32 sp58;
@@ -42,7 +42,7 @@ u32 fn_801E27F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 *temp_r3_7;
     s32 *temp_r3_8;
     s32 *temp_r3_9;
-    s32 temp_r0;
+    s32 sp78;
     s32 temp_r0_2;
     s32 temp_r0_3;
     s32 temp_r0_4;
@@ -70,7 +70,7 @@ u32 fn_801E27F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s32 temp_r9;
     s32 var_ctr;
     s32 var_r0;
-    u32 var_r22;
+    s32 var_r0_2;
     s32 var_r0_3;
     s32 var_r17;
     s32 var_r17_2;
@@ -96,7 +96,7 @@ u32 fn_801E27F4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     u32 temp_ret;
     u32 var_r19;
     u32 var_r20_2;
-    s32 var_r0_2;
+    u32 var_r22;
     u32 var_r23_2;
     u32 var_r24;
     u32 var_r25;

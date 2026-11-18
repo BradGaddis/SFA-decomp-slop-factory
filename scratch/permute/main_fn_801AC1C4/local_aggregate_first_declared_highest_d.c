@@ -21,12 +21,12 @@ void fn_801AC1C4(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     s32 var_r29_3;
     u32 temp_r3;
     u32 var_r30;
-    s32 var_r0;
     u32 var_r30_3;
-    void *temp_r3_2;
-    u32 b0;
+    s32 var_r0;
     void **temp_r3_3;
     void *temp_r4;
+    u32 b0;
+    void *temp_r3_2;
 
     temp_cr0_eq = arg0 == 0;
     if (temp_cr0_eq != 0) {

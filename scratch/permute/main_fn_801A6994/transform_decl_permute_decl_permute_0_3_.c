@@ -3,10 +3,10 @@
 __declspec(section ".data") extern M2C_UNK lbl_80217BC0;
 __declspec(section ".data") extern s32 lbl_80358BFC;
 extern void *lbl_80358C00;
-__declspec(section ".data") extern volatile s32 lbl_80358C04;
+__declspec(section ".data") extern s32 lbl_80358C04;
 __declspec(section ".data") extern M2C_UNK lbl_80358D30;
 extern u8 *lbl_80359570;
-__declspec(section ".data") extern volatile u32 lbl_80359574;
+__declspec(section ".data") extern u32 lbl_80359574;
 
 u32 fn_801A6994(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5) {
     s16 *var_r26;
@@ -115,7 +115,7 @@ block_23:
     var_r3_2 = var_r25_2 * 4;
     temp_r26 = (s32) (lbl_80359574 << 0xB) / 4;
     var_ctr = (u32) ((temp_r26 + 1) - var_r25_2) >> 1U;
-    if (var_r25_2 >= temp_r26) {
+    if (temp_r26 <= var_r25_2) {
         goto block_36;
     }
 loop_24:

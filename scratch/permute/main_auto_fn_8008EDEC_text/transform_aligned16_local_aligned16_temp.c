@@ -8,9 +8,9 @@ extern const f32 lbl_803885BC;
 
 u32 fn_8008EDEC(u32 arg0) {
     s16 temp_r0;
-    s16 temp_r0_2;
+    s16 __attribute__((aligned(16))) temp_r0_2;
     s16 temp_r0_3;
-    s16 __attribute__((aligned(16))) temp_r0_4;
+    s16 temp_r0_4;
     s16 temp_r0_5;
     s16 temp_r0_6;
     s32 temp_r29;

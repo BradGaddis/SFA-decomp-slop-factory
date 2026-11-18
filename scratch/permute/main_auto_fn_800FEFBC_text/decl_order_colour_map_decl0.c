@@ -31,7 +31,7 @@ extern f32 lbl_80385AA8;
 extern f32 lbl_80385B08;
 extern u32 lbl_80385B14;
 extern f32 lbl_803862F0;
-extern const f32 lbl_803862F4;
+extern f32 lbl_803862F4;
 extern f32 lbl_803862F8;
 extern f32 lbl_803862FC;
 extern f32 lbl_80386300;
@@ -155,7 +155,7 @@ void fn_800FEFBC(int param_1,int param_2)
   float fStack_fc;
   float fStack_f8;
   float fStack_f4;
-  u8 auStack_f0 [64];
+  u8 auStack_f0[68];
   u8 auStack_b0 [64];
   f32 fT_uVar1;
   f32 fT_uVar2;

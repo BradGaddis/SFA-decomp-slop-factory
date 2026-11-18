@@ -239,8 +239,8 @@ block_47:
 loop_49:
     temp_r5 = var_r4 - 0xC;
     temp_r0_2 = var_r4 - 0xD;
-  temp_r11 = (void *) (temp_r3 + var_r4);
-     temp_r0_3 = var_r4 - 0xB;
+  temp_r0_3 = var_r4 - 0xB;
+   temp_r11 = (void *) (temp_r3 + var_r4);
     temp_f4 = lbl_80219C98 * (f32) (var_r4 - 0x10);
     temp_r0_4 = var_r4 - 0xA;
     temp_f4_2 = lbl_80219C98 * (f32) (var_r4 - 0xF);

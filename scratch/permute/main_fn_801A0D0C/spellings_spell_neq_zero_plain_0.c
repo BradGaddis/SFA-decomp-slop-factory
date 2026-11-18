@@ -52,7 +52,7 @@ block_2:
         goto block_7;
     }
     var_ctr = (u32) (temp_r3 + 7) >> 3U;
-    if (temp_r3 <= 0) {
+    if (!(temp_r3 > 0)) {
         goto block_7;
     }
 loop_6:
@@ -91,8 +91,8 @@ block_10:
     if ((s32) arg1 != 2) {
         goto block_18;
     }
-    var_r6_2 = (u8 *) sp8.p;
-    var_r5_2 = (u8 *) arg0;
+  var_r5_2 = (u8 *) arg0;
+     var_r6_2 = (u8 *) sp8.p;
     var_r4_2 = 0;
     if ((s32) arg2 <= 0) {
         goto block_21;

@@ -40,15 +40,15 @@ s32 fn_7_7D94(s32 arg0) {
 
     if (arg0 != 1) {
         if (arg0 < 1) {
-            if (arg0 < 0) {
+            if (!(arg0 >= 0)) {
 
             } else {
                 temp_r31 = M2C_FIELD(temp_r30, s32 *, 0x48);
                 fn_8009F818(temp_r31, 0);
                 temp_r3 = fn_8009F84C();
                 M2C_FIELD(temp_r30, u32 *, 0x2D8) = fn_8015FFD4(temp_r3 * 4);
-  phi_r26 = 0U;
-                 phi_r27 = 0U;
+  phi_r27 = 0U;
+   phi_r26 = 0U;
 loop_6:
                 if (phi_r27 < temp_r3) {
                     *(M2C_FIELD(temp_r30, u8 ***, 0x2D8) + phi_r26) = (unsigned char *) ((s8) M2C_FIELD(temp_r30, u8 *, 0x22E) + 0x10010000);
@@ -63,7 +63,7 @@ loop_6:
                 temp_r29 = fn_8009F84C();
                 phi_r27_2 = 0U;
 loop_9:
-                if (phi_r27_2 < temp_r29) {
+                if ((phi_r27_2 < temp_r29) != 0) {
                     fn_8009F818(((s32)0), (s32) phi_r27_2);
                     fn_8017AF20(((s32)0), (s8) M2C_FIELD(temp_r30, u8 *, 0x22F) + 0x10020000, 1U, 0xFAU);
                     M2C_FIELD(temp_r30, u8 *, 0x22F) = (u8) (M2C_FIELD(temp_r30, u8 *, 0x22F) + 1);

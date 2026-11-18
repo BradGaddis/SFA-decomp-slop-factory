@@ -37,8 +37,8 @@ void fn_800EC130(void) {
     f32 temp_f29;
     u32 var_r4;
 
-  sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
-   var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    var_r4 = M2C_FIELD(&lbl_8021524C, u32 *, 0x24);
+    sp8 = M2C_FIELD(&lbl_8021524C, s32 *, 0);
     spC = M2C_FIELD(&lbl_8021524C, s32 *, 4);
     sp10 = M2C_FIELD(&lbl_8021524C, s32 *, 8);
     sp14 = M2C_FIELD(&lbl_8021524C, s32 *, 0xC);
@@ -63,7 +63,7 @@ void fn_800EC130(void) {
     var_r27 = 0;
     lbl_80386240 += lbl_80385B08;
     do {
-        temp_f28 = *(&var_r29 + sp8);
+        temp_f28 = *(&sp8 + var_r29);
         temp_ret = fn_8015F068((s32) ((temp_f29 * -((temp_f28 * (f32) M2C_BITWISE(f64, fn_801FF69C((u32) var_r3, var_r4, ((s32)0), ((s32)0), ((s32)0), lbl_80386240 / temp_f28))) - lbl_80386240)) / temp_f28));
         temp_f1 = temp_ret;
         var_r3 = *((f32 **) &temp_ret);

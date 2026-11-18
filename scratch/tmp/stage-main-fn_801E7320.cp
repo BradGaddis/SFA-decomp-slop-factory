@@ -38,8 +38,9 @@ extern u32 DAT_80381464;
 extern u32 DAT_80381880;
 extern u32 lbl_8021BFC8;
 extern u32 lbl_80380860;
-extern "C" void fn_801E7320(undefined4 * __restrict param_1, int * __restrict param_2) {
-    undefined4 *self = param_1;
+extern "C" void fn_801E7320(undefined4 *param_1,int *param_2)
+
+{
   ushort uVar1;
   uint uVar2;
   int iVar3;
@@ -67,17 +68,17 @@ extern "C" void fn_801E7320(undefined4 * __restrict param_1, int * __restrict pa
   double dVar24;
   
   dVar22 = (double)lbl_8021BFC8;
-  uVar7 = self[3];
-  uVar6 = param_2[6];
+  uVar7 = param_1[3];
+  uVar6 = param_2[2];
   iVar3 = ((int)uVar7 >> 2) + (uint)((int)uVar7 < 0 && (uVar7 & 3) != 0);
   pdVar9 = (double *)*param_2;
   uVar5 = param_2[3] - uVar7;
   iVar4 = ((int)uVar5 >> 2) + (uint)((int)uVar5 < 0 && (uVar5 & 3) != 0);
-  puVar14 = (ushort *)self[1];
-  puVar13 = (ushort *)self[2];
+  puVar14 = (ushort *)param_1[1];
+  puVar13 = (ushort *)param_1[2];
   uVar7 = uVar7 >> 2;
-  puVar19 = (uint *)*self;
-  uVar5 = (uint)self[4] >> 1;
+  puVar19 = (uint *)*param_1;
+  uVar5 = (uint)param_1[4] >> 1;
   pdVar20 = pdVar9 + 4;
   lbl_80380860 = in_spr394;
   for (iVar15 = 0; iVar15 < (int)(((int)uVar6 >> 2) + (uint)((int)uVar6 < 0 && (uVar6 & 3) != 0));
@@ -114,7 +115,7 @@ extern "C" void fn_801E7320(undefined4 * __restrict param_1, int * __restrict pa
                  (double)*(float *)((int)&DAT_80381464 + uVar8);
         dVar23 = (double)(float)(&DAT_80381880)[puVar19[uVar7] >> 8 & 0xff] +
                  (double)(float)(&DAT_80380c64)[uVar2] +
-                 (double)(float)(&DAT_80381464)[uVar1 & ~0xFFFFFF00];
+                 (double)(float)(&DAT_80381464)[uVar1 & 0xff];
         pdVar9[1] = dVar22;
         *(double *)((int)pdVar9 + 10) = dVar22;
         *(double *)((int)pdVar9 + 0xc) = dVar22;
@@ -125,9 +126,9 @@ extern "C" void fn_801E7320(undefined4 * __restrict param_1, int * __restrict pa
         *(double *)((int)pdVar20 + 0xe) = dVar23;
         puVar19 = puVar19 + uVar7 * 2;
         uVar10 = *puVar12 >> 6 & 0x3fc;
-        uVar2 = *puVar12 & ~0xFFFFFF00;
+        uVar2 = *puVar12 & 0xff;
         uVar16 = *puVar11 >> 6 & 0x3fc;
-        uVar8 = *puVar11 & ~0xFFFFFF00;
+        uVar8 = *puVar11 & 0xff;
         dVar24 = (double)*(float *)((int)&DAT_80381880 + (*puVar19 >> 0x16 & 0x3fc)) +
                  (double)*(float *)((int)&DAT_80380c64 + uVar16) +
                  (double)*(float *)((int)&DAT_80381464 + uVar10);

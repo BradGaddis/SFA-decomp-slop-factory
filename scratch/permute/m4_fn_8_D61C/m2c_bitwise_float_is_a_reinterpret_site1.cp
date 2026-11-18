@@ -64,7 +64,7 @@ s32 fn_8_D61C(u8 *arg0) {
     } else {
         temp_ret_2 = M2C_FIELD(*sp10, f32 (**)(void **), 0x60)(sp10);
         var_f1 = temp_ret_2;
-        var_r31 = (^*(s32 *) &temp_ret_2) - 1;
+        var_r31 = ( *(s32 *) &temp_ret_2) - 1;
     }
     if (sp14 != NULL) {
         temp_r0 = (int *) (*sp14 - 1);

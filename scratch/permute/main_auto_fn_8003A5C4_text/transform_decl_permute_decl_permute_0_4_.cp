@@ -1,11 +1,12 @@
 #include "types.h"
 
-
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
 extern "C" M2C_UNK fn_8003CFD0(M2C_UNK, M2C_UNK);
 extern "C" M2C_UNK fn_800D1834(void *, void *, M2C_UNK);
 extern "C" M2C_UNK fn_8015EFD0(M2C_UNK);
+
+extern "C" u8 sp[];
 
 __declspec(section ".data") extern M2C_UNK lbl_8020A3D8;
 __declspec(section ".data") extern M2C_UNK lbl_8020A418;
@@ -32,12 +33,12 @@ extern "C" const f32 lbl_80387470;
     extern M2C_UNK arg_sp50;
     extern M2C_UNK arg_sp4C;
     extern M2C_UNK arg_sp3C;
+    extern M2C_UNK arg_sp1C;
     extern M2C_UNK arg_sp28;
     extern M2C_UNK arg_sp24;
     extern M2C_UNK arg_sp6C;
     extern M2C_UNK arg_sp68;
     extern M2C_UNK arg_sp64;
-    extern M2C_UNK arg_sp1C;
 extern "C" u32 fn_8003A5C4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, void *arg_sp0, s32 arg_sp10, s8 arg_sp14, s32 arg_sp18, f32 arg_sp20, s32 arg_sp30, s32 arg_sp34, s32 arg_sp38, s32 arg_sp40, s32 arg_sp44, s32 arg_sp48) {
     f32 *var_r21;
     f32 temp_f2;
@@ -55,10 +56,9 @@ extern "C" u32 fn_8003A5C4(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3,
     s32 var_r20;
     u32 *var_r4;
 
-    u8 *sp;
     u32 saved_reg_f31;
     u32 saved_reg_lr;
-    *(sp + (-0xD0 - ((s32) sp & 0xF))) = (unsigned char) (sp);
+    M2C_FIELD(sp + (-0xD0 - ((s32) sp & 0xF)), M2C_UNK *, 0) = (int) (sp);
     M2C_FIELD(sp, s32 *, 4) = (s32) saved_reg_lr;
     M2C_FIELD(sp, f64 *, -0x10) = (f64) saved_reg_f31;
     var_r4 = M2C_FIELD(arg0, u32 **, 0xF8);

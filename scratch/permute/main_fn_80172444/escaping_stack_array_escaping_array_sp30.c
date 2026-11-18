@@ -67,10 +67,9 @@ u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
 
     var_r29 = arg0;
     sp40 = fn_8017528C();
-     var_f31 = lbl_8038AD88;
-        sp14 = lbl_80386954;
     if (arg3 & 0x10000) {
         var_r3 = 0;
+        sp14 = lbl_80386954;
         if ((s32) M2C_FIELD(&lbl_802FA090, s32 *, 4) != 0) {
             var_r3 = lbl_80386950;
         }
@@ -101,6 +100,7 @@ u32 fn_80172444(u32 arg0, u32 arg1, u32 arg2, u32 arg3) {
     temp_f29 = lbl_8038AD8C / (f32) sp24;
     fn_8016F2BC(arg3);
   temp_r31 = fn_8017F550(0, (s32) arg2, sp20, sp1C);
+     var_f31 = lbl_8038AD88;
     fn_8017B684(arg2, 0U, 0U, (u32) &sp18);
     if ((s32) temp_r31 != 0xD) {
         fn_80172EF8(0U, arg3, 0U, sp18, 0U);

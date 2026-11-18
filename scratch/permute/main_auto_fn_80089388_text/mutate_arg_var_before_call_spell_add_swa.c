@@ -34,9 +34,9 @@ u32 fn_80089388(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     f32 temp_f29;
     f32 temp_f3;
     f32 temp_f4;
-    void *temp_r28;
-    u8 *var_r30;
     s32 var_r29;
+    u8 *var_r30;
+    void *temp_r28;
 
     u8 *sp1C;
     u8 *sp18;
@@ -56,7 +56,7 @@ loop_16:
         temp_f2 = M2C_FIELD(var_r30, f32 *, 4);
         spC = temp_f2 + M2C_FIELD(&lbl_8029B2F0, f32 *, 4);
         temp_f1 = M2C_FIELD(var_r30, f32 *, 8);
-        sp10 = temp_f1 + M2C_FIELD(&lbl_8029B2F0, f32 *, 8);
+        sp10 = M2C_FIELD + temp_f1(&lbl_8029B2F0, f32 *, 8);
         fn_80089D18((u32) &sp20, (u32) &sp8, temp_f1, temp_f2, ((s32)0), ((s32)0));
         M2C_FIELD(var_r30, f32 *, 0x10) = (f32) ((temp_f31 * M2C_FIELD(temp_r28, f32 *, 0x10) * temp_f30) + M2C_FIELD(var_r30, f32 *, 0x10));
         M2C_FIELD(var_r30, f32 *, 0xC) = (f32) ((temp_f30 * (sp20 * M2C_FIELD(temp_r28, f32 *, 0x14))) + M2C_FIELD(var_r30, f32 *, 0xC));
@@ -109,7 +109,7 @@ loop_16:
         }
         var_r3 = (M2C_UNK *) M2C_FIELD(var_r30, s16 *, 0x24);
         var_r29 += 1;
-        M2C_FIELD(var_r30, s16 *, 0x24) = (s16) (M2C_FIELD + var_r3(var_r30, s16 *, 0x26));
+        M2C_FIELD(var_r30, s16 *, 0x24) = (s16) (var_r3 + M2C_FIELD(var_r30, s16 *, 0x26));
         var_r30 += 0x2C;
         goto loop_16;
     }

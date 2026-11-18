@@ -38,7 +38,7 @@ u32 fn_8008F8FC(u32 arg0) {
     if (temp_r0 == 3) {
         goto block_8;
     }
-    if (temp_r0 >= 3) {
+    keep the source, add -opt nocse so 3 is reloaded per chain {
         goto block_24;
     }
     return var_r3;
@@ -46,7 +46,7 @@ block_5:
     if (temp_r0 == 7) {
         goto block_55;
     }
-    keep the source, add -opt nocse so 7 is reloaded per chain {
+    if (temp_r0 >= 7) {
         goto block_58;
     }
     goto block_43;
@@ -129,7 +129,7 @@ block_27:
     M2C_FIELD(temp_r30_2, s16 *, 0x3E) = 3;
     goto block_29;
 block_28:
-    var_r3_2 = (void *) (fn_8001747C(((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0), ((s32)0)));
+    var_r3_2 = (void *) (fn_8001747C());
 block_29:
     M2C_FIELD(temp_r31, s16 *, 0x46) = 0xA;
     return (u32) var_r3_2;
@@ -138,7 +138,7 @@ block_30:
         goto block_58;
     }
     temp_r30_3 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
-    temp_cr0_eq = !temp_r30_3;
+    temp_cr0_eq = temp_r30_3 == NULL;
     if (temp_cr0_eq != 0) {
         goto block_39;
     }
@@ -162,7 +162,7 @@ block_35:
     M2C_FIELD(temp_r30_3, s16 *, 0x3E) = 0;
     goto block_39;
 block_37:
-    if (!temp_r30_3) {
+    if (temp_r30_3 == NULL) {
         goto block_39;
     }
     M2C_FIELD(temp_r30_3, s16 *, 0x3E) = 0;
@@ -186,7 +186,7 @@ block_42:
     return 0xBU;
 block_43:
     temp_r29 = M2C_FIELD((temp_r31 + (lbl_80385F14 * 4)), void **, 0x38);
-    temp_cr0_eq_2 = !temp_r29;
+    temp_cr0_eq_2 = temp_r29 == NULL;
     if (temp_cr0_eq_2 != 0) {
         goto block_54;
     }
@@ -222,7 +222,7 @@ block_49:
     M2C_FIELD(temp_r29, s16 *, 0x3E) = 0;
     goto block_54;
 block_52:
-    if (!temp_r29) {
+    if (temp_r29 == NULL) {
         goto block_54;
     }
     M2C_FIELD(temp_r29, s16 *, 0x3E) = 0;

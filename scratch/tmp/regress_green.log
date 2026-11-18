@@ -1,0 +1,151 @@
+/var/home/brad/Projects/starfox-decomp-v5/tools/defect_regress.py:3540: SyntaxWarning: "\w" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\w"? A raw string is also an option.
+  The old lookbehind `(?<![\w*(])` blocked the grouping paren before `sp1C`, so the
+wall_atlas_reconcile: indexed 27198 defined symbol(s) across matched units
+reloc_canon: VIGetTvFormat.o: 1 relocation(s) made canonical (.text+0x10: OSDisableInterrupts+16)
+resolve_recipe: m9:fn_12_26A14 is registered with `-opt off` (a placeholder); measuring with the optimiser on - this score is not comparable otherwise
+image diff m3: candidate 65396 B vs retail 65396 B (delta +0); 1 differing bytes in 1 run(s)
+  +0x000500 1B .text+0x433 @0x00000433 owner=m3:fn_7_3D4
+      cand 83
+      retl 7c
+  ATTRIBUTION: NONE of the differing bytes are inside m3:fn_7_3AD0 - the image moved elsewhere in the tree, so this refusal is not the candidate's (rebuild the tree and re-screen)
+  kept build/scratch/link_screen/m3__fn_7_3AD0.rel; report build/scratch/link_screen/m3__fn_7_3AD0.rel.diff.json
+  note: fn_8015F1BC: members disagree about flags; using ['-O4,p', '-opt', 'nopropagation']
+PASS  d1-permute-baseline: missing retail raises ScoreError; a module unit gets a real baseline
+PASS  d2-match-contract: contract form accepts, strict form still reports
+PASS  d3-data-extern-shape: symbol-shaped target resolved; obsolete target named; sh_info valid
+PASS  d4-pool-sym-requires-retail: one argument exits 2 and says the retail object is required
+PASS  d5-post-after-is-last: post_after is appended after autopost/extab_rename; tu_c16 scores 100 % in that order
+PASS  d6-ownership-names-real-symbol: the drop message is built from (unit, symbol, real owner)
+PASS  d7-exception-rule-derived: 1735 extab units, JSON and configure agree
+PASS  d8-m2c-clean: prologue `sp`/saved-register stores removed, int deref retyped, residual refused
+PASS  d9-near90-delegates: old tool forwards to the correct implementation
+PASS  d10-objects-and-report: 5997 objects well-formed; .comment lengths in step; objdiff opens the old failure; REL units have a base
+PASS  d11-insert-sizes-only-the-containing-symbol: 2 inserted words: fn_80109F3C stays 4 B, fn_80109F40 grows 152 -> 160 B
+PASS  d13-factory-never-builds: factory never references configure/ninja/link_screen; --land defaults OFF
+PASS  d12-addr-form-noop-keeps-symbol-sizes: a no-op address rewrite leaves every .text symbol size at retail's
+PASS  d14-zero-copy-alias-any-constant: li rD,K <-> mr rD,rS for any provable K; refuses an unproven source
+PASS  d15-data-extern-pool-only-section: pool-only --section retargets its single symbol; two locals refuse by name
+PASS  d16-flag-provenance-visible: effective vs requested vs augmented flags are reported separately
+PASS  d17-stage-suffix-not-extab-driven: extab alone no longer forces .cp; C++ syntax and an explicit suffix still do
+PASS  d18-word-order-is-not-semantic: an order-only diff is classed order and proposes addr_form_pre --allow-reorder
+PASS  d19-savereg-unfold-restores-retail: a fused stmw/lmw is expanded back to retail's stw/lwz run exactly
+PASS  d20-reg-subobj-multi-base-plan: two interior bases are inserted in one plan and reproduce retail exactly
+PASS  d21-mr-addi-collapses-a-staged-address: the staged addi/mr pair collapses into retail's single addi exactly
+PASS  d22-proposals-keep-one-sided-rows-one-sided: one-sided proposal rows leave the absent side empty
+PASS  d23-savereg-fold-partial-leaves-the-residual: the proven run folds back to retail and the extra word is left for the chain
+PASS  d24-opcode-spelling-adopts-an-equivalent-mask: an equivalent clrlwi is rewritten to retail's andi exactly
+PASS  d25-two-phase-zero-copy-then-colouring: one chain step closed the zero-copy pair AND the colouring
+PASS  d26-slot-perm-on-a-large-frame-prologue: a uniform slot shift on a stwux frame is permuted back to retail
+PASS  d27-cmp-zero-adopts-an-opcode-at-every-site: the opcode is adopted at a register-mismatched site
+PASS  d28-reloc-shift-uses-old-word-indices: insertion points are old word indices; the new-index spelling under-shifts
+PASS  d29-try-body-honours-a-variant-recipe: each variant's own compiler/flags reach the build
+PASS  d30-dead-branch-pair-is-refused: a conditional followed by a branch to the same target is refused
+PASS  d31-recipe-config-is-not-truncated: unit_mw.json 6138, unit_post.json 2479, unit_flags.json 6944
+PASS  d32-asm-is-allowed-only-with-provenance: 81 allow-listed unit(s) proven; 9 KNOWN-UNPROVEN on the recorded baseline (debt, not proof); no unbaselined src asm block
+PASS  d33-indexed-address-form-converts-to-displacement: indexed pair at 0x68 restores retail; unexplained difference refused
+PASS  d34-a-failed-chunk-is-not-blamed-on-configuration: a drop without a pre-stage skip is attributed to the build, not to configuration
+PASS  d61-a-stale-deny-does-not-veto-a-body: 0 denials: 0 structural, 0 re-measurable
+PASS  d60-a-configuration-skip-needs-a-staged-source: a skip is a breaker only with a staged source, and a mis-staged main unit is named
+PASS  d35-a-longer-candidate-is-not-an-indexerror: a candidate longer than retail refuses with a diagnosis instead of IndexError
+PASS  d36-a-wall-atlas-row-is-never-already-closed: every wall_atlas_unit row still names an open unit
+PASS  d42-a-readonly-literal-is-not-a-symbol-mismatch: D/R fold to one data class; code/data moves and value changes still differ
+PASS  d51-a-wall-proof-must-run-the-install-predicate: a stored exact body proves through the install predicate and yields a manifest row
+PASS  d46-reloc-canon-adopts-an-addend: a same-symbol addend difference is adopted from retail, and the step is idempotent
+PASS  d47-reloc-canon-refuses-an-unproven-symbol: a symbol that is not address-equivalent is refused and the object is untouched
+PASS  d48-canonical-chain-ends-with-the-reloc-table: reloc_canon is registered and closes the canonical post chain
+PASS  d49-the-reloc-addend-wall-stays-closed: 24 installed object(s) canonical, 6 covered by a matched TU
+PASS  d52-a-100pct-body-is-installed-pruned-or-handed-off: matched prunes, open installs, and every uninstallable body leaves a named reason
+PASS  d53-anonymous-asm-block-names-its-function: anonymous blocks are addressable by enclosing function name
+PASS  d54-sym-bind-fix-patches-and-refuses: binding patched across section order; a byte-different object is refused
+PASS  d55-blanket-data-extern-only-on-proven-units: 3 blanket chain(s), each on an installed or parked unit; the seven carve units now use post_strip_extra
+PASS  d53-a-no-op-fixer-succeeds-so-the-chain-continues: no binding differences -> exit 0, so a `&&` post chain is not aborted
+PASS  d62-mask-fold-split-unfuses-the-index-mask: four fused index masks restore retail; an unexplained mask is refused
+PASS  d63-a-handoff-must-name-a-unit: orphan and duplicate handoff rows are pruned; resolvable keys survive
+PASS  d64-both-manifest-shapes-merge: bare list and {'rows': [...]} both load; an unknown shape is refused
+PASS  d65-a-manifest-row-claims-only-what-it-measured: ok:false / exact:false / missing folded never become 100
+PASS  d66-a-census-label-is-not-an-install-decision: needs-tu verifies and installs; matched prunes; a real breaker still hands off
+PASS  d67-a-handoff-table-is-a-snapshot-not-a-ledger: rows this sweep did not re-emit are retired; the current finding survives
+PASS  d68-a-tu-cluster-has-a-size-bound: bound 64 units / 0x20000 B: monster refused, tu_d10 kept
+PASS  d70-a-dead-comparison-pair-is-inserted-only-when-it-is-dead: 5 dead pair(s) restored byte for byte; an unanchored pair is refused
+PASS  d69-a-broken-post-step-is-not-skipped: a crash with an unchanged object stops the chain; 'no ... differs' still skips
+PASS  d71-a-placeholder-recipe-is-not-a-measurement: placeholder dropped for open units, kept when explicitly requested
+PASS  d72-no-window-means-the-whole-corpus: no-window forwards --force (whole corpus), never --include-claimed
+PASS  d73-a-factory-row-verifies-with-its-chain-and-its-flags: JSON-text flags parse; the post chain reaches the predicate
+PASS  d74-a-truncated-rela-table-does-not-abort-the-chain: a truncated rela tail is skipped, not raised (0 -> 0 entries)
+PASS  d75-the-recipe-follows-the-retail-stamp: stamp family leads the recipe sweep (GC/1.2.5n first of 7)
+PASS  d76-a-manifest-row-is-read-from-any-manifest-shape: the verified manifest's recipe and chain are found; a missing unit yields nothing
+PASS  d77-a-parked-unit-is-a-soft-block-with-a-reason: 4 parked unit(s) reach every producer, none is denied
+PASS  d78-a-pointer-difference-between-depths-is-cast-not-widened: the right operand of a mixed-depth pointer subtraction is cast; novel lines untouched
+PASS  d79-a-body-must-define-the-splits-symbol: the gate refuses a body that defines a different symbol than the split's object
+PASS  d80-a-wave-is-a-pool-not-a-quota: count 1 -> 1 unit(s), count 0 -> 957 unit(s) (no quota cap)
+PASS  d82-a-multi-shape-plan-gates-once-and-copies-no-retail-byte: dead-comparison fixture restored byte for byte; an unowned word refuses
+PASS  d81-a-non-canonical-fixer-is-not-dropped: pre-steps lead, canonical reorders, nothing is dropped
+PASS  d83-a-savereg-unfold-matches-mwccs-real-save-order: descending saves and ascending restores match; scrambled/wrong sets refused
+PASS  d84-recipe-spellings-and-the-prefetch-macro: both recipe spellings fold; M2C_PREFETCH emits exactly one dcbt
+PASS  d85-a-fixer-with-nothing-to-do-does-not-abort-the-build: a fixer with nothing to rewrite exits 0
+PASS  d87-a-long-legal-transposition-is-adopted-not-copied: independent transposition restored byte for byte; a foreign immediate refuses
+PASS  d86-near-body-finds-the-twin-and-the-verdict-names-its-chain: near_body finds the twin; a passing verdict names its chain (14628 chars)
+PASS  d92-function-pointer-field-is-typed-from-its-use-not-given-a-helper: store->u32*+(u32), call->one fewer star; compiles
+PASS  d93-undeclared-fn-and-lbl-are-declared-once-in-the-right-shape: fn_ declared u32 and lbl_ declared as an object, each exactly once
+PASS  d94-typeof-bitwise-temp-is-hoisted-with-its-whole-declaration-run: typeof temp typed from its deref; whole run hoisted; compiles
+PASS  d95-duplicate-case-and-the-minus-one-call-are-owned: duplicate label dropped, -1() becomes a declared untyped call; compiles
+PASS  d88-a-corrupt-section-name-does-not-kill-the-parser: a non-ASCII section name parses instead of raising
+PASS  d89-small-data-is-a-measured-fact-not-a-default: the SDA21 probe is right and the small-data pair drops cleanly
+PASS  d96-a-link-refusal-names-the-differing-offset-and-section: the report names the offset, the section and the size delta
+PASS  d91-a-rel-unit-is-not-dropped-by-a-dol-provider: cross-module providers are not same-link owners; same-module ones still are
+PASS  d100-pointer-scaled-index-and-bitwise-temp-type: scaled index retyped to u32*; bitwise temp typed from read-back and placed first
+PASS  d97-nested-casts-collapse-to-one: identical adjacent casts collapse to one; a differing pair survives
+PASS  d98-reversed-declarator-covers-fields-params-and-fnptr: field/param/fnptr reversed declarators fixed; a normal decl untouched
+PASS  d99-wide-string-base-is-sanitized: both string-base spellings are renamed to the tree's real symbol
+PASS  d104-not-an-lvalue-addresses-the-word: address-of-cast/literal becomes the word or value spelling
+PASS  d105-cast-to-target-owns-fnptr-and-float-conversions: fnptr target and float->pointer source are cast through the right type
+PASS  d106-pointer-subtraction-casts-the-pointer-operand: pointer subtraction and void* addition cast the pointer operand
+PASS  d107-pointer-word-compare-casts-the-parenthesized-pointer: a parenthesized pointer comparison is cast; ->member is untouched
+PASS  d108-the-factory-routes-new-compile-classes-to-the-repair-pair: new m2c repair classes reach the fallback; optimizer/header failures still do not
+PASS  d109-pool-sym-pairs-relocations-by-sorted-offset-not-file-order: relocation entries pair by offset even when the file order is reversed
+PASS  d110-order-adopt-treats-a-compiler-local-at-n-as-a-wildcard: a compiler-local @N is a wildcard; a named-symbol mismatch still refuses
+PASS  d111-prologue-schedule-rehomes-the-base-into-retails-scratch: the callee-saved base is re-homed into retail's scratch and reproduces retail
+PASS  d118-deref-store-and-member-store-cast-the-rhs: deref-store and member-store cast the RHS to the diagnostic target type
+PASS  d119-pointer-arithmetic-casts-the-second-pointer-operand: second-operand pointer and M2C_FIELD pointer subtraction cast to (u32)
+PASS  d120-pointer-array-required-casts-a-bare-word-deref: a bare word dereference (load or M2C_FIELD base) is cast to (u32 *)
+PASS  d121-redundant-pointer-cast-stripped-in-a-word-compare: a redundant pointer cast wrapping (u32) is stripped in a word comparison
+PASS  d122-arity-handles-empty-and-variadic-first-arg: empty parens become variadic; a pointer first param is retyped to void *
+PASS  d123-call-prototype-matches-extern-C-declarations: an extern "C" prototype is found and loses its parameter list
+PASS  d124-float-to-pointer-cast-reinterprets-through-u32: a float->pointer cascade inserts (u32) after the innermost pointer cast
+PASS  d125-bad-extern-and-pre-include-declarations-are-cleaned: nameless/zero externs dropped; a pre-include declaration is hoisted past the includes
+PASS  d126-ptr-int-mismatch-casts-function-parameters-too: pointer parameter is cast to (u32) in a word comparison
+PASS  d127-an-autogenerated-gap-fragment-is-not-an-installable-unit: no uncut gap fragment remains (carve complete); carved + data units admitted
+PASS  d128-apply-splits-patch-keeps-the-sections-header-at-the-top: the Sections: header survives parse and re-sort
+PASS  d129-a-pointer-word-cast-never-lands-on-a-store-target: a store target is never wrapped in a pointer-word cast
+PASS  d130-a-mid-body-redundant-extern-C-decl-is-dropped: a redundant mid-body extern-C decl is dropped; an extern-only decl survives
+PASS  d131-block-place-moves-a-hoisted-return-constant-into-fall-through: the hoisted constant returns to the fall-through and the chain reproduces retail
+PASS  d132-prologue-schedule-rederives-the-interior-call-sequence-base: the interior base is re-derived as addi rD,rA,0 and its consumers retarget to rD
+PASS  d134-psq-lx-fold-collapses-the-indexed-paired-single-restore: the indexed paired-single restore folds back into retail's D-form
+PASS  d133-a-declspec-prefixed-asm-block-is-still-an-asm-block: a __declspec-prefixed asm block is detected like any other
+PASS  d135-bctr-jump-table-is-recognised-by-content-not-name: a bctr jump table is recognised by content, not by its name
+PASS  d136-psq-fold-adopts-the-psq-st-wi-fields: the psq_st W/I save fields are adopted from retail byte-for-byte
+PASS  d137-pool-externalize-retargets-the-2-to-the-52-bias: the 2^52 bias pool entry is renamed to retail's extern and the section dropped
+PASS  d138-m2c-timeout-falls-back-to-a-disassembly-stub: a timed-out m2c records a compilable disassembly stub instead of hanging
+PASS  d139-psq-lift-decodes-paired-single-instead-of-erroring: psq_l/psq_st/ps_add/ps_merge lift to C instead of an M2C_ERROR cascade
+PASS  d140-base-mat-deletes-the-folded-addend-leftover: the folded-addend leftover is deleted and the base plan reproduces retail
+PASS  d141-base-mat-uses-the-destination-register-as-a-two-base-scratch: r31 is chosen via extra when it is dead across the window
+PASS  d142-ctr-countdown-lever-registered: the ctr_countdown source-shape lever is registered with the for-loop rule
+PASS  d143-a-signed-halfword-switch-index-still-combines-its-bound-guard: a signed-index switch bound guard is combined, not split into an else
+PASS  d144-a-dereferenced-function-pointer-call-is-grouped: a dereferenced function-pointer call is grouped before it is called
+PASS  d145-a-dead-write-signature-proves-hand-written-asm: fn_801CC744 is proven by a standalone addc plus never-read GPR writes; ordinary bodies are not
+PASS  d146-a-file-save-to-keeps-the-top-ranked-body: the requested file holds rank 0; other ranks get their sha1 suffix
+PASS  d147-a-post-fixer-may-be-neutral-never-worse: an improving or neutral rewrite passes; a worsening one is refused
+PASS  d148-a-frame-destroyed-lift-is-not-stored: a frame-as-global lift is refused; a genuine global extern is not
+PASS  d149-a-suffixed-alias-carries-its-addend: a suffixed alias yields its numeric addend; unrelated renames yield 0
+PASS  d157-cror-field-name-spelling-lifts-as-less-equal-or-greater-equal: both field-name spellings of the cr0 OR idiom lift without an unknown-instruction error
+PASS  d154-a-declared-parameter-with-no-value-is-not-an-argument: a declared argument register without a value is dropped with its class suffix
+PASS  d155-a-register-the-signature-does-not-name-is-still-an-argument: an argument register the context header omits still lifts as an incoming argument
+PASS  d156-a-call-statement-is-not-a-declaration-and-a-cast-is-not-addressable: a call statement no longer ends the declaration scan, and `&(T) name` becomes `&name`
+PASS  d150-a-unit-named-with-a-source-suffix-owns-its-own-symbols: a source-suffixed unit compares equal to its retail object stem
+PASS  d151-an-already-joined-tu-is-never-re-joined: 1714 already-joined TU(s) are protected from re-joining
+PASS  d152-a-join-never-takes-pool-from-an-installed-unit: installed pool owners are skipped by take_foreign; open units are not
+PASS  d153-no-source-is-orphaned-by-a-split-edit: all 7276 units' sources name a live split unit; 0 orphaned
+PASS  d158-a-joined-unit-is-screened-as-the-authored-unit: joined rows keep their authored name; a screen applies and restores the join
+PASS  d159-a-one-word-short-body-is-written-from-its-own-proof: an insertion is proved from the word streams; a pivot swap is refused
+
+137/137 checks passed

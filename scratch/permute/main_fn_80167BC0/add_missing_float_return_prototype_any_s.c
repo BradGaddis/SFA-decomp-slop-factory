@@ -276,12 +276,12 @@ u32 fn_80167BC0(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4,
     }
     var_r30 = M2C_FIELD(arg0, void **, 0x68);
     if ((s8) M2C_FIELD(temp_r4, u8 *, 9) == 0) {
+        /* add `extern f32 fn_8017528C(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r3_2 = fn_8017528C();
         var_r22_2 = temp_r3_2;
         M2C_FIELD(M2C_FIELD(arg0, void **, 0x24), s32 *, 0x220) = temp_r3_2;
         fn_80175298(var_r22_2 + (M2C_FIELD(arg0, u16 *, 0x64) * M2C_FIELD(arg0, u8 *, 0x67) * 4));
         fn_801818A4();
-        /* add `extern f32 fn_8017528C(s32);` at file scope if retail shows a bare `bl` with no conversion */
         temp_r3_3 = fn_8017528C();
         var_r21 = temp_r3_3;
         M2C_FIELD(M2C_FIELD(arg0, void **, 0x24), s32 *, 0x228) = temp_r3_3;

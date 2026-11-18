@@ -2,12 +2,12 @@
 
 __declspec(section ".data") extern f32 lbl_11_rodata_14C0;
 __declspec(section ".data") extern f32 lbl_11_rodata_14F8;
-extern f32 lbl_80385B08;
+extern volatile f32 lbl_80385B08;
 
 s32 fn_11_381A0(void *arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3) {
     u8 sp_frame[96] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x10))
-#define arg_sp10 (*(s16 *)(sp_frame + 0x0))
+#define arg_sp10 (*(s16 *)((u8 *)sp_frame + 0x0))
 #define arg_sp14 (*(u16 *)(sp_frame + 0x4))
 #define arg_sp18 (*(s32 *)(sp_frame + 0x8))
 #define arg_sp1C (*(s32 *)(sp_frame + 0xC))
@@ -69,7 +69,7 @@ block_4:
     }
     goto block_9;
 block_7:
-    if (arg1 >= 3) {
+    if (!(arg1 < 3)) {
         goto block_9;
     }
     goto block_17;
@@ -78,7 +78,7 @@ block_9:
     if (temp_r0_2 < 0x40) {
         goto block_12;
     }
-    if (0x5F < temp_r0_2) {
+    if (temp_r0_2 > 0x5F) {
         goto block_12;
     }
     var_r6 = 0x227;
@@ -88,7 +88,7 @@ block_12:
     goto block_24;
 block_13:
     temp_r0_3 = M2C_FIELD(arg0, s16 *, 0x104);
-    if (temp_r0_3 < 0x40) {
+    if (0x40 > temp_r0_3) {
         goto block_16;
     }
     if (temp_r0_3 > 0x5F) {

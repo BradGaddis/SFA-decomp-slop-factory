@@ -1,20 +1,376 @@
+{"INSTALLABLE": "main:auto_fn_80058D40_text", "wave": "auto_lane_150124"}
+{"INSTALLABLE": "main:fn_8017E4A4", "wave": "auto_lane_150124"}
+{"INSTALLABLE": "main:fn_8017E8DC", "wave": "auto_lane_150124"}
 {
- "wave": "sweep_lane_122238",
- "units": [
-  "m9:fn_12_4CC4",
-  "main:auto_fn_80068C7C_text",
-  "main:auto_fn_80076554_text",
-  "main:fn_8015CB84",
-  "main:fn_8016F9D4",
-  "m8:fn_11_29D40",
-  "m9:fn_12_13C50",
-  "main:auto_fn_8007C2C8_text",
-  "main:fn_801B2B18",
-  "mbg0:fn_19_1D14",
-  "m4:fn_8_4131C",
-  "main:auto_fn_80015E8C_text"
- ],
+ "pass": 1,
+ "wave": "auto50_151114",
  "rc": 0,
- "seconds": 76.5,
- "log": "scratch/tmp/factory_lane_122238.log"
+ "started": 1794946274.2518148,
+ "seconds": 2348.9,
+ "units": 50,
+ "installable": 0,
+ "improved": {
+  "seq": 6,
+  "folded": 6,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   931037,
+   932946
+  ],
+  "atlas": [
+   1044,
+   1041
+  ],
+  "candidates": [
+   74673,
+   74723
+  ],
+  "waves": [
+   1324,
+   1325
+  ]
+ },
+ "log_tail": "d / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      2\n     ]\n    ]\n   },\n   {\n    \"class\": \"semantic, displacement, missing-word, extra-word\",\n    \"module\": \"main\",\n    \"band\": \"<=2048\",\n    \"count\": 2,\n    \"examples\": [\n     \"main:auto_fn_800C4C74_text\",\n     \"main:auto_fn_800A7708_text\"\n    ],\n    \"levers\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{
+ "pass": 1,
+ "wave": "auto50_155947",
+ "rc": 0,
+ "started": 1794949187.7394333,
+ "seconds": 2135.3,
+ "units": 50,
+ "installable": 0,
+ "improved": {
+  "seq": 8,
+  "folded": 6,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   932963,
+   934775
+  ],
+  "candidates": [
+   74723,
+   74773
+  ],
+  "waves": [
+   1326,
+   1327
+  ]
+ },
+ "log_tail": "pes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ],\n     [\n      \"insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"missing-word, semantic, extra-word, displacement\",\n    \"module\": \"main\",\n    \"band\": \"<=1024\",\n    \"count\": 2,\n    \"examples\": [\n     \"main:auto_fn_800DC318_text\",\n     \"main:auto_fn_80029F08_text\"\n    ],\n    \"levers\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. ins_word / base_mat / addr_form_pre | wall body-mismatch: base_mat, mr_addi, insdel_word\",\n      1\n     ],\n     [\n      \"ins_word / base_mat / addr_form_pre | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{"INSTALLABLE": "main:fn_801B834C", "wave": "auto50_163634"}
+{
+ "error": "another factory supervisor holds the lock",
+ "lock": "/var/home/brad/Projects/starfox-decomp-v5/build/scratch/queue/factory.loop.lock"
+}
+{
+ "pass": 1,
+ "wave": "auto52_172820",
+ "rc": 0,
+ "started": 1794954500.1339893,
+ "seconds": 1190.2,
+ "units": 50,
+ "installable": 0,
+ "improved": {
+  "seq": 6,
+  "folded": 5,
+  "size": 3
+ },
+ "changed": {
+  "measures": [
+   936498,
+   938595
+  ],
+  "candidates": [
+   74833,
+   74883
+  ],
+  "waves": [
+   1330,
+   1331
+  ]
+ },
+ "log_tail": "lacement, missing-word\",\n    \"module\": \"main\",\n    \"band\": \"<=2048\",\n    \"count\": 1,\n    \"examples\": [\n     \"main:auto_fn_80087510_text\"\n    ],\n    \"levers\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"displacement, semantic, missing-word, extra-word\",\n    \"module\": \"main\",\n    \"band\": \"<=512\",\n    \"count\": 1,\n    \"examples\": [\n     \"main:fn_801A871C\"\n    ],\n    \"levers\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre\",\n      1\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{
+ "pass": 1,
+ "wave": "auto55_182316",
+ "rc": 0,
+ "started": 1794957796.3883588,
+ "seconds": 963.5,
+ "units": 50,
+ "installable": 0,
+ "improved": {
+  "seq": 4,
+  "folded": 4,
+  "size": 6
+ },
+ "changed": {
+  "measures": [
+   939908,
+   941295
+  ],
+  "candidates": [
+   74915,
+   74965
+  ],
+  "waves": [
+   1336,
+   1337
+  ]
+ },
+ "log_tail": "bobj, addr_fold_pre\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"semantic, displacement, missing-word, extra-word\",\n    \"module\": \"m8\",\n    \"band\": \"<=2048\",\n    \"count\": 1,\n    \"examples\": [\n     \"m8:fn_11_31B1C\"\n    ],\n    \"levers\": [\n     [\n      \"insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"semantic, missing-word, extra-word, displacement\",\n    \"module\": \"m8\",\n    \"band\": \"<=1024\",\n    \"count\": 1,\n    \"examples\": [\n     \"m8:fn_11_3BB18\"\n    ],\n    \"levers\": [\n     [\n      \"insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"displacement, semantic, missing-word, extra-word\",\n    \"module\": \"m10\",\n    \"band\": \"<=2048\",\n    \"count\": 1,\n    \"examples\": [\n     \"m10:fn_13_7EA0\"\n    ],\n    \"levers\": [\n     [\n      \"indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{"INSTALLABLE": "main:auto_fn_8009ADB8_text", "wave": "auto56_185316"}
+{"INSTALLABLE": "main:auto_fn_800308B4_text", "wave": "auto58_190926"}
+{"INSTALLABLE": "main:auto_fn_800F4F34_text", "wave": "auto58_190926"}
+{
+ "pass": 1,
+ "wave": "auto58_190926",
+ "rc": 0,
+ "started": 1794960566.120997,
+ "seconds": 1564.3,
+ "units": 50,
+ "installable": 2,
+ "improved": {
+  "seq": 7,
+  "folded": 8,
+  "size": 8
+ },
+ "changed": {
+  "measures": [
+   944269,
+   945658
+  ],
+  "candidates": [
+   75033,
+   75083
+  ],
+  "waves": [
+   1342,
+   1343
+  ]
+ },
+ "log_tail": "at, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"semantic, register-home, missing-word, displacement, extra-word, color-conflict\",\n    \"module\": \"mb02\",\n    \"band\": \"<=1024\",\n    \"count\": 1,\n    \"examples\": [\n     \"mb02:fn_16_14B4\"\n    ],\n    \"levers\": [\n     [\n      \"insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"missing-word, semantic, extra-word, displacement, register-home\",\n    \"module\": \"m4\",\n    \"band\": \"<=2048\",\n    \"count\": 1,\n    \"examples\": [\n     \"m4:fn_8_183C0\"\n    ],\n    \"levers\": [\n     [\n      \"ins_word / base_mat / addr_form_pre | wall body-mismatch: base_mat, mr_addi, insdel_word\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"semantic, extra-word, displacement, missing-word\",\n    \"module\": \"m9\",\n    \"band\": \"<=1024\",\n    \"count\": 1,\n    \"examples\": [\n     \"m9:fn_12_12E5C\"\n    ],\n    \"levers\": [\n     [\n      \"insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{"INSTALLABLE": "main:fn_8017FE7C", "wave": "auto60_201139"}
+{"INSTALLABLE": "main:fn_80166408", "wave": "auto61_201634"}
+{"INSTALLABLE": "main:auto_fn_80108A84_text", "wave": "auto61_201634"}
+{"INSTALLABLE": "main:fn_801FF69C", "wave": "auto61_201634"}
+{"INSTALLABLE": "main:auto_fn_80023218_text", "wave": "auto61_201634"}
+{
+ "pass": 1,
+ "wave": "auto61_201634",
+ "rc": 0,
+ "started": 1794964594.02469,
+ "seconds": 5462.7,
+ "units": 563,
+ "installable": 4,
+ "improved": {
+  "seq": 56,
+  "folded": 52,
+  "size": 24
+ },
+ "changed": {
+  "measures": [
+   946166,
+   957978
+  ],
+  "atlas": [
+   1040,
+   1035
+  ],
+  "candidates": [
+   75127,
+   75690
+  ],
+  "waves": [
+   1351,
+   1352
+  ]
+ },
+ "log_tail": " 1\n     ]\n    ]\n   },\n   {\n    \"class\": \"extra-word, semantic, missing-word, displacement\",\n    \"module\": \"main\",\n    \"band\": \"<=2048\",\n    \"count\": 9,\n    \"examples\": [\n     \"main:auto_fn_80071874_text\",\n     \"main:auto_fn_8009E378_text\",\n     \"main:fn_801BD788\"\n    ],\n    \"levers\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. del_dup_const / addr_fold_pre / insdel_word | wall form-other: addr_form_pre, stack_subobj, addr_fold_pre\",\n      2\n     ],\n     [\n      \"del_dup_const / addr_fold_pre / insdel_word | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{"INSTALLABLE": "main:auto_fn_8001ACA4_text", "wave": "auto62_224050"}
+{"INSTALLABLE": "main:auto_fn_8004CF68_text", "wave": "auto63_231417"}
+{"INSTALLABLE": "main:auto_fn_8006BA14_text", "wave": "auto63_231417"}
+{"INSTALLABLE": "m8:fn_11_34498", "wave": "auto63_231417"}
+{
+ "pass": 1,
+ "wave": "auto63_231417",
+ "rc": 0,
+ "started": 1794975257.9687161,
+ "seconds": 9685.2,
+ "units": 1027,
+ "installable": 4,
+ "improved": {
+  "seq": 40,
+  "folded": 35,
+  "size": 26
+ },
+ "changed": {
+  "measures": [
+   960544,
+   966954
+  ],
+  "candidates": [
+   75768,
+   76795
+  ],
+  "waves": [
+   1355,
+   1356
+  ]
+ },
+ "log_tail": "s\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      9\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{
+ "pass": 2,
+ "wave": "auto63_015902",
+ "rc": 0,
+ "started": 1794985142.069389,
+ "seconds": 5378.7,
+ "units": 1027,
+ "installable": 4,
+ "improved": {
+  "seq": 15,
+  "folded": 13,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   966954,
+   968709
+  ],
+  "candidates": [
+   76795,
+   77822
+  ],
+  "waves": [
+   1356,
+   1357
+  ]
+ },
+ "log_tail": "s\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      9\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{
+ "pass": 3,
+ "wave": "auto63_033042",
+ "rc": 0,
+ "started": 1794990642.0784411,
+ "seconds": 5154.3,
+ "units": 1027,
+ "installable": 4,
+ "improved": {
+  "seq": 5,
+  "folded": 6,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   968709,
+   969598
+  ],
+  "candidates": [
+   77822,
+   78849
+  ],
+  "waves": [
+   1357,
+   1358
+  ]
+ },
+ "log_tail": "s\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      9\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{
+ "pass": 4,
+ "wave": "auto63_045815",
+ "rc": 0,
+ "started": 1794995895.71999,
+ "seconds": 4734.8,
+ "units": 1027,
+ "installable": 4,
+ "improved": {
+  "seq": 2,
+  "folded": 1,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   969598,
+   969936
+  ],
+  "candidates": [
+   78849,
+   79876
+  ],
+  "waves": [
+   1358,
+   1359
+  ]
+ },
+ "log_tail": "s\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      9\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{
+ "pass": 5,
+ "wave": "auto63_061828",
+ "rc": 0,
+ "started": 1795000708.2029757,
+ "seconds": 4706.2,
+ "units": 1027,
+ "installable": 4,
+ "improved": {
+  "seq": 1,
+  "folded": 0,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   969936,
+   970263
+  ],
+  "candidates": [
+   79876,
+   80903
+  ],
+  "waves": [
+   1359,
+   1360
+  ]
+ },
+ "log_tail": "s\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/2.6, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      9\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/3.0a3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ],\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      3\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
+}
+{
+ "pass": 1,
+ "wave": "auto68_090115",
+ "rc": 0,
+ "started": 1795010475.954474,
+ "seconds": 963.2,
+ "units": 50,
+ "installable": 0,
+ "improved": {
+  "seq": 0,
+  "folded": 0,
+  "size": 0
+ },
+ "changed": {
+  "measures": [
+   970404,
+   970533
+  ],
+  "candidates": [
+   81176,
+   81226
+  ],
+  "waves": [
+   1367,
+   1368
+  ]
+ },
+ "log_tail": "rs\": [\n     [\n      \"OFF-FAMILY RECIPE (advisory): best body is GC/1.3, retail's stamp is GC/1.2.5n, GC/1.0; off-family recipes do install (2,372 matched units are off-family) - price it with the install predicate instead of discarding it. indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"displacement, semantic, extra-word, missing-word\",\n    \"module\": \"m8\",\n    \"band\": \"<=512\",\n    \"count\": 1,\n    \"examples\": [\n     \"m8:fn_11_41168\"\n    ],\n    \"levers\": [\n     [\n      \"indexed_disp / slot_perm / frame_shift / addr_form_pre / base_mat / reloc_placement | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   },\n   {\n    \"class\": \"semantic, displacement, extra-word, missing-word\",\n    \"module\": \"m0\",\n    \"band\": \">2048\",\n    \"count\": 1,\n    \"examples\": [\n     \"m0:fn_4_A20\"\n    ],\n    \"levers\": [\n     [\n      \"insdel_word / addr_form_pre / base_mat / reg_copy / branch_flip | wall no-compiling-body: base_mat, insdel_word, stack_subobj\",\n      1\n     ]\n    ]\n   }\n  ],\n  \"tu_progress\": [],\n  \"tu_complete\": []\n }\n}\n"
 }

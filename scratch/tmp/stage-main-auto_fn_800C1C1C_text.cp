@@ -3,25 +3,25 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_80015AB8(M2C_UNK);
-extern "C" M2C_UNK fn_8001DBB8(M2C_UNK);
-extern "C" M2C_UNK fn_800C25B8(M2C_UNK);
-extern "C" M2C_UNK fn_8015F430();
+ M2C_UNK fn_80015AB8(M2C_UNK);
+ extern "C" M2C_UNK fn_8001DBB8(M2C_UNK);
+ M2C_UNK fn_800C25B8(M2C_UNK);
+ M2C_UNK fn_8015F430();
 
 s32 fn_800C25B8(M2C_UNK);                           /* extern */
 s32 fn_80126778(M2C_UNK);                           /* extern */
 __declspec(section ".data") extern M2C_UNK lbl_802A2B60;
 __declspec(section ".data") extern M2C_UNK lbl_802A2D20;
-extern "C" u8 *lbl_80386118;
-extern "C" s32 lbl_80386124;
-extern "C" const f32 lbl_80388FE8;
-extern "C" const f32 lbl_80389038;
-extern "C" const f32 lbl_803890C8;
+ u8 *lbl_80386118;
+ s32 lbl_80386124;
+ const f32 lbl_80388FE8;
+ const f32 lbl_80389038;
+ const f32 lbl_803890C8;
 
-extern "C" u32 fn_800C1C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
+ u32 fn_800C1C1C(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6) {
     f32 temp_f2;
     s32 var_r7;
-    temp_r3_3 * void;
+    void *temp_r3_3;
     s32 temp_r3_7;
     s32 var_r0;
     s32 var_r26;

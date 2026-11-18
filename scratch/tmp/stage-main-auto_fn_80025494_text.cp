@@ -2,17 +2,17 @@
 
 #undef M2C_FIELD
 #define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
-extern "C" M2C_UNK fn_8015E8A8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
-extern "C" M2C_UNK fn_8015ECE4(f32, M2C_UNK, M2C_UNK, M2C_UNK);
+ M2C_UNK fn_8015E8A8(M2C_UNK, M2C_UNK, M2C_UNK, M2C_UNK);
+ extern "C" M2C_UNK fn_8015ECE4(f32, M2C_UNK, M2C_UNK, M2C_UNK);
 
-extern "C" u32 fn_80020F44();
+ u32 fn_80020F44();
 
 __declspec(section ".data") extern M2C_UNK lbl_80223480;
 __declspec(section ".data") extern M2C_UNK lbl_802A65A0;
-extern "C" const f32 lbl_80387088;
-extern "C" const f32 lbl_803870A0;
+ const f32 lbl_80387088;
+ const f32 lbl_803870A0;
 
-extern "C" u32 fn_80025494(u32 arg0, f32 farg0) {
+ u32 fn_80025494(u32 arg0, f32 farg0) {
     u8 sp50;
     s32 var_r28;
     f32 sp48;
@@ -32,7 +32,7 @@ extern "C" u32 fn_80025494(u32 arg0, f32 farg0) {
     s16 temp_r27;
     f32 sp28;
     void *temp_r3;
-    temp_r25 * void;
+    void *temp_r25;
     f32 sp44;
     f32 sp24;
 

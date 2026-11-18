@@ -15,7 +15,7 @@ extern f32 lbl_80385B08;
 
 void fn_11_E978(u8 * __restrict arg0) {
     u8 *self = arg0;
-    u8 sp_frame[72] __attribute__((aligned(16)));
+    u8 sp_frame[68] __attribute__((aligned(16)));
 #define arg_sp0 (*(void* *)(sp_frame - 0x20))
 #define arg_sp10 (*(M2C_UNK *)(sp_frame - 0x10))
 #define arg_sp18 (*(s32 *)(sp_frame - 0x8))

@@ -205,8 +205,8 @@ u32 fn_80064278(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4, f32 farg0, f32
     *((s32 *) &sp10) = arg2;
     sp14 = arg3;
     lbl_80385D88 = -1;
-  lbl_80385D8C = -1;
-     sp18 = ((s32)0);
+    sp18 = ((s32)0);
+    lbl_80385D8C = -1;
     if (((s32) sp8 < 0) || ((s32) sp8 >= 0x2D0)) {
         return M2C_BITWISE(u32, lbl_80387DB4);
     }

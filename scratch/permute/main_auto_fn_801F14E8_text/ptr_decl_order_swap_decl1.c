@@ -1,24 +1,28 @@
 #include "types.h"
 
-extern M2C_UNK fragmentinfo_80384CC0;
 
-u32 fn_801F14E8(u32 arg0) {
+#undef M2C_FIELD
+#define M2C_FIELD(expr, type_ptr, offset) (*(type_ptr)((u8 *)(void *)(expr) + (offset)))
+
+ M2C_UNK fragmentinfo_80384CC0;
+
+ u32 fn_801F14E8(u32 arg0) {
     s32 sp24;
     s32 sp20;
     s32 sp1C;
-    s32 sp18;
+    u32 temp_r0_3;
     s32 sp14;
     s32 sp10;
     s32 spC;
     s32 sp8;
     s32 temp_r6_2;
-    s32 var_r10;
     s32 var_r10_2;
+    s32 var_r10;
     u16 *temp_r6_3;
     u16 temp_r3;
     u32 temp_r0;
     u32 temp_r0_2;
-    u32 temp_r0_3;
+    s32 sp18;
     u32 temp_r5;
     u32 temp_r5_2;
     u32 temp_r5_3;
@@ -29,8 +33,8 @@ u32 fn_801F14E8(u32 arg0) {
     u8 *temp_r7;
     void *var_r3_3;
     u8 *var_r5;
-    u8 *var_r7;
     u8 *var_r5_2;
+    u8 *var_r7;
 
     var_r3_2 = arg0;
     *((u8 *)0) = 0;
@@ -38,7 +42,7 @@ u32 fn_801F14E8(u32 arg0) {
     if ((s32) M2C_FIELD(&fragmentinfo_80384CC0, s32 *, 8) == 0) {
         goto block_7;
     }
-    var_r5 = M2C_FIELD(&fragmentinfo_80384CC0, void **, 0);
+    var_r5 = (unsigned char *) (M2C_FIELD(&fragmentinfo_80384CC0, void **, 0));
 loop_2:
     temp_r0 = M2C_FIELD(var_r5, u32 *, 0xC);
     if (temp_r0 == 0U) {
@@ -90,7 +94,7 @@ loop_10:
         goto block_13;
     }
     var_r8 = temp_r6_2 - 1;
-    goto loop_10;
+        goto block_30;
 block_13:
     var_r3_2 = temp_r5_2 + (M2C_FIELD(temp_r7, u32 *, 4) & 0x7FFFFFFF);
     if (temp_r0_2 <= var_r3_2) {
@@ -138,7 +142,7 @@ block_26:
     goto loop_31;
 block_27:
     if (var_r3_2 > temp_r0_3) {
-        goto block_30;
+    goto loop_10;
     }
     temp_r3 = M2C_FIELD(var_r5_2, u16 *, 2);
     if (temp_r3 < temp_r0_3) {

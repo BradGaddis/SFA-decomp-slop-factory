@@ -16,9 +16,9 @@ extern const f32 lbl_80387544;
 extern const f32 lbl_80387548;
 
     extern M2C_UNK fn_8003ED20;
-    extern M2C_UNK fn_8003ED3C;
+    extern M2C_UNK __attribute__((aligned(16))) fn_8003ED3C;
     extern M2C_UNK fn_8003F1D4;
-    extern M2C_UNK __attribute__((aligned(16))) fn_8003F224;
+    extern M2C_UNK fn_8003F224;
     extern M2C_UNK fn_8003FB88;
     extern M2C_UNK fn_8003FB94;
     extern M2C_UNK fn_8003ECE4;

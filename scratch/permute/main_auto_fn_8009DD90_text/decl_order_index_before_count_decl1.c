@@ -8,8 +8,8 @@ extern f32 lbl_803889DC;
 extern f32 lbl_803889E0;
 extern const f64 lbl_803889E8;
 extern f32 lbl_803889F0;
-extern f32 lbl_803889F4;
-extern f32 lbl_803889F8;
+extern const f32 lbl_803889F4;
+extern const f32 lbl_803889F8;
 extern const f32 lbl_803889FC;
 extern f32 lbl_80388A00;
 extern f32 lbl_80388A04;
@@ -20,8 +20,8 @@ void fn_8009DD90(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 temp_f10;
     f32 temp_f1;
     f32 temp_f1_2;
-    f32 temp_f29_2;
     f32 temp_f29;
+    f32 temp_f29_2;
     f32 temp_f30;
     f32 temp_f31;
     f32 temp_f31_2;
@@ -34,10 +34,10 @@ void fn_8009DD90(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
     f32 temp_f9;
     f32 temp_f9_2;
     f32 var_f0;
-    s32 temp_r0;
-    s32 temp_r4;
+    s16 temp_r0;
+    s16 temp_r4;
     s32 temp_cr0_gt;
-    s32 temp_r7;
+    s16 temp_r7;
 
     temp_f31 = lbl_80385B00 * lbl_80385B00;
     M2C_FIELD(arg0, f32 *, 0x12C) = (f32) ((M2C_FIELD(arg0, f32 *, 0x120) * fn_8015F068(M2C_FIELD(arg0, s32 *, 0x13C))) + M2C_FIELD(arg0, f32 *, 0x114));
@@ -50,7 +50,7 @@ void fn_8009DD90(u32 arg0, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4
             } else {
                 temp_r4 = M2C_FIELD(arg0, s16 *, 0x138) - M2C_FIELD(arg0, s16 *, 0xDA);
                 temp_cr0_gt = fabs((f64) temp_r4) > (f32) lbl_803889E8;
-                M2C_FIELD(arg0, s16 *, 0xE0) = (s16) ((lbl_803889E0 * (f32) temp_f31 * temp_r4) + (f32) M2C_FIELD(arg0, s16 *, 0xE0));
+                M2C_FIELD(arg0, s16 *, 0xE0) = (s16) ((lbl_803889E0 * (f32) temp_r4 * temp_f31) + (f32) M2C_FIELD(arg0, s16 *, 0xE0));
                 if (temp_cr0_gt != 0) {
                     var_f0 = lbl_803889D0;
                 } else {

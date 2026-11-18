@@ -89,7 +89,7 @@ u32 fn_800EFBF8(u32 arg0) {
     M2C_FIELD(var_r31, s8 *, 0x21) = 3;
     if (M2C_FIELD(var_r31, s8 *, 0x21)) M2C_FIELD(var_r31, f32 *, 0x18) = (f32) lbl_80389914;
     M2C_FIELD(var_r31, f32 *, 0x10) = (f32) lbl_803898F0;
-    M2C_FIELD(var_r31, s8 *, 0x20) = 0xFF;
+    if (M2C_FIELD(var_r31, f32 *, 0x10)) M2C_FIELD(var_r31, s8 *, 0x20) = 0xFF;
     M2C_FIELD(var_r31, f32 *, 0x24) = (f32) lbl_80389910;
     M2C_FIELD(var_r31, f32 *, 0x2C) = (f32) lbl_803898F0;
     if (&lbl_802155E0 != NULL) {

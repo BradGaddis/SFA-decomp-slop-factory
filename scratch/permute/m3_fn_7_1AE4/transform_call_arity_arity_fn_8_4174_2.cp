@@ -306,7 +306,6 @@ extern "C" void fn_7_1AE4(S_fn_7_1AE4_0 *arg0, S_fn_7_1AE4_1 *arg1, S_fn_7_1AE4_
     u8 *var_r4_6;
     u8 *var_r5_3;
     u8 *var_r6_5;
-                        var_r26_2 = lbl_802A2B60;
 
     if ((u32) arg0->f_03C != 0U) {
         temp_r3 = fn_8_7CC0();
@@ -423,6 +422,7 @@ loop_24:
                         M2C_FIELD(*lbl_7_bss_0, s32 *, 0xAC) = 0;
                         var_r24 = lbl_802995E0;
                         var_r25_2 = arg0;
+                        var_r26_2 = lbl_802A2B60;
                         arg0->f_0C8 = 0;
                         var_r23 = arg0;
                         do {

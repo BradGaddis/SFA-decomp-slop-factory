@@ -23,7 +23,7 @@ __declspec(section ".data") extern const f32 lbl_18_rodata_74;
 __declspec(section ".data") extern const f32 lbl_18_rodata_78;
 __declspec(section ".data") extern const f32 lbl_18_rodata_7C;
 __declspec(section ".data") extern f32 lbl_18_rodata_80;
-__declspec(section ".data") extern const f32 lbl_18_rodata_84;
+__declspec(section ".data") extern f32 lbl_18_rodata_84;
 __declspec(section ".data") extern const f32 lbl_18_rodata_88;
 __declspec(section ".data") extern const f32 lbl_18_rodata_8C;
 extern M2C_UNK lbl_802A2D20;

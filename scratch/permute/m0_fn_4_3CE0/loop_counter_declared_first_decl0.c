@@ -222,7 +222,7 @@ block_46:
     }
 block_47:
     temp_r0_4 = var_r6 * 0x10;
-    temp_r5 = temp_r27 + temp_r0_4;
+    temp_r5 = temp_r0_4 + temp_r27;
     M2C_FIELD(arg1, f32 *, 0) = (f32) *(temp_r27 + temp_r0_4);
     M2C_FIELD(arg1, f32 *, 4) = (f32) M2C_FIELD(temp_r5, f32 *, 4);
     M2C_FIELD(arg1, f32 *, 8) = (f32) M2C_FIELD(temp_r5, f32 *, 8);

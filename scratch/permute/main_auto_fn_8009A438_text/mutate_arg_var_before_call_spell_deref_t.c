@@ -36,8 +36,8 @@ u32 fn_8009A438(u32 arg0) {
 #define arg_sp78 (*(M2C_UNK *)(sp_frame + 0x58))
 
     f32 temp_f31;
-    f32 temp_f28;
     f32 temp_f30;
+    f32 temp_f28;
     f32 temp_f27;
     f32 temp_f31_2;
     f32 temp_ret;
@@ -82,7 +82,7 @@ loop_2:
     goto loop_8;
 block_3:
     var_r3 = fn_80015AFC(2);
-    if (0x6C <= var_r3) {
+    if (var_r3 >= 0x6C) {
         goto block_7;
     }
     arg_sp30 = lbl_80388888;
@@ -103,7 +103,7 @@ block_3:
     }
     arg_sp8 = 0;
     arg_spC = -1;
-    var_r3 = fn_8008A798(arg0, (u32) *var_r24, (u32) &arg_sp30, (u32) &arg_sp10, 2U, (u32) var_r25[0], 0x26U, lbl_803888A8);
+    var_r3 = fn_8008A798(arg0, (u32) var_r24[0], (u32) &arg_sp30, (u32) &arg_sp10, 2U, (u32) *var_r25, 0x26U, lbl_803888A8);
 block_7:
     var_r21 += 1;
 loop_8:

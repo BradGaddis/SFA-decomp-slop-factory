@@ -13,13 +13,13 @@ extern M2C_UNK lbl_802B2900;
 u32 fn_12_142EC(s32 arg0, void *arg1, void *arg2, void *arg3, s8 arg4, s8 arg5, s32 arg6, f32 farg0) {
     s32 temp_r26;
     s32 var_r3;
-    u8 temp_r28;
+    s8 temp_r28;
     u32 temp_r0;
-    u32 temp_r3;
     u32 temp_r6;
-    u32 temp_ret;
-    void *temp_r3_2;
     u32 b0;
+    void *temp_r3_2;
+    u32 temp_r3;
+    u32 temp_ret;
 
     temp_ret = fn_8003D1D4((s32) &lbl_802B2900, arg0, -1, 0x1D0);
     temp_r3 = temp_ret;
@@ -45,7 +45,7 @@ block_4:
     temp_r26 = temp_r28 * 2;
     M2C_FIELD(temp_r3, M2C_UNK **, 0x28) = (int *) (&fn_12_14558);
     M2C_FIELD(temp_r3, s16 *, 0x100) = 0x9000;
-    M2C_FIELD(temp_r3, s32 *, 0xA8) = (s32) *((u8 *)&lbl_12_data_538 + 8 + (temp_r28 * 4));
+    M2C_FIELD(temp_r3, s32 *, 0xA8) = (s32) *((u8 *)&lbl_12_data_538 + 8 + (4 * temp_r28));
     fn_8001F4C0((void *) temp_r3, (s32) (u16) *((u8 *)&lbl_12_data_538 + 0x28 + temp_r26));
     M2C_FIELD(temp_r3, u16 *, 0xE4) = (u16) *((u8 *)&lbl_12_data_538 + 0x58 + temp_r26);
     M2C_FIELD(temp_r3, f32 *, 0x80) = (f32) M2C_FIELD(arg1, f32 *, 0);

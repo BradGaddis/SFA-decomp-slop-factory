@@ -8,8 +8,8 @@ __declspec(section ".data") extern u32 lbl_8_bss_18;
 __declspec(section ".data") extern u32 lbl_8_bss_1C;
 __declspec(section ".data") extern u32 lbl_8_bss_20;
 extern M2C_UNK **lbl_8_bss_24;
-extern M2C_UNK *lbl_8_bss_28;
-extern M2C_UNK *lbl_8_bss_2C;
+extern u32 lbl_8_bss_28;
+extern u32 lbl_8_bss_2C;
 __declspec(section ".data") extern s32 lbl_8_bss_30;
 __declspec(section ".data") extern u32 lbl_8_bss_34;
 __declspec(section ".data") extern M2C_UNK lbl_8_rodata_284;
@@ -153,7 +153,7 @@ block_22:
     if (temp_r11 <= (u32) lbl_8_bss_1C) {
         goto block_38;
     }
-    var_r8_2 = lbl_8_bss_28;
+    var_r8_2 = (int *) (lbl_8_bss_28);
     goto loop_35;
 block_24:
     temp_r7 = M2C_FIELD(var_r8_2, s32 *, 8);
@@ -176,7 +176,7 @@ block_29:
     if ((M2C_UNK *) lbl_8_bss_28 != var_r8_2) {
         goto block_31;
     }
-    lbl_8_bss_28 = M2C_FIELD(var_r8_2, M2C_UNK **, 0);
+    lbl_8_bss_28 = (unsigned int) (M2C_FIELD(var_r8_2, M2C_UNK **, 0));
 block_31:
     var_r4 = (M2C_UNK *) var_r8_2;
     goto block_36;
@@ -225,7 +225,7 @@ block_43:
 block_45:
     var_r6_2 = var_r4 + 0x10;
     M2C_FIELD(var_r4, M2C_UNK **, 0) = (M2C_UNK *) lbl_8_bss_2C;
-    lbl_8_bss_2C = (M2C_UNK *) var_r4;
+    lbl_8_bss_2C = (unsigned int) ((M2C_UNK *) var_r4);
     M2C_FIELD(var_r4, s32 *, 0xC) = 0;
 block_46:
     sp10 = var_r6_2;
@@ -317,7 +317,7 @@ block_66:
     if ((M2C_UNK *) lbl_8_bss_2C != temp_r3_6) {
         goto block_68;
     }
-    lbl_8_bss_2C = (M2C_UNK *) M2C_FIELD(temp_r3_6, M2C_UNK **, 0);
+    lbl_8_bss_2C = (unsigned int) ((M2C_UNK *) M2C_FIELD(temp_r3_6, M2C_UNK **, 0));
 block_68:
     temp_r7_3 = M2C_FIELD(temp_r3_6, u32 *, 8);
     var_r6_4 = (1 << (temp_r7_3 + (lbl_8_bss_30 + 1))) + 0x10;
@@ -343,7 +343,7 @@ block_72:
 block_75:
     M2C_FIELD(temp_r3_6, M2C_UNK ***, 4) = NULL;
     M2C_FIELD(temp_r3_6, M2C_UNK **, 0) = (M2C_UNK *) lbl_8_bss_28;
-    lbl_8_bss_28 = (M2C_UNK *) temp_r3_6;
+    lbl_8_bss_28 = (unsigned int) ((M2C_UNK *) temp_r3_6);
     return;
 block_76:
     M2C_FIELD(temp_r3_6, M2C_UNK **, 0) = lbl_8_bss_24[temp_r7_3];

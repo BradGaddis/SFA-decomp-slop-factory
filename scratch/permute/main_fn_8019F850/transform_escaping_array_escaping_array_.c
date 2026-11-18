@@ -5,7 +5,7 @@ __declspec(section ".data") extern s32 lbl_802971A4;
 u32 fn_8019F850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     M2C_UNK __attribute__((aligned(16))) sp14;
     s32 sp10;
-    s16 spEArr[3];    s16 spEArr[2];
+    s16 spAArr[3];    s16 spAArr[2];
     s8 sp8;
     s16 var_r27;
     s32 temp_r0;
@@ -24,12 +24,12 @@ u32 fn_8019F850(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 arg4) {
     }
     return 0U;
 block_2:
-    spEArr[0] = 0x8000;
-    if (fn_801A0D0C((u32) &spEArr[0], 2U, 1U, arg1) != 1) {
+    spAArr[2] = 0x8000;
+    if (fn_801A0D0C((u32) &spAArr[2], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[2] = (s16) M2C_FIELD(arg0, s32 *, 0x48);
-    if (fn_801A0D0C((u32) &spEArr[2], 2U, 1U, arg1) != 1) {
+    spAArr[0] = (s16) M2C_FIELD(arg0, s32 *, 0x48);
+    if (fn_801A0D0C((u32) &spAArr[0], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
     sp8 = (s8) M2C_FIELD(arg0, s32 *, 0x4C);
@@ -56,8 +56,8 @@ block_2:
     if (fn_801A0D0C((u32) &sp10, 4U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = (s16) M2C_FIELD(arg0, s32 *, 0x64);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = (s16) M2C_FIELD(arg0, s32 *, 0x64);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
     sp8 = 4;
@@ -72,44 +72,44 @@ block_2:
     if (fn_801A0D0C((u32) &sp10, 4U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = M2C_FIELD(arg0, s16 *, 0x2C8);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = M2C_FIELD(arg0, s16 *, 0x2C8);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = M2C_FIELD(arg0, s16 *, 0x2CC);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = M2C_FIELD(arg0, s16 *, 0x2CC);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = M2C_FIELD(arg0, s16 *, 0x2CA);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = M2C_FIELD(arg0, s16 *, 0x2CA);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = M2C_FIELD(arg0, s16 *, 0x2CE);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = M2C_FIELD(arg0, s16 *, 0x2CE);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
     var_r30 = 0x1C;
     if ((s32) M2C_FIELD(arg0, s32 *, 0x6C) <= 0) {
         goto block_30;
     }
-    spEArr[1] = (s16) M2C_FIELD(arg0, s32 *, 0x68);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = (s16) M2C_FIELD(arg0, s32 *, 0x68);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = (s16) M2C_FIELD(arg0, s32 *, 0x6C);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = (s16) M2C_FIELD(arg0, s32 *, 0x6C);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    var_r27 = 0;
-    var_r30 = 0x20;
+  var_r27 = 0;
+   var_r30 = 0x20;
     goto loop_29;
 block_22:
-    *((s32 *) &spEArr[1]) = var_r27;
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    *((s32 *) &spAArr[1]) = var_r27;
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = 1;
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = 1;
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
     sp10 = M2C_FIELD(arg0, s32 *, 0x70);
@@ -158,20 +158,20 @@ block_34:
     if (fn_801A0D0C(arg0 + 0x2D7, 1U, 0x10U, arg1) != 0x10) {
         goto block_58;
     }
-    spEArr[1] = M2C_FIELD(arg0, s16 *, 0x2E8);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = M2C_FIELD(arg0, s16 *, 0x2E8);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = 0;
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = 0;
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = M2C_FIELD(arg0, s16 *, 0x2EA);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = M2C_FIELD(arg0, s16 *, 0x2EA);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
-    spEArr[1] = M2C_FIELD(arg0, s16 *, 0x2EC);
-    if (fn_801A0D0C((u32) &spEArr[1], 2U, 1U, arg1) != 1) {
+    spAArr[1] = M2C_FIELD(arg0, s16 *, 0x2EC);
+    if (fn_801A0D0C((u32) &spAArr[1], 2U, 1U, arg1) != 1) {
         goto block_58;
     }
     var_r30 += 0x20;
@@ -202,7 +202,7 @@ block_46:
         goto block_52;
     }
     temp_r3 = M2C_FIELD(arg0, u32 *, 0x2F0);
-    if (!temp_r3) {
+    if (temp_r3 == 0) {
         goto block_52;
     }
     temp_r0 = M2C_FIELD(arg0, s32 *, 0x2F4);

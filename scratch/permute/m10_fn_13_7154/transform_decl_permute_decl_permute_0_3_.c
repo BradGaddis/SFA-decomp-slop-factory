@@ -18,6 +18,8 @@ extern M2C_UNK lbl_802B2900;
 extern f32 lbl_80385B08;
 extern M2C_UNK lbl_80386170;
 
+extern f32 fn_800317AC();
+extern f32 fn_8015ECE4();
 void fn_13_7154(u8 *arg0) {
     f32 __m2c_bw1;
     f32 temp_f3;
@@ -331,7 +333,7 @@ block_58:
     }
     var_r4_3 = 1;
 block_61:
-    if (!var_r4_3) {
+    if (var_r4_3 == 0) {
         goto block_66;
     }
     arg_sp18 = M2C_FIELD(arg0, u32 **, 0x194);

@@ -22,8 +22,9 @@ extern f32 lbl_80388E20;
 void fn_800A6738(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, M2C_UNK arg_sp8) {
     s32 sp18;
     s8 spD0;
-    M2C_UNK *sp98;
     s32 *sp9C;
+    u32 b0;
+    M2C_UNK *sp98;
     s32 sp94;
     s32 sp90;
     s32 sp8C;

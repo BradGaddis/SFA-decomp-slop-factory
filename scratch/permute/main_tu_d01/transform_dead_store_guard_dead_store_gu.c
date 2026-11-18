@@ -452,7 +452,7 @@ block_79:
         goto block_81;
     }
     M2C_FIELD(temp_r4_2, f32 *, 4) = (f32) lbl_80387370;
-    M2C_FIELD(temp_r4_2, s16 *, 0x1C) = (s16) (M2C_FIELD(temp_r4_2, s16 *, 0x1C) + 1);
+    if (M2C_FIELD(temp_r4_2, f32 *, 4)) M2C_FIELD(temp_r4_2, s16 *, 0x1C) = (s16) (M2C_FIELD(temp_r4_2, s16 *, 0x1C) + 1);
 block_81:
     if ((s16) M2C_FIELD(temp_r4_2, s16 *, 0x1C) <= 4) {
         goto block_86;
@@ -567,7 +567,7 @@ block_105:
         goto block_107;
     }
     M2C_FIELD(temp_r4_3, f32 *, 4) = (f32) lbl_80387370;
-    if (M2C_FIELD(temp_r4_3, f32 *, 4)) M2C_FIELD(temp_r4_3, s16 *, 0x1C) = (s16) (M2C_FIELD(temp_r4_3, s16 *, 0x1C) + 1);
+    M2C_FIELD(temp_r4_3, s16 *, 0x1C) = (s16) (M2C_FIELD(temp_r4_3, s16 *, 0x1C) + 1);
 block_107:
     if ((s16) M2C_FIELD(temp_r4_3, s16 *, 0x1C) <= 3) {
         goto block_110;
