@@ -750,6 +750,9 @@ POST_MAX_SIZE_GAP = float(os.environ.get("SFA_POST_MAX_SIZE_GAP") or 0.04)
 # a body 17 words long (main:fn_4_3B60, 452 vs 384 B) is a different reconstruction and the
 # chain measurably does nothing on it.
 POST_SMALL_GAP_BYTES = int(os.environ.get("SFA_POST_SMALL_GAP_BYTES") or 32)
+# The sequence band a FLAG set can still be what refuses a body (see flags_allowed).
+# Measured: every flag-set install on record came from a body at seq >= 90.
+FLAG_MIN_SEQ = float(os.environ.get("SFA_FLAG_MIN_SEQ") or 90.0)
 
 
 def size_gap(best) -> tuple[int, int, float] | None:
@@ -817,6 +820,34 @@ def ensure_block_count(unit: str, row: dict) -> dict:
         if row.get("section_gap") is None:
             row["section_gap"] = fresh.get("section_gap")
     return row
+
+
+def flags_allowed(best) -> bool:
+    """True when this body is close enough that the FLAG SET can be what refuses it.
+
+    A flag wall is an optimisation level (constant CSE across blocks) or an addressing mode
+    (default SDA21 where retail is absolute); neither is reachable by a body edit.  But the
+    ladder is not free, and it only ever pays on a body that is already at retail's sequence.
+
+    MEASURED all-time (2026-11-18), flags trials banded by the input body's seq_exact:
+
+        seq band     trials    CPU-s   improvements   installs
+        90+          11,989   10,582            565         24
+        80-90        21,818   17,943          1,018          0
+        60-80        61,349   44,229          1,957          0
+        <60         146,895   99,234          4,749          0
+
+    Every install came from the 90+ band, and 21 of the 24 were bodies at 0 residual blocks
+    (the exceptions-flag family: `-Cpp_exceptions on` is what makes an object own retail's
+    extab/extabindex).  The three others were 1-12 blocks.  Below 90 the ladder bought 7,724
+    improvements and ZERO installs for 161,000 CPU-s, which is shape/lift work.
+    """
+    if not best:
+        return False
+    blocks = best.get("residual_blocks")
+    if blocks is not None and int(blocks) == 0:
+        return True   # packaging-level body: the exceptions flag is the remaining lever
+    return float(best.get("seq_exact") or 0.0) >= FLAG_MIN_SEQ
 
 
 def post_allowed(best) -> bool:
@@ -4011,8 +4042,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     addressing mode (default SDA21 where retail is absolute) cannot be reached by any
     #     body edit; only the flag set moves it. Try the measured-best non-default sets on
     #     the winning compiler before spending anything on shape.
-    if deep and best and not _is_exact(best) \
-            and (_structurally_near(best) or not best.get("size_equal")) \
+    if deep and best and not _is_exact(best) and flags_allowed(best) \
             and _stage_on("flags"):
         # `_flags` answers None for a body with no recorded flags (a fresh lift), and
         # " ".join(None) raised TypeError inside the unit search - the factory recorded the

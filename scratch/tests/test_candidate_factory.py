@@ -773,3 +773,21 @@ def check_post_chains_are_costed_individually():
     assert "_chain_residual(time.time() - post_t0)" in block
     assert "if _lab.startswith((\"rung:\", \"corpus:\"))" in block
     assert '"cost_s": _chain_spend[-1][1]' in block
+
+
+def check_flags_only_run_on_a_sequence_near_body():
+    """A flag set is the whole story only when the words are already retail's order.
+
+    All-time (2026-11-18) every flag-set install came from a body at seq >= 90, and 21 of 24
+    were at 0 residual blocks (the exceptions flag giving an object retail's extab).  The
+    ladder spent 161,000 CPU-s below seq 90 for 7,724 improvements and zero installs.
+    """
+    import cand_search as CS
+
+    assert CS.FLAG_MIN_SEQ == 90.0
+    assert CS.flags_allowed({"seq_exact": 95.0, "residual_blocks": 7}) is True
+    assert CS.flags_allowed({"seq_exact": 100.0, "residual_blocks": 0}) is True
+    assert CS.flags_allowed({"seq_exact": 72.0, "residual_blocks": 9}) is False
+    assert CS.flags_allowed({"seq_exact": 0.0, "residual_blocks": None}) is False
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "and flags_allowed(best)" in src
