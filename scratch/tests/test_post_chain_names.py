@@ -35,3 +35,57 @@ def check_chain_variant_names_resolve():
             assert part == "all" or part.split()[0] in FIXERS, (name, part)
     src = (ROOT / "tools" / "mcp" / "handlers" / "protofast.py").read_text()
     assert "named_chain_spec(part)" in src, "post_chain does not expand chain names"
+
+
+def check_chain_variant_sweep_offers_multi_pass_chains():
+    """#1348: m8:fn_11_3FF50 closes only with a TRIPLE pass; the tool offered at most two."""
+    import chain_variant_sweep as CVS
+
+    names = CVS.named_chains()
+    p = "insdel_to_fixpoint,addr_form_pre,reg_copy,order_adopt,reloc_adopt_equal"
+    assert names["pass3"] == "all," + ",".join([p] * 3) + ",all"
+    assert names["triple_pass"] == names["pass3"]
+    assert names["pass5_adopt"].endswith(",reloc_adopt_equal")
+    assert names["pass4_sym"].endswith(",sym_size_fix")
+    assert "pass3" not in CVS.MEASURED_RUNG_ORDER, "the factory order changes only on a measurement"
+
+
+def check_chain_variant_manifest_is_per_run_and_merged():
+    """#1273 (concurrent sweeps clobbered one file) and #1325 (rows pointed at deleted dirs)."""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    import chain_variant_sweep as CVS
+
+    d = Path(tempfile.mkdtemp())
+    m = d / "m.json"
+    CVS.write_manifest_merged(m, [{"unit": "a:1", "post": "x"}])
+    CVS.write_manifest_merged(m, [{"unit": "b:2", "post": "y"}])
+    CVS.write_manifest_merged(m, [{"unit": "a:1", "post": "z"}])
+    rows = {r["unit"]: r["post"] for r in json.loads(m.read_text())}
+    assert rows == {"a:1": "z", "b:2": "y"}, rows
+    tmp = ROOT / "build" / "scratch" / "chainvar-test" / "body.c"
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    tmp.write_text("int stable_row_probe;\n")
+    try:
+        r = CVS.stable_row({"unit": "m8:x", "src": str(tmp.relative_to(ROOT))})
+        assert r["src"].startswith("scratch/cand/chainvar/m8/"), r
+        assert (ROOT / r["src"]).read_text() == "int stable_row_probe;\n"
+        keep = {"unit": "m8:x", "src": "src/GF7E01/does_not_matter.c"}
+        assert CVS.stable_row(keep) == keep, "a stable path must not be rewritten"
+    finally:
+        tmp.unlink()
+        tmp.parent.rmdir()
+    src = (ROOT / "tools" / "chain_variant_sweep.py").read_text()
+    assert 'default="scratch/manifests/chain_variant.json"' not in src
+
+
+def check_chain_variant_gate_pass_is_the_installer_predicate():
+    """#1409: GATE-PASS must also require an equal symtab, and the log must print the post."""
+    import chain_variant_sweep as CVS
+
+    assert CVS.symtab_equal({}) is False, "no object is not a pass"
+    src = (ROOT / "tools" / "chain_variant_sweep.py").read_text()
+    assert "if not symtab_equal(out):" in src
+    assert "post='{post}'" in src, "the GATE-PASS line must name the post value"

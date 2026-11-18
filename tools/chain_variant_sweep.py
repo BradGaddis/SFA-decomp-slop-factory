@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -202,6 +203,16 @@ def _static_chains() -> dict[str, str]:
     # text-exact and invisible to a text-only tally, so it is worth one cheap trailing variant.
     out["reloc_adopt"] = "all,reloc_adopt_equal"
     out["double_pass_adopt"] = f"all,{_pass},{_pass},all,reloc_adopt_equal"
+    # DEFECT #1348: m8:fn_11_3FF50 is closed ONLY by a TRIPLE pass ('all,' + P x3 + ',all');
+    # every chain offered here reported "no chain closes it" and the unit sat open.  The
+    # permutation pass applies one insdel/order trade per run, so a body owing three needs
+    # three.  Offered by name; the factory's rung order (MEASURED_RUNG_ORDER) is unchanged until
+    # these are measured there.
+    for _n in (3, 4, 5):
+        out[f"pass{_n}"] = "all," + ",".join([_pass] * _n) + ",all"
+        out[f"pass{_n}_adopt"] = out[f"pass{_n}"] + ",reloc_adopt_equal"
+        out[f"pass{_n}_sym"] = out[f"pass{_n}"] + ",sym_size_fix"
+    out["triple_pass"] = out["pass3"]
     return out
 
 
@@ -226,6 +237,59 @@ def named_chains() -> dict[str, str]:
     out = _static_chains()
     out.pop("all", None)
     return out
+
+
+def symtab_equal(out: dict) -> bool:
+    """The installer's symbol-table check on a prepare_candidate result (#1409)."""
+    try:
+        import handlers.lanes as L  # noqa: PLC0415
+        if not (out.get("obj") and out.get("retail")):
+            return False
+        return bool(L.symtab_diff(Path(out["obj"]), Path(out["retail"])).get("equal"))
+    except Exception:  # noqa: BLE001 - an unprovable symtab is not a pass
+        return False
+
+
+def stable_row(row: dict) -> dict:
+    """Copy a passing body out of a transient dir so the manifest row stays reproducible.
+
+    DEFECT #1325: rows pointed at build/scratch/chainvar-<rand>/body.c, deleted when the sweep
+    exited.  The body is copied to scratch/cand/chainvar/<module>/<sha12><suffix>.
+    """
+    import hashlib  # noqa: PLC0415
+    src = Path(str(row.get("src") or ""))
+    full = src if src.is_absolute() else ROOT / src
+    try:
+        rel = full.resolve().relative_to(ROOT.resolve())
+    except ValueError:
+        rel = None
+    transient = rel is None or str(rel).startswith(("build/", "scratch/tmp/"))
+    if not transient or not full.is_file():
+        return row
+    text = full.read_text(errors="replace")
+    module = str(row.get("unit") or "main:x").split(":", 1)[0]
+    dest = ROOT / "scratch" / "cand" / "chainvar" / module / (
+        hashlib.sha1(text.encode()).hexdigest()[:12] + (full.suffix or ".c"))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not dest.is_file():
+        dest.write_text(text)
+    return {**row, "src": str(dest.relative_to(ROOT))}
+
+
+def write_manifest_merged(path: Path, rows: list[dict]) -> None:
+    """Merge rows into `path` keyed on unit, atomically (#1273: never clobber another run)."""
+    old: list = []
+    if path.is_file():
+        try:
+            old = json.loads(path.read_text() or "[]")
+        except ValueError:
+            old = []
+    by_unit = {r.get("unit"): r for r in old if isinstance(r, dict)}
+    for r in rows:
+        by_unit[r.get("unit")] = r
+    tmp = path.with_suffix(path.suffix + f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(list(by_unit.values()), indent=1))
+    os.replace(tmp, path)
 
 
 def _sweep_one(unit, a, rows, skipped, tally, units, i):
@@ -264,12 +328,29 @@ def _sweep_one(unit, a, rows, skipped, tally, units, i):
             t_ok, why = US.verdict(unit, src, out, post)
             if not t_ok:
                 continue
+            # DEFECT #1409 (2): GATE-PASS must be the INSTALLER's predicate, which also requires
+            # an equal symbol table (post_chain's after_ok does the same).  Two declared passes
+            # were refused minutes later on the symtab; one needed `sym_size_fix`, so a symtab-
+            # only refusal gets that one extra step before the body is given up.
+            if not symtab_equal(out):
+                _post2 = f"{post},sym_size_fix" if post else "sym_size_fix"
+                try:
+                    out2 = __import__("handlers.lanes", fromlist=["prepare_candidate"]) \
+                        .prepare_candidate(unit, src, compiler, flags, _post2)
+                except Exception:  # noqa: BLE001 - a refused retry is not a pass
+                    continue
+                if not (out2.get("built") and US.verdict(unit, src, out2, _post2)[0]
+                        and symtab_equal(out2)):
+                    continue
+                post, name = _post2, f"{name}+sym_size_fix"
             rows.append({"unit": unit, "src": src, "compiler": compiler,
                          "flags": flags, "post": post})
             winner = name
             tally[name] = tally.get(name, 0) + 1
-            print(f"{unit}: GATE-PASS via chain '{name}' ({time.time() - t0:.0f}s)",
-                  file=sys.stderr)
+            # DEFECT #1409 (1): print the POST VALUE, not the chain's short name - a lane that
+            # pasted `fixpoint` as post got `/bin/sh: fixpoint: command not found`.
+            print(f"{unit}: GATE-PASS via chain '{name}' post='{post}' "
+                  f"({time.time() - t0:.0f}s)", file=sys.stderr)
             break
         if winner:
             break
@@ -284,7 +365,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--from-db", action="store_true")
     ap.add_argument("--min-folded", type=float, default=90.0)
     ap.add_argument("--limit", type=int, default=40)
-    ap.add_argument("--manifest", default="scratch/manifests/chain_variant.json")
+    # DEFECT #1273: a shared default path let a concurrent sweep overwrite another's GATE-PASS
+    # rows (a 9-unit run reported rows:1 and the file held []).  Default to a per-run file.
+    ap.add_argument("--manifest", default="",
+                    help="output manifest (default scratch/manifests/chain_variant.<pid>.json)")
     ap.add_argument("--bodies", type=int, default=1,
                     help="stored bodies to try per unit (default 1: the best)")
     ap.add_argument("--all", action="store_true", dest="try_all",
@@ -318,9 +402,10 @@ def main(argv: list[str]) -> int:
             print(f"[{i}/{len(units)}] {unit}: SKIPPED ({type(exc).__name__}: {exc})",
                   file=sys.stderr)
             continue
-    out_path = ROOT / a.manifest
+    out_path = ROOT / (a.manifest or f"scratch/manifests/chain_variant.{os.getpid()}.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(rows, indent=1))
+    rows = [stable_row(r) for r in rows]
+    write_manifest_merged(out_path, rows)
     print(json.dumps({"units": len(units), "rows": len(rows), "by_chain": tally,
                       "manifest": str(out_path), "skipped": skipped[:20]}, indent=1))
     return 0
