@@ -3509,7 +3509,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # body is exhausted.  Measured auto73_174135 (2026-11-18): word levers repeated on
     # the same best-body sha and produced 0 improvement while other built bodies existed;
     # trying undispatched alternates creates genuinely new (stage,key,sha) work.
-    LEVER_ALT_BASES = int(os.environ.get("SFA_LEVER_ALT_BASES", "3"))
+    # auto75/auto76 showed dispatches on alternates ran but yielded 0 net improvement
+    # with default 3, so allow broader coverage (deadline/budget still bounds cost).
+    LEVER_ALT_BASES = int(os.environ.get("SFA_LEVER_ALT_BASES", "5"))
 
     def _lever_bases(limit: int | None = None) -> list[dict]:
         """Alternate bases for source levers when `best`'s dispatch is exhausted.
