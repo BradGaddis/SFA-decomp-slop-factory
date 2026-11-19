@@ -934,9 +934,9 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 "JOIN unit u ON u.module||':'||u.name=m.member "
                 "WHERE t.members BETWEEN 2 AND 64 AND u.status!='matched'"):
             members.setdefault(tu, []).append(member)
-        for tu, rows in members.items():
-            if len(rows) <= 2:
-                near_tu.update(rows)
+        for tu, mems in members.items():
+            if len(mems) <= 2:
+                near_tu.update(mems)
     except sqlite3.Error:
         near_tu = set()
     priority = stale_units | reopened
