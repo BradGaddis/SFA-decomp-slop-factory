@@ -3013,14 +3013,18 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
                   ledger: list[dict], stage: str, started: float,
                   deadline: float, tried: set[str] | None = None,
                   compiles: list[int] | None = None,
-                  compiler: str | None = None, flags=None) -> dict | None:
+                  compiler: str | None = None, flags=None,
+                  collect: list[dict] | None = None) -> dict | None:
     """Measure variant paths and keep the best; appends one ledger row per variant.
 
     `tried` holds the source digests already measured for this unit, so a second
     round of the same strategy does not pay for a third compile of a body it has
-    already seen.  Returns the best row reached.
+    already seen.  `collect`, when provided, receives built non-exact rows so later
+    lever stages in the same run can use them as alternate bases.  Returns the best
+    row reached.
     """
     tried = tried if tried is not None else set()
+    collect_shas = {str(r.get("src_sha1") or "") for r in (collect or [])}
     for src in paths:
         if time.time() >= deadline:
             break
@@ -3053,6 +3057,11 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
         improved = _better(row, best)
         if improved:
             best = row
+        if collect is not None and row.get("built") and not _is_exact(row):
+            sha = str(row.get("src_sha1") or digest or "")
+            if sha and sha not in collect_shas:
+                collect_shas.add(sha)
+                collect.append(row)
         ledger.append({"stage": stage, "strategy": path.stem, "built": bool(row.get("built")),
                        "objective": list(objective(row)), "improved": improved,
                        "installable": _is_exact(row),
@@ -4282,7 +4291,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             best = _search_stage(
                                 unit, _variant_paths(cl, 4 * len(class_levers)),
                                 best, ledger, "classlever", started, deadline, tried,
-                                compiles, _bcomp, _bfl) or best
+                                compiles, _bcomp, _bfl, acquired_rows) or best
                             _mark_dispatch("classlever", _cl_key, _bsha,
                                            f"{len(results)} variant(s) from {len(class_levers)} class lever(s) on {_bsha[:12]}")
                     lever = wall_levers(unit)
@@ -4342,7 +4351,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             best = _search_stage(
                                 unit, _variant_paths(wl, 4 * len(lever_names)),
                                 best, ledger, "walllever", started, deadline, tried,
-                                compiles, _bcomp, _bfl) or best
+                                compiles, _bcomp, _bfl, acquired_rows) or best
                             _mark_dispatch("walllever", _wl_key, _bsha,
                                            f"{len(results)} variant(s) from "
                                            f"{len(lever_names)} lever(s) [{basis_note}] on {_bsha[:12]}")
@@ -4405,7 +4414,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         compiles[0] += len(spell.get("results") or [])
                         best = _search_stage(unit, _variant_paths(spell, spell_budget),
                                              best, ledger, _sp_stage, started,
-                                             deadline, tried, compiles, _bcomp, _bfl) or best
+                                             deadline, tried, compiles, _bcomp, _bfl,
+                                             acquired_rows) or best
                         _mark_dispatch(_sp_stage, _sp_key, _bsha,
                                        f"{len(spell.get('results') or [])} spelling "
                                        f"variant(s) on {_bsha[:12]}")
@@ -4451,7 +4461,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         compiles[0] += len(shape.get("results") or [])
                         best = _search_stage(unit, _variant_paths(shape, shape_budget),
                                              best, ledger, _sh_stage, started,
-                                             deadline, tried, compiles, _bcomp, _bfl) or best
+                                             deadline, tried, compiles, _bcomp, _bfl,
+                                             acquired_rows) or best
                         _mark_dispatch(_sh_stage, _sh_key, _bsha,
                                        f"{len(shape.get('results') or [])} shape "
                                        f"variant(s) on {_bsha[:12]}")
