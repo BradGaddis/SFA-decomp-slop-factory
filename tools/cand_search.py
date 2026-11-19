@@ -3565,15 +3565,38 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 seen_sha.add(sha)
                 uniq.append(r)
 
-        def _score(r: dict):
+        lim = max(0, int(limit))
+        if not uniq or lim == 0:
+            return []
+
+        def _diversity(r: dict) -> float:
             seq = float(r.get("seq_exact") or 0.0)
             blk = int(r.get("residual_blocks") or 0)
-            # quality first (closer to beating best), then diversity
-            diversity = abs(seq - bseq) + 0.01 * abs(blk - bblk)
-            return (objective(r), diversity)
+            return abs(seq - bseq) + 0.01 * abs(blk - bblk)
 
-        uniq.sort(key=_score, reverse=True)
-        return uniq[:max(0, int(limit))]
+        # Mix: try some high-quality bases and some diverse ones so lever dispatches
+        # do not over-focus on near-duplicates of the current best.
+        by_quality = sorted(uniq, key=lambda r: (objective(r), _diversity(r)), reverse=True)
+        by_diverse = sorted(uniq, key=lambda r: (_diversity(r), objective(r)), reverse=True)
+        n_q = (lim + 1) // 2
+        picked: list[dict] = []
+        seen_pick: set[str] = set()
+
+        def _add(rs: list[dict], need: int) -> None:
+            for r in rs:
+                if len(picked) >= need:
+                    break
+                sha = r.get("src_sha1") or ""
+                if not sha or sha in seen_pick:
+                    continue
+                seen_pick.add(sha)
+                picked.append(r)
+
+        _add(by_quality, n_q)
+        _add(by_diverse, lim)
+        if len(picked) < lim:
+            _add(by_quality, lim)
+        return picked[:lim]
 
     def _timed_measure(src, compiler=None, flags=None, post=""):
         row = measure(unit, src, compiler, flags, post)
