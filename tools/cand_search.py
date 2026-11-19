@@ -3695,6 +3695,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if _pnote:
                 best = _prow
             _note("prior", "prior-best", _prow, _pnote, _pb.get("sha1") or "")
+            # Make the proven historical-best body available as an alternate base for
+            # levers/post exploration (not only as the starting best), so later stages
+            # can still generate/apply variants on it when dispatches on other bases saturate.
+            if _pbsrc and (_prow.get("built") or Path(_pbsrc).exists()):
+                _prow.setdefault("src", _pbsrc)
+                _prow.setdefault("src_sha1", _pb.get("sha1") or "")
+                _prow.setdefault("compiler", _pb.get("compiler"))
+                _prow.setdefault("flags", _flags(_pb.get("flags")))
+                if _pb.get("post"):
+                    _prow.setdefault("post", _pb.get("post") or "")
+                acquired_rows.append(_prow)
     # 0. THE MEASURED-AT-RETAIL PASS.  Before any lift, shape or chain work: re-verify the
     # bodies the ledger already scored at retail's sequence.  These are not guesses - each row
     # is a (body, compiler, flags, chain) cell that measured 100 % - and the only thing they
