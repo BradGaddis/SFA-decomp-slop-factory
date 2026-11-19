@@ -950,6 +950,27 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                     return 1
                 return 3 if full in pending_exact else 2
             out.sort(key=_tier)
+    if args.limit and len(out) < args.limit and not explicit and not windowed:
+        # A pass with very few eligible units (e.g. 1 after installable/fresh filtering)
+        # wastes supervisor cycles and triggers stop/restart churn on 0-net tiny passes.
+        # Top up from the ordered pool, allowing recently-searched units as fallback but
+        # still excluding this-wave results, installable/handed-off, live claims, blocked.
+        try:
+            wave_done = {r[0] for r in con.execute(
+                "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
+        except sqlite3.Error:
+            wave_done = set()
+        have = {f"{r['module']}:{r['name']}" for r in out}
+        for row in rows:
+            if len(out) >= args.limit:
+                break
+            full = f"{row['module']}:{row['name']}"
+            if full in have or full in wave_done or row["name"] in blocked or full in live:
+                continue
+            if full in handed_off:
+                continue
+            out.append(row)
+            have.add(full)
     if args.limit:
         out = out[:args.limit]
     return out
