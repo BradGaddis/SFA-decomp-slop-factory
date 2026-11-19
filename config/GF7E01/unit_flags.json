@@ -38173,5 +38173,23 @@
  ],
  "fn_80167BC0": [
   "-O4,p"
+ ],
+ "m8:tu_11_500": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "tu_11_500": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
