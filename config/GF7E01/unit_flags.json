@@ -38191,5 +38191,15 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:__get_debug_bba": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "__get_debug_bba": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
