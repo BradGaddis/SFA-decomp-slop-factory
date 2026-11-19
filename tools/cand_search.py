@@ -2188,7 +2188,7 @@ def _stored_sources(unit: str) -> list[dict]:
             ("SELECT path, seq_exact FROM candidate WHERE unit=? "
              "AND path IS NOT NULL ORDER BY COALESCE(seq_exact,-1) DESC, "
              "COALESCE(folded_exact,-1) DESC, size_equal DESC, ts DESC "
-             "LIMIT 2", "prior-wave-seq")):
+             "LIMIT 3", "prior-wave-seq")):
         try:
             con = db.connect()
             try:
