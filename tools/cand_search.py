@@ -3543,7 +3543,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # beat a strong historical best).
         seen_sha = {best_sha}
         uniq = []
-        seq_floor = bseq - 25.0
+        seq_floor = bseq - 30.0
         for r in acquired_rows:
             sha = r.get("src_sha1") or ""
             src = r.get("src")
