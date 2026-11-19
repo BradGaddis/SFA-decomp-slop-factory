@@ -1004,6 +1004,58 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
     else:
         skip_upsert = False
     if not skip_upsert:
+        # MONOTONICITY: never record this wave's unit result below the best candidate
+        # already known globally. Regressions (e.g. measured in auto92_125754/auto93_131428
+        # for units whose prior global best was higher) waste waves and hide progress.
+        # Carry forward the global best row's core fields when it is better than `best`.
+        if best:
+            try:
+                g = con.execute(
+                    "SELECT path, sha1, suffix, compiler, flags, post, built, size_equal, "
+                    "multiset_equal, seq_exact, folded_exact, positional_pct, residual_blocks, "
+                    "installable, not_installable, residual_json, residual_class, blocker, "
+                    "asm_block, source_kind FROM candidate WHERE unit=? "
+                    "ORDER BY size_equal DESC, COALESCE(multiset_equal,-1) DESC, "
+                    "COALESCE(seq_exact,-1) DESC, COALESCE(folded_exact,-1) DESC, "
+                    "COALESCE(residual_blocks,1000000) ASC, installable DESC, ts DESC LIMIT 1",
+                    (unit,)).fetchone()
+                if g is not None:
+                    g_obj = cand_search.objective({
+                        "size_equal": g[7], "multiset_equal": g[8],
+                        "seq_exact": g[9], "folded_exact": g[10],
+                        "residual_blocks": g[12]})
+                    cur_obj = cand_search.objective(best)
+                    g_path = g[0]
+                    g_ok = bool(g_path) and (Path(g_path).is_file() or (ROOT / g_path).is_file() if not Path(g_path).is_absolute() else Path(g_path).is_file())
+                    if g_obj > cur_obj and g_ok:
+                        best = dict(best)
+                        best["src"] = g_path
+                        best["src_sha1"] = g[1] or ""
+                        best["compiler"] = g[3] or best.get("compiler")
+                        try:
+                            best["flags"] = json.loads(g[4]) if g[4] else (best.get("flags") or [])
+                        except Exception:
+                            best["flags"] = best.get("flags") or []
+                        best["post"] = g[5] or ""
+                        best["size_equal"] = bool(g[7])
+                        best["multiset_equal"] = bool(g[8])
+                        best["seq_exact"] = g[9]
+                        best["folded_exact"] = g[10]
+                        best["positional_pct"] = g[11]
+                        best["residual_blocks"] = g[12]
+                        installable = bool(g[13]) and not bool(g[18])
+                        try:
+                            best["not_installable"] = json.loads(g[14]) if g[14] else []
+                        except Exception:
+                            pass
+                        out = dict(out)
+                        out["residual"] = json.loads(g[15]) if g[15] else (out.get("residual") or {})
+                        out["residual_class"] = g[16] or out.get("residual_class") or ""
+                        out["blocker"] = g[17] or out.get("blocker") or ""
+                        out["source_kind"] = g[19] or "carry-forward-global-best"
+                        out["built"] = bool(g[6]) or out.get("built")
+            except Exception:  # noqa: BLE001 - monotonicity guard must not break persistence
+                pass
         con.execute(
         """INSERT INTO candidate(wave, unit, module, name, unit_status, path, sha1, suffix,
                compiler, flags, post, built, size_equal, multiset_equal, seq_exact,
