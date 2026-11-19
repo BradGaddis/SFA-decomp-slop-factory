@@ -3520,7 +3520,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # trying undispatched alternates creates genuinely new (stage,key,sha) work.
     # auto75/auto76 showed dispatches on alternates ran but yielded 0 net improvement
     # with default 3, so allow broader coverage (deadline/budget still bounds cost).
-    LEVER_ALT_BASES = int(os.environ.get("SFA_LEVER_ALT_BASES", "5"))
+    # auto88_110919 completed with 0 net improvement despite active lever dispatches;
+    # probe more viable alternates per key (deadline/budgets still bound cost).
+    LEVER_ALT_BASES = int(os.environ.get("SFA_LEVER_ALT_BASES", "8"))
 
     def _lever_bases(limit: int | None = None) -> list[dict]:
         """Alternate bases for source levers when `best`'s dispatch is exhausted.
