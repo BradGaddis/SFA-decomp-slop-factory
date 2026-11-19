@@ -3568,9 +3568,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         def _score(r: dict):
             seq = float(r.get("seq_exact") or 0.0)
             blk = int(r.get("residual_blocks") or 0)
-            # diversity first (different from best), then quality
+            # quality first (closer to beating best), then diversity
             diversity = abs(seq - bseq) + 0.01 * abs(blk - bblk)
-            return (diversity, objective(r))
+            return (objective(r), diversity)
 
         uniq.sort(key=_score, reverse=True)
         return uniq[:max(0, int(limit))]
