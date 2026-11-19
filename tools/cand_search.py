@@ -3529,16 +3529,32 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         best_sha = best.get("src_sha1") or ""
         bseq = float(best.get("seq_exact") or 0.0)
         bblk = int(best.get("residual_blocks") or 0)
-        # unique alternates, excluding the current best body
+        # unique alternates, excluding the current best body.  Prefer bodies that are
+        # diverse from best but still viable (too-far bases rarely produce levers that
+        # beat a strong historical best).
         seen_sha = {best_sha}
         uniq = []
+        seq_floor = bseq - 40.0
         for r in acquired_rows:
             sha = r.get("src_sha1") or ""
             src = r.get("src")
             if not sha or sha in seen_sha or not src:
                 continue
             seen_sha.add(sha)
+            seq = float(r.get("seq_exact") or 0.0)
+            if seq < seq_floor and seq_floor > 0:
+                continue
             uniq.append(r)
+        # if the viability floor filtered everything out, fall back to any alternates
+        if not uniq:
+            seen_sha = {best_sha}
+            for r in acquired_rows:
+                sha = r.get("src_sha1") or ""
+                src = r.get("src")
+                if not sha or sha in seen_sha or not src:
+                    continue
+                seen_sha.add(sha)
+                uniq.append(r)
 
         def _score(r: dict):
             seq = float(r.get("seq_exact") or 0.0)
