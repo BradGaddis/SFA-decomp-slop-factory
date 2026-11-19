@@ -38230,5 +38230,43 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m8:fn_11_22D0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_11_22D0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
