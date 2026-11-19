@@ -848,10 +848,25 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # Measured 2026-11-18.
     saturated = set() if getattr(args, "force", False) else _ladder_saturated_units(con)
     unchained = _units_with_unchained_bodies(con) if saturated else set()
+    # Units already handed off as installable (or already globally installable in candidate
+    # rows) are not worth re-spending factory budget on unless explicitly requested.
+    # Measured auto95_135540: m8:fn_11_22D0 was re-found installable via close-reverify
+    # but was already in installable_handoff/global installable state => 0 net improvement.
+    handed_off = set()
+    if not explicit and not getattr(args, "force", False):
+        try:
+            handed_off = {r[0] for r in con.execute(
+                "SELECT unit FROM installable_handoff")}
+            handed_off |= {r[0] for r in con.execute(
+                "SELECT c.unit FROM candidate c WHERE c.installable=1 "
+                "AND COALESCE(c.asm_block,0)=0 "
+                "AND c.ts=(SELECT MAX(c2.ts) FROM candidate c2 WHERE c2.unit=c.unit)")}
+        except sqlite3.Error:
+            handed_off = set()
     out = []
     for row in rows:
         full = f"{row['module']}:{row['name']}"
-        if full in done or row["name"] in blocked or full in live:
+        if full in done or row["name"] in blocked or full in live or full in handed_off:
             continue
         out.append(row)
     if not out and done and not args.force and not explicit:
