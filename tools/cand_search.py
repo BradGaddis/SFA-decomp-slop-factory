@@ -3825,7 +3825,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # produce a compiling body.
 
     tried: set[str] = set()
-    for cand in acquired[:6]:
+    # Measure a few more acquired bodies so the lever-base pool has more diverse
+    # alternates to explore when best-body dispatches are exhausted.
+    for cand in acquired[:10]:
         if time.time() >= deadline:
             break
         holder = guard.check()
