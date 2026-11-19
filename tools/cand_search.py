@@ -2176,13 +2176,19 @@ def _stored_sources(unit: str) -> list[dict]:
     # The atlas and the factory's own previous waves are the project's memory: a body that
     # already measured well on this unit must be a starting point for the next run, not
     # something the search re-derives. Without this, each wave began from the same stored
-    # bodies and learned nothing from the last one.
+    # bodies and learned nothing from the last one.  Keep both objective-best and
+    # highest-seq prior-wave bodies available (auto94: size-equal but lower-seq rows
+    # crowded out higher-seq bases that still existed on disk/body_measure).
     for sql, kind in (
             ("SELECT best_src, best_pct FROM wall_atlas_unit "
              "WHERE module=? AND unit=?", "atlas"),
             ("SELECT path, seq_exact FROM candidate WHERE unit=? "
              "AND path IS NOT NULL ORDER BY size_equal DESC, folded_exact DESC, ts DESC "
-             "LIMIT 2", "prior-wave")):
+             "LIMIT 2", "prior-wave"),
+            ("SELECT path, seq_exact FROM candidate WHERE unit=? "
+             "AND path IS NOT NULL ORDER BY COALESCE(seq_exact,-1) DESC, "
+             "COALESCE(folded_exact,-1) DESC, size_equal DESC, ts DESC "
+             "LIMIT 2", "prior-wave-seq")):
         try:
             con = db.connect()
             try:
@@ -2196,7 +2202,8 @@ def _stored_sources(unit: str) -> list[dict]:
                     if digest in seen:
                         continue
                     seen.add(digest)
-                    out.append({"text": txt, "suffix": pth.suffix or ".c", "kind": kind,
+                    out.append({"text": txt, "suffix": pth.suffix or ".c",
+                                "kind": "prior-wave" if kind.startswith("prior-wave") else kind,
                                 "compiler": None, "flags": None, "score": r[1] or 0.0})
             finally:
                 con.close()
@@ -3681,12 +3688,21 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # 0-PRE. THE PRIOR-BEST PASS.  Start from the best body the ledger already knows, with
     # the recipe and chain that produced it (see _prior_best_body).  This is what makes a
     # wave monotone instead of restarting from whatever the corpus happens to hold.
+    # Also seed the highest-seq historical body: objective can prefer a lower-seq
+    # size-equal body and crowd out better-seq bases (auto94 regressions).
     if time.time() < deadline - 10:
-        try:
-            _pb = _prior_best_body(unit)
-        except Exception:  # noqa: BLE001 - an unreadable prior body is not a failure
-            _pb = None
-        if _pb:
+        _prior_seen: set[str] = set()
+        for _pmode, _pstage in (("objective", "prior-best"), ("seq", "prior-seq-best")):
+            try:
+                _pb = _prior_best_body(unit, mode=_pmode)
+            except Exception:  # noqa: BLE001 - an unreadable prior body is not a failure
+                _pb = None
+            if not _pb:
+                continue
+            _psha = _pb.get("sha1") or _sha(_pb.get("text") or "")
+            if _psha in _prior_seen:
+                continue
+            _prior_seen.add(_psha)
             _pbsrc = _write(wave, module, name, _pb["text"], _pb["suffix"])
             _prow = _timed_measure(_pbsrc, _pb.get("compiler"), _flags(_pb.get("flags")),
                                    _pb.get("post") or "")
@@ -3694,13 +3710,12 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             _pnote = _better(_prow, best)
             if _pnote:
                 best = _prow
-            _note("prior", "prior-best", _prow, _pnote, _pb.get("sha1") or "")
-            # Make the proven historical-best body available as an alternate base for
-            # levers/post exploration (not only as the starting best), so later stages
-            # can still generate/apply variants on it when dispatches on other bases saturate.
+            _note("prior", _pstage, _prow, _pnote, _psha)
+            # Make proven historical-best bodies available as alternate bases for
+            # levers/post exploration when dispatches on other bases saturate.
             if _pbsrc and (_prow.get("built") or Path(_pbsrc).exists()):
                 _prow.setdefault("src", _pbsrc)
-                _prow.setdefault("src_sha1", _pb.get("sha1") or "")
+                _prow.setdefault("src_sha1", _psha)
                 _prow.setdefault("compiler", _pb.get("compiler"))
                 _prow.setdefault("flags", _flags(_pb.get("flags")))
                 if _pb.get("post"):
