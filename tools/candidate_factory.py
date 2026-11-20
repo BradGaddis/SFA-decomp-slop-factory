@@ -809,6 +809,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             pass
     elif (not args.force and not explicit and not getattr(args, "name", None)
           and not windowed):
+        no_gain: set[str] = set()
         try:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
@@ -858,7 +859,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                     (no_gain_cutoff,))}
                 done |= no_gain
             except sqlite3.Error:
-                pass
+                no_gain = set()
         except sqlite3.Error:
             pass
     if windowed:
@@ -916,21 +917,29 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # ("units: 0" passes) while thousands of units were still open. Sweep continuously:
         # drop the window and take the LEAST-recently-attempted units, still size-ascending
         # within the same age bucket, so the whole frontier is re-covered with whatever the
-        # tools know now (yield ordering, new fixers, new priors).
+        # tools know now (yield ordering, new fixers, new priors). Respect no-net cooldown
+        # units when possible so 0-net batches do not immediately recur.
         try:
             last = {r[0]: r[1] for r in con.execute(
                 "SELECT unit, MAX(ts) FROM candidate GROUP BY unit")}
         except sqlite3.Error:
             last = {}
-        aged = [r for r in rows
+        base = [r for r in rows
                 if f"{r['module']}:{r['name']}" not in blocked
                 and f"{r['module']}:{r['name']}" not in live]
+        no_gain = locals().get("no_gain", set()) or set()
+        aged = [r for r in base if f"{r['module']}:{r['name']}" not in no_gain]
+        if not aged:
+            aged = base
+            cooled_msg = " (no non-cooled units available)"
+        else:
+            cooled_msg = f", excluding {len(no_gain & {f'{r['module']}:{r['name']}' for r in base})} no-net-cooled" if no_gain else ""
         aged.sort(key=lambda r: (last.get(f"{r['module']}:{r['name']}", 0.0),
                                  r["text_size"], r["name"]))
         out = aged
         if getattr(args, "log_reopen", True):
             print(f"cycle: fresh set searched ({len(done)}); re-sweeping {len(out)} units "
-                  f"oldest-first", flush=True)
+                  f"oldest-first{cooled_msg}", flush=True)
     if saturated and out:
         # Stable re-rank: keep the caller's order inside each tier.
         def _lever_tier(row):
