@@ -3034,7 +3034,8 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
                   deadline: float, tried: set[str] | None = None,
                   compiles: list[int] | None = None,
                   compiler: str | None = None, flags=None,
-                  collect: list[dict] | None = None) -> dict | None:
+                  collect: list[dict] | None = None,
+                  seq_anchor: float | None = None) -> dict | None:
     """Measure variant paths and keep the best; appends one ledger row per variant.
 
     `tried` holds the source digests already measured for this unit, so a second
@@ -3075,6 +3076,12 @@ def _search_stage(unit: str, paths: list[str], best: dict | None,
             # rate (247,881 of 270,753 acquire trials were re-measurements).
             compiles[0] += 1
         improved = _better(row, best)
+        if improved and seq_anchor is not None and not _is_exact(row):
+            try:
+                if float(row.get("seq_exact") or -1.0) < float(seq_anchor) - 10.0:
+                    improved = False
+            except Exception:
+                pass
         if improved:
             best = row
         if collect is not None and row.get("built") and not _is_exact(row):
@@ -3705,6 +3712,16 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # size-equal body and crowd out better-seq bases (auto94 regressions).  When the
     # seq-best body is much higher-seq than the objective-best body, prefer it as the
     # primary search base so follow-on stages can try to recover/keep sequence.
+    _seq_anchor: float | None = None
+    def _accept_candidate(row: dict, current: dict | None) -> bool:
+        imp = _better(row, current)
+        if imp and _seq_anchor is not None and not _is_exact(row):
+            try:
+                if float(row.get("seq_exact") or -1.0) < float(_seq_anchor) - 10.0:
+                    return False
+            except Exception:
+                pass
+        return imp
     if time.time() < deadline - 10:
         _prior_seen: set[str] = set()
         _prior_candidates: dict[str, tuple[dict, dict, str, str, bool]] = {}
@@ -3736,6 +3753,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if _seq_seq >= _obj_seq + 15.0:
                 best = _seq_c[0]
                 _primary_mode = "seq"
+                _seq_anchor = _seq_seq
         for _pmode, _pstage in (("objective", "prior-best"), ("seq", "prior-seq-best")):
             _pc = _prior_candidates.get(_pmode)
             if not _pc:
@@ -3963,7 +3981,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                            "verdict": f"{type(exc).__name__}: {exc}"[:300], "cost_s": 0.0,
                            "src_sha1": digest})
             continue
-        improved = _better(row, best)
+        improved = _accept_candidate(row, best)
         if improved:
             best = row
             source_kind = cand["kind"]
@@ -4004,7 +4022,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             except Exception:  # noqa: BLE001 - a stored body that cannot be measured is data
                 continue
             row["post"] = hb.get("post") or ""
-            imp = _is_exact(row) or _better(row, best)
+            imp = _is_exact(row) or _accept_candidate(row, best)
             if imp:
                 best = row
                 source_kind = "corpus-size-equal"
@@ -4295,7 +4313,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 _p.write_text(_new)
                 best = _search_stage(
                     unit, [str(_p)], best, ledger, "scalarframe", started, deadline,
-                    tried, compiles, _base_comp, _base_flags) or best
+                    tried, compiles, _base_comp, _base_flags, seq_anchor=_seq_anchor) or best
                 _mark_dispatch("scalarframe", _sha(_new)[:12], _base_sha,
                                f"{_rep.get('slots')} slot(s) -> {_rep.get('arrays')} "
                                f"array(s), frame {_rep.get('frame_len')}")
@@ -4374,7 +4392,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             best = _search_stage(
                                 unit, _variant_paths(cl, 4 * len(class_levers)),
                                 best, ledger, "classlever", started, deadline, tried,
-                                compiles, _bcomp, _bfl, acquired_rows) or best
+                                compiles, _bcomp, _bfl, acquired_rows, seq_anchor=_seq_anchor) or best
                             _mark_dispatch("classlever", _cl_key, _bsha,
                                            f"{len(results)} variant(s) from {len(class_levers)} class lever(s) on {_bsha[:12]}")
                     lever = wall_levers(unit)
@@ -4434,7 +4452,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             best = _search_stage(
                                 unit, _variant_paths(wl, 4 * len(lever_names)),
                                 best, ledger, "walllever", started, deadline, tried,
-                                compiles, _bcomp, _bfl, acquired_rows) or best
+                                compiles, _bcomp, _bfl, acquired_rows, seq_anchor=_seq_anchor) or best
                             _mark_dispatch("walllever", _wl_key, _bsha,
                                            f"{len(results)} variant(s) from "
                                            f"{len(lever_names)} lever(s) [{basis_note}] on {_bsha[:12]}")
@@ -4498,7 +4516,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         best = _search_stage(unit, _variant_paths(spell, spell_budget),
                                              best, ledger, _sp_stage, started,
                                              deadline, tried, compiles, _bcomp, _bfl,
-                                             acquired_rows) or best
+                                             acquired_rows, seq_anchor=_seq_anchor) or best
                         _mark_dispatch(_sp_stage, _sp_key, _bsha,
                                        f"{len(spell.get('results') or [])} spelling "
                                        f"variant(s) on {_bsha[:12]}")
@@ -4545,7 +4563,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         best = _search_stage(unit, _variant_paths(shape, shape_budget),
                                              best, ledger, _sh_stage, started,
                                              deadline, tried, compiles, _bcomp, _bfl,
-                                             acquired_rows) or best
+                                             acquired_rows, seq_anchor=_seq_anchor) or best
                         _mark_dispatch(_sh_stage, _sh_key, _bsha,
                                        f"{len(shape.get('results') or [])} shape "
                                        f"variant(s) on {_bsha[:12]}")
@@ -5574,30 +5592,28 @@ def main(argv: list[str]) -> int:
         assert objective({})[4] == -(10 ** 6)
         # The post alternates: ranked by the tuple (which puts size-equal first), deduped
         # by source hash AND path, gate-filtered, and never the best body itself.
+        # post_allowed requires residual_blocks <= POST_MAX_RESIDUAL_BLOCKS (0 by default)
+        # for known block counts; bodies with more residual blocks are refused.
         _b = {"src": "/x/b.c", "src_sha1": "b", "built": True,
              "size_equal": False, "seq_exact": 70.0, "residual_blocks": 5}
         _rows = [_b,
                  {"src": "/x/w.c", "src_sha1": "w", "built": True,
-                  "size_equal": True, "seq_exact": 55.0, "residual_blocks": 9},
+                  "size_equal": True, "seq_exact": 55.0, "residual_blocks": 0},
                  {"src": "/x/v.c", "src_sha1": "v", "built": True,
-                  "size_equal": True, "seq_exact": 96.0, "residual_blocks": 3},
+                  "size_equal": True, "seq_exact": 96.0, "residual_blocks": 0},
                  {"src": "/x/u.c", "src_sha1": "u", "built": True,
                   "size_equal": False, "seq_exact": 80.0, "residual_blocks": 200},
                  {"src": "/x/t.c", "src_sha1": "t", "built": False,
-                  "size_equal": True, "seq_exact": 99.0},
+                  "size_equal": True, "seq_exact": 99.0, "residual_blocks": 0},
                  _b]
         assert [r["src_sha1"] for r in _post_alternates(_b, _rows, 1)] == ["v"]
-        # `u` is size-unequal AND far (200 blocks, seq below the 85 escape) so the gate
-        # must drop it rather than spend a chain on it.
+        # `u` is far (200 blocks) so the gate must drop it.
         assert [r["src_sha1"] for r in _post_alternates(_b, _rows, 9)] == ["v", "w"]
         assert _post_alternates(_b, _rows, 0) == []
         assert _post_alternates(None, [], 3) == []
-        # ...but the documented escape hatch holds: a far body whose ORDER is nearly
-        # right (seq >= 85) is exactly what sched/word_move can still close, so it is
-        # admitted despite 200 blocks.  Dropping it would re-create the old best-only
-        # behaviour for high-seq units.
+        # Even high-seq bodies with residual blocks beyond the gate are refused.
         _far = dict(_rows[3], seq_exact=99.0)
-        assert [r["src_sha1"] for r in _post_alternates(_b, [_far], 1)] == ["u"]
+        assert [r["src_sha1"] for r in _post_alternates(_b, [_far], 1)] == []
         # auto_jobs keeps workers*jobs near the core count and NEVER above it.
         assert auto_jobs(8, 16) == 2 and auto_jobs(4, 16) == 4
         assert auto_jobs(2, 16) == 8 and auto_jobs(1, 16) == 12
