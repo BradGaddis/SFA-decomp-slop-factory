@@ -311,18 +311,25 @@ def check_lift_modes_cover_the_mid_sequence_band():
     """Every band must be explicit; a missing `else` used to fall back to six modes.
 
     Measured on pass auto50_155947: 42 of 50 units sat at 60-80 % and got no reconstruction
-    at all. The 60-80 band now gets passes3+no-frame; >=80 gets none (word-level, the climb's
-    job); a far size gap keeps its own set.
+    at all. The 60-80 band gets passes3+no-frame. Measured auto117_084527 (0-net, avg seq
+    62.51): 40-60 % bodies are still shape-wrong (control flow), so they get restructuring
+    modes (gotos/passes1/passes3/no-spill/no-frame) while 60-80 stays narrow; >=80 gets none
+    (word-level, the climb's job); a far size gap keeps its own set.
     """
     import cand_search as CS
 
     assert CS.lift_modes_for(None) == ["gotos", "passes1", "void", "no-andor", "no-frame"]
     assert CS.lift_modes_for({"built": True, "seq_exact": 30}) == \
         ["gotos", "passes1", "passes3", "no-spill", "no-unk", "no-frame"]
+    assert CS.lift_modes_for({"built": True, "seq_exact": 50, "size_equal": 0}) == \
+        ["gotos", "passes1", "passes3", "no-spill", "no-frame"]
     assert CS.lift_modes_for({"built": True, "seq_exact": 75, "size_equal": 1}) == \
         ["passes3", "no-frame"]
     assert CS.lift_modes_for({"built": True, "seq_exact": 85, "size_equal": 1}) == []
     assert CS.lift_modes_for({"built": True, "seq_exact": 75, "size_equal": 0,
+                              "size": {"cand": 452, "retail": 384}}) == \
+        ["passes3", "no-unk", "no-frame"]
+    assert CS.lift_modes_for({"built": True, "seq_exact": 55, "size_equal": 0,
                               "size": {"cand": 452, "retail": 384}}) == \
         ["passes3", "no-unk", "no-frame"]
 

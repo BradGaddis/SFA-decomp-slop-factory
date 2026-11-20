@@ -1107,6 +1107,14 @@ def lift_modes_for(best) -> list[str]:
         word" residuals where the chain cannot move a shape and the source climb is not
         allowed in.  `passes3` + `no-frame` are the two structural knobs (~2 s each; lift's
         all-time rate is 3.1 % improvements at 0.93 s/trial).
+
+    Measured auto117_084527 (2026-11-20, 46u, 0-net, avg seq 62.51, 14 size-equal): lift
+    spent 46.9 s / 62 tries / 0 improvements and the 40-60 % bodies (e.g. 41-55 % seq,
+    structurally wrong control flow) received only the 60-80 % pair.  Control-flow
+    restructuring (`gotos`, `passes1`) and spill modelling (`no-spill`) are the levers for
+    that band - closer to <40 than to 80 - so give 40<=seq<60 a richer middle set while
+    keeping 60-80 narrow.
+
     A body at seq >= 80 that is not size-far gets none: it is a word-level problem and the
     climb owns it.
     """
@@ -1119,6 +1127,8 @@ def lift_modes_for(best) -> list[str]:
     if gap and gap[2] > POST_SMALL_GAP_BYTES \
             and gap[2] / max(1, gap[1]) > POST_MAX_SIZE_GAP:
         return ["passes3", "no-unk", "no-frame"]
+    if seq < 60:
+        return ["gotos", "passes1", "passes3", "no-spill", "no-frame"]
     if seq < 80:
         return ["passes3", "no-frame"]
     return []
