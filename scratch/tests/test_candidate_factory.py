@@ -313,6 +313,70 @@ def check_cycle_new_ledger_evidence_overrides_no_gain_cooldown():
     assert CF.select_units(con, args) == []
 
 
+def check_cycle_unchained_body_fallback_when_informed_pool_is_matched():
+    """An unchained measured body is still work after the informed OPEN pool is consumed.
+
+    auto125 pass 1 gained one unit; passes 1-2 consumed the only informed open units.  By
+    pass 3, 1,100 units still had ledger evidence newer than their last candidate row but
+    ALL 1,079 resolvable ones were already matched (0 open), so passes 3-9 selected 0 while
+    304 open units owned unchained size-equal bodies.  The ladder already ranks those as
+    untried experiments; the NEW-info gate must not drop them when ledger evidence runs
+    dry.  The sole pass-1 gain (m9:tu_12_E8CC) was one of the 34 unchained-body units.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    target = "main:__unchained_fallback_test"
+    handed = "main:__handed_unchained_test"
+    cutoff = "main:__old_cutoff_test"
+    # The oldest candidate row sets information_frontier_units' scan cutoff.  Keep it
+    # inside the 6 h freshness window so ALL units are 'done' and the cycle actually
+    # runs, but older than the body measurements so none of them count as informed.
+    # It has no unchained body, so it must never be selected by the fallback.
+    con.execute("INSERT INTO unit VALUES ('main','__old_cutoff_test','asm',100,1)")
+    con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES ('w0',?,?,0,80.0,0,0)", (cutoff, now - 1800))
+    for unit, name in ((target, "__unchained_fallback_test"),
+                       (handed, "__handed_unchained_test")):
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        # Two completed no-gain waves -> both units are no-net-cooled.
+        for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
+            con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                        "VALUES (?,?,?,0,90.0,1,0)", (wave, unit, ts))
+            con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+        # A size-equal body that was measured and NEVER chained.  Its ts is between the
+        # scan cutoff and this unit's last candidate row, so it is NOT "newer ledger
+        # evidence" - only the unchained-body fallback can surface it.
+        con.execute("INSERT INTO body_measure VALUES (?,?,90.0,1,?,100,100,'')",
+                    (unit, "abc", now - 3600))
+    # One of the two unchained units is already handed off as installable; re-finding it
+    # is measured 0 net (auto95_135540) and must be excluded.
+    con.execute("INSERT INTO installable_handoff VALUES (?)", (handed,))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="unchained_wave", force=False, include_claimed=True,
+                              limit=50, no_reopen=True)
+    names = [r["name"] for r in CF.select_units(con, args)]
+    assert names == ["__unchained_fallback_test"], names
+
+
 def check_close_reverify_covers_the_95_to_99_band():
     """The 95-99 band was never re-verified, yet 11 open units own such cells with source.
 

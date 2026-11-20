@@ -1065,11 +1065,34 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 aged = informed
                 cooled_msg += f", {len(informed)} with newer ledger evidence"
             else:
-                aged = []
-                if getattr(args, "log_reopen", True):
-                    print("cycle: no unclaimed unit has newer ledger evidence; "
-                          "exhaustion surfaced (SFA_NEW_INFO_CYCLE_ONLY=0 pads the sweep)",
-                          flush=True)
+                # UNCHAINED-BODY FALLBACK.  An unchained stored body (size-equal body that was
+                # MEASURED and never chained) is already an untried experiment in the ladder:
+                # "a saturated unit is not skipped - it is ranked by which untried experiment
+                # it still owns" (see the saturated/unchained comment above).  A NEW-info gate
+                # that counts ONLY ledger rows newer than the last candidate row drops those
+                # units once the informed open pool is consumed, and the factory spins at 0
+                # selected.  Measured auto125: after passes 1-2, 1,100 units still had newer
+                # ledger evidence but ALL were matched (0 open) while 304 open units owned an
+                # unchained body - and the sole pass-1 objective gain (m9:tu_12_E8CC) was one
+                # of the 34 unchained-body units selected.  Falling back to them is a fresh
+                # experiment, not a re-derivation of a known tuple.  Exclude installable
+                # handoffs: re-finding one is measured 0 net (auto95_135540).
+                try:
+                    _uch = unchained or _units_with_unchained_bodies(con)
+                except Exception:  # noqa: BLE001 - a fallback probe must never stop a sweep
+                    _uch = set()
+                fresh = [r for r in base
+                         if f"{r['module']}:{r['name']}" in _uch
+                         and f"{r['module']}:{r['name']}" not in handed_off]
+                if fresh:
+                    aged = fresh
+                    cooled_msg += f", {len(fresh)} unchained-body experiments"
+                else:
+                    aged = []
+                    if getattr(args, "log_reopen", True):
+                        print("cycle: no unclaimed unit has newer ledger evidence "
+                              "or unchained stored body; exhaustion surfaced "
+                              "(SFA_NEW_INFO_CYCLE_ONLY=0 pads the sweep)", flush=True)
         # Exhausted/near-exhausted resweeps (few or no non-cooled units left) get deeper
         # budgets so repeat dispatches can try a different epoch instead of the same search.
         # Rotate order by wave to avoid re-selecting the same cooled slice in the same order.
