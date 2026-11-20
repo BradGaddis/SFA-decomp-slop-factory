@@ -1966,12 +1966,12 @@ def main(argv: list[str]) -> int:
     units = select_units(con, a)
     _resweep_boost = bool(getattr(a, "_resweep_boost", False))
     if _resweep_boost and not a.plan:
-        a.rounds = max(int(getattr(a, "rounds", 2) or 2), 5)
-        a.shape_budget = max(int(getattr(a, "shape_budget", 48) or 48), 128)
-        a.spell_budget = max(int(getattr(a, "spell_budget", 16) or 16), 48)
+        a.rounds = max(int(getattr(a, "rounds", 2) or 2), 6)
+        a.shape_budget = max(int(getattr(a, "shape_budget", 48) or 48), 160)
+        a.spell_budget = max(int(getattr(a, "spell_budget", 16) or 16), 64)
         a.flag_budget = max(int(getattr(a, "flag_budget", 5) or 5), 8)
         a.compiler_budget = max(int(getattr(a, "compiler_budget", 4) or 4), 6)
-        a.budget_seconds = max(float(getattr(a, "budget_seconds", 420.0) or 420.0), 540.0)
+        a.budget_seconds = max(float(getattr(a, "budget_seconds", 420.0) or 420.0), 600.0)
         print(json.dumps({"wave": a.wave, "resweep_boost": True,
                           "rounds": a.rounds, "shape_budget": a.shape_budget,
                           "spell_budget": a.spell_budget, "flag_budget": a.flag_budget,
