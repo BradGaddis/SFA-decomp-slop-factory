@@ -3702,9 +3702,12 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # the recipe and chain that produced it (see _prior_best_body).  This is what makes a
     # wave monotone instead of restarting from whatever the corpus happens to hold.
     # Also seed the highest-seq historical body: objective can prefer a lower-seq
-    # size-equal body and crowd out better-seq bases (auto94 regressions).
+    # size-equal body and crowd out better-seq bases (auto94 regressions).  When the
+    # seq-best body is much higher-seq than the objective-best body, prefer it as the
+    # primary search base so follow-on stages can try to recover/keep sequence.
     if time.time() < deadline - 10:
         _prior_seen: set[str] = set()
+        _prior_candidates: dict[str, tuple[dict, dict, str, str, bool]] = {}
         for _pmode, _pstage in (("objective", "prior-best"), ("seq", "prior-seq-best")):
             try:
                 _pb = _prior_best_body(unit, mode=_pmode)
@@ -3721,9 +3724,24 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                    _pb.get("post") or "")
             _prow["post"] = _pb.get("post") or ""
             _pnote = _better(_prow, best)
+            _prior_candidates[_pmode] = (_prow, _pb, _psha, _pbsrc, _pnote)
             if _pnote:
                 best = _prow
-            _note("prior", _pstage, _prow, _pnote, _psha)
+        _obj_c = _prior_candidates.get("objective")
+        _seq_c = _prior_candidates.get("seq")
+        _primary_mode = "objective"
+        if _obj_c and _seq_c and not _is_exact(_obj_c[0]):
+            _obj_seq = float(_obj_c[0].get("seq_exact") or -1.0)
+            _seq_seq = float(_seq_c[0].get("seq_exact") or -1.0)
+            if _seq_seq >= _obj_seq + 15.0:
+                best = _seq_c[0]
+                _primary_mode = "seq"
+        for _pmode, _pstage in (("objective", "prior-best"), ("seq", "prior-seq-best")):
+            _pc = _prior_candidates.get(_pmode)
+            if not _pc:
+                continue
+            _prow, _pb, _psha, _pbsrc, _pnote = _pc
+            _note("prior", _pstage, _prow, bool(_pnote or _pmode == _primary_mode), _psha)
             # Make proven historical-best bodies available as alternate bases for
             # levers/post exploration when dispatches on other bases saturate.
             if _pbsrc and (_prow.get("built") or Path(_pbsrc).exists()):
