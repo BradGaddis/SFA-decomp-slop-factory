@@ -229,7 +229,8 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
              "transform:plain_f32_cast",
              "transform:m2c_bitwise_f32_identity", "transform:negated_sum",
              "transform:split_base_pointer", "transform:aligned16_local",
-             "transform:fp_assoc", "transform:global_direct"],
+             "transform:fp_assoc", "transform:global_direct",
+             "transform:dual_index", "transform:counted_removal"],
     "extab": ["transform:aligned16_local", "transform:dead_store_guard",
               "transform:global_direct", "transform:fp_assoc",
               "transform:negated_sum", "transform:plain_f32_cast",
@@ -238,7 +239,8 @@ _CLASS_TRANSFORMS: dict[str, list[str]] = {
     # unscaled byte add, a padded element struct (the stride), and a flat counted loop.
     "jumptable": ["transform:global_base_first", "transform:index_loop",
                   "transform:byte_ptr", "transform:call_arity", "transform:flat_loop",
-                  "transform:struct_pad"],
+                  "transform:struct_pad", "transform:dual_index",
+                  "transform:counted_removal"],
     # an address-taken scalar block is one array in the original source.
     "register": ["transform:escaping_array", "transform:aligned16_local"],
     "prologue": ["transform:aligned16_local", "transform:struct_pad"],
@@ -3869,6 +3871,12 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                   # own bytes (`autolink_extab`); it refuses unless .text is
                                   # byte-identical, so it is a no-op for every other member
                                   "autolink_extab",
+                                  # A private jump table is a NAMES residue on a text-exact
+                                  # body: retail's table has a symbol, the candidate's does
+                                  # not, so the relocations differ while every word matches.
+                                  # The adopter hard-gates on .text == retail, so it is a
+                                  # no-op on every body that is not already text-exact.
+                                  "jumptable_sym",
                                   "surplus_section", "local_sym_alias", "reloc_canon")),
                         # The class this rung exists for: a byte-exact body that still OWNS
                         # a section retail does not (main:__OSUnhandledException's 64-byte
@@ -5292,6 +5300,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                               # nothing to attach, an asm-block body that cannot name the
                               # section) can only get retail's own bytes; no-op otherwise
                               "autolink_extab",
+                              # private jump table on a text-exact body: see the close-tail
+                              # comment; refuses unless .text already equals retail's.
+                              "jumptable_sym",
                               "surplus_section", "local_sym_alias", "reloc_canon")),
                     ("tail_surplus", ("surplus_section", "drop_data"))):
                 if _is_exact(best) or time.time() >= deadline - 8:

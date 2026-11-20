@@ -1123,6 +1123,107 @@ def _t_flat_loop(text: str, budget: int):
     return out[:budget]
 
 
+def _t_dual_index(text: str, budget: int):
+    """Swap a byte-offset accumulator for an element index (and back).
+
+    MWCC 1.x/2.6 lowers a byte walk and an element walk to different address shapes:
+    the accumulator form emits `mr rOff,0` + `lwzx` with the byte offset, the element form
+    emits `slwi`/`add` or the D-form displacement.  Retail bodies in the GC/2.6 band mix
+    the two (a byte cursor for the store, an element index for the load), so neither
+    spelling alone ever reproduces them.  Two rewrites, both exact:
+
+      off = 0; for (i = 0; i < n; i++) { ... ((u8 *)base + off) ...; off += K; }
+        ->                                    { ... base[i] ... }
+
+      base[i]  ->  *(u32 *)((u8 *)base + i * 4)        (K = 1, 2, 4, 8)
+
+    The first only fires when the cursor is used nowhere except the address and its own
+    increment, so dropping the increment cannot change another live value.
+    """
+    out = []
+    # (a) byte cursor -> element index
+    rx = re.compile(
+        r"(?P<pre>(?:\b(?P<off>[A-Za-z_]\w*)\s*=\s*0;\s*)?)"
+        r"for\s*\(\s*(?P<i>[A-Za-z_]\w*)\s*=\s*0\s*;\s*(?P=i)\s*<\s*(?P<n>[^;]+?)\s*;\s*"
+        r"(?P=i)\s*\+\+\s*\)\s*\{", re.S)
+    for m in rx.finditer(text):
+        off, i = m.group("off"), m.group("i")
+        if not off:
+            continue
+        depth, k = 1, m.end()
+        while k < len(text) and depth:
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+            k += 1
+        if depth:
+            continue
+        body = text[m.end():k - 1]
+        addr = re.compile(rf"\*\s*\(\s*(?P<t>[A-Za-z_]\w*)\s*\*\s*\)\s*\(\s*\(\s*u8\s*\*\s*\)\s*"
+                          rf"(?P<base>[A-Za-z_]\w*)\s*\+\s*{re.escape(off)}\s*\)")
+        inc = re.compile(rf"^[ \t]*{re.escape(off)}\s*\+=\s*(?P<k>0x[0-9A-Fa-f]+|\d+)\s*;[ \t]*$",
+                         re.MULTILINE)
+        incs = inc.findall(body)
+        if len(incs) != 1:
+            continue
+        stripped = inc.sub("", body)
+        stripped = addr.sub(lambda a: f"{a.group('base')}[{i}]", stripped)
+        if re.search(rf"\b{re.escape(off)}\b", stripped):
+            continue
+        out.append((f"dual_index:{off}->{i}",
+                    text[:m.start("pre")]
+                    + f"for ({i} = 0; {i} < {m.group('n')}; {i}++) {{"
+                    + stripped + text[k - 1:]))
+        if len(out) >= budget:
+            return out[:budget]
+    # (b) element index -> byte-offset expression
+    use = re.compile(r"(?P<base>[A-Za-z_]\w*)\s*\[\s*(?P<i>[A-Za-z_]\w*)\s*\]")
+    for m in use.finditer(text):
+        for size, ty in ((4, "u32"), (2, "u16"), (1, "u8"), (8, "f64")):
+            out.append((f"dual_index:{m.group('base')}[{m.group('i')}]->{ty}",
+                        text[:m.start()]
+                        + f"*(%s *)((u8 *){m.group('base')} + {m.group('i')} * {size})" % ty
+                        + text[m.end():]))
+            if len(out) >= budget:
+                return out[:budget]
+    return out[:budget]
+
+
+def _t_counted_removal(text: str, budget: int):
+    """Re-spell a descending scan as the counted `mtctr`/`bdnz` loop retail emits.
+
+    Retail's removal scan keeps the ORIGINAL count live in the counter register and indexes
+    `(n - i - 1)`, so the C form that reproduces it is `for (i = n; i != 0; i--)` over
+    `[i - 1]`, not `for (i = n - 1; i >= 0; i--)`.  The rewrite is exact: the body of the
+    second loop is the first loop's body with every `i` replaced by `(i - 1)`, and `n` is
+    the same expression in both.  Measured motivation: lane's loop-shape finding - retail
+    `mtctr/bdnz` with preserved count vs a candidate `subic./bge` decrement.
+    """
+    out = []
+    rx = re.compile(
+        r"for\s*\(\s*(?P<i>[A-Za-z_]\w*)\s*=\s*(?P<n>[^;]+?)\s*-\s*1\s*;\s*"
+        r"(?P=i)\s*>=\s*0\s*;\s*(?P=i)\s*--\s*\)\s*\{")
+    for m in rx.finditer(text):
+        i, n = m.group("i"), m.group("n").strip()
+        depth, k = 1, m.end()
+        while k < len(text) and depth:
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+            k += 1
+        if depth:
+            continue
+        body = text[m.end():k - 1]
+        body_new = re.sub(rf"\b{re.escape(i)}\b", f"({i} - 1)", body)
+        head = f"for ({i} = {n}; {i} != 0; {i}--) {{"
+        out.append((f"counted_removal:{i}", text[:m.start()] + head + body_new + text[k - 1:]))
+        if len(out) >= budget:
+            break
+    return out[:budget]
+
+
 _STRUCT = re.compile(r"(?:typedef\s+)?struct(?:\s+[A-Za-z_]\w*)?\s*\{(?P<body>[^{}]*)\}"
                      r"\s*(?P<name>[A-Za-z_]\w*)?\s*;", re.MULTILINE)
 
@@ -1693,6 +1794,8 @@ TRANSFORMS = {
     "escaping_array": _t_escaping_array,
     "early_return_guard_ordered_float": _t_early_return_guard_ordered_float,
     "flat_loop": _t_flat_loop,
+    "dual_index": _t_dual_index,
+    "counted_removal": _t_counted_removal,
     "struct_pad": _t_struct_pad,
     "index_scale": _t_index_scale,
     "extern_array_form": _t_extern_array_form,

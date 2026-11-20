@@ -212,6 +212,23 @@ void f(void) {
     }
 }
 """,
+    "dual_index": """void f(u8 *base, s32 n) {
+    s32 off;
+    s32 i;
+    off = 0;
+    for (i = 0; i < n; i++) {
+        fn_80010000(*(u32 *)((u8 *)base + off));
+        off += 4;
+    }
+}
+""",
+    "counted_removal": """void f(u32 *base, s32 n) {
+    s32 i;
+    for (i = n - 1; i >= 0; i--) {
+        fn_80010000(base[i]);
+    }
+}
+""",
     "struct_pad": """typedef struct {
     s16 type;
     s16 pad0;

@@ -34,7 +34,8 @@ def check_chain_variant_names_resolve():
         for part in spec.split(","):
             assert part == "all" or part.split()[0] in FIXERS, (name, part)
     src = (ROOT / "tools" / "mcp" / "handlers" / "protofast.py").read_text()
-    assert "named_chain_spec(part)" in src, "post_chain does not expand chain names"
+    assert "named_chain_spec(token)" in src, "post_chain does not expand chain names"
+    assert "expand_chain_spec(" in src, "post_chain no longer uses the shared grammar"
 
 
 def check_chain_variant_sweep_offers_multi_pass_chains():
@@ -125,7 +126,43 @@ def check_last_mile_tail_can_add_a_missing_extab():
     src = (ROOT / "tools" / "cand_search.py").read_text()
     block = src[src.index("def _closeable_bodies"):]
     tail_at = block.index('("tail", (')
-    tail = block[tail_at:tail_at + 900]
+    tail = block[tail_at:tail_at + 1800]
     assert "autolink_extab" in tail, tail[:200]
     assert tail.index("autolink_extab") < tail.index("local_sym_alias")
     assert tail.index("savereg_extab") < tail.index("autolink_extab")
+    # A private jump table on a text-exact body is the same last-mile class: the adopter
+    # must run before local_sym_alias, which gates on every section/symbol matching retail.
+    assert "jumptable_sym" in tail
+    assert tail.index("jumptable_sym") < tail.index("local_sym_alias")
+
+
+def check_chain_spec_accepts_groups_and_repeats():
+    """Parenthesised/repeated chain strings must parse, not reach the shell half-built.
+
+    Lanes write `(savereg_extab, local_sym_alias)*2` and `insdel_word*3`; the old parser
+    split only on `,`/`+`/`&&`, so the group produced two unknown fixers and the repeat
+    collapsed.  Repeats are load-bearing: each pass of insdel_word applies one pair.
+    """
+    from handlers.protofast import expand_chain_spec
+
+    assert expand_chain_spec("reg_split, local_sym_alias") == \
+        ["reg_split", "local_sym_alias"]
+    assert expand_chain_spec("(savereg_extab, local_sym_alias)*2") == \
+        ["savereg_extab", "local_sym_alias"] * 2
+    assert expand_chain_spec("2*(a,b), c") == ["a", "b", "a", "b", "c"]
+    assert expand_chain_spec("((a,b),(c,d))x2") == ["a", "b", "c", "d"] * 2
+    assert expand_chain_spec("insdel_word*3") == ["insdel_word"] * 3
+    assert expand_chain_spec("2*reg_split") == ["reg_split"] * 2
+    assert expand_chain_spec("a+b&&c;d") == ["a", "b", "c", "d"]
+    for bad in ("(a,b", "a)", "2*a)"):
+        try:
+            expand_chain_spec(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"unbalanced chain accepted: {bad}")
+
+
+def check_chain_spec_groups_reach_post_chain():
+    """post_chain must route list elements through the shared grammar."""
+    src = (ROOT / "tools" / "mcp" / "handlers" / "protofast.py").read_text()
+    assert "flat.extend(expand_chain_spec(item))" in src

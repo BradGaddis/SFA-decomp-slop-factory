@@ -838,19 +838,32 @@ def body_report(unit: str, src: str, compiler: str | None = None,
         # per measurement and fell back to the CLI twin (lane224 #670). Keep the FACTS a
         # measurement needs and shrink the rest; `compact: false` restores the full payload.
         cmd = out.get("post_command") or ""
-        if isinstance(cmd, str) and len(cmd) > 300:
-            out["post_command"] = cmd[:160] + f" ... [{len(cmd)} chars; compact: false for all]"
+        if cmd:
+            out["post_command"] = (f"[{len(str(cmd))} chars; compact:false for exact command]"
+                                   if len(str(cmd)) > 120 else str(cmd))
+        pu = out.get("post_used") or ""
+        if isinstance(pu, str) and len(pu) > 240:
+            out["post_used"] = pu[:160] + f" ... [{len(pu)} chars; compact:false for full]"
         steps = out.get("post_steps") or []
         if steps:
+            applied = [st.get("step") for st in steps if st.get("applied")]
+            failed = [st.get("step") for st in steps if str(st.get("status", ""))
+                      .startswith("failed")]
+            def _cap(xs, n=12):
+                xs = [x for x in xs if x]
+                return xs if len(xs) <= n else xs[:n] + [f"...+{len(xs)-n}"]
             out["post_steps_summary"] = {
                 "steps": len(steps),
-                "applied": [st.get("step") for st in steps if st.get("applied")],
-                "failed": [st.get("step") for st in steps if str(st.get("status", ""))
-                           .startswith("failed")],
+                "applied": _cap(applied),
+                "failed": _cap(failed),
                 "skipped": sum(1 for st in steps if str(st.get("status")) == "skipped"),
-                "note": "per-step rows dropped: pass compact:false",
+                "note": "per-step rows/names capped: pass compact:false for full detail",
             }
             out.pop("post_steps", None)
+        # post_log can be noisy in compact measurements; keep only a short tail.
+        plog = out.get("post_log")
+        if isinstance(plog, str) and len(plog) > 240:
+            out["post_log"] = plog[-240:] + " ... [tail; compact:false for full]"
     if fields:
         want = [f.strip() for f in fields.split(",") if f.strip()]
         keep = {"unit", "built", "obj", "retail_obj", "installable", "not_installable"}
@@ -1336,6 +1349,19 @@ def post_plan(unit: str, src: str | None = None, text: str | None = None,
         if any(t in _names for t in (".rodata", ".data", ".sdata")):
             fixers.append("data_split")
             reasons.append("data section differs -> data_split")
+            # A literal section retail does not own is a POOLING residue: the compiler made
+            # its own `.sdata2`/`.rodata` entry (the 2^52 bias, a float constant, a string)
+            # where retail reaches a shared module symbol.  `data_split` only reorganises
+            # sections the object already needs; `pool_externalize` is the automatic
+            # retarget to retail's extern and refuses unless the bytes match, so it is safe
+            # to offer whenever the extra section is candidate-only.  Source-side answer for
+            # a lane: declare the literal extern from its owning unit instead of spelling it.
+            if any(t in _names for t in (".sdata2", ".rodata")) and \
+                    any(t in d and "not in retail" in d for d in _diffs for t in
+                        (".sdata2", ".rodata")):
+                fixers.append("pool_externalize")
+                reasons.append("candidate-only literal section -> pool_externalize "
+                               "(or declare the literal extern from its owning unit)")
         # A .text size/padding/alignment difference is section_align's whole job; it was
         # falling through to "no section fixer applies" on the 4-byte padding unit.
         if ".text" in _names:
@@ -1969,6 +1995,142 @@ def named_chain_spec(name: str) -> str:
         return ""
 
 
+_CHAIN_REPEAT = re.compile(r"\s*(?:\*|x)\s*(\d+)\s*$", re.IGNORECASE)
+_CHAIN_PREFIX_REPEAT = re.compile(r"^(\d+)\s*(?:\*|x)\s*$", re.IGNORECASE)
+
+
+def _chain_atom(token: str) -> list[str]:
+    """One chain element -> fixer entries, honouring special names and `name*N` repeats.
+
+    A group is expanded by the caller; this handles the leaves.  Repeats are load-bearing
+    (defect #967: several fixers apply exactly ONE (insert, delete) pair per pass), so
+    `insdel_word*3` means three steps, not one.
+    """
+    token = token.strip()
+    if len(token) >= 2 and token[0] == token[-1] and token[0] in "'\"":
+        token = token[1:-1].strip()
+    if not token:
+        return []
+    # Shell metacharacters here are almost always a lane pasting a command instead of a
+    # chain.  Failing at plan time is cheaper than a post step that dies with rc 2 after
+    # the object has already been modified.
+    bad = set(token) & set("|<>$`")
+    if bad:
+        raise ValueError(f"chain element {token!r} contains shell syntax {''.join(sorted(bad))!r}"
+                         f" - pass fixer names separated by ',' or '+'")
+    rep = 1
+    m = _CHAIN_REPEAT.search(token)
+    if m:
+        rep = max(1, int(m.group(1)))
+        token = token[:m.start()].strip()
+    # A prefix multiplier on a NAME (`2*reg_split`) was accepted by the group branch only;
+    # without this the token reached the fixer lookup as `2*reg_split` and the chain died.
+    m = re.match(r"^(\d+)\s*[x*]\s*(\S.*)$", token)
+    if m:
+        rep *= max(1, int(m.group(1)))
+        token = m.group(2).strip()
+    if token == "all":
+        body = list(CANONICAL_ORDER)
+    elif token == "close":
+        body = list(CLOSE_TIER)
+    elif token == "full":
+        body = list(CANONICAL_ORDER)
+        body.extend(f for f in CLOSE_TIER if f not in CANONICAL_ORDER)
+    elif token == "double":
+        body = list(CANONICAL_ORDER)
+        body.extend(f for f in CLOSE_TIER if f not in CANONICAL_ORDER)
+        body.extend(CANONICAL_ORDER)
+    elif token.split()[0] not in FIXERS and named_chain_spec(token):
+        # DEFECT #1318: a chain_variant_sweep name (double_pass, fixpoint, ...) was rejected
+        # as "no known fixer"; expand it to its fixer list, through the same parser so a
+        # named chain may itself carry a group or a repeat.
+        body = expand_chain_spec(named_chain_spec(token))
+    else:
+        body = [token]
+    return body * rep
+
+
+def expand_chain_spec(spec: str) -> list[str]:
+    """Parse a chain request into fixer entries.
+
+    Accepts ',' / '+' / '&&' / ';' as separators, nested parenthesised groups, and a repeat
+    suffix or prefix on either a name or a group:
+
+        "reg_split, local_sym_alias"
+        "(savereg_extab, local_sym_alias)*2"
+        "2*(a,b), c"
+        "((a,b),(c,d))x2"
+        "insdel_word*3"
+
+    WHY: lanes write chains as a command (`a,b && c`) and as a group (`(a,b)x2`); the old
+    parser split on the separators only, so `(savereg_extab,local_sym_alias)` reached
+    `_post_command` as two unknown fixers `"(savereg_extab"` / `"local_sym_alias)"` and the
+    chain reported "no known fixer" instead of running.  Unbalanced parentheses are a
+    plan-time error naming the offending text, not a shell error from a half-built command.
+    """
+    text = str(spec or "")
+
+    def parse(s: str, i: int, top: bool) -> tuple[list[str], int]:
+        items: list[str] = []
+        cur: list[str] = []
+
+        def flush() -> None:
+            token = "".join(cur).strip()
+            cur.clear()
+            if not token:
+                return
+            if _CHAIN_PREFIX_REPEAT.match(token):
+                raise ValueError(f"repeat prefix {token!r} must be followed by '(' "
+                                 f"in chain {text!r}")
+            items.extend(_chain_atom(token))
+
+        while i < len(s):
+            ch = s[i]
+            if ch == "(":
+                pending = "".join(cur).strip()
+                cur.clear()
+                prefix = 1
+                if pending:
+                    m = _CHAIN_PREFIX_REPEAT.match(pending)
+                    if not m:
+                        raise ValueError(f"unexpected '(' after {pending!r} in chain {text!r}")
+                    prefix = max(1, int(m.group(1)))
+                depth, j = 1, i + 1
+                while j < len(s) and depth:
+                    depth += (s[j] == "(") - (s[j] == ")")
+                    j += 1
+                if depth:
+                    raise ValueError(f"unbalanced '(' in chain {text!r}")
+                body, _ = parse(s[i + 1:j - 1], 0, False)
+                k = j
+                m = _CHAIN_REPEAT.match(s[k:])
+                if m:
+                    prefix *= max(1, int(m.group(1)))
+                    k += m.end()
+                items.extend(body * prefix)
+                i = k
+                continue
+            if ch == ")":
+                if top:
+                    raise ValueError(f"unbalanced ')' in chain {text!r}")
+                flush()
+                return items, i + 1
+            if ch in ",+;":
+                flush()
+                i += 1
+                continue
+            if s.startswith("&&", i):
+                flush()
+                i += 2
+                continue
+            cur.append(ch)
+            i += 1
+        flush()
+        return items, i
+
+    return parse(text, 0, True)[0]
+
+
 def order_fixes(fixes: list[str]) -> tuple[list[str], bool]:
     """The chain in canonical order, with the caller's own placement preserved.
 
@@ -2136,47 +2298,16 @@ def post_chain(unit: str, src: str | None = None, fixes: list[str] | None = None
         # string); post_chain demanded a list and answered "no known fixer" (lane40). A LIST
         # may also carry a joined element (`fixes:["a,b"]` answered "no known fixer:
         # ['a,b']", lane58), so split every element, not just a bare string.
+        # `+` is a separator too (the ledger's winning strategies are written
+        # `base_mat+insdel_word+...`), `all` inside a compound means the canonical chain AT
+        # THAT POINT, and a group (`(a,b)*2`) or a repeat (`insdel_word*3`) is part of the
+        # request.  All of it lives in expand_chain_spec, one grammar for every spelling.
         flat: list[str] = []
         for item in fixes:
             if not isinstance(item, str):
                 flat.append(str(item))
                 continue
-            # `+` is a separator too (the ledger's winning strategies are written
-            # `base_mat+insdel_word+...`), and `all` inside a compound means the canonical
-            # chain AT THAT POINT.  Without this, replaying a recorded winning chain died
-            # with "no known fixer in the request: ['alt1+all']" - so the one piece of
-            # evidence the project has about which chains work could not be reused.
-            for part in re.split(r"[,+]|&&", item):
-                part = part.strip()
-                if not part:
-                    continue
-                if part == "all":
-                    flat.extend(CANONICAL_ORDER)
-                elif part == "close":
-                    flat.extend(CLOSE_TIER)
-                elif part == "full":
-                    flat.extend(CANONICAL_ORDER)
-                    flat.extend(f for f in CLOSE_TIER if f not in CANONICAL_ORDER)
-                elif part == "double":
-                    # The shape a lane closed 11,636 B with: canonical, the adopters, then the
-                    # canonical chain AGAIN. The second pass is load-bearing because every
-                    # .text-gated fixer (extab_len, reloc_canon, savereg_extab, branch_split's
-                    # size gate) refused on the first pass while .text still differed, and the
-                    # adopters are what make it equal.
-                    flat.extend(CANONICAL_ORDER)
-                    flat.extend(f for f in CLOSE_TIER if f not in CANONICAL_ORDER)
-                    flat.extend(CANONICAL_ORDER)
-                elif part.split()[0] not in FIXERS and named_chain_spec(part):
-                    # DEFECT #1318: a chain_variant_sweep name (double_pass, fixpoint, ...)
-                    # was rejected as "no known fixer"; expand it to its fixer list.
-                    for sub in named_chain_spec(part).split(","):
-                        sub = sub.strip()
-                        if sub == "all":
-                            flat.extend(CANONICAL_ORDER)
-                        elif sub:
-                            flat.append(sub)
-                else:
-                    flat.append(part)
+            flat.extend(expand_chain_spec(item))
         fixes = flat
     if fixes is None or fixes == ["all"]:
         fixes = list(CANONICAL_ORDER)
