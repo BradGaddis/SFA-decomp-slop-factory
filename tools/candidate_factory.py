@@ -933,12 +933,15 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         if not aged:
             aged = base
             cooled_msg = " (no non-cooled units available)"
-            try:
-                setattr(args, "_resweep_boost", True)
-            except Exception:
-                pass
         else:
             cooled_msg = f", excluding {len(no_gain & {f'{r['module']}:{r['name']}' for r in base})} no-net-cooled" if no_gain else ""
+        # Exhausted/near-exhausted resweeps (few or no non-cooled units left) get deeper
+        # budgets so repeat dispatches can try a different epoch instead of the same search.
+        try:
+            if (not aged) or (getattr(args, "limit", None) and len([r for r in base if f"{r['module']}:{r['name']}" not in no_gain]) < int(args.limit)):
+                setattr(args, "_resweep_boost", True)
+        except Exception:
+            pass
         aged.sort(key=lambda r: (last.get(f"{r['module']}:{r['name']}", 0.0),
                                  r["text_size"], r["name"]))
         out = aged
@@ -1918,12 +1921,17 @@ def main(argv: list[str]) -> int:
     units = select_units(con, a)
     _resweep_boost = bool(getattr(a, "_resweep_boost", False))
     if _resweep_boost and not a.plan:
-        a.rounds = max(int(getattr(a, "rounds", 2) or 2), 4)
-        a.shape_budget = max(int(getattr(a, "shape_budget", 48) or 48), 96)
-        a.spell_budget = max(int(getattr(a, "spell_budget", 16) or 16), 32)
+        a.rounds = max(int(getattr(a, "rounds", 2) or 2), 5)
+        a.shape_budget = max(int(getattr(a, "shape_budget", 48) or 48), 128)
+        a.spell_budget = max(int(getattr(a, "spell_budget", 16) or 16), 48)
+        a.flag_budget = max(int(getattr(a, "flag_budget", 5) or 5), 8)
+        a.compiler_budget = max(int(getattr(a, "compiler_budget", 4) or 4), 6)
+        a.budget_seconds = max(float(getattr(a, "budget_seconds", 420.0) or 420.0), 540.0)
         print(json.dumps({"wave": a.wave, "resweep_boost": True,
                           "rounds": a.rounds, "shape_budget": a.shape_budget,
-                          "spell_budget": a.spell_budget}), flush=True)
+                          "spell_budget": a.spell_budget, "flag_budget": a.flag_budget,
+                          "compiler_budget": a.compiler_budget,
+                          "budget_seconds": a.budget_seconds}), flush=True)
     if a.plan:
         by_status: dict = {}
         by_module: dict = {}
