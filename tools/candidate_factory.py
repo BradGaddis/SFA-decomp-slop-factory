@@ -933,6 +933,10 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         if not aged:
             aged = base
             cooled_msg = " (no non-cooled units available)"
+            try:
+                setattr(args, "_resweep_boost", True)
+            except Exception:
+                pass
         else:
             cooled_msg = f", excluding {len(no_gain & {f'{r['module']}:{r['name']}' for r in base})} no-net-cooled" if no_gain else ""
         aged.sort(key=lambda r: (last.get(f"{r['module']}:{r['name']}", 0.0),
@@ -1912,6 +1916,14 @@ def main(argv: list[str]) -> int:
             print(json.dumps({"frontier_pruned_matched": pruned}), flush=True)
         con.commit()
     units = select_units(con, a)
+    _resweep_boost = bool(getattr(a, "_resweep_boost", False))
+    if _resweep_boost and not a.plan:
+        a.rounds = max(int(getattr(a, "rounds", 2) or 2), 4)
+        a.shape_budget = max(int(getattr(a, "shape_budget", 48) or 48), 96)
+        a.spell_budget = max(int(getattr(a, "spell_budget", 16) or 16), 32)
+        print(json.dumps({"wave": a.wave, "resweep_boost": True,
+                          "rounds": a.rounds, "shape_budget": a.shape_budget,
+                          "spell_budget": a.spell_budget}), flush=True)
     if a.plan:
         by_status: dict = {}
         by_module: dict = {}
@@ -1959,6 +1971,7 @@ def main(argv: list[str]) -> int:
                      # product makes the box utilisation auditable after the fact.
                      "jobs": a.jobs, "concurrent_compiles": a.workers * a.jobs,
                      "order": a.order, "rounds": a.rounds,
+                     "resweep_boost": bool(getattr(a, "_resweep_boost", False)),
                      # Record the deliberate claim override so the audit can tell a
                      # lane-scoped pass (which WANTS claimed units) from a default sweep.
                      "include_claimed": bool(getattr(a, "include_claimed", False))})))
