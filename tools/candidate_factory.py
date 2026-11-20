@@ -798,6 +798,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         stale_units = set()
     reopened: set[str] = set()
     resume_mode = bool(getattr(args, "resume", False))
+    done: set[str] = set()
+    no_gain: set[str] = set()
     if resume_mode:
         # Continue an existing wave: only the units it has NOT written are left.  A pass
         # killed at unit 900 of 1000 must resume, not restart under a new wave name and
@@ -806,10 +808,9 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
         except sqlite3.Error:
-            pass
+            done = set()
     elif (not args.force and not explicit and not getattr(args, "name", None)
           and not windowed):
-        no_gain: set[str] = set()
         try:
             done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
@@ -861,7 +862,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             except sqlite3.Error:
                 no_gain = set()
         except sqlite3.Error:
-            pass
+            done = set()
+            no_gain = set()
     if windowed:
         # Nothing already-searched is excluded inside a window.
         done = set()
@@ -927,7 +929,6 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         base = [r for r in rows
                 if f"{r['module']}:{r['name']}" not in blocked
                 and f"{r['module']}:{r['name']}" not in live]
-        no_gain = locals().get("no_gain", set()) or set()
         aged = [r for r in base if f"{r['module']}:{r['name']}" not in no_gain]
         if not aged:
             aged = base
@@ -1003,24 +1004,31 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     if args.limit and len(out) < args.limit and not explicit and not windowed:
         # A pass with very few eligible units (e.g. 1 after installable/fresh filtering)
         # wastes supervisor cycles and triggers stop/restart churn on 0-net tiny passes.
-        # Top up from the ordered pool, allowing recently-searched units as fallback but
-        # still excluding this-wave results, installable/handed-off, live claims, blocked.
+        # Top up from the ordered pool, preferring units not in the freshness/no-net
+        # cooldown sets, then allowing them as fallback; still exclude this-wave results,
+        # installable/handed-off, live claims, blocked.
         try:
             wave_done = {r[0] for r in con.execute(
                 "SELECT unit FROM candidate WHERE wave=?", (args.wave,))}
         except sqlite3.Error:
             wave_done = set()
         have = {f"{r['module']}:{r['name']}" for r in out}
-        for row in rows:
-            if len(out) >= args.limit:
-                break
-            full = f"{row['module']}:{row['name']}"
-            if full in have or full in wave_done or row["name"] in blocked or full in live:
-                continue
-            if full in handed_off:
-                continue
-            out.append(row)
-            have.add(full)
+        def _append_topup(allow_cooled: bool) -> None:
+            for row in rows:
+                if len(out) >= args.limit:
+                    return
+                full = f"{row['module']}:{row['name']}"
+                if full in have or full in wave_done or row["name"] in blocked or full in live:
+                    continue
+                if full in handed_off:
+                    continue
+                if not allow_cooled and (full in done or full in no_gain):
+                    continue
+                out.append(row)
+                have.add(full)
+        _append_topup(False)
+        if len(out) < args.limit:
+            _append_topup(True)
     if args.limit:
         out = out[:args.limit]
     return out
