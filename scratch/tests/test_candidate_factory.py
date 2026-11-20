@@ -109,11 +109,12 @@ def check_flags_are_disabled_by_measured_yield():
 
 
 def check_close_frontier_reopens_a_measured_body_under_no_reopen():
-    """A 100%-measured cell with stored source is an untried install verdict, not a repeat.
+    """A >=95%-measured cell with stored source is an untried install verdict, not a repeat.
 
     Measured 2026-11-20: m5:fn_9_19B0 gained a 100 % size-equal cell at 09:10 but was
     cooldown-excluded by auto116-120; a direct probe closed it in 8.3 s (84.84 -> 100.0).
-    The general reopen is disabled by --no-reopen, so this must work in that mode too.
+    Extending the gate to 95 % bought 4 objective gains over 11 open units.  The general
+    reopen is disabled by --no-reopen, so this must work in that mode too.
     """
     import time
 
@@ -134,7 +135,7 @@ def check_close_frontier_reopens_a_measured_body_under_no_reopen():
         if name != "__stale_test":
             con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0)",
                         (f"main:{name}", now - 60))
-            con.execute("INSERT INTO body_measure VALUES (?, 'abc123', 100.0, 1, ?)",
+            con.execute("INSERT INTO body_measure VALUES (?, 'abc123', 98.0, 1, ?)",
                         (f"main:{name}", now - 30))
             con.execute("INSERT INTO w_cand_src VALUES (?, 'abc123', 'int x;')",
                         (f"main:{name}",))
@@ -151,6 +152,37 @@ def check_close_frontier_reopens_a_measured_body_under_no_reopen():
     assert CF.close_frontier_units(
         con, {"main:__closefront_test"},
         {"main:__closefront_test": now - 60}) == set()
+
+
+def check_close_reverify_covers_the_95_to_99_band():
+    """The 95-99 band was never re-verified, yet 11 open units own such cells with source.
+
+    Bounded A/B on 2026-11-20 (SFA_CLOSE_MIN_SEQ=95, shape/spell off): 4 objective gains in
+    ~200 s, including main:auto_fn_800B2C9C_text 89.09 -> 98.72.  A cell below the gate must
+    still be refused, or every near-miss body becomes a fresh install attempt.
+    """
+    import cand_search as CS
+
+    assert CS.CLOSE_MIN_SEQ == 95.0, "the measured 95% gate must be the default"
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+                " post TEXT, seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL)")
+    con.execute("CREATE TABLE candidate(unit TEXT, sha1 TEXT, built INT, asm_block INT,"
+                " path TEXT)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    for sha, seq in (("near", 98.5), ("far", 94.0)):
+        con.execute("INSERT INTO body_measure VALUES (?, ?, 'GC/2.6', '-O4,p', '', ?, ?, 1, 1)",
+                    ("main:__closeband_test", sha, seq, seq))
+        con.execute("INSERT INTO w_cand_src VALUES (?, ?, 'int x;')",
+                    ("main:__closeband_test", sha))
+    saved = CS.advisory_connect
+    CS.advisory_connect = lambda: con
+    try:
+        bodies = CS._closeable_bodies("main:__closeband_test", limit=2)
+    finally:
+        CS.advisory_connect = saved
+    assert [b["sha1"] for b in bodies] == ["near"], bodies
 
 
 def check_post_allowed_reads_the_absolute_size_gap():

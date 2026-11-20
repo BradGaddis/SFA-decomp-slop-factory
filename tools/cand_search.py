@@ -1987,6 +1987,15 @@ CLOSE_REVERIFY_LIMIT = int(os.environ.get("SFA_CLOSE_REVERIFY") or 4)
 # main:auto_fn_8001915C_text (post-tail) for 0 improvement while the recorded text looked
 # exact.  Cap the per-body tail spend so one stubborn cell cannot consume the unit budget.
 CLOSE_TAIL_BUDGET = float(os.environ.get("SFA_CLOSE_TAIL_BUDGET") or 60.0)
+# The proven install-yielding predicate was >=99: 102 installs / 354 tries.  Measured
+# 2026-11-20 that the 95-99 band was never re-verified: 11 open units own such cells with
+# stored source.  A bounded A/B over all 11 (SFA_CLOSE_MIN_SEQ=95, --shape/spell 0) bought
+# 4 objective gains (main:auto_fn_800B2C9C_text 89.09 -> 98.72, main:fn_80199E38 96.75 ->
+# 97.4, main:fn_801FCEC0 95.17 -> 95.65, main:auto_fn_80094654_text gained its block count)
+# for ~200 s / 0 installs.  That beats another 0-net wave, so 95 is the default now;
+# SFA_CLOSE_MIN_SEQ=99 restores the old purely-install-led gate.  Install verdicts are never
+# served from memo, so a reverify is always a fresh install attempt.
+CLOSE_MIN_SEQ = float(os.environ.get("SFA_CLOSE_MIN_SEQ") or 95.0)
 
 
 def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict]:
@@ -2018,10 +2027,10 @@ def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict
                 "LEFT JOIN candidate c ON c.unit=bm.unit AND c.sha1=bm.sha1 "
                 "     AND COALESCE(c.built,0)=1 AND COALESCE(c.asm_block,0)=0 "
                 "LEFT JOIN w_cand_src w ON w.unit=bm.unit AND w.sha1=bm.sha1 "
-                "WHERE bm.unit=? AND bm.size_equal=1 AND COALESCE(bm.seq_exact,0)>=99 "
+                "WHERE bm.unit=? AND bm.size_equal=1 AND COALESCE(bm.seq_exact,0)>=? "
                 "GROUP BY bm.sha1, bm.compiler, bm.flags, bm.post "
                 "ORDER BY (COALESCE(bm.post,'')<>''), COALESCE(bm.folded_exact,0) DESC, "
-                "         bm.ts DESC LIMIT ?", (unit, int(limit) * 3)).fetchall()
+                "         bm.ts DESC LIMIT ?", (unit, CLOSE_MIN_SEQ, int(limit) * 3)).fetchall()
         finally:
             con.close()
     except Exception:  # noqa: BLE001 - an empty list is not a failure
