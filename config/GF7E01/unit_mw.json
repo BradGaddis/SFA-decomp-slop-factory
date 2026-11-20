@@ -6715,5 +6715,7 @@
  "main:__check_pad3": "GC/1.2.5n",
  "__check_pad3": "GC/1.2.5n",
  "main:fn_80191B34": "GC/2.6",
- "fn_80191B34": "GC/2.6"
+ "fn_80191B34": "GC/2.6",
+ "main:auto_fn_80126188_text": "GC/1.3",
+ "auto_fn_80126188_text": "GC/1.3"
 }
