@@ -108,6 +108,27 @@ def check_flags_are_disabled_by_measured_yield():
         "the flag stage dispatch must respect the measured kill switch"
 
 
+def check_close_exc_on_recompile_is_disabled_by_measured_yield():
+    """A 25-try / 0-install / 3,887.7 s last-mile recompile must not keep the budget.
+
+    Stage 3.41 recompiles every size-equal >=99.99 % non-exact body with
+    `-Cpp_exceptions on`.  Measured 2026-11-20 (defect 1530): 25 tries, 0 improvements,
+    0 installs, 3,887.7 CPU-s (avg 155.5 s) - 79 % of all slow close CPU, while the 17
+    close installs came from the cheap tail/rung ladder.  auto123_142624: fn_80174A94
+    spent 170.14 s to fall from 100/100 to 77.48; __init_data spent 145.08 s on a
+    24-byte .init mismatch no flag can fix.  SFA_CLOSE_EXC_ON_ENABLED=1 restores it.
+    """
+    import cand_search as CS
+
+    assert CS.CLOSE_EXC_ON_ENABLED is False, \
+        "exc-on is a measured sink in the current regime; SFA_CLOSE_EXC_ON_ENABLED=1 restores it"
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert ("if CLOSE_EXC_ON_ENABLED and _on_flags is not None"
+            " and time.time() < deadline - 12:" ) in src, \
+        "the last-mile recompile must respect the measured kill switch"
+    # exc_on_flags itself stays available: the tail rungs and the recipe ladder still use it.
+
+
 def check_close_frontier_reopens_a_measured_body_under_no_reopen():
     """A >=95%-measured cell with stored source is an untried install verdict, not a repeat.
 

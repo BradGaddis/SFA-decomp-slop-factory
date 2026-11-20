@@ -1054,6 +1054,17 @@ WORD_CLIMB_TRIES = int(os.environ.get("SFA_WORD_CLIMB_TRIES") or 300)
 # SFA_WORD_CLIMB_ENABLED=1 to restore it when a new fixer changes the population.
 WORD_CLIMB_ENABLED = os.environ.get("SFA_WORD_CLIMB_ENABLED") == "1"
 
+# DISABLED (2026-11-20, defect 1530).  The stage-3.41 last-mile `-Cpp_exceptions on`
+# recompile on a size-equal >=99.99 % non-exact body is a full compile (avg 155.5 s) whose
+# result has never once been adopted: 25 tries / 0 improvements / 0 installs / 3,887.7 CPU-s
+# across auto123, which is 79 % of all slow close CPU (3,887.7 / 4,923.8 s) while all 17
+# close installs came from the cheap tail/rung ladder.  Measured on auto123_142624:
+# main:fn_80174A94 spent 170.14 s to go from a 100/100 body (relocations-only residue) to
+# [1,0,77.48,85.59]; main:__init_data spent 145.08 s on a 24-byte .init section mismatch
+# (168 vs 192 B) that is a SOURCE residue no flag can fix.  The packaging tail still runs;
+# set SFA_CLOSE_EXC_ON_ENABLED=1 to restore the recompile if a new materialiser changes this.
+CLOSE_EXC_ON_ENABLED = os.environ.get("SFA_CLOSE_EXC_ON_ENABLED") == "1"
+
 
 def exc_on_flags(flags) -> list[str] | None:
     """The same flag list with `-Cpp_exceptions on`, or None when it is already on.
@@ -5406,7 +5417,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         _lm_comp = best.get("compiler") or best.get("effective_compiler")
         _lm_flags = list(_flags(best.get("flags") or best.get("effective_flags")) or [])
         _on_flags = exc_on_flags(_lm_flags)
-        if _on_flags is not None and time.time() < deadline - 12:
+        if CLOSE_EXC_ON_ENABLED and _on_flags is not None and time.time() < deadline - 12:
             _row = _timed_measure(best["src"], _lm_comp, _on_flags)
             if _row:
                 _imp = _is_exact(_row) or _better(_row, best)
