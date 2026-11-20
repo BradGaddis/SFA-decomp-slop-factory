@@ -22831,12 +22831,12 @@
  ],
  "m5:fn_9_19B0": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m5:fn_9_26C8": [
   "-O4,p",
@@ -38297,5 +38297,14 @@
   "nopropagation",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_9_19B0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
