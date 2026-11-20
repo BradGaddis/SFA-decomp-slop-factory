@@ -937,17 +937,29 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             cooled_msg = f", excluding {len(no_gain & {f'{r['module']}:{r['name']}' for r in base})} no-net-cooled" if no_gain else ""
         # Exhausted/near-exhausted resweeps (few or no non-cooled units left) get deeper
         # budgets so repeat dispatches can try a different epoch instead of the same search.
+        # Rotate order by wave to avoid re-selecting the same cooled slice in the same order.
+        _exhausted_resweep = False
         try:
-            if (not aged) or (getattr(args, "limit", None) and len([r for r in base if f"{r['module']}:{r['name']}" not in no_gain]) < int(args.limit)):
+            non_cooled = [r for r in base if f"{r['module']}:{r['name']}" not in no_gain]
+            if (not aged) or (getattr(args, "limit", None) and len(non_cooled) < int(args.limit)):
                 setattr(args, "_resweep_boost", True)
+                _exhausted_resweep = True
         except Exception:
-            pass
-        aged.sort(key=lambda r: (last.get(f"{r['module']}:{r['name']}", 0.0),
-                                 r["text_size"], r["name"]))
+            _exhausted_resweep = False
+        if _exhausted_resweep:
+            _wseed = getattr(args, "wave", "") or ""
+            aged.sort(key=lambda r: (
+                (hash((_wseed, f"{r['module']}:{r['name']}")) & 0x7fffffff),
+                last.get(f"{r['module']}:{r['name']}", 0.0), r["text_size"], r["name"]))
+            _order_msg = "wave-rotated"
+        else:
+            aged.sort(key=lambda r: (last.get(f"{r['module']}:{r['name']}", 0.0),
+                                     r["text_size"], r["name"]))
+            _order_msg = "oldest-first"
         out = aged
         if getattr(args, "log_reopen", True):
             print(f"cycle: fresh set searched ({len(done)}); re-sweeping {len(out)} units "
-                  f"oldest-first{cooled_msg}", flush=True)
+                  f"{_order_msg}{cooled_msg}", flush=True)
     if saturated and out:
         # Stable re-rank: keep the caller's order inside each tier.
         def _lever_tier(row):
