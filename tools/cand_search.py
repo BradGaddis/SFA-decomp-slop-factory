@@ -2562,6 +2562,70 @@ def _post_chain_memo_put(key: str, unit: str, result: dict) -> None:
         pass  # a cache write must never fail a search
 
 
+# FAILED-LEVER MEMO.  Measured auto118 (2026-11-20, 12 waves, 0 installable): word_climb
+# burned 3,025.9 s over 20 tries / 0 improved and `close` burned 1,550.0 s over 62 tries /
+# 0 improved.  Both re-did the SAME failed work every wave - the identical bodies appear 3-4
+# times with identical verdicts (m8:fn_11_35E6C "67/132 -> 67/132" three times; the climb
+# maximises equal .text words, which the ledger has repeatedly shown does not move seq_exact;
+# main:fn_80174A94 was re-packaged 35 times / 1,248 s for a split/ownership artefact).  A body
+# that a lever cannot move today does not become movable by re-paying for it in the next wave.
+# The key carries post_chain_sig(), the fingerprint of the registered fixer set, so adding a
+# fixer reopens every lever without a manual DB wipe (new knowledge reopens old walls).
+def lever_failure_key(unit: str, lever: str, sig: str) -> str:
+    import json as _json  # noqa: PLC0415
+    req = _json.dumps({"unit": unit, "lever": lever, "sig": sig,
+                       "epoch": post_chain_sig()}, sort_keys=True)
+    return hashlib.sha1(req.encode()).hexdigest()
+
+
+def _lever_failure_get(key: str) -> bool:
+    try:
+        con = advisory_connect()
+        try:
+            return con.execute("SELECT 1 FROM lever_failure_memo WHERE key=?",
+                               (key,)).fetchone() is not None
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return False
+
+
+def _lever_failure_put(key: str, unit: str, lever: str, sig: str, detail: str = "") -> None:
+    try:
+        con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=5)
+        try:
+            con.execute("CREATE TABLE IF NOT EXISTS lever_failure_memo ("
+                        "key TEXT PRIMARY KEY, unit TEXT, lever TEXT, sig TEXT, "
+                        "ts REAL, detail TEXT)")
+            con.execute("INSERT OR REPLACE INTO lever_failure_memo VALUES (?,?,?,?,?,?)",
+                        (key, unit, lever, sig, time.time(), str(detail)[:240]))
+            con.commit()
+        finally:
+            con.close()
+    except sqlite3.Error:
+        pass  # a cache write must never fail a search
+
+
+def word_climb_sig(best) -> str:
+    """The body+recipe cell the climb scores; a changed body or toolchain reopens it."""
+    if not best:
+        return ""
+    _comp = best.get("effective_compiler") or best.get("compiler") or ""
+    _flg = normalise_flags(" ".join(_flags(best.get("effective_flags")
+                                          or best.get("flags")) or []))
+    return "|".join([str(best.get("src_sha1") or ""), str(_comp), _flg])
+
+
+def word_climb_exhausted(unit: str, best) -> bool:
+    return _lever_failure_get(lever_failure_key(unit, "word_climb", word_climb_sig(best)))
+
+
+def word_climb_record_failure(unit: str, best, detail: str = "") -> None:
+    sig = word_climb_sig(best)
+    _lever_failure_put(lever_failure_key(unit, "word_climb", sig),
+                       unit, "word_climb", sig, detail)
+
+
 def memoised_post_chain(fn, counter: list | None = None):
     """Wrap protofast.post_chain so a repeated (body, recipe, request, inputs) cell is served."""
     if not POST_CHAIN_MEMO:
@@ -3808,6 +3872,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if holder:
                 return _claimed_result(module, name, unit, holder, unit_status,
                                        cluster, tu_ready, mid=True)
+            # A re-verified cell that did not improve once will not improve on the next
+            # wave either (auto118: main:fn_80174A94 re-packaged 35 times / 1,248 s, 0
+            # installs - a split/ownership artefact).  Skip the measured-failure cell.
+            _csig = "|".join([str(hb.get("sha1") or ""), str(hb.get("compiler") or ""),
+                              normalise_flags(" ".join(_flags(hb.get("flags")) or [])),
+                              str(hb.get("post") or "")])
+            _ckey = lever_failure_key(unit, "close", _csig)
+            if _lever_failure_get(_ckey):
+                continue
             # The extension picks the language at compile time, and a C++ body saved as .c
             # dies on `extern "C" {` syntax (lane109 #78).  A cheap marker test is enough
             # here: these texts are stored m2c bodies, not arbitrary C++.
@@ -3831,6 +3904,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 source_kind = "close-reverify"
             _note("close", f"reverify:{str(hb.get('sha1') or '')[:8]}", row, improved,
                   digest=str(hb.get("sha1") or ""))
+            if not improved and not _is_exact(row):
+                _lever_failure_put(_ckey, unit, "close", _csig,
+                                   f"reverify {str(hb.get('sha1') or '')[:8]} did not improve")
             if _is_exact(best):
                 break
             # TEXT ALREADY RETAIL'S, PACKAGING LEFT.  A re-verified cell at 99.99 % is not a
@@ -5392,8 +5468,20 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # climbed body, so a source-level win still becomes an installable one.
     # Not gated on post_allowed: that admits/fences fixer chains by residual block count
     # (the climb's blocks>12 population is its target - see wc_pending, auto116_072934).
-    if (word_climb_eligible(best, _stage_on("word_climb")) and not _text_exact
-            and time.time() < deadline - 20):
+    # The failed-lever memo stops the measured auto118 repeat: 20 climbs / 3,026 s / 0
+    # accepted, the same bodies re-climbed 3-4 times with identical equal-word verdicts.
+    # The skip is written to the ledger so per-wave stage analysis can count the time saved
+    # (single-unit probe: 158.2 s climb on the first run, 0 s and 72 redirected tries on the
+    # second).
+    _climb_here = (word_climb_eligible(best, _stage_on("word_climb")) and not _text_exact)
+    if _climb_here and word_climb_exhausted(unit, best):
+        ledger.append({"stage": "word_climb", "strategy": "memo-skip", "built": False,
+                       "objective": list(objective(best)) if best else [],
+                       "improved": False, "installable": False,
+                       "verdict": "failed-lever memo: no accepted gain on this body/tool epoch",
+                       "cost_s": 0.0,
+                       "src_sha1": best.get("src_sha1") if best else ""})
+    elif _climb_here and time.time() < deadline - 20:
         try:
             import word_climb as _WC  # noqa: PLC0415
             t0 = time.time()
@@ -5444,18 +5532,22 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                 _seq_anchor_row = dict(best)
                         except Exception:
                             pass
+            _wc_verdict = (f"{_wc.get('equal_before')}/{_wc.get('words')} -> "
+                           f"{_wc.get('equal_after')}/{_wc.get('words')} equal "
+                           f"words, {_wc.get('tries')} tries, {_wc.get('elapsed_s')}s")
             ledger.append({"stage": "word_climb",
                            "strategy": f"climb+{_gain}w" if _gain > 0 else "climb",
                            "built": bool(_wc.get("tries")),
                            "objective": list(objective(best)) if best else [],
                            "improved": _improved,
                            "installable": bool(best and _is_exact(best)),
-                           "verdict": (f"{_wc.get('equal_before')}/{_wc.get('words')} -> "
-                                       f"{_wc.get('equal_after')}/{_wc.get('words')} equal "
-                                       f"words, {_wc.get('tries')} tries, "
-                                       f"{_wc.get('elapsed_s')}s"),
+                           "verdict": _wc_verdict,
                            "cost_s": round(time.time() - t0, 2),
                            "src_sha1": best.get("src_sha1") if best else ""})
+            # Equal-word gains that the objective did not accept must not be paid for again
+            # on the next wave (auto118: 20 tries, 3,026 s, 0 accepted, same bodies repeated).
+            if _gain > 0 and not _improved:
+                word_climb_record_failure(unit, best, _wc_verdict)
         except Exception as exc:  # noqa: BLE001 - a broken climb must not lose the unit
             ledger.append({"stage": "word_climb", "strategy": "error", "built": False,
                            "objective": list(objective(best)) if best else [],

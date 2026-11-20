@@ -719,6 +719,58 @@ def check_post_chain_cells_are_memoised():
     assert "post_chain = memoised_post_chain(post_chain, chain_memo_hits)" in src
 
 
+def check_failed_levers_are_memoised():
+    """A lever that produced no accepted gain must not be re-paid on the next wave.
+
+    Measured auto118 (2026-11-20, 12 waves, 0 installable): word_climb 20 tries / 3,026 s /
+    0 improved (same bodies 3-4 times, identical equal-word verdicts), close 62 tries /
+    1,550 s / 0 improved (main:fn_80174A94 re-packaged 35 times / 1,248 s, a split artefact).
+    The memo is keyed to post_chain_sig(), so adding a fixer reopens the lever.
+    """
+    import sqlite3 as sq
+    import cand_search as CS
+
+    k = CS.lever_failure_key
+    base = k("t:u", "word_climb", "sha|GC/2.6|-O4,p")
+    assert base == k("t:u", "word_climb", "sha|GC/2.6|-O4,p")
+    for other in (k("t:u", "close", "sha|GC/2.6|-O4,p"),
+                  k("t:u", "word_climb", "sha2|GC/2.6|-O4,p"),
+                  k("t:v", "word_climb", "sha|GC/2.6|-O4,p")):
+        assert other != base, "a different lever/body/unit must be a different cell"
+
+    # word_climb_sig is the body+recipe cell: changed sha, compiler or flags reopen it.
+    b = {"src_sha1": "abc", "effective_compiler": "GC/2.6", "flags": ["-O4,p"]}
+    sig = CS.word_climb_sig(b)
+    assert sig == CS.word_climb_sig(dict(b))
+    assert CS.word_climb_sig(dict(b, src_sha1="def")) != sig
+    assert CS.word_climb_sig(dict(b, effective_compiler="GC/1.3")) != sig
+    assert CS.word_climb_sig(dict(b, flags=["-O4,s"])) != sig
+
+    unit = "test:failed_lever_probe"
+    try:
+        assert CS._lever_failure_get(base) is False
+        CS._lever_failure_put(base, unit, "word_climb", "sig", "probe")
+        assert CS._lever_failure_get(base) is True
+        key2 = k(unit, "close", "probe")
+        CS._lever_failure_put(key2, unit, "close", "probe", "probe")
+        assert CS._lever_failure_get(key2) is True
+    finally:
+        con = sq.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=30)
+        con.execute("DELETE FROM lever_failure_memo WHERE unit=?", (unit,))
+        con.commit()
+        con.close()
+
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "if _climb_here and word_climb_exhausted(unit, best):" in src, \
+        "word_climb dispatch must consult the failed-lever memo"
+    assert "word_climb_record_failure(unit, best, _wc_verdict)" in src, \
+        "an unaccepted climb must be recorded as a failure"
+    assert "if _lever_failure_get(_ckey):" in src, \
+        "close reverify must skip a measured-failure cell"
+    assert "_lever_failure_put(_ckey, unit, \"close\", _csig" in src, \
+        "a failed reverify must be recorded"
+
+
 def check_recipe_ladder_skips_uninstalled_toolchains():
     """`as` (retail's .comment stamp for assembled objects) is not a compiler this tree drives.
 
