@@ -948,10 +948,35 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             _exhausted_resweep = False
         if _exhausted_resweep:
             _wseed = getattr(args, "wave", "") or ""
+            _best_seq = {}
+            try:
+                units_full = [f"{r['module']}:{r['name']}" for r in aged]
+                # fetch in chunks to avoid overly large SQL
+                for i in range(0, len(units_full), 400):
+                    chunk = units_full[i:i+400]
+                    q = "SELECT unit, MAX(COALESCE(seq_exact,-1)) FROM candidate WHERE unit IN (%s) GROUP BY unit" % (",".join("?"*len(chunk)))
+                    for u, s in con.execute(q, chunk).fetchall():
+                        _best_seq[u] = float(s if s is not None else -1.0)
+            except Exception:
+                _best_seq = {}
+            def _headroom_tier(r):
+                u = f"{r['module']}:{r['name']}"
+                s = _best_seq.get(u, -1.0)
+                # prefer mid/high-headroom units over near-ceiling in exhausted resweeps
+                if s < 0:
+                    return 0
+                if s < 80.0:
+                    return 0
+                if s < 90.0:
+                    return 1
+                if s < 95.0:
+                    return 2
+                return 3
             aged.sort(key=lambda r: (
+                _headroom_tier(r),
                 (hash((_wseed, f"{r['module']}:{r['name']}")) & 0x7fffffff),
                 last.get(f"{r['module']}:{r['name']}", 0.0), r["text_size"], r["name"]))
-            _order_msg = "wave-rotated"
+            _order_msg = "wave-rotated-headroom"
         else:
             aged.sort(key=lambda r: (last.get(f"{r['module']}:{r['name']}", 0.0),
                                      r["text_size"], r["name"]))
