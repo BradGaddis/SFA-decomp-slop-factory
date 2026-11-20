@@ -1045,8 +1045,22 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # 0 installs).  --force still re-sweeps everything by skipping this branch.
         if NEW_INFO_CYCLE_ONLY:
             cycle_gated = True
+            informed_pool = information_frontier_units(con, last)
             informed = [r for r in aged
-                        if f"{r['module']}:{r['name']}" in information_frontier_units(con, last)]
+                        if f"{r['module']}:{r['name']}" in informed_pool]
+            if not informed:
+                # NEW EVIDENCE OVERRIDES COOLDOWN. `aged` is base minus no_gain, so when
+                # every open unit is cooled the informed units are filtered out BEFORE this
+                # gate sees them: auto124 passes 2-6 selected 0 units while 1,134 units had
+                # ledger evidence newer than their last candidate row. A finding/measurement
+                # newer than that row is a fresh experiment, not a repeat spend - the window
+                # is a cost guard, not a truth guard (same rule as reopened_by_new_information
+                # and the close frontier). Fall back to the whole base so informed-but-cooled
+                # units re-enter the cycle instead of the factory spinning on empty waves.
+                informed = [r for r in base
+                            if f"{r['module']}:{r['name']}" in informed_pool]
+                if informed:
+                    cooled_msg += " (cooldown overridden by newer ledger evidence)"
             if informed:
                 aged = informed
                 cooled_msg += f", {len(informed)} with newer ledger evidence"

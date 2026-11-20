@@ -263,6 +263,56 @@ def check_cycle_only_resweeps_units_with_newer_ledger_evidence():
     assert names == {"__newinfo_test", "__noinfo_test"}, names
 
 
+def check_cycle_new_ledger_evidence_overrides_no_gain_cooldown():
+    """A cooled unit whose ledger moved after its last candidate row must be selectable.
+
+    auto124 passes 2-6 selected 0 units in ~450 s of spinning: 1,008 open units were
+    no-net-cooled and the NEW-info gate filtered only the handful of NON-cooled units
+    (which had no new evidence), so the 1,134 cooled-but-informed units were never
+    reached.  `aged` is base minus no_gain; applying the evidence gate to `aged` alone
+    makes cooldown hide exactly the units the gate exists to surface.  Cooldown is a
+    cost guard, not a truth guard, so a newer finding/measurement re-opens the wall.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__cooled_informed_test"
+    con.execute("INSERT INTO unit VALUES ('main','__cooled_informed_test','asm',100,1)")
+    # Two completed waves whose latest is no better -> the no_gain cooldown query matches.
+    for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?)",
+                    (wave, unit, ts, 0, 90.0, 1, 0))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+    # Ledger evidence newer than the last candidate row: a fresh experiment, not a repeat.
+    con.execute("INSERT INTO finding_unit VALUES ('main','__cooled_informed_test',?)",
+                (now - 30,))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="cooled_wave", force=False, include_claimed=True,
+                              limit=50, no_reopen=True)
+    rows = CF.select_units(con, args)
+    assert [r["name"] for r in rows] == ["__cooled_informed_test"], [r["name"] for r in rows]
+    # Remove the evidence: a cooled unit with no new ledger must still be excluded.
+    con.execute("DELETE FROM finding_unit")
+    assert CF.select_units(con, args) == []
+
+
 def check_close_reverify_covers_the_95_to_99_band():
     """The 95-99 band was never re-verified, yet 11 open units own such cells with source.
 
