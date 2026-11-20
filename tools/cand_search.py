@@ -5537,6 +5537,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         "residual_class": residual_class, "blocker": blocker,
         "next_lever": next_lever, "tu_cluster": cluster, "tu_ready": ready,
         "needs_new_fixer": bool(needs_new),
+        "seq_anchor": _seq_anchor,
         "error_class": None if os.environ.get("SFA_ERROR_RULES", "1") == "0" else
                       _safe_error_class(unit),
     }

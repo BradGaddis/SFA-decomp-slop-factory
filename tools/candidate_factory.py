@@ -1128,7 +1128,15 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
                     cur_obj = cand_search.objective(best)
                     g_path = g[0]
                     g_ok = bool(g_path) and (Path(g_path).is_file() or (ROOT / g_path).is_file() if not Path(g_path).is_absolute() else Path(g_path).is_file())
-                    if g_obj > cur_obj and g_ok:
+                    _seq_anchor = out.get("seq_anchor")
+                    _keep_seq_anchor = False
+                    if _seq_anchor is not None and not bool(g[13]):
+                        try:
+                            _keep_seq_anchor = (float(best.get("seq_exact") or -1.0) >= float(_seq_anchor) - 0.5
+                                                and float(best.get("seq_exact") or -1.0) >= float(g[9] or -1.0) + 10.0)
+                        except Exception:
+                            _keep_seq_anchor = False
+                    if g_obj > cur_obj and g_ok and not _keep_seq_anchor:
                         best = dict(best)
                         best["src"] = g_path
                         best["src_sha1"] = g[1] or ""
