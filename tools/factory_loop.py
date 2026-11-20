@@ -371,6 +371,61 @@ def _prune_mark() -> None:
         pass
 
 
+# The prune is chunked and commits between batches specifically so it can coexist with a
+# sweep, but it used to be launched with subprocess.run(timeout=3600): the supervisor sat
+# idle until it finished.  MEASURED 2026-11-20 (auto123): pass 1 finished 13:46:31, pass 2
+# could not start until 13:52:45 - 329 s of no pass, no heartbeat beat, no wave row, while
+# db_prune --apply --max-rows 8000000 --checkpoint worked on the 32.3 GB DB and permute_word
+# sat at its 8M cap.  auto120's first wave was delayed ~14 min by the same hook.  Launch it
+# in the background instead; the mark goes down at LAUNCH so a second pass cannot spawn a
+# second prune, and Popen's stdout goes to a log file so a full pipe cannot stall the child.
+_PRUNE_PROC: subprocess.Popen | None = None
+
+
+def _prune_reap() -> None:
+    """Collect a finished prune without ever waiting for one still running."""
+    global _PRUNE_PROC
+    proc = _PRUNE_PROC
+    if proc is None:
+        return
+    rc = proc.poll()
+    if rc is None:
+        return
+    _PRUNE_PROC = None
+    print(json.dumps({"prune_done": True, "rc": rc}), flush=True)
+
+
+def _prune_start(a, index: int) -> bool:
+    """Start one background prune if due. Returns True when a prune was launched."""
+    global _PRUNE_PROC
+    _prune_reap()
+    if _PRUNE_PROC is not None or not _prune_due(a.prune_hours):
+        return False
+    log = None
+    try:
+        log_path = ROOT / "scratch" / "logs" / "factory_prune.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log = log_path.open("a")
+        _PRUNE_PROC = subprocess.Popen(
+            [PY, str(ROOT / "tools" / "db_prune.py"), "--apply",
+             "--keep-days", str(a.keep_days),
+             "--max-rows", str(a.max_rows), "--checkpoint"],
+            cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, text=True)
+        log.close()
+        log = None
+        _prune_mark()  # at launch: the prune yields the lock, the pass must not wait for it
+        beat("pruning", index, "",
+             f"db_prune running in background (pid {_PRUNE_PROC.pid})")
+        return True
+    except Exception as exc:  # noqa: BLE001 - a prune must not stop the sweep
+        if log is not None:
+            log.close()
+        _PRUNE_PROC = None
+        print(json.dumps({"prune_error": f"{type(exc).__name__}: {exc}"}),
+              flush=True)
+        return False
+
+
 def _lock() -> bool:
     LOCK.parent.mkdir(parents=True, exist_ok=True)
     if LOCK.is_file():
@@ -740,24 +795,9 @@ def main(argv: list[str]) -> int:
                 return 0
             index += 1
             beat("starting", index, "", "pass starting")
-            # The raw per-trial tables (permute_word/pair, object_cache, w_cand_src,
-            # scratch_artifact) accumulate without bound while the factory sweeps - measured
-            # at ~13M word rows/day, which took project.db to 9.3 GB.  Bound them on a
-            # timer so the supervisor keeps its own database from outgrowing the disk and
-            # making `quick_check` time out.  The prune is chunked and yields the write
-            # lock between batches, so a pass and a prune can share the connection.
-            if _prune_due(a.prune_hours):
-                try:
-                    subprocess.run(
-                        [PY, str(ROOT / "tools" / "db_prune.py"), "--apply",
-                         "--keep-days", str(a.keep_days),
-                         "--max-rows", str(a.max_rows), "--checkpoint"],
-                        cwd=str(ROOT), check=False, timeout=3600,
-                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                    _prune_mark()
-                except Exception as exc:  # noqa: BLE001 - a prune must not stop the sweep
-                    print(json.dumps({"prune_error": f"{type(exc).__name__}: {exc}"}),
-                          flush=True)
+            # Bound the raw per-trial tables on a timer (see _prune_start): a prune now
+            # runs alongside the pass it used to delay, never instead of it.
+            _prune_start(a, index)
             if lane_scope_enabled(a):
                 try:
                     lane_scope_pass(a, index)
