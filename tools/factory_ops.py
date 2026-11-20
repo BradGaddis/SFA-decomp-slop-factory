@@ -123,6 +123,42 @@ def _rel(value) -> str:
 
 # --------------------------------------------------------------------------- heartbeat
 
+def _classify_installable(rows: list[dict], now: float | None = None
+                          ) -> tuple[list[dict], list[dict], list[dict]]:
+    """Split installable rows into unleased / idle-leased / live-leased.
+
+    The factory works a lease whose BEAT is older than BEAT_STALE_MINUTES
+    (`cand_search.claimed_units`), but `submit` refuses ANY non-expired lease
+    (`integrate.py:200`, verdict != expired).  A 100 % body can therefore be produced and
+    handed off while the heartbeat says "nothing for the orchestrator to land", solely
+    because its lease has not expired yet.  Measured 2026-11-20: auto123 closed
+    main:auto_fn_800E3DEC_text at 14:11:50 while orch_score_c had not beaten the lease
+    since 13:49:14; the lease did not expire until 15:19:14.  Name that third state so
+    the row can be reaped or force-submitted instead of disappearing into the queue.
+    """
+    try:
+        import cand_search as CS  # noqa: PLC0415 - same stale window as selection/guard
+        stale_s = float(CS.claim_stale_seconds())
+    except Exception:  # noqa: BLE001 - the documented default is 15 minutes
+        stale_s = 900.0
+    now = time.time() if now is None else now
+    unleased: list[dict] = []
+    idle: list[dict] = []
+    live: list[dict] = []
+    for row in rows:
+        beat = float(row.get("lease_beat") or 0.0)
+        if not row.get("leased_by"):
+            row["lease_idle"] = False
+            unleased.append(row)
+        elif now - beat > stale_s:
+            row["lease_idle"] = True
+            idle.append(row)
+        else:
+            row["lease_idle"] = False
+            live.append(row)
+    return unleased, idle, live
+
+
 def heartbeat_status(log_tail: int = 0) -> dict:
     """Is the loop alive, what is it doing, and what has it found that needs an install."""
     try:
@@ -146,7 +182,9 @@ def heartbeat_status(log_tail: int = 0) -> dict:
         installable = [dict(r) for r in con.execute(
             "SELECT c.wave, c.unit, c.seq_exact, c.folded_exact, c.ts, c.path, "
             "       (SELECT l.lane FROM lane_claim l WHERE l.unit=c.unit "
-            "         AND l.expires_at > strftime('%s','now') LIMIT 1) AS leased_by "
+            "         AND l.expires_at > strftime('%s','now') LIMIT 1) AS leased_by, "
+            "       (SELECT l.beat FROM lane_claim l WHERE l.unit=c.unit "
+            "         AND l.expires_at > strftime('%s','now') LIMIT 1) AS lease_beat "
             "FROM candidate c JOIN unit u ON u.module||':'||u.name = c.unit "
             "WHERE c.installable=1 AND u.status<>'matched' ORDER BY c.ts DESC LIMIT 50")]
         last_wave = con.execute(
@@ -154,6 +192,7 @@ def heartbeat_status(log_tail: int = 0) -> dict:
             "FROM candidate_wave ORDER BY started DESC LIMIT 1").fetchone()
     finally:
         con.close()
+    unleased, idle_leased, live_leased = _classify_installable(installable)
     hb = dict(beat) if beat else None
     age = round(time.time() - hb["ts"], 1) if hb else None
     alive = bool(hb and hb.get("pid") and Path(f"/proc/{hb['pid']}").exists())
@@ -195,17 +234,24 @@ def heartbeat_status(log_tail: int = 0) -> dict:
             "last_wave": dict(last_wave) if last_wave else None,
             "pending_installable": pending,
             "installable_not_landed": installable,
+            "idle_leased_installable": [r["unit"] for r in idle_leased],
             "open_units": open_units,
-            # A row a live lane lease holds is NOT the orchestrator's to land: submit
+            # A row a lane lease holds is NOT the orchestrator's to land by default: submit
             # refuses it ("refusing units another lane holds a live lease on"), so listing
             # it as installable made the audit chase one unit twice and report "submit
             # failed" as if the manifest were broken (main:auto_fn_80019C7C_text, held by
-            # laneExtabI). Name the holder instead; the lane lands or releases it.
-            "next": ("install the verified unleased rows with land_manifest" if
-                     [r for r in installable if not r.get("leased_by")]
-                     else ("every installable row is leased by a live lane; nothing for the "
-                           "orchestrator to land" if installable
-                           else "nothing to install yet: read candidate_frontier"))}
+            # laneExtabI).  An IDLE lease is a different case: the factory works it (a beat
+            # older than 15 min is a reservation, not work) yet submit still refuses it until
+            # it expires or is forced.  Name that state instead of reporting "nothing to
+            # land" while a verified 100 % body is sitting in installable_handoff.
+            "next": ("install the verified unleased rows with land_manifest" if unleased
+                     else (f"{len(idle_leased)} verified row(s) behind IDLE lease(s): "
+                           + ", ".join(f"{r['unit']} ({r['leased_by']})"
+                                       for r in idle_leased[:3])
+                           + " - reap the stale lease or submit with --force" if idle_leased
+                           else ("every installable row is leased by a live lane; nothing "
+                                 "for the orchestrator to land" if live_leased
+                                 else "nothing to install yet: read candidate_frontier")))}
 
 
 # ------------------------------------------------------------------------------- audit
