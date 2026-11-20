@@ -38268,5 +38268,12 @@
   "nopropagation",
   "-use_lmw_stmw",
   "off"
+ ],
+ "fn_8_2BD4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
