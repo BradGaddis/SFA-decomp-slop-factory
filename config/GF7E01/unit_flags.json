@@ -7358,6 +7358,13 @@
   "on"
  ],
  "auto_fn_800E3DEC_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38306,5 +38313,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800E3DEC_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
