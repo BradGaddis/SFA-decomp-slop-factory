@@ -170,6 +170,38 @@ def frame_destroyed(text: str) -> str | None:
     return None
 
 
+# A prune (tools/db_prune.py) or another lane can own the write lock for minutes.  Until
+# 2026-11-20 one locked INSERT silently dropped the body here, while candidate_factory's
+# candidate-row path retried: auto126 pass 2 persisted 9/50 rows until the prune was killed.
+# Retry locally so a body that was measured is never lost to a lock race.
+WRITE_ATTEMPTS = int(os.environ.get("SFA_CAND_WRITE_ATTEMPTS") or "12")
+WRITE_BACKOFF = float(os.environ.get("SFA_CAND_WRITE_BACKOFF") or "0.5")
+
+
+def _locked(exc: sqlite3.OperationalError) -> bool:
+    return any(k in str(exc).lower() for k in ("locked", "busy"))
+
+
+def _write_with_retry(conn: sqlite3.Connection, sql: str, params: tuple) -> None:
+    """INSERT with bounded backoff; a transient lock must not discard the body."""
+    for attempt in range(WRITE_ATTEMPTS):
+        try:
+            conn.execute(sql, params)
+            conn.commit()
+            return
+        except sqlite3.OperationalError as exc:
+            if not _locked(exc) or attempt == WRITE_ATTEMPTS - 1:
+                raise
+            # A failed INSERT leaves an implicit transaction open.  Clear it before the
+            # next attempt; no production caller passes a shared connection here, and a
+            # connection whose write just lost the lock has no usable pending work.
+            try:
+                conn.rollback()
+            except sqlite3.Error:
+                pass
+            time.sleep(WRITE_BACKOFF)
+
+
 def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
          module: str | None = None, ts: float | None = None,
          conn: sqlite3.Connection | None = None, enabled: bool | None = None,
@@ -178,7 +210,8 @@ def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
 
     `SFA_NO_CAND=1` disables it (a caller that is generating throwaway variants), and
     `enabled=False` is the same switch for one call. Everything else is best effort: a
-    database error prints one line and returns None.
+    database error prints one line and returns None.  Locked/busy errors are retried with
+    bounded backoff before that final give-up, so a concurrent prune cannot drop the body.
     """
     if enabled is False:
         return None
@@ -227,7 +260,7 @@ def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
     own = conn is None
     conn = conn or connect()
     try:
-        conn.execute(
+        _write_with_retry(conn,
             "INSERT INTO w_cand_src(unit,src,compiler,flags,pct,ts,sha1,suffix)"
             " VALUES(?,?,?,?,?,?,?,?)"
             " ON CONFLICT(unit,sha1) DO UPDATE SET"
@@ -240,7 +273,6 @@ def save(unit: str, src, compiler: str = "", flags=None, pct: float = 0.0,
             "  pct=MAX(w_cand_src.pct, excluded.pct),"
             "  ts=excluded.ts",
             (key, text, compiler or "", flag_text, float(pct or 0.0), stamp, digest, ext))
-        conn.commit()
     except sqlite3.Error as exc:
         print(f"cand_store: {key}: not persisted ({exc})", file=sys.stderr)
         return None

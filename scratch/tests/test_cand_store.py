@@ -12,6 +12,8 @@ from __future__ import annotations
 import os
 import sqlite3
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 import cand_store
@@ -39,6 +41,54 @@ def check_save_is_content_addressed_and_best_recipe_wins():
     # A worse recipe on the same body must not overwrite the winner.
     cand_store.save("fn_x", body, "GC/1.0", ["-O2,p"], 10.0, conn=conn)
     assert conn.execute("SELECT compiler, pct FROM w_cand_src").fetchone() == ("GC/2.6", 90.0)
+
+
+def check_save_retries_a_transient_write_lock():
+    """A concurrent prune must not silently drop a measured body (defect 1534).
+
+    auto126 pass 2 persisted only 9/50 rows while db_prune held the lock; killing the
+    prune raised it to 41/50.  The body must survive the lock, not print 'not persisted'.
+    """
+    path = Path(tempfile.mkdtemp(prefix="lock-")) / "l.db"
+    holder = cand_store.connect(path)
+    holder.execute("CREATE TABLE unit(name TEXT, module TEXT, text_size INTEGER, status TEXT)")
+    holder.execute("INSERT INTO unit VALUES('fn_x','main',80,'asm')")
+    holder.commit()
+    # A short busy timeout makes the first attempts fail fast instead of blocking for the
+    # 60 s default; this keeps the regression at a fraction of a second.
+    writer = sqlite3.connect(path, check_same_thread=False)
+    writer.execute("PRAGMA busy_timeout=50")
+    saved = (cand_store.WRITE_ATTEMPTS, cand_store.WRITE_BACKOFF)
+    cand_store.WRITE_ATTEMPTS, cand_store.WRITE_BACKOFF = 30, 0.02
+    body = "void fn_x(void) { int a = 7; }\n"
+    result = {}
+
+    def worker():
+        result["out"] = cand_store.save("fn_x", body, "GC/1.3", ["-O4,p"], 50.0,
+                                        conn=writer)
+
+    thread = None
+    try:
+        holder.execute("BEGIN IMMEDIATE")
+        holder.execute("INSERT INTO w_cand_src(unit,src,compiler,flags,pct,ts,sha1,suffix)"
+                       " VALUES('seed','seed','','',0,0,'seed','.c')")
+        thread = threading.Thread(target=worker)
+        thread.start()
+        time.sleep(0.3)              # several locked attempts happen here
+        holder.rollback()            # the prune finishes and yields the lock
+        thread.join(timeout=5)
+    finally:
+        cand_store.WRITE_ATTEMPTS, cand_store.WRITE_BACKOFF = saved
+        try:
+            holder.rollback()
+        except sqlite3.Error:
+            pass
+        holder.close()
+        writer.close()
+    assert thread is not None and not thread.is_alive(), "save() did not return"
+    assert result.get("out"), f"body was dropped on a transient lock: {result}"
+    rows = sqlite3.connect(path).execute("SELECT src FROM w_cand_src WHERE unit='main:fn_x'").fetchall()
+    assert rows == [(body,)], rows
 
 
 def check_backfill_recovers_a_draft_set():
