@@ -1039,6 +1039,14 @@ def word_climb_budget(best) -> float:
         return WORD_CLIMB_BUDGET_NEAR
     return WORD_CLIMB_BUDGET
 WORD_CLIMB_TRIES = int(os.environ.get("SFA_WORD_CLIMB_TRIES") or 300)
+# DISABLED (2026-11-20).  All-time 705 tries / 23 gains / 250,346 CPU-s, and ZERO gains in
+# the 138 tries since auto56 (14,696 CPU-s).  auto118 spent 3,025.9 s/20 tries/0 and
+# auto119_112505 813.7 s/7 tries/0; the acceptance-chain fix above still could not turn a
+# 75-word equal-word gain into a seq_exact gain - this body class is source-level lane work.
+# The last real installable gain came from `close` reverify (auto117_081509, 11.11 s), not
+# from the climb.  Every second here is a second the working stages do not get.  Set
+# SFA_WORD_CLIMB_ENABLED=1 to restore it when a new fixer changes the population.
+WORD_CLIMB_ENABLED = os.environ.get("SFA_WORD_CLIMB_ENABLED") == "1"
 
 
 def exc_on_flags(flags) -> list[str] | None:
@@ -2571,10 +2579,18 @@ def _post_chain_memo_put(key: str, unit: str, result: dict) -> None:
 # that a lever cannot move today does not become movable by re-paying for it in the next wave.
 # The key carries post_chain_sig(), the fingerprint of the registered fixer set, so adding a
 # fixer reopens every lever without a manual DB wipe (new knowledge reopens old walls).
+# A change to HOW a lever scores/accepts invalidates its recorded failures even when the
+# fixer registry (post_chain_sig) did not change.  Bump the entry when that happens: the
+# 1->2 bump on word_climb is the 2026-11-20 acceptance-chain fix (the climb scored variants
+# with the body's chain but measured the winner without it, so every gain was rejected).
+LEVER_MEMO_EPOCH = {"word_climb": 2, "close": 1}
+
+
 def lever_failure_key(unit: str, lever: str, sig: str) -> str:
     import json as _json  # noqa: PLC0415
     req = _json.dumps({"unit": unit, "lever": lever, "sig": sig,
-                       "epoch": post_chain_sig()}, sort_keys=True)
+                       "epoch": post_chain_sig(),
+                       "lever_epoch": LEVER_MEMO_EPOCH.get(lever, 1)}, sort_keys=True)
     return hashlib.sha1(req.encode()).hexdigest()
 
 
@@ -4797,7 +4813,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # eligible by seq+size yet post_allowed=False (e.g. 20 residual blocks at seq 95.2), so
     # the climb never ran and budget went to flags/recipe/spell micro-attempts with 0 gain.
     # Reserve and dispatch the climb on its own gate; post_allowed still gates fixer chains.
-    wc_pending = word_climb_eligible(best, _stage_on("word_climb")) and not _text_exact
+    wc_pending = (WORD_CLIMB_ENABLED and word_climb_eligible(best, _stage_on("word_climb"))
+                  and not _text_exact)
     post_deadline = (deadline - (word_climb_budget(best) + 25.0)) if wc_pending else deadline
     # FILL THE BLOCK COUNT BEFORE THE GATE READS IT.  Most `best` rows are served from the
     # tuple memo, and every row written before body_report.metrics measured the count has
@@ -5473,7 +5490,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # The skip is written to the ledger so per-wave stage analysis can count the time saved
     # (single-unit probe: 158.2 s climb on the first run, 0 s and 72 redirected tries on the
     # second).
-    _climb_here = (word_climb_eligible(best, _stage_on("word_climb")) and not _text_exact)
+    _climb_here = (WORD_CLIMB_ENABLED
+                   and word_climb_eligible(best, _stage_on("word_climb")) and not _text_exact)
     if _climb_here and word_climb_exhausted(unit, best):
         ledger.append({"stage": "word_climb", "strategy": "memo-skip", "built": False,
                        "objective": list(objective(best)) if best else [],
@@ -5508,7 +5526,14 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if _gain > 0 and _wc.get("best_text"):
                 _suffix = Path(str(best["src"])).suffix or ".c"
                 _p = _write(wave, module, name, _wc["best_text"], _suffix)
-                _cand = _timed_measure(_p, _comp, _flg)
+                # SAME CHAIN THE CLIMB SCORED WITH.  word_climb.build_obj compiles every
+                # variant with `post=_pst` and counts equal .text words on THAT object, but
+                # this measurement used post="" - an unchained body - so every equal-word
+                # gain compared against `best`'s fully-chained seq_exact and was rejected.
+                # Measured auto119_112505: 7 climbs / 813.7 s / 0 accepted, verdicts like
+                # "10/127 -> 83/127 equal words" with no tuple movement.  score and accept
+                # must describe the same object or the lever can never fire.
+                _cand = _timed_measure(_p, _comp, _flg, _pst)
                 if not _is_exact(_cand) and time.time() < deadline - 8:
                     try:
                         _cl = post_chain(unit, str(_p), fixes=["all", "close"],

@@ -771,6 +771,48 @@ def check_failed_levers_are_memoised():
         "a failed reverify must be recorded"
 
 
+def check_word_climb_accepts_with_the_scoring_chain():
+    """The winner must be measured with the chain the variants were scored with.
+
+    Measured auto119_112505: 7 climbs / 813.7 s / 0 accepted. word_climb.build_obj counts
+    equal .text words on an object compiled with `post=_pst`, but the acceptance measurement
+    used post="", so "10/127 -> 83/127 equal words" still lost to best's chained seq_exact.
+    A stale failure recorded under the buggy measurement must also self-invalidate via the
+    per-lever epoch when the acceptance logic changes.
+    """
+    import cand_search as CS
+
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "_timed_measure(_p, _comp, _flg, _pst)" in src, \
+        "the climbed body must be measured with the chain the climb scored"
+    assert 'fixes=["all", "close"]' in src, "the last-mile close fallback must remain"
+    assert CS.LEVER_MEMO_EPOCH["word_climb"] >= 2, \
+        "the acceptance-chain fix must invalidate failures recorded by the buggy path"
+    assert CS.lever_failure_key("u", "word_climb", "sig") != \
+        CS.lever_failure_key("u", "close", "sig")   # still keyed per lever
+
+
+def check_word_climb_is_disabled_by_measured_yield():
+    """A lever with zero recent gains must not keep the budget from the working stages.
+
+    Measured 2026-11-20: 138 climbs since auto56, 0 improved, 14,696 CPU-s; auto118
+    3,025.9 s/20/0 and auto119_112505 813.7 s/7/0. The last installable gain came from
+    close reverify (auto117_081509, 11.11 s). The body-class predicate is unchanged; the
+    dispatch and budget reservation are switched off together by one flag.
+    """
+    import cand_search as CS
+
+    assert CS.WORD_CLIMB_ENABLED is False, \
+        "word_climb is a measured sink in the current regime; SFA_WORD_CLIMB_ENABLED=1 restores it"
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "wc_pending = (WORD_CLIMB_ENABLED and word_climb_eligible" in src, \
+        "the post-stage budget reservation must respect the kill switch"
+    assert "_climb_here = (WORD_CLIMB_ENABLED" in src, \
+        "the climb dispatch must respect the same kill switch"
+    # The predicate's band logic is still valid and separately tested; the flag is the
+    # single point that removes the lever so it cannot be half-disabled.
+
+
 def check_recipe_ladder_skips_uninstalled_toolchains():
     """`as` (retail's .comment stamp for assembled objects) is not a compiler this tree drives.
 
