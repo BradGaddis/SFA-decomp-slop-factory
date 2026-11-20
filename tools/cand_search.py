@@ -2609,7 +2609,7 @@ def _post_chain_memo_put(key: str, unit: str, result: dict) -> None:
 # fixer registry (post_chain_sig) did not change.  Bump the entry when that happens: the
 # 1->2 bump on word_climb is the 2026-11-20 acceptance-chain fix (the climb scored variants
 # with the body's chain but measured the winner without it, so every gain was rejected).
-LEVER_MEMO_EPOCH = {"word_climb": 2, "close": 1}
+LEVER_MEMO_EPOCH = {"word_climb": 2, "close": 1, "close_tail": 1}
 
 
 def lever_failure_key(unit: str, lever: str, sig: str) -> str:
@@ -5449,6 +5449,20 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     _cmd = f"{_lm_base} && {_tail_cmd}" if _lm_base else _tail_cmd
                 except Exception:  # noqa: BLE001 - a refused rung is not a failure
                     continue
+                # The tail chain is rebuilt and recompiled from the SAME cell on every wave.
+                # A measured non-improving (body, compiler, flags, base post, rung) will not
+                # improve on the next wave either: main:fn_80174A94 (relocation-only residue)
+                # and main:__init_data (source-level .init size mismatch) burned ~3,955 CPU-s
+                # over 25 such tries with 0 installs.  Unlike the stage-0 close rungs this
+                # ladder had no failure memo.  Skip a recorded-failed cell; record on a
+                # non-improving result (lever_failure_key already folds in post_chain_sig,
+                # so landing a new fixer invalidates the memo automatically).
+                _ctsig = "|".join([
+                    str(best.get("src_sha1") or ""), str(_lm_comp or ""),
+                    normalise_flags(" ".join(_lm_flags or [])), _rung, _cmd])
+                _ctkey = lever_failure_key(unit, "close_tail", _ctsig)
+                if _lever_failure_get(_ctkey):
+                    continue
                 _pk = _timed_measure(best["src"], _lm_comp, _lm_flags, _cmd)
                 _pk["post"] = _cmd
                 _imp = _is_exact(_pk) or _better(_pk, best)
@@ -5456,6 +5470,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     best = _pk
                 _note("close", f"post-tail:{_rung}", _pk, _imp,
                       str(best.get("src_sha1") or ""))
+                if not _imp:
+                    _lever_failure_put(_ctkey, unit, "close_tail", _ctsig,
+                                       f"post-tail:{_rung} did not improve")
 
     best = _enforce_seq_anchor(best)
     # 3.42 FIXER-FAMILY CLIMB (opt-in).  Every chain above is a fixed recipe: `all` is 79

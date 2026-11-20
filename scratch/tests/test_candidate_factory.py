@@ -129,6 +129,43 @@ def check_close_exc_on_recompile_is_disabled_by_measured_yield():
     # exc_on_flags itself stays available: the tail rungs and the recipe ladder still use it.
 
 
+def check_close_tail_failure_memo_stops_the_zero_yield_recompile():
+    """The stage-3.41 tail ladder must memoize measured-failed (cell, rung) pairs.
+
+    Measured 2026-11-20 (defect 1531): post-tail:tail / tail_surplus and the legacy
+    rung:tail* ran 99 times with 0 improvements / 0 installs for 832.1 CPU-s.  Two
+    units dominate and their cells are STABLE across waves: main:fn_80174A94 (sha1
+    46c8210f, 12 tries / 2018.5 s, relocation-only residue) and main:__init_data
+    (sha1 9bc5c73, 13 tries / 1936.2 s, source-level .init 168B vs 192B mismatch).
+    The stage-0 close rungs already memoize; this ladder rebuilt the same 8-fixer
+    tail chain every wave.  A failed cell must be skipped and a non-improving
+    result recorded under lever='close_tail', so a new fixer (post_chain_sig) or an
+    epoch bump invalidates it automatically.
+    """
+    import cand_search as CS
+
+    assert CS.LEVER_MEMO_EPOCH.get("close_tail") == 1
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert ('_ctkey = lever_failure_key(unit, "close_tail", _ctsig)' in src
+            and "if _lever_failure_get(_ctkey):" in src
+            and '_lever_failure_put(_ctkey, unit, "close_tail", _ctsig' in src), \
+        "the post-tail ladder must skip and record measured-failed cells"
+    # The key must separate rungs and bodies: one failed rung must not silence a
+    # different rung or a different body on the same unit, and close_tail must not
+    # share the stage-0 close memo namespace.
+    unit = "main:fn_80174A94"
+    sig_tail = "46c8210f|GC/2.0p1|-O4,p|tail|base&&tail_fixers"
+    sig_surplus = "46c8210f|GC/2.0p1|-O4,p|tail_surplus|base&&surplus_fixers"
+    sig_other = "9bc5c73|GC/2.0p1|-O4,p|tail|base&&tail_fixers"
+    k_tail = CS.lever_failure_key(unit, "close_tail", sig_tail)
+    k_surplus = CS.lever_failure_key(unit, "close_tail", sig_surplus)
+    k_other = CS.lever_failure_key(unit, "close_tail", sig_other)
+    assert len({k_tail, k_surplus, k_other}) == 3, \
+        "close_tail memo keys must separate rung and body"
+    assert k_tail != CS.lever_failure_key(unit, "close", sig_tail), \
+        "close_tail failures must not share the stage-0 close memo namespace"
+
+
 def check_close_frontier_reopens_a_measured_body_under_no_reopen():
     """A >=95%-measured cell with stored source is an untried install verdict, not a repeat.
 
