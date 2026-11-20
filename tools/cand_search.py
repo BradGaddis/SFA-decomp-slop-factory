@@ -2023,7 +2023,7 @@ def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict
     return out
 
 
-def _prior_best_body(unit: str) -> dict | None:
+def _prior_best_body(unit: str, mode: str = "objective") -> dict | None:
     """The best body the ledger already knows for this unit, with its own recipe and chain.
 
     WHY THIS EXISTS
@@ -2035,19 +2035,34 @@ def _prior_best_body(unit: str) -> dict | None:
     exactly equal on 18 more - so a run that found a genuinely better body still looked like
     "no improvement", and a run that started from a worse body regressed the ledger.
     Measuring this first makes a wave monotone: it begins where the last one ended.
+
+    `mode='seq'` prefers the highest-sequence historical body as an alternate base even when
+    objective ordering would pick a different (e.g. lower-seq, size-equal) body.
     """
+    if mode == "seq":
+        order = ("coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
+                 "size_equal DESC, coalesce(multiset_equal,-1) DESC, "
+                 "coalesce(residual_blocks, 1000000) ASC")
+        bm_order = ("coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
+                    "size_equal DESC, coalesce(multiset_equal,-1) DESC, "
+                    "coalesce(blocks, 1000000) ASC")
+    else:
+        # THE SAME ORDER AS `objective()`: size, bag, sequence, folded, blocks.  With
+        # only the first three, two bodies that tie on size/bag/seq were picked by row
+        # order, and the loser could be the one with FEWER residual blocks - the body a
+        # fixer can still close, and the only term the post gate now reads.
+        order = ("size_equal DESC, coalesce(multiset_equal,-1) DESC, "
+                 "coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
+                 "coalesce(residual_blocks, 1000000) ASC")
+        bm_order = ("size_equal DESC, coalesce(multiset_equal,-1) DESC, "
+                    "coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
+                    "coalesce(blocks, 1000000) ASC")
     con = advisory_connect()
     try:
         row = con.execute(
             "SELECT path, compiler, flags, post FROM candidate "
             "WHERE unit=? AND built=1 AND path IS NOT NULL "
-            # THE SAME ORDER AS `objective()`: size, bag, sequence, folded, blocks.  With
-            # only the first three, two bodies that tie on size/bag/seq were picked by row
-            # order, and the loser could be the one with FEWER residual blocks - the body a
-            # fixer can still close, and the only term the post gate now reads.
-            "ORDER BY size_equal DESC, coalesce(multiset_equal,-1) DESC, "
-            "         coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
-            "         coalesce(residual_blocks, 1000000) ASC LIMIT 1", (unit,)).fetchone()
+            f"ORDER BY {order} LIMIT 1", (unit,)).fetchone()
         if row:
             p = Path(row[0])
             if p.is_file():
@@ -2059,9 +2074,7 @@ def _prior_best_body(unit: str) -> dict | None:
         module = unit.split(":", 1)[0]
         row2 = con.execute(
             "SELECT sha1, compiler, flags FROM body_measure WHERE unit=? "
-            "ORDER BY size_equal DESC, coalesce(multiset_equal,-1) DESC, "
-            "         coalesce(seq_exact,-1) DESC, coalesce(folded_exact,-1) DESC, "
-            "         coalesce(blocks, 1000000) ASC LIMIT 1", (unit,)).fetchone()
+            f"ORDER BY {bm_order} LIMIT 1", (unit,)).fetchone()
         if row2 and row2[0]:
             for suf in (".c", ".cp"):
                 p = ROOT / "scratch" / "cand" / "corpus" / module / f"{row2[0][:12]}{suf}"
