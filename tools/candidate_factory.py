@@ -222,6 +222,8 @@ CLASS_STATUS = {"needs-tu": ["needs-tu"], "ordinary-c": ["asm"], "asm-only": ["a
 
 # A unit searched within this window is not searched again by a new wave unless --force.
 SEARCH_FRESH_HOURS = 6.0
+# A unit whose latest completed wave yielded no net improvement is cooled down longer.
+NO_GAIN_FRESH_HOURS = 18.0
 
 
 def _fixer_mtimes() -> dict[str, float]:
@@ -818,6 +820,45 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             done |= {r[0] for r in con.execute(
                 "SELECT DISTINCT unit FROM candidate WHERE ts IS NOT NULL AND ts > ? "
                 "AND stale=0", (cutoff,))}
+            # A completed pass with no net improvement for a unit is still a recent spend:
+            # cool it down longer so selection rotates to other units with headroom.
+            no_gain_cutoff = time.time() - NO_GAIN_FRESH_HOURS * 3600
+            try:
+                no_gain = {r[0] for r in con.execute(
+                    """WITH latest AS (
+                           SELECT c.unit, c.wave,
+                                  MAX(COALESCE(c.seq_exact,-1)) seq,
+                                  MAX(COALESCE(c.size_equal,0)) se,
+                                  MAX(COALESCE(c.installable,0)) inst,
+                                  MAX(cw.finished) finished
+                           FROM candidate c JOIN candidate_wave cw ON cw.wave=c.wave
+                           WHERE cw.finished IS NOT NULL
+                           GROUP BY c.unit, c.wave
+                       ),
+                       ranked AS (
+                           SELECT *, ROW_NUMBER() OVER (
+                               PARTITION BY unit ORDER BY finished DESC, wave DESC) rn
+                           FROM latest
+                       ),
+                       lastw AS (SELECT * FROM ranked WHERE rn=1),
+                       prev AS (
+                           SELECT l.unit,
+                                  MAX(COALESCE(c.seq_exact,-1)) pseq,
+                                  MAX(COALESCE(c.size_equal,0)) pse,
+                                  MAX(COALESCE(c.installable,0)) pinst
+                           FROM lastw l JOIN candidate c ON c.unit=l.unit AND c.wave<>l.wave
+                           GROUP BY l.unit
+                       )
+                       SELECT lastw.unit FROM lastw
+                       LEFT JOIN prev ON prev.unit=lastw.unit
+                       WHERE lastw.finished > ?
+                         AND lastw.seq <= COALESCE(prev.pseq,-1) + 0.005
+                         AND lastw.se <= COALESCE(prev.pse,0)
+                         AND lastw.inst <= COALESCE(prev.pinst,0)""",
+                    (no_gain_cutoff,))}
+                done |= no_gain
+            except sqlite3.Error:
+                pass
         except sqlite3.Error:
             pass
     if windowed:
