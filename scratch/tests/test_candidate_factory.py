@@ -154,6 +154,57 @@ def check_close_frontier_reopens_a_measured_body_under_no_reopen():
         {"main:__closefront_test": now - 60}) == set()
 
 
+def check_cycle_only_resweeps_units_with_newer_ledger_evidence():
+    """A fresh-set-exhausted cycle must not pad a wave with unchanged units.
+
+    auto122_125836 spent 341.9 CPU-s re-deriving the identical objective on 50/50 units
+    for 0 installs after all 13 close-frontier units were claim-blocked.  Only units whose
+    ledger moved after their last candidate row deserve a resweep slot; when none moved
+    the exhaustion is surfaced instead of padding to --limit.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    con.execute("CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, ts REAL)")
+    con.execute("CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    for name in ("__newinfo_test", "__noinfo_test"):
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0)",
+                    (f"main:{name}", now - 7200))
+        con.execute("INSERT INTO body_measure VALUES (?, ?)",
+                    (f"main:{name}", now - 7200))
+    # Only one unit gained evidence after its candidate row.
+    con.execute("INSERT INTO finding_unit VALUES ('main', '__newinfo_test', ?)",
+                (now - 60,))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="newinfo_wave", force=False, include_claimed=True,
+                              limit=50, no_reopen=True)
+    assert CF.information_frontier_units(
+        con, {"main:__newinfo_test": now - 7200,
+              "main:__noinfo_test": now - 7200}) == {"main:__newinfo_test"}
+    rows = CF.select_units(con, args)
+    assert [r["name"] for r in rows] == ["__newinfo_test"], [r["name"] for r in rows]
+    # With no new evidence anywhere the gate surfaces exhaustion rather than padding.
+    con.execute("DELETE FROM finding_unit")
+    assert CF.select_units(con, args) == []
+    saved = CF.NEW_INFO_CYCLE_ONLY
+    CF.NEW_INFO_CYCLE_ONLY = False
+    try:
+        names = {r["name"] for r in CF.select_units(con, args)}
+    finally:
+        CF.NEW_INFO_CYCLE_ONLY = saved
+    assert names == {"__newinfo_test", "__noinfo_test"}, names
+
+
 def check_close_reverify_covers_the_95_to_99_band():
     """The 95-99 band was never re-verified, yet 11 open units own such cells with source.
 

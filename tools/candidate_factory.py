@@ -354,6 +354,48 @@ def close_frontier_units(con: sqlite3.Connection, done: set[str],
             if r[0] in done and (last.get(r[0]) or 0.0) < float(r[1] or 0.0)}
 
 
+# auto122_125836 (2026-11-20) was 0-net: the fresh set was exhausted, all 13 reopened
+# close-frontier units were claim-blocked, and the cycle fallback padded the sweep to
+# --limit 50 with the least-recently-attempted units.  50/50 reproduced the identical
+# objective tuple for 341.9 CPU-s and 0 installs.  Only 13 unclaimed open units had a
+# finding newer than their last candidate row, and 0 a newer >=95 cell.  A resweep needs
+# NEW ledger evidence, not just an old timestamp.  SFA_NEW_INFO_CYCLE_ONLY=0 restores
+# the unconditional pad.
+NEW_INFO_CYCLE_ONLY = (os.environ.get("SFA_NEW_INFO_CYCLE_ONLY") or "1") != "0"
+
+
+def information_frontier_units(con: sqlite3.Connection,
+                               last: dict[str, float]) -> set[str]:
+    """Units whose ledger gained evidence AFTER their newest candidate row.
+
+    `close_frontier_units` is the narrow, high-value case: one >=95 size-equal cell.
+    This is the general form the CYCLE needs.  Re-sweeping a unit whose ledger has not
+    moved re-derives the same tuple by construction - auto121 re-derived 49/50 prior
+    sha1s and auto122 reproduced 50/50 objectives.  Evidence here is LEDGER state (a
+    finding, a body measurement, a wall-atlas row), not a tool mtime, so this applies
+    under --no-reopen for the same reason the close-frontier cell does.
+    """
+    if not last:
+        return set()
+    cutoff = min(float(t or 0.0) for t in last.values())
+    out: set[str] = set()
+    for sql in (
+        "SELECT module||':'||unit, MAX(ts) FROM finding_unit "
+        "WHERE ts IS NOT NULL AND ts>? GROUP BY 1",
+        "SELECT unit, MAX(ts) FROM body_measure "
+        "WHERE ts IS NOT NULL AND ts>? GROUP BY 1",
+        "SELECT module||':'||unit, MAX(ts) FROM wall_atlas_unit "
+        "WHERE ts IS NOT NULL AND ts>? GROUP BY 1",
+    ):
+        try:
+            for unit, ts in con.execute(sql, (cutoff,)):
+                if unit in last and float(ts or 0.0) > float(last[unit] or 0.0):
+                    out.add(unit)
+        except sqlite3.Error:
+            continue
+    return out
+
+
 def matched_frontier_units(con) -> list[str]:
     """Frontier units whose `unit` row is now matched, compared as strings.
 
@@ -968,6 +1010,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         except sqlite3.Error:
             handed_off = set()
     out = []
+    cycle_gated = False
     for row in rows:
         full = f"{row['module']}:{row['name']}"
         if full in done or row["name"] in blocked or full in live or full in handed_off:
@@ -995,6 +1038,24 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             cooled_msg = " (no non-cooled units available)"
         else:
             cooled_msg = f", excluding {len(no_gain & {f'{r['module']}:{r['name']}' for r in base})} no-net-cooled" if no_gain else ""
+        # NEW-EVIDENCE GATE.  The cycle is a fallback for an exhausted fresh set, not a
+        # licence to re-derive known tuples.  Keep only units whose ledger moved after
+        # their last candidate row; when none moved, surface the exhaustion instead of
+        # padding the wave (measured auto122_125836: 50/50 same tuple, 341.9 CPU-s,
+        # 0 installs).  --force still re-sweeps everything by skipping this branch.
+        if NEW_INFO_CYCLE_ONLY:
+            cycle_gated = True
+            informed = [r for r in aged
+                        if f"{r['module']}:{r['name']}" in information_frontier_units(con, last)]
+            if informed:
+                aged = informed
+                cooled_msg += f", {len(informed)} with newer ledger evidence"
+            else:
+                aged = []
+                if getattr(args, "log_reopen", True):
+                    print("cycle: no unclaimed unit has newer ledger evidence; "
+                          "exhaustion surfaced (SFA_NEW_INFO_CYCLE_ONLY=0 pads the sweep)",
+                          flush=True)
         # Exhausted/near-exhausted resweeps (few or no non-cooled units left) get deeper
         # budgets so repeat dispatches can try a different epoch instead of the same search.
         # Rotate order by wave to avoid re-selecting the same cooled slice in the same order.
@@ -1105,7 +1166,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                     return 1
                 return 3 if full in pending_exact else 2
             out.sort(key=_tier)
-    if args.limit and len(out) < args.limit and not explicit and not windowed:
+    if (args.limit and len(out) < args.limit and not explicit and not windowed
+            and not cycle_gated):
         # A pass with very few eligible units (e.g. 1 after installable/fresh filtering)
         # wastes supervisor cycles and triggers stop/restart churn on 0-net tiny passes.
         # Top up from the ordered pool, preferring units not in the freshness/no-net
