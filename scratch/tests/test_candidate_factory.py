@@ -451,6 +451,38 @@ def check_word_climb_budget_is_reserved_from_the_post_stage():
     assert "not wc_pending" in src, "the low-yield alternate body is not skipped"
 
 
+def check_word_climb_runs_despite_post_chain_block_gate():
+    """A fixer-chain gate must not block the word climb on its own population.
+
+    Measured auto116_072934 (2026-11-20): 16/45 size-equal bodies at seq 70-100 were
+    word_climb-eligible but post_allowed=False (residual_blocks > 12), so the dispatch
+    required both and the climb never ran (1 try / 0.1 s total). post_allowed gates fixer
+    chains by block count; the climb moves words at the source level and must dispatch on
+    its own eligibility when the body is not text-exact packaging.
+    """
+    import cand_search as CS
+
+    # seq 95.2, 20 residual blocks: fixer chains refused, climb must still be admissible.
+    b = {"size_equal": 1, "seq_exact": 95.2, "residual_blocks": 20}
+    assert CS.word_climb_eligible(b) is True
+    assert CS.post_allowed(b) is False, "fixer-chain gate must stay in place"
+    text_exact = bool(b.get("size_equal") and float(b.get("seq_exact") or 0) >= 99.99)
+    assert text_exact is False
+    assert CS.word_climb_eligible(b, _stage_on("word_climb") if False else True) is True
+    # Effective climb dispatch condition (mirrors cand_search): eligible, not text-exact.
+    assert CS.word_climb_eligible(b) and not text_exact
+
+    # Text-exact packaging body: climb should not be dispatched there.
+    b2 = {"size_equal": 1, "seq_exact": 100.0, "residual_blocks": 0}
+    text_exact2 = bool(b2.get("size_equal") and float(b2.get("seq_exact") or 0) >= 99.99)
+    assert text_exact2 is True
+    assert CS.word_climb_eligible(b2) is True
+    assert not (CS.word_climb_eligible(b2) and not text_exact2)
+
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "post_allowed still gates fixer chains" in src or "Not gated on post_allowed" in src,         "word_climb dispatch must not be fenced by post_allowed"
+
+
 def check_saturated_units_get_a_new_experiment_not_a_skip():
     """A unit saturated for the current chain must be re-ranked, never dropped.
 

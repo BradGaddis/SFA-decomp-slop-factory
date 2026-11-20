@@ -4694,8 +4694,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # chains measured on factory10e).  The alternate body is the worst-measured lever in the
     # whole report (27,554 chains / 38 installs / 803,172 s), so it is the one to drop when
     # the climb still needs its turn.
-    wc_pending = word_climb_eligible(best, _stage_on("word_climb"))
-    post_deadline = (deadline - (word_climb_budget(best) + 25.0)) if wc_pending else deadline
+    #
     # A TEXT-EXACT BODY HAS NO BODY LEFT TO REPAIR.  `best` at size+multiset equal and
     # seq >= 99.99 needs PACKAGING (the extab/extabindex/symtab tail), and a 20-79 fixer
     # chain can only move it away from retail: measured on factory1j (2026-11-17),
@@ -4705,6 +4704,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # own it.
     _text_exact = bool(best and best.get("size_equal")
                        and float(best.get("seq_exact") or 0) >= 99.99)
+    # Measured auto116_072934 (2026-11-20, 45u, 0-net, 301 CPU-s): 44 size-equal bodies at
+    # seq 70-100 (avg 90.7) produced exactly 1 word_climb try (0.1 s) because the dispatch
+    # below required post_allowed(best).  post_allowed refuses blocks>12 (fixer-chain work,
+    # by measurement) but that is the population the word climb owns: 16/45 units were
+    # eligible by seq+size yet post_allowed=False (e.g. 20 residual blocks at seq 95.2), so
+    # the climb never ran and budget went to flags/recipe/spell micro-attempts with 0 gain.
+    # Reserve and dispatch the climb on its own gate; post_allowed still gates fixer chains.
+    wc_pending = word_climb_eligible(best, _stage_on("word_climb")) and not _text_exact
+    post_deadline = (deadline - (word_climb_budget(best) + 25.0)) if wc_pending else deadline
     # FILL THE BLOCK COUNT BEFORE THE GATE READS IT.  Most `best` rows are served from the
     # tuple memo, and every row written before body_report.metrics measured the count has
     # blocks=NULL - that is how cf07 reached the gate without one on 256 of 257 bodies.
@@ -5372,7 +5380,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # improvements.  Gated on size equality and near-exact sequence, because a one-token edit
     # cannot move a body whose shape is wrong; the chain then gets one chance to close the
     # climbed body, so a source-level win still becomes an installable one.
-    if (word_climb_eligible(best, _stage_on("word_climb")) and post_allowed(best)
+    # Not gated on post_allowed: that admits/fences fixer chains by residual block count
+    # (the climb's blocks>12 population is its target - see wc_pending, auto116_072934).
+    if (word_climb_eligible(best, _stage_on("word_climb")) and not _text_exact
             and time.time() < deadline - 20):
         try:
             import word_climb as _WC  # noqa: PLC0415
