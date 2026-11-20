@@ -755,6 +755,12 @@ POST_SMALL_GAP_BYTES = int(os.environ.get("SFA_POST_SMALL_GAP_BYTES") or 32)
 # The sequence band a FLAG set can still be what refuses a body (see flags_allowed).
 # Measured: every flag-set install on record came from a body at seq >= 90.
 FLAG_MIN_SEQ = float(os.environ.get("SFA_FLAG_MIN_SEQ") or 90.0)
+# DISABLED (2026-11-20).  All-time flags bought 8,300 improvements / 24 installs, but the
+# last install was auto_020952 and the last improvement auto63_061828.  Since auto110:
+# 5,108 tries / 6,260.5 CPU-s / ZERO improvements and ZERO installs (auto120_120355 alone:
+# 229.5 s / 25 tries / 0).  Every body in the current population has already been flag-swept.
+# Set SFA_FLAGS_ENABLED=1 to restore when a new materialiser changes the population.
+FLAGS_ENABLED = os.environ.get("SFA_FLAGS_ENABLED") == "1"
 
 
 def size_gap(best) -> tuple[int, int, float] | None:
@@ -4404,7 +4410,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     #     addressing mode (default SDA21 where retail is absolute) cannot be reached by any
     #     body edit; only the flag set moves it. Try the measured-best non-default sets on
     #     the winning compiler before spending anything on shape.
-    if deep and best and not _is_exact(best) and flags_allowed(best) \
+    if deep and best and not _is_exact(best) and FLAGS_ENABLED and flags_allowed(best) \
             and _stage_on("flags"):
         # `_flags` answers None for a body with no recorded flags (a fresh lift), and
         # " ".join(None) raised TypeError inside the unit search - the factory recorded the

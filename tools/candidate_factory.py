@@ -313,6 +313,42 @@ def reopened_by_new_information(con: sqlite3.Connection, done: set[str]) -> set[
     return out
 
 
+def close_frontier_units(con: sqlite3.Connection, done: set[str],
+                         last: dict[str, float]) -> set[str]:
+    """Cooldown-excluded units that own an UNVERIFIED installable body.
+
+    `reopened_by_new_information` watches atlas/findings/fixer mtimes but not `body_measure`,
+    so a cell scored at retail's sequence does not reopen a unit that the 6 h / no-gain
+    windows excluded.  `close` reverify is exactly the lever that turns such a cell into an
+    installable candidate - it only needs the body text, which `w_cand_src` holds.  Measured
+    2026-11-20: m5:fn_9_19B0 gained a 100 % size-equal cell at 09:10, was skipped by
+    auto116-120, and a direct probe closed it in 8.3 s (candidate 84.84 -> 100.0).  Unlike the
+    broad reopen this one runs under --no-reopen: it is a ledger cell, not a tool mtime.
+
+    Only non-matched units qualify - a matched unit is already in the build, and re-proving
+    its cell buys nothing.  A failed reverify writes a fresh candidate row, so the unit leaves
+    `done` on its own; a successful one is filtered by `handed_off`.
+    """
+    if not done:
+        return set()
+    stamps = [last[u] for u in done if u in last]
+    if not stamps:
+        return set()
+    cutoff = min(stamps)
+    try:
+        rows = con.execute(
+            "SELECT bm.unit, MAX(bm.ts) FROM body_measure bm "
+            "JOIN w_cand_src w ON w.unit=bm.unit AND w.sha1=bm.sha1 "
+            "JOIN unit u ON u.module||':'||u.name=bm.unit "
+            "WHERE bm.size_equal=1 AND COALESCE(bm.seq_exact,0)>=99 "
+            "  AND bm.ts>? AND u.status<>'matched' "
+            "GROUP BY bm.unit", (cutoff,)).fetchall()
+    except sqlite3.Error:
+        return set()
+    return {r[0] for r in rows
+            if r[0] in done and (last.get(r[0]) or 0.0) < float(r[1] or 0.0)}
+
+
 def matched_frontier_units(con) -> list[str]:
     """Frontier units whose `unit` row is now matched, compared as strings.
 
@@ -880,6 +916,24 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             except Exception:  # noqa: BLE001 - a reopen query must never stop a sweep
                 reopened = set()
         done -= stale_units
+    # THE CLOSE FRONTIER.  A newly measured >=99 % body with stored source is an untried
+    # INSTALL verdict, not a repeat spend: close reverify turns it into a candidate in ~8 s
+    # (m5:fn_9_19B0, 2026-11-20, 84.84 -> 100.0).  The general reopen is off under
+    # --no-reopen to avoid fixer-mtime churn; this cell-based reopen is deliberately narrow
+    # and applies in both modes.  It must happen before `done` filters the pool.
+    close_frontier: set[str] = set()
+    if done and not resume_mode and not getattr(args, "force", False) and not explicit:
+        try:
+            _last_close = {r[0]: r[1] for r in con.execute(
+                "SELECT unit, MAX(ts) FROM candidate WHERE ts IS NOT NULL GROUP BY unit")}
+        except sqlite3.Error:
+            _last_close = {}
+        close_frontier = close_frontier_units(con, done, _last_close)
+        if close_frontier:
+            done -= close_frontier
+            if getattr(args, "log_reopen", True):
+                print(f"selection: {len(close_frontier)} close-frontier unit(s) reopened "
+                      "by a >=99% measured body with stored source", flush=True)
     blocked = _blacklist()
     live = _claimed(con) if not args.include_claimed else set()
     # THE LADDER, NOT THE UNIT.  `_ladder_saturated_units` names units on which the CURRENT
@@ -1034,7 +1088,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                 near_tu.update(mems)
     except sqlite3.Error:
         near_tu = set()
-    priority = stale_units | reopened
+    priority = stale_units | reopened | close_frontier
     if priority or pending_exact or near_tu:
         if args.order != "sample" and not explicit:
             def _tier(row):

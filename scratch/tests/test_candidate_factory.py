@@ -93,6 +93,66 @@ def check_select_units_skips_a_recently_searched_unit():
     assert "__fresh_test" in {r["name"] for r in rows}, rows
 
 
+def check_flags_are_disabled_by_measured_yield():
+    """A flag sweep with no gains in 5,108 tries must not keep the budget.
+
+    All-time flags were productive (8,300 improvements / 24 installs), but the last install
+    was auto_020952 and the last improvement auto63_061828.  auto110-120: 5,108 tries /
+    6,260.5 s / 0 improved / 0 installed.  The gate is one flag; SFA_FLAGS_ENABLED=1 restores.
+    """
+    import cand_search as CS
+
+    assert CS.FLAGS_ENABLED is False
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "and FLAGS_ENABLED and flags_allowed(best)" in src, \
+        "the flag stage dispatch must respect the measured kill switch"
+
+
+def check_close_frontier_reopens_a_measured_body_under_no_reopen():
+    """A 100%-measured cell with stored source is an untried install verdict, not a repeat.
+
+    Measured 2026-11-20: m5:fn_9_19B0 gained a 100 % size-equal cell at 09:10 but was
+    cooldown-excluded by auto116-120; a direct probe closed it in 8.3 s (84.84 -> 100.0).
+    The general reopen is disabled by --no-reopen, so this must work in that mode too.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL,"
+                " size_equal INT, ts REAL)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    now = time.time()
+    for name, status in (("__closefront_test", "asm"), ("__matched_test", "matched"),
+                         ("__stale_test", "asm")):
+        con.execute("INSERT INTO unit VALUES ('main', ?, ?, 100, 1)", (name, status))
+        if name != "__stale_test":
+            con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0)",
+                        (f"main:{name}", now - 60))
+            con.execute("INSERT INTO body_measure VALUES (?, 'abc123', 100.0, 1, ?)",
+                        (f"main:{name}", now - 30))
+            con.execute("INSERT INTO w_cand_src VALUES (?, 'abc123', 'int x;')",
+                        (f"main:{name}",))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="closefront_wave", force=False, include_claimed=True,
+                              limit=0, no_reopen=True)
+    rows = CF.select_units(con, args)
+    names = [r["name"] for r in rows]
+    assert names[0] == "__closefront_test", names
+    assert "__matched_test" not in names, "a matched unit is already in the build"
+    # A direct test of the helper pins the epoch rule: an OLD cell must not reopen.
+    con.execute("UPDATE body_measure SET ts=? WHERE unit='main:__closefront_test'",
+                (now - 120,))
+    assert CF.close_frontier_units(
+        con, {"main:__closefront_test"},
+        {"main:__closefront_test": now - 60}) == set()
+
+
 def check_post_allowed_reads_the_absolute_size_gap():
     """The size gap still matters, but only for a body whose words we cannot rank.
 
