@@ -3713,6 +3713,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # seq-best body is much higher-seq than the objective-best body, prefer it as the
     # primary search base so follow-on stages can try to recover/keep sequence.
     _seq_anchor: float | None = None
+    _seq_anchor_row: dict | None = None
     def _accept_candidate(row: dict, current: dict | None) -> bool:
         imp = _better(row, current)
         if imp and _seq_anchor is not None and not _is_exact(row):
@@ -3722,6 +3723,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             except Exception:
                 pass
         return imp
+    def _enforce_seq_anchor(current: dict | None) -> dict | None:
+        nonlocal _seq_anchor_row
+        if _seq_anchor is None or current is None or _is_exact(current):
+            return current
+        try:
+            cur_seq = float(current.get("seq_exact") or -1.0)
+            if cur_seq < float(_seq_anchor) - 10.0 and _seq_anchor_row is not None:
+                return _seq_anchor_row
+        except Exception:
+            pass
+        return current
     if time.time() < deadline - 10:
         _prior_seen: set[str] = set()
         _prior_candidates: dict[str, tuple[dict, dict, str, str, bool]] = {}
@@ -3754,6 +3766,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 best = _seq_c[0]
                 _primary_mode = "seq"
                 _seq_anchor = _seq_seq
+                _seq_anchor_row = dict(_seq_c[0])
         for _pmode, _pstage in (("objective", "prior-best"), ("seq", "prior-seq-best")):
             _pc = _prior_candidates.get(_pmode)
             if not _pc:
@@ -3792,9 +3805,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             src_path = _write(wave, module, name, hb["text"], suffix)
             row = _timed_measure(src_path, hb.get("compiler"), _flags(hb.get("flags")),
                                  hb.get("post") or "")
-            improved = _better(row, best)
+            improved = _accept_candidate(row, best)
             if improved:
                 best = row
+                if _seq_anchor is not None and not _is_exact(best):
+                    try:
+                        bseq = float(best.get("seq_exact") or -1.0)
+                        if bseq >= float(_seq_anchor) - 0.5:
+                            _seq_anchor = max(float(_seq_anchor), bseq)
+                            _seq_anchor_row = dict(best)
+                    except Exception:
+                        pass
                 source_kind = "close-reverify"
             _note("close", f"reverify:{str(hb.get('sha1') or '')[:8]}", row, improved,
                   digest=str(hb.get("sha1") or ""))
@@ -3984,6 +4005,14 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         improved = _accept_candidate(row, best)
         if improved:
             best = row
+            if _seq_anchor is not None and not _is_exact(best):
+                try:
+                    bseq = float(best.get("seq_exact") or -1.0)
+                    if bseq >= float(_seq_anchor) - 0.5:
+                        _seq_anchor = max(float(_seq_anchor), bseq)
+                        _seq_anchor_row = dict(best)
+                except Exception:
+                    pass
             source_kind = cand["kind"]
         # Keep every body that BUILT, not just the winner.  The post stage is the most
         # efficient heavy stage in the ledger (62 installs, 582.6 s of cost per install,
@@ -4092,10 +4121,18 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if digest in tried:
                 continue
             tried.add(digest)
-            improved = _better(row, best)
+            improved = _accept_candidate(row, best)
             if improved:
                 best = row
                 source_kind = f"lift:{row.get('mode')}"
+                if _seq_anchor is not None and not _is_exact(best):
+                    try:
+                        bseq = float(best.get("seq_exact") or -1.0)
+                        if bseq >= float(_seq_anchor) - 0.5:
+                            _seq_anchor = max(float(_seq_anchor), bseq)
+                            _seq_anchor_row = dict(best)
+                    except Exception:
+                        pass
             # Keep built, non-exact lift bodies as alternate lever bases: they are
             # structurally different m2c reconstructions the word levers can permute.
             if not _is_exact(row):
@@ -4170,15 +4207,24 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 if digest in tried:
                     continue
                 tried.add(digest)
-                improved = _better(row, best)
+                improved = _accept_candidate(row, best)
                 if improved:
                     best = row
                     source_kind = f"cpp:{row.get('mode')}"
+                    if _seq_anchor is not None and not _is_exact(best):
+                        try:
+                            bseq = float(best.get("seq_exact") or -1.0)
+                            if bseq >= float(_seq_anchor) - 0.5:
+                                _seq_anchor = max(float(_seq_anchor), bseq)
+                                _seq_anchor_row = dict(best)
+                        except Exception:
+                            pass
                 _note("cpp", f"cpp:{row.get('mode')}", row, improved, digest,
                       cost=row.get("cost_s"))
                 if _is_exact(best):
                     break
 
+    best = _enforce_seq_anchor(best)
     # 1. Recipe discovery.  A wrong compiler is cheap to rule out; a wrong body is not.
     holder = guard.check()
     if holder:
@@ -4229,9 +4275,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             row = _timed_measure(best["src"], comp, None)
         except Exception:  # noqa: BLE001
             continue
-        improved = _better(row, best)
+        improved = _accept_candidate(row, best)
         if improved:
             best = row
+            if _seq_anchor is not None and not _is_exact(best):
+                try:
+                    bseq = float(best.get("seq_exact") or -1.0)
+                    if bseq >= float(_seq_anchor) - 0.5:
+                        _seq_anchor = max(float(_seq_anchor), bseq)
+                        _seq_anchor_row = dict(best)
+                except Exception:
+                    pass
         _note("recipe", comp, row, improved, best.get("src_sha1") or "")
         if _is_exact(best):
             break
@@ -4263,11 +4317,20 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 _memo_flag_failure(unit, best["src"],
                                    best.get("effective_compiler") or best.get("compiler"),
                                    flags_list)
-            improved = _better(row, best)
+            improved = _accept_candidate(row, best)
             if improved:
                 best = row
+                if _seq_anchor is not None and not _is_exact(best):
+                    try:
+                        bseq = float(best.get("seq_exact") or -1.0)
+                        if bseq >= float(_seq_anchor) - 0.5:
+                            _seq_anchor = max(float(_seq_anchor), bseq)
+                            _seq_anchor_row = dict(best)
+                    except Exception:
+                        pass
             _note("flags", flagline, row, improved, best.get("src_sha1") or "")
 
+    best = _enforce_seq_anchor(best)
     # 2. Source shape.  Registered levers only; no free-form rewriting.  Repeated in
     #    rounds: a winning edit is a new base, and the next round applies a different
     #    lever to it.  One pass stops as soon as the first edit lands, which is what
@@ -5191,6 +5254,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                            "src_sha1": body_sha1})
             break  # the fixers themselves are broken; another body will fail the same way
 
+    best = _enforce_seq_anchor(best)
     # 3.41 THE LAST MILE ON A BODY THIS WAVE JUST MADE EXACT.
     # Stage 0 (`close`) re-verifies the bodies the LEDGER already scored at retail's sequence.
     # A body that reaches size+multiset equal and seq 100 INSIDE the post stage never sees it:
@@ -5245,6 +5309,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 _note("close", f"post-tail:{_rung}", _pk, _imp,
                       str(best.get("src_sha1") or ""))
 
+    best = _enforce_seq_anchor(best)
     # 3.42 FIXER-FAMILY CLIMB (opt-in).  Every chain above is a fixed recipe: `all` is 79
     # fixers in one order, and the post stage samples at most a handful of such points.  A
     # chain is NOT monotone - measured 2026-11-17, `all` takes m10:fn_13_79E0 from 264 to 147
@@ -5337,9 +5402,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         _packed = _timed_measure(_p, _comp, _flg, _cl.get("command") or "")
                         _packed["post"] = _cl.get("command") or ""
                         _cand = _packed
-                if _better(_cand, best):
+                if _accept_candidate(_cand, best):
                     best = _cand
                     _improved = True
+                    if _seq_anchor is not None and not _is_exact(best):
+                        try:
+                            bseq = float(best.get("seq_exact") or -1.0)
+                            if bseq >= float(_seq_anchor) - 0.5:
+                                _seq_anchor = max(float(_seq_anchor), bseq)
+                                _seq_anchor_row = dict(best)
+                        except Exception:
+                            pass
             ledger.append({"stage": "word_climb",
                            "strategy": f"climb+{_gain}w" if _gain > 0 else "climb",
                            "built": bool(_wc.get("tries")),
@@ -5359,6 +5432,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                            "verdict": f"{type(exc).__name__}: {exc}"[:200],
                            "cost_s": 0.0, "src_sha1": ""})
 
+    best = _enforce_seq_anchor(best)
     # 3.5 Annealed local search (C5).  Gated: permute_run compiles every variant,
     # so this only runs when SFA_ANNEAL=1 and there is budget left.  It applies one
     # lever at a time, accepts on objective improvement, and records a stage row.
@@ -5407,9 +5481,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                             row = _timed_measure(cand_path[0],
                                                  best.get("effective_compiler") or best.get("compiler"),
                                                  _flags(best.get("effective_flags") or best.get("flags")))
-                            if _better(row, best):
+                            if _accept_candidate(row, best):
                                 best = row
                                 improved_any = True
+                                if _seq_anchor is not None and not _is_exact(best):
+                                    try:
+                                        bseq = float(best.get("seq_exact") or -1.0)
+                                        if bseq >= float(_seq_anchor) - 0.5:
+                                            _seq_anchor = max(float(_seq_anchor), bseq)
+                                            _seq_anchor_row = dict(best)
+                                    except Exception:
+                                        pass
                 ledger.append({"stage": "anneal", "strategy": strat,
                                "built": bool(res), "objective": list(objective(best)) if best else [],
                                "improved": improved_any, "installable": _is_exact(best),
@@ -5448,6 +5530,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 best["src"] = str(_write(wave, module, name, _txt, _p.suffix or ".c"))
         except OSError:
             pass
+    best = _enforce_seq_anchor(best)
     residual = {}
     if best and not _is_exact(best):
         residual = _residual(unit, best["src"], best.get("compiler"),
