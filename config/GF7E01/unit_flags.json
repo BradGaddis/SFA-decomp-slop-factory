@@ -38330,5 +38330,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_tu_801626CC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_tu_801626CC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
