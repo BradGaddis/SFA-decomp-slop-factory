@@ -6,6 +6,7 @@ import re
 import sqlite3
 
 import db
+import db_retry
 
 READ_ONLY = re.compile(
     r"^\s*(select|with|explain\s+select|pragma\s+(table_info|table_list|index_list|"
@@ -184,23 +185,29 @@ def finding_add(claim: str, topic: str = "wave", evidence: str = "", confidence:
 
     con = _write_con()
     ts = time.time()
+    structured = bool(unit or klass)
+    # Defect #1544: the first locked INSERT used to drop the filing outright; retry
+    # inside the tool's 60 s budget instead (a prune can hold the lock for minutes,
+    # but most contended writes clear in a checkpoint or two).
     try:
-        con.execute(
-            "INSERT INTO finding(ts, topic, claim, evidence, confidence) VALUES(?,?,?,?,?)",
-            (ts, topic, claim, evidence, confidence))
-        structured = bool(unit or klass)
-        if structured:
-            mod = module
-            u = unit or ""
-            if ":" in u:
-                mod, _, u = u.partition(":")
+        def _commit():
             con.execute(
-                "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, evidence, "
-                "confidence, recipe, source, wave, author) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (ts, mod or "", u, klass or "general", offset, topic, claim, evidence,
-                 confidence, recipe or "", "", wave or "", author or "mcp:finding_add"))
-        con.commit()
-        row = con.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
+                "INSERT INTO finding(ts, topic, claim, evidence, confidence) VALUES(?,?,?,?,?)",
+                (ts, topic, claim, evidence, confidence))
+            if structured:
+                mod = module
+                u = unit or ""
+                if ":" in u:
+                    mod, _, u = u.partition(":")
+                con.execute(
+                    "INSERT INTO finding_unit(ts, module, unit, klass, off, topic, claim, "
+                    "evidence, confidence, recipe, source, wave, author) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (ts, mod or "", u, klass or "general", offset, topic, claim, evidence,
+                     confidence, recipe or "", "", wave or "", author or "mcp:finding_add"))
+            con.commit()
+            return con.execute("SELECT COUNT(*) FROM finding").fetchone()[0]
+        row = db_retry.write_with_retry(con, _commit, budget_s=45.0)
     except sqlite3.OperationalError as exc:
         return {"ok": False, "error": f"project.db write-locked: {exc}",
                 "retry": "call finding_add again; the row was NOT recorded"}

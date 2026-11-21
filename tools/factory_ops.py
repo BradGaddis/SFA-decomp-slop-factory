@@ -1223,14 +1223,21 @@ def defect_add(tool: str, detail: str, severity: str = "warn", unit: str | None 
         raise ValueError("severity must be info, warn or error")
     import sqlite3  # noqa: PLC0415
 
+    import db_retry  # noqa: PLC0415
     con = connect(busy_ms=4000)
     try:
-        cur = con.execute(
-            "INSERT INTO tool_defect(ts, tool, severity, detail, unit, wave, repro, status) "
-            "VALUES (?,?,?,?,?,?,?, 'open')",
-            (time.time(), tool, severity, detail[:2000], unit, wave, repro))
-        con.commit()
-        return {"id": cur.lastrowid, "tool": tool, "severity": severity,
+        # Defect #1544: the first locked INSERT used to drop the defect report.
+        # Retry within the MCP tool's 30 s budget before giving up.
+        ts = time.time()
+        def _commit():
+            cur = con.execute(
+                "INSERT INTO tool_defect(ts, tool, severity, detail, unit, wave, repro, status) "
+                "VALUES (?,?,?,?,?,?,?, 'open')",
+                (ts, tool, severity, detail[:2000], unit, wave, repro))
+            con.commit()
+            return cur.lastrowid
+        defect_id = db_retry.write_with_retry(con, _commit, budget_s=20.0)
+        return {"id": defect_id, "tool": tool, "severity": severity,
                 "open_defects": con.execute(
                     "SELECT COUNT(*) FROM tool_defect WHERE status='open'").fetchone()[0]}
     except sqlite3.OperationalError as exc:
