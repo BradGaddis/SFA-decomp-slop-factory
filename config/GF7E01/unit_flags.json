@@ -7624,6 +7624,11 @@
   "on"
  ],
  "auto_fn_800ED890_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38362,5 +38367,14 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800ED890_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
