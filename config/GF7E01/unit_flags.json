@@ -3748,6 +3748,9 @@
   "on"
  ],
  "auto_fn_800474F0_text": [
+  "-O4,p",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39399,5 +39402,12 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800474F0_text": [
+  "-O4,p",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
