@@ -13934,8 +13934,8 @@
  ],
  "fn_8016110C": [
   "-O4,p",
-  "-opt",
-  "off"
+  "-Cpp_exceptions",
+  "on"
  ],
  "fn_80162078": [
   "-O4,p"
@@ -31630,8 +31630,8 @@
  ],
  "main:fn_8016110C": [
   "-O4,p",
-  "-opt",
-  "off"
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:fn_80162078": [
   "-O4,p"
