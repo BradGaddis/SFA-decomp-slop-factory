@@ -38787,5 +38787,23 @@
   "0",
   "-use_lmw_stmw",
   "off"
+ ],
+ "mb01b:fn_15_2570": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_15_2570": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
