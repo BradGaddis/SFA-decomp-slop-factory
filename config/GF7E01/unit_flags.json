@@ -3938,6 +3938,7 @@
   "on"
  ],
  "auto_fn_80053628_text": [
+  "-O3,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38691,6 +38692,11 @@
   "nocse",
   "-fp_contract",
   "off",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80053628_text": [
+  "-O3,p",
   "-Cpp_exceptions",
   "on"
  ]
