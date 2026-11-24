@@ -16475,8 +16475,8 @@
  ],
  "fn_801DBDE8": [
   "-O4,p",
-  "-opt",
-  "off"
+  "-Cpp_exceptions",
+  "on"
  ],
  "fn_801DCB00": [
   "-O4,s"
@@ -33477,8 +33477,8 @@
  ],
  "main:fn_801DBDE8": [
   "-O4,p",
-  "-opt",
-  "off"
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:fn_801DCB00": [
   "-O4,s"
