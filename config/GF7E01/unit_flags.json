@@ -38965,5 +38965,31 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "mbg2:fn_21_1088": [
+  "-O4,p",
+  "-opt",
+  "nostrength,nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_21_1088": [
+  "-O4,p",
+  "-opt",
+  "nostrength,nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
