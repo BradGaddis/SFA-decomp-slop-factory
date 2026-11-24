@@ -39045,5 +39045,23 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "mb10a:fn_18_6044": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_18_6044": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
