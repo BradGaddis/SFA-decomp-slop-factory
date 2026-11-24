@@ -24597,7 +24597,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_3BD3C": [
   "-O4,p",
