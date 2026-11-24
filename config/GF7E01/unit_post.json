@@ -3126,5 +3126,7 @@
  "mb10a:fn_18_1D88": "$python tools/post_step.py --object build/GF7E01/mb10a/src/fn_18_1D88.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mb10a/src/fn_18_1D88.o build/GF7E01/mb10a/obj/fn_18_1D88.o --allow-reorder",
  "fn_18_1D88": "$python tools/post_step.py --object build/GF7E01/mb10a/src/fn_18_1D88.o --name addr_form_pre -- $python tools/w_addr_form_fix.py build/GF7E01/mb10a/src/fn_18_1D88.o build/GF7E01/mb10a/obj/fn_18_1D88.o --allow-reorder",
  "m2:fn_6_14AB4": "$python tools/post_step.py --object build/GF7E01/m2/src/fn_6_14AB4.o --name order_adopt -- $python tools/w_order_adopt.py build/GF7E01/m2/src/fn_6_14AB4.o build/GF7E01/m2/obj/fn_6_14AB4.o",
- "fn_6_14AB4": "$python tools/post_step.py --object build/GF7E01/m2/src/fn_6_14AB4.o --name order_adopt -- $python tools/w_order_adopt.py build/GF7E01/m2/src/fn_6_14AB4.o build/GF7E01/m2/obj/fn_6_14AB4.o"
+ "fn_6_14AB4": "$python tools/post_step.py --object build/GF7E01/m2/src/fn_6_14AB4.o --name order_adopt -- $python tools/w_order_adopt.py build/GF7E01/m2/src/fn_6_14AB4.o build/GF7E01/m2/obj/fn_6_14AB4.o",
+ "mb10a:fn_18_3E8": "$python tools/post_step.py --object build/GF7E01/mb10a/src/fn_18_3E8.o --name alloc_dup_del -- $python tools/w_alloc_dup_del.py build/GF7E01/mb10a/src/fn_18_3E8.o build/GF7E01/mb10a/obj/fn_18_3E8.o",
+ "fn_18_3E8": "$python tools/post_step.py --object build/GF7E01/mb10a/src/fn_18_3E8.o --name alloc_dup_del -- $python tools/w_alloc_dup_del.py build/GF7E01/mb10a/src/fn_18_3E8.o build/GF7E01/mb10a/obj/fn_18_3E8.o"
 }
