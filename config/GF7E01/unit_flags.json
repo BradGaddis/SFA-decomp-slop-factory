@@ -38743,5 +38743,27 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "mbg0:fn_19_1088": [
+  "-O4,p",
+  "-opt",
+  "nostrength,nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
+ ],
+ "fn_19_1088": [
+  "-O4,p",
+  "-opt",
+  "nostrength,nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off"
  ]
 }
