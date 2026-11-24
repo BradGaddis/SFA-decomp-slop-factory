@@ -6784,6 +6784,7 @@
   "on"
  ],
  "auto_fn_800CAA44_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39351,5 +39352,10 @@
   "nocse",
   "-opt",
   "nocse"
+ ],
+ "main:auto_fn_800CAA44_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
