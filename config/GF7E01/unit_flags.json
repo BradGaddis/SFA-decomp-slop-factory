@@ -4276,6 +4276,7 @@
   "on"
  ],
  "auto_fn_800610CC_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39451,5 +39452,10 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800610CC_text": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
