@@ -7275,6 +7275,11 @@
   "on"
  ],
  "auto_fn_800DEEF0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -38679,5 +38684,14 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800DEEF0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
