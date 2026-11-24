@@ -4996,6 +4996,7 @@
   "on"
  ],
  "auto_fn_8007DCC8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39138,5 +39139,10 @@
   "noloopinvariants",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_8007DCC8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
