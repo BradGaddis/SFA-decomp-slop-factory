@@ -35327,11 +35327,13 @@
  "mb10a:fn_18_3E58": [
   "-O4,p",
   "-opt",
-  "off",
+  "nopropagation,nocse,noloopinvariants",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb10a:fn_18_47A4": [
   "-O4,p",
@@ -38514,6 +38516,17 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_18_3E58": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse,noloopinvariants",
   "-sdata",
   "0",
   "-sdata2",
