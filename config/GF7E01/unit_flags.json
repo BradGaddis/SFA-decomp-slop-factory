@@ -2002,6 +2002,7 @@
   "on"
  ],
  "auto_fn_80018068_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39427,5 +39428,10 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_80018068_text": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
