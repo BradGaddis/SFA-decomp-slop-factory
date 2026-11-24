@@ -6831,5 +6831,7 @@
  "mbg2:fn_21_80C0": "GC/1.3.2",
  "fn_21_80C0": "GC/1.3.2",
  "main:fn_801B5EF0": "GC/2.6",
- "fn_801B5EF0": "GC/2.6"
+ "fn_801B5EF0": "GC/2.6",
+ "main:auto_fn_800C1C1C_text": "GC/2.6",
+ "auto_fn_800C1C1C_text": "GC/2.6"
 }
