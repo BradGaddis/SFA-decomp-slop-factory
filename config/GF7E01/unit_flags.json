@@ -39457,5 +39457,23 @@
   "-O2,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801F2518": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off"
+ ],
+ "fn_801F2518": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off"
  ]
 }
