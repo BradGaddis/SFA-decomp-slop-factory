@@ -23464,11 +23464,13 @@
  "m8:fn_11_19988": [
   "-O4,p",
   "-opt",
-  "off",
+  "nocommonsubs,noloopinvariants,nopropagation",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_1A48": [
   "-O4,p"
@@ -39206,6 +39208,17 @@
   "-O4,p",
   "-opt",
   "nocommonsubs",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_19988": [
+  "-O4,p",
+  "-opt",
+  "nocommonsubs,noloopinvariants,nopropagation",
   "-sdata",
   "0",
   "-sdata2",
