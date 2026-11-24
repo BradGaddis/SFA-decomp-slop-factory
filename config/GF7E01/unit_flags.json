@@ -22911,12 +22911,12 @@
  ],
  "m5:fn_9_F18": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m6:__destroy_global_chain": [
   "-O4,p",
@@ -38716,5 +38716,14 @@
   "off",
   "-opt",
   "nocommonsubs"
+ ],
+ "fn_9_F18": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
