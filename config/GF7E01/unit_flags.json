@@ -34193,7 +34193,11 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "noprop"
  ],
  "mb01a:fn_14_1A8": [
   "-O4,p",
@@ -38566,5 +38570,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_14_19D8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "noprop"
  ]
 }
