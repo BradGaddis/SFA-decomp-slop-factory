@@ -9046,8 +9046,11 @@
   "on"
  ],
  "auto_fn_801208E8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nocse"
  ],
  "auto_fn_80120B68_text": [
   "-O4,p",
@@ -39836,5 +39839,12 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_801208E8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocse"
  ]
 }
