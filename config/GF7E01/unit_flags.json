@@ -39958,5 +39958,19 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801D1914": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801D1914": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
