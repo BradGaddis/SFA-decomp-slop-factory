@@ -39703,5 +39703,27 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m10:fn_13_85E4": [
+  "-O3,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_13_85E4": [
+  "-O3,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
