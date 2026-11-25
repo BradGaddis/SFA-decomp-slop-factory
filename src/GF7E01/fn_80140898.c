@@ -8,9 +8,9 @@
 #include "__vi.h"
 
 
-#define MARK_CHANGED(index) (changed |= 1LL << (63 - (index)))
+#define MARK_CHANGED(index) (lbl_80386690 |= 1LL << (63 - (index)))
 
-extern volatile u64 changed;
+extern volatile u64 lbl_80386690;
 extern volatile u16 regs[59];
 
 void fn_80140898(u16 dispPosY, u16 dispSizeY, u8 equ, u16 acv, u16 prbOdd, u16 prbEven, u16 psbOdd, u16 psbEven, BOOL black) {
