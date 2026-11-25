@@ -17044,7 +17044,9 @@
   "-O4,p"
  ],
  "fn_801DCFD4": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801DD158": [
   "-O4,p",
@@ -34792,7 +34794,9 @@
   "-O4,p"
  ],
  "main:fn_801DCFD4": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801DD158": [
   "-O4,p",
