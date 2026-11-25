@@ -5060,6 +5060,7 @@
   "on"
  ],
  "auto_fn_8007F640_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40146,6 +40147,11 @@
   "nopropagation",
   "-fp_contract",
   "off",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8007F640_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ]
