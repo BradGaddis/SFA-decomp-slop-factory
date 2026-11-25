@@ -27173,12 +27173,20 @@
  ],
  "m9:fn_12_1BD54": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation,nocse",
+  "-opt",
+  "nocommonsubs",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse"
  ],
  "m9:fn_12_1C610": [
   "-O4,p"
@@ -27410,7 +27418,11 @@
   "-sdata2",
   "0",
   "-opt",
-  "nocse,noloop"
+  "nocse,noloop",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
  ],
  "m9:fn_12_23208": [
   "-O4,p"
@@ -39846,5 +39858,35 @@
   "on",
   "-opt",
   "nocse"
+ ],
+ "fn_12_1BD54": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation,nocse",
+  "-opt",
+  "nocommonsubs",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocse"
+ ],
+ "fn_12_2153C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse,noloop",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
  ]
 }
