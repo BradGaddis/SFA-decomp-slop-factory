@@ -4798,6 +4798,11 @@
   "on"
  ],
  "auto_fn_80072D9C_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40116,5 +40121,32 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801ED148": [
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
+ "fn_801ED148": [
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
+ "main:auto_fn_80072D9C_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
