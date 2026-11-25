@@ -5500,8 +5500,11 @@
   "on"
  ],
  "auto_fn_80090470_text": [
+  "-O4,s",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nocommonsubs"
  ],
  "auto_fn_800909BC_text": [
   "-O4,p",
@@ -40088,5 +40091,12 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_80090470_text": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocommonsubs"
  ]
 }
