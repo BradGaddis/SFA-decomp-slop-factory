@@ -8024,6 +8024,9 @@
   "on"
  ],
  "auto_fn_800FA77C_text": [
+  "-O3,p",
+  "-use_lmw_stmw",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39902,5 +39905,12 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800FA77C_text": [
+  "-O3,p",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
