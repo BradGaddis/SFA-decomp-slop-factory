@@ -2739,6 +2739,9 @@
   "on"
  ],
  "auto_fn_8002731C_text": [
+  "-O4,p",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39612,5 +39615,12 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:auto_fn_8002731C_text": [
+  "-O4,p",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
