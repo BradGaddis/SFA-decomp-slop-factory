@@ -39888,5 +39888,19 @@
   "off",
   "-opt",
   "nopropagation"
+ ],
+ "m3:fn_7_7D94": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_7_7D94": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
