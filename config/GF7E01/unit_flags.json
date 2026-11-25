@@ -39994,5 +39994,27 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "mbg1:fn_20_8340": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_20_8340": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
