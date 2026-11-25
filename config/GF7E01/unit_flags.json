@@ -35990,6 +35990,8 @@
  ],
  "mb02:fn_16_1040": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "off",
   "-sdata",
   "0",
   "-sdata2",
@@ -39785,5 +39787,14 @@
   "-O4,s",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_16_1040": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
