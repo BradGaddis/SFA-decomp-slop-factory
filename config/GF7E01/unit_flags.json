@@ -40397,5 +40397,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "mb05:fn_17_ADFC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_17_ADFC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
