@@ -40274,5 +40274,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m8:fn_11_8608": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_8608": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
