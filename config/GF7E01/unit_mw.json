@@ -6973,5 +6973,7 @@
  "main:auto_fn_80075ACC_text": "GC/2.6",
  "auto_fn_80075ACC_text": "GC/2.6",
  "main:fn_801AE208": "GC/2.0p1",
- "fn_801AE208": "GC/2.0p1"
+ "fn_801AE208": "GC/2.0p1",
+ "main:fn_801B1968": "GC/2.6",
+ "fn_801B1968": "GC/2.6"
 }
