@@ -4580,6 +4580,9 @@
   "-O4,p"
  ],
  "auto_fn_8006D40C_text": [
+  "-O4,p",
+  "-sdata",
+  "0",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40214,5 +40217,12 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_8006D40C_text": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
