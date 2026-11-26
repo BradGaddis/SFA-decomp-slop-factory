@@ -8441,6 +8441,9 @@
   "on"
  ],
  "auto_fn_801096AC_text": [
+  "-O4,p",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40164,5 +40167,12 @@
   "-O3,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_801096AC_text": [
+  "-O4,p",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
