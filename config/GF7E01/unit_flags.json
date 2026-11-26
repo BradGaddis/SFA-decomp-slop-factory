@@ -6780,6 +6780,9 @@
   "on"
  ],
  "auto_fn_800C7DC0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40327,6 +40330,13 @@
   "nopropagation",
   "-use_lmw_stmw",
   "off",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800C7DC0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ]
