@@ -14516,7 +14516,9 @@
  "fn_80166950": [
   "-O4,p",
   "-opt",
-  "off"
+  "nocommonsubs,noloopinvariants",
+  "-Cpp_exceptions",
+  "on"
  ],
  "fn_8016779C": [
   "-O4,p"
@@ -32969,7 +32971,9 @@
  "main:fn_80166950": [
   "-O4,p",
   "-opt",
-  "off"
+  "nocommonsubs,noloopinvariants",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:fn_8016779C": [
   "-O4,p"
