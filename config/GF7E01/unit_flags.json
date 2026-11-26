@@ -40437,5 +40437,15 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801BB940": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801BB940": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
