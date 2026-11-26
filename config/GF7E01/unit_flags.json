@@ -26935,12 +26935,16 @@
  ],
  "m9:fn_12_156AC": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "noloopinvariants"
  ],
  "m9:fn_12_160": [
   "-O4,p"
@@ -40298,5 +40302,18 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_12_156AC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "noloopinvariants"
  ]
 }
