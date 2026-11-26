@@ -40345,5 +40345,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801AE208": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_801AE208": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
  ]
 }
