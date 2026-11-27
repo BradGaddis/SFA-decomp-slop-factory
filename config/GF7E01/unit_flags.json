@@ -9674,6 +9674,7 @@
   "on"
  ],
  "auto_fn_801F14E8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40883,5 +40884,10 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_801F14E8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
