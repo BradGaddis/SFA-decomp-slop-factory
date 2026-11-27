@@ -4509,8 +4509,11 @@
   "on"
  ],
  "auto_fn_8006A9DC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "noloopinvariants,nocse"
  ],
  "auto_fn_8006ABE0_text": [
   "-O4,p",
@@ -40645,5 +40648,12 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_8006A9DC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "noloopinvariants,nocse"
  ]
 }
