@@ -8189,6 +8189,7 @@
   "on"
  ],
  "auto_fn_800FE94C_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40665,5 +40666,10 @@
   "-O2,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800FE94C_text": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
