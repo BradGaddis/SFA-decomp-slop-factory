@@ -40499,5 +40499,19 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801F26FC": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801F26FC": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
