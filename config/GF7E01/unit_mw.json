@@ -7009,5 +7009,7 @@
  "main:auto_fn_800A1460_text": "GC/2.0p1",
  "auto_fn_800A1460_text": "GC/2.0p1",
  "main:fn_801AC1C4": "GC/2.6",
- "fn_801AC1C4": "GC/2.6"
+ "fn_801AC1C4": "GC/2.6",
+ "main:auto_fn_80060AD8_text": "GC/2.6",
+ "auto_fn_80060AD8_text": "GC/2.6"
 }
