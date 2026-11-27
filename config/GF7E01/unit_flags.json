@@ -40949,5 +40949,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_801B0C88": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801B0C88": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
