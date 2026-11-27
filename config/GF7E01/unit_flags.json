@@ -40819,5 +40819,35 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801E0F04": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-func_align",
+  "4",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
+ "fn_801E0F04": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "on",
+  "-func_align",
+  "4",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
  ]
 }
