@@ -7025,5 +7025,7 @@
  "main:fn_801AF4EC": "GC/2.6",
  "fn_801AF4EC": "GC/2.6",
  "main:auto_fn_800FE94C_text": "GC/2.0",
- "auto_fn_800FE94C_text": "GC/2.0"
+ "auto_fn_800FE94C_text": "GC/2.0",
+ "main:auto_fn_8006BD64_text": "GC/2.6",
+ "auto_fn_8006BD64_text": "GC/2.6"
 }
