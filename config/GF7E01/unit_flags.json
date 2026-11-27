@@ -40907,5 +40907,23 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801D131C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "noschedule"
+ ],
+ "fn_801D131C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off",
+  "-opt",
+  "noschedule"
  ]
 }
