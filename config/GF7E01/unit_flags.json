@@ -8986,6 +8986,7 @@
   "on"
  ],
  "auto_fn_8011D0F4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40849,5 +40850,10 @@
   "off",
   "-opt",
   "nocommonsubs"
+ ],
+ "main:auto_fn_8011D0F4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
