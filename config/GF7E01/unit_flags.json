@@ -40759,5 +40759,19 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8018D354": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8018D354": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
