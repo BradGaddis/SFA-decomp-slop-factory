@@ -40655,5 +40655,15 @@
   "on",
   "-opt",
   "noloopinvariants,nocse"
+ ],
+ "main:fn_801AF4EC": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801AF4EC": [
+  "-O2,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
