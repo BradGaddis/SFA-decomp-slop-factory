@@ -1720,6 +1720,7 @@
   "on"
  ],
  "auto_fn_80011D90_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
@@ -40773,5 +40774,10 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_80011D90_text": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
