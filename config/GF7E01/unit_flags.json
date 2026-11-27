@@ -40605,5 +40605,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8018AD34": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8018AD34": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
