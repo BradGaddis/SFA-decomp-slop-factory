@@ -40719,5 +40719,27 @@
   "-O4,s",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_03_801EF50C_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "auto_03_801EF50C_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
