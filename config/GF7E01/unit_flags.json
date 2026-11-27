@@ -40573,5 +40573,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_801EDA98": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801EDA98": [
+  "-O3,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
