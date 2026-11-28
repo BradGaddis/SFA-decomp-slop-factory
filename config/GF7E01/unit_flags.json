@@ -41163,5 +41163,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m5:fn_9_61C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_9_61C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
