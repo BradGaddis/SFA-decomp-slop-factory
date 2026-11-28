@@ -5389,8 +5389,15 @@
   "on"
  ],
  "auto_fn_8008B92C_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nopropagation"
  ],
  "auto_fn_8008C074_text": [
   "-O4,p",
@@ -41023,5 +41030,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_8008B92C_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nopropagation"
  ]
 }
