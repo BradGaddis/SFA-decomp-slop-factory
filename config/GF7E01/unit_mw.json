@@ -7091,5 +7091,7 @@
  "main:auto_fn_80036DFC_text": "GC/2.6",
  "auto_fn_80036DFC_text": "GC/2.6",
  "main:fn_8018A4E4": "GC/2.6",
- "fn_8018A4E4": "GC/2.6"
+ "fn_8018A4E4": "GC/2.6",
+ "main:fn_8016E3A4": "GC/2.6",
+ "fn_8016E3A4": "GC/2.6"
 }
