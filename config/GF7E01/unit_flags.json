@@ -8278,6 +8278,9 @@
   "on"
  ],
  "auto_fn_80102E94_text": [
+  "-O3,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -41125,5 +41128,12 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_80102E94_text": [
+  "-O3,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
