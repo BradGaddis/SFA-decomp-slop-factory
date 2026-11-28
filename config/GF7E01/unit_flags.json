@@ -17735,7 +17735,7 @@
  ],
  "fn_801FE13C": [
   "-O4,p",
-  "-opt",
+  "-Cpp_exceptions",
   "off"
  ],
  "fn_801FEF90": [
@@ -35463,7 +35463,7 @@
  ],
  "main:fn_801FE13C": [
   "-O4,p",
-  "-opt",
+  "-Cpp_exceptions",
   "off"
  ],
  "main:fn_801FEF90": [
