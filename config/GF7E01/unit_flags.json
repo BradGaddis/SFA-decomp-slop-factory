@@ -41259,5 +41259,19 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_03_800FAD90_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_800FAD90_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
