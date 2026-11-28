@@ -41087,5 +41087,15 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8018A4E4": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8018A4E4": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
