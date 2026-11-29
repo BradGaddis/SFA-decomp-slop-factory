@@ -41399,5 +41399,27 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801ABA88": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801ABA88": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
