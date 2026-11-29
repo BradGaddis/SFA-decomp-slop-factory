@@ -41412,8 +41412,6 @@
   "0",
   "-sdata2",
   "0",
-  "-func_align",
-  "8",
   "-Cpp_exceptions",
   "off"
  ],
@@ -41423,8 +41421,6 @@
   "0",
   "-sdata2",
   "0",
-  "-func_align",
-  "8",
   "-Cpp_exceptions",
   "off"
  ],
