@@ -41545,5 +41545,19 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8018DA10": [
+  "-O4,p",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8018DA10": [
+  "-O4,p",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
