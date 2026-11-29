@@ -41313,5 +41313,19 @@
   "nocommonsubs",
   "-opt",
   "nopropagation"
+ ],
+ "m9:fn_12_10AB8": [
+  "-O3,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_12_10AB8": [
+  "-O3,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
