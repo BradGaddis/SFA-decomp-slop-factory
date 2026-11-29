@@ -41675,5 +41675,23 @@
   "off",
   "-opt",
   "nopropagation"
+ ],
+ "main:fn_8015CE60": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
+ ],
+ "fn_8015CE60": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nocommonsubs"
  ]
 }
