@@ -41523,5 +41523,27 @@
   "off",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8018AB98": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8018AB98": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
