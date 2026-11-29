@@ -41649,5 +41649,31 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "m8:fn_11_54B8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
+ ],
+ "fn_11_54B8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocommonsubs",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "nopropagation"
  ]
 }
