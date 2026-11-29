@@ -6023,6 +6023,7 @@
   "on"
  ],
  "auto_fn_8009FDCC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -41640,6 +41641,11 @@
   "on"
  ],
  "main:auto_fn_800A6CF4_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8009FDCC_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
