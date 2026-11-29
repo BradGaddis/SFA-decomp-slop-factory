@@ -4410,8 +4410,15 @@
   "on"
  ],
  "auto_fn_800672D8_text": [
+  "-O4,s",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nopropagation"
  ],
  "auto_fn_80067828_text": [
   "-O4,p",
@@ -41295,5 +41302,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_800672D8_text": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "nopropagation"
  ]
 }
