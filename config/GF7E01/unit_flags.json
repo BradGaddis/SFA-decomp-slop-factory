@@ -41895,5 +41895,19 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_03_800D6E3C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "auto_03_800D6E3C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
