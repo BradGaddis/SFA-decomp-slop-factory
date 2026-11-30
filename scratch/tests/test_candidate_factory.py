@@ -1923,6 +1923,121 @@ def check_tier2_piece_donor_is_priced_and_labelled():
     assert "PIECE_TIER2_MAX_BODIES" in src_text and "PIECE_TIER2_MAX_TRIALS" in src_text
 
 
+def check_corpus_donor_tier_escapes_memoized_terminal_piece_verdict():
+    """#2225: a memoized same-unit verdict must not hide a corpus donor lever.
+
+    auto214_120319 stopped dry with seven of eight piece slots on 'memo: terminal piece seed
+    verdict'.  Both existing piece tiers draw only from this unit's stored bodies, while
+    `body_piece` still knows cross-unit lines that emit retail's differing word.  The third
+    tier must carry its own label and memo signature: the old verdict stays memoized, a fresh
+    corpus donor is published under the incumbent recipe, and a cell whose third-tier verdict
+    is already memoized is still skipped.
+    """
+    import contextlib
+    import io
+    import json
+    import sys
+    import tempfile
+    import types
+    from pathlib import Path
+
+    import candidate_factory as CF
+
+    base = ("void f(void) {\n"
+            "    int a;\n"
+            "    float f;\n"
+            "    a = 1;\n"
+            "}\n")
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "base.c"
+        src.write_text(base)
+        fake_btp = types.SimpleNamespace(
+            _suffix=lambda _text: ".c",
+            analyse=lambda unit: {"unit": unit, "base": str(src)},
+            glob_plan=lambda unit, plan: [{
+                "line": 4, "text": "a = 1;",
+                "variants": ["a = 2;", "f = 3.0;"],
+                "words": ["0x0", "0x4"]}])
+        saved_btp = sys.modules.get("body_try_piece")
+        sys.modules["body_try_piece"] = fake_btp
+        import handlers.candidate as HC
+        saved_exp = HC.experiment
+        captured: dict[str, dict] = {}
+
+        def fake_exp(unit, **kwargs):
+            captured[unit] = kwargs
+            return {"published": {"published": True}}
+
+        HC.experiment = fake_exp
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        for ddl in (
+            "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, ts REAL, "
+            "seq_exact REAL, size_equal INT)",
+            "CREATE TABLE source_wall_handoff(unit TEXT, ts REAL)",
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, "
+            "post TEXT, suffix TEXT)",
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+            "CREATE TABLE body_piece(word TEXT, unit TEXT, line_no INT, text TEXT, "
+            "kind TEXT, class TEXT, ts REAL, lang TEXT)",
+            "CREATE TABLE seeder_failure_memo(key TEXT PRIMARY KEY, unit TEXT, seed TEXT, "
+            "sig TEXT, ts REAL, detail TEXT)",
+        ):
+            con.execute(ddl)
+        units = ["main:__corpus_fresh", "main:__corpus_memoized"]
+        for unit in units:
+            con.execute("INSERT INTO best_candidate VALUES "
+                        "('" + unit + "','aaa','GC/1.3',?, 'post-all', NULL)",
+                        ('["-O4,p", "-Cpp_exceptions", "off"]',))
+            con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                        (unit, "bbb", "void f(void) {\n int a;\n float f;\n"
+                                      " a = 2;\n}\n"))
+            con.execute("INSERT INTO body_measure VALUES (?,?,0,94.0,1)",
+                        (unit, "bbb"))
+        con.execute("INSERT INTO body_piece VALUES "
+                    "('00000000','other:fn',9,'f = 3.0;','body','rd',1.0,'.c')")
+        old_sig = "aaa|piece:4:0"
+        new_sig = old_sig + "|corpus:piece3:4:0"
+        con.execute("INSERT INTO seeder_failure_memo VALUES (?,?,?,?,?,?)",
+                    (CF._seeder_memo_key(units[0], old_sig), units[0], "seeder",
+                     old_sig, 1.0, "terminal same-unit verdict"))
+        con.execute("INSERT INTO seeder_failure_memo VALUES (?,?,?,?,?,?)",
+                    (CF._seeder_memo_key(units[1], new_sig), units[1], "seeder",
+                     new_sig, 1.0, "terminal corpus verdict"))
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                seeded = CF.piece_lever_seed(con, units, "corpus_wave", log=True)
+        finally:
+            HC.experiment = saved_exp
+            if saved_btp is None:
+                sys.modules.pop("body_try_piece", None)
+            else:
+                sys.modules["body_try_piece"] = saved_btp
+
+    assert seeded == [units[0]], seeded
+    assert set(captured) == {units[0]}, captured
+    trials = captured[units[0]].get("trials") or []
+    assert [t["label"] for t in trials] == ["piece:4:0", "piece3:4:0"], trials
+    assert [t["replace"] for t in trials] == ["a = 2;", "f = 3.0;"], trials
+    assert captured[units[0]].get("compiler") == "GC/1.3", captured
+    assert captured[units[0]].get("flags") == ["-O4,p", "-Cpp_exceptions", "off"], captured
+    assert captured[units[0]].get("post") == "post-all", captured
+    assert captured[units[0]].get("suffix") is None, captured
+    assert con.execute("SELECT 1 FROM seeder_failure_memo WHERE key=?",
+                       (CF._seeder_memo_key(units[0], old_sig),)).fetchone(), \
+        "the original terminal verdict must remain memoized"
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    attempts = {a["unit"]: a for n in notices
+                if n.get("kind") == "piece_lever_seed" for a in n.get("attempts", [])}
+    assert attempts[units[0]].get("tier3") == 1, attempts
+    assert "memo" in attempts[units[1]].get("error", ""), attempts
+    con.close()
+
+
 def check_analysis_measurement_does_not_reopen_a_sealed_wall():
     """#1933: the -g analysis compile measures the incumbent body, not a new lever."""
     import time

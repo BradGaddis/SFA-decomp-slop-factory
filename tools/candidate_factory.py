@@ -1785,6 +1785,12 @@ PIECE_SEED_MAX_TRIALS = 4
 # that second tier so a wall gets a lever without turning a dry pass into a donor sweep.
 PIECE_TIER2_MAX_BODIES = max(3, int(os.environ.get("SFA_PIECE_TIER2_MAX_BODIES", "12")))
 PIECE_TIER2_MAX_TRIALS = max(1, int(os.environ.get("SFA_PIECE_TIER2_MAX_TRIALS", "2")))
+# DEFECT #2225: tier 1/2 are both same-unit pools.  On a terminal bag/source wall those
+# pools are often entirely memoized while the cross-unit `body_piece` corpus still knows a
+# line that emits retail's differing word.  Price a small third tier under a distinct
+# label/memo key so a terminal verdict cannot hide a genuinely new donor.
+PIECE_CORPUS_MAX_TRIALS = max(1, int(os.environ.get("SFA_PIECE_CORPUS_MAX_TRIALS", "2")))
+PIECE_CORPUS_MAX_LINES = max(2000, int(os.environ.get("SFA_PIECE_CORPUS_MAX_LINES", "12000")))
 
 
 def _interleave_seed_units(*sequences: list[str]) -> list[str]:
@@ -1957,6 +1963,37 @@ def _tier2_donor_lines(con: sqlite3.Connection, unit: str, base_sha: str,
     return out
 
 
+def _corpus_donor_lines(con: sqlite3.Connection, lang: str = "") -> set[str]:
+    """Statement lines known to emit a retail word somewhere in the project corpus.
+
+    DEFECT #2225 (auto214_120319): after the #2224 wall gate, seven of eight piece seed
+    slots were memoized terminal verdicts from the same-unit pools.  `body_piece` is the
+    independent evidence store: each row is a source line observed to produce one retail
+    instruction word in a measured body.  This helper returns the distinguishable lines
+    only; `_compatible_piece_donor()` still rejects any line whose identifiers or
+    statement kind cannot be transplanted, and `experiment()` still refuses a regression.
+    """
+    cols = _present_columns(con, "body_piece")
+    if not cols:
+        return set()
+    clauses = ["text IS NOT NULL", "text<>''"]
+    params: list = []
+    if "kind" in cols:
+        clauses.append("kind='body'")
+    if "lang" in cols and lang:
+        clauses.append("(lang=? OR lang='')")
+        params.append(lang)
+    order = "MAX(ts) DESC" if "ts" in cols else "text"
+    try:
+        rows = con.execute(
+            "SELECT text FROM body_piece WHERE " + " AND ".join(clauses) +
+            " GROUP BY text ORDER BY " + order + " LIMIT ?",
+            tuple(params) + (PIECE_CORPUS_MAX_LINES,)).fetchall()
+    except sqlite3.Error:
+        return set()
+    return {str(r[0]).strip() for r in rows if str(r[0] or "").strip()}
+
+
 # DEFECT #1954: `handlers.candidate.experiment()` has no memo.  Once #1953 admitted the
 # equal-bag seq=100 cells, auto185_072950 priced stored:098d02ec / stored:675885bb and got
 # the SAME terminal `extab: contents differ; symbol .text in .text metadata differs` that
@@ -2113,10 +2150,15 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
             size_lines = _size_equal_donor_lines(con, unit, base_sha)
             tier2_lines = _tier2_donor_lines(
                 con, unit, base_sha, _piece_line_count(base_text))
+            _suffix = getattr(BTP, "_suffix", None)
+            corpus_lang = str(_suffix(base_text) or "") if _suffix else ""
+            corpus_lines = _corpus_donor_lines(con, corpus_lang)
             seen1: set[str] = set()
             seen2: set[str] = set()
+            seen3: set[str] = set()
             tier1_trials: list[dict] = []
             tier2_trials: list[dict] = []
+            tier3_trials: list[dict] = []
             for slot in (BTP.glob_plan(unit, plan) or []):
                 base_line = str(slot.get("text") or "").strip()
                 if not base_line or base_text.count(base_line) != 1:
@@ -2124,6 +2166,7 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
                 words = slot.get("words") or []
                 compatible1: list[tuple[int, str]] = []
                 compatible2: list[tuple[int, str]] = []
+                compatible3: list[tuple[int, str]] = []
                 for i, variant in enumerate(slot.get("variants") or []):
                     rep = str(variant).strip()
                     if not _compatible_piece_donor(base_text, base_line, rep):
@@ -2134,6 +2177,9 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
                     elif rep in tier2_lines and rep not in seen2:
                         seen2.add(rep)
                         compatible2.append((len(words[i]) if i < len(words) else 0, rep))
+                    elif rep in corpus_lines and rep not in seen3:
+                        seen3.add(rep)
+                        compatible3.append((len(words[i]) if i < len(words) else 0, rep))
                 # Tier 1 stays first; only an empty/short tier 1 reaches tier 2.  Prefer the
                 # line that fixes the most differing words inside each tier (#2165).
                 for _fixed, rep in sorted(compatible1, key=lambda row: -row[0])[:2]:
@@ -2147,20 +2193,32 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
                         tier2_trials.append({
                             "label": f"piece2:{slot.get('line')}:{len(tier2_trials)}",
                             "find": base_line, "replace": rep})
-                if len(tier1_trials) + len(tier2_trials) >= PIECE_SEED_MAX_TRIALS:
+                spent = len(tier1_trials) + len(tier2_trials) + len(tier3_trials)
+                if spent < PIECE_SEED_MAX_TRIALS:
+                    room = min(PIECE_CORPUS_MAX_TRIALS, PIECE_SEED_MAX_TRIALS - spent)
+                    for _fixed, rep in sorted(compatible3, key=lambda row: -row[0])[:room]:
+                        tier3_trials.append({
+                            "label": f"piece3:{slot.get('line')}:{len(tier3_trials)}",
+                            "find": base_line, "replace": rep})
+                if (len(tier1_trials) + len(tier2_trials) + len(tier3_trials)
+                        >= PIECE_SEED_MAX_TRIALS):
                     break
-            trials = (tier1_trials + tier2_trials)[:PIECE_SEED_MAX_TRIALS]
+            trials = (tier1_trials + tier2_trials + tier3_trials)[:PIECE_SEED_MAX_TRIALS]
             if not trials:
                 attempts.append({"unit": unit, "error": "no compatible donor line"})
                 continue
             tier1_labels = "|".join(str(t.get("label") or "") for t in tier1_trials)
             tier2_labels = "|".join(str(t.get("label") or "") for t in tier2_trials)
+            tier3_labels = "|".join(str(t.get("label") or "") for t in tier3_trials)
             # Keep the tier-1-only memo key byte-identical so an already-priced terminal
-            # verdict is not recompiled.  A tier-2 trial gets an explicit marker, so its
-            # verdict is attributable and cannot be mistaken for a tier-1 refusal.
+            # verdict is not recompiled.  Tier 2 and the new cross-unit corpus tier get
+            # explicit markers, so a terminal verdict is attributable and cannot hide a
+            # genuinely new donor.
             seed_sig = f"{base_sha}|{tier1_labels}"
             if tier2_labels:
                 seed_sig += f"|tier2:{tier2_labels}"
+            if tier3_labels:
+                seed_sig += f"|corpus:{tier3_labels}"
             memo_key = _seeder_memo_key(unit, seed_sig)
             if _seeder_memo_get(con, memo_key):
                 attempts.append({"unit": unit, "error": "memo: terminal piece seed verdict"})
@@ -2175,7 +2233,7 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
                 if verdict:
                     _seeder_memo_put(con, memo_key, unit, seed_sig, verdict)
             attempts.append({"unit": unit, "trials": len(trials[:PIECE_SEED_MAX_TRIALS]),
-                             "published": ok})
+                             "tier3": len(tier3_trials), "published": ok})
             if ok:
                 published.append(unit)
             else:
