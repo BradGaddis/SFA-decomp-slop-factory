@@ -16182,6 +16182,8 @@
  "fn_8018C08C": [
   "-O4,p",
   "-opt",
+  "nocse",
+  "-Cpp_exceptions",
   "off"
  ],
  "fn_8018CCF4": [
@@ -35361,6 +35363,8 @@
  "main:fn_8018C08C": [
   "-O4,p",
   "-opt",
+  "nocse",
+  "-Cpp_exceptions",
   "off"
  ],
  "main:fn_8018CCF4": [
