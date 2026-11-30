@@ -7215,5 +7215,7 @@
  "main:fn_8015CA04": "GC/2.6",
  "fn_8015CA04": "GC/2.6",
  "main:auto_03_800D6E3C_text": "GC/1.2.5n",
- "auto_03_800D6E3C_text": "GC/1.2.5n"
+ "auto_03_800D6E3C_text": "GC/1.2.5n",
+ "main:auto_fn_800C25B8_text": "GC/2.6",
+ "auto_fn_800C25B8_text": "GC/2.6"
 }
