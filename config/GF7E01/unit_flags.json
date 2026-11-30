@@ -2868,8 +2868,11 @@
   "on"
  ],
  "auto_fn_8002A890_text": [
+  "-O4,s",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nopropagation"
  ],
  "auto_fn_8002AAE8_text": [
   "-O4,p",
@@ -41957,5 +41960,12 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_8002A890_text": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nopropagation"
  ]
 }
