@@ -5905,6 +5905,7 @@
   "on"
  ],
  "auto_fn_8009A438_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
@@ -41871,6 +41872,11 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8009A438_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ]
