@@ -41937,5 +41937,15 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801BD318": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801BD318": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
