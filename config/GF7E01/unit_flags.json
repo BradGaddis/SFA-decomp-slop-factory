@@ -41805,5 +41805,15 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:fn_8016BCEC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8016BCEC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
