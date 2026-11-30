@@ -6454,3 +6454,151 @@ def check_publish_gate_refuses_an_equal_ledger_tuple():
     assert publish_worthy(row, tie, worse) is True
     assert publish_worthy(dict(row, installable=1), tie, tie) is True
     assert publish_worthy(dict(row, built=0), tie, worse) is False
+
+
+def _wall_gate_fixture(names):
+    """Minimal open pool for the source-wall gate reproducers."""
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+        " functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT,"
+        " seq_exact REAL, size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_try(unit TEXT, wave TEXT, stage TEXT, strategy TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL,"
+        " size_equal INT, ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, wall TEXT,"
+        " size_match INT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT,"
+        " author TEXT, source TEXT)",
+    ):
+        con.execute(ddl)
+    for name in names:
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+    return con
+
+
+def check_source_wall_gate_exempts_units_that_own_an_unchained_body():
+    """auto216: the source-wall gate emptied the whole 744-unit pool.
+
+    `stagnant_tuple_units` grew to cover 715 of 744 open units, so `gated_source_walls`
+    removed every candidate: `--limit 10` selected 1/2/4 units on three consecutive passes
+    and seven of eight workers had nothing to run.  191 of those units still owned a
+    source-backed, size-equal body that was MEASURED and never chained - the exact
+    experiment the ladder exists to spend, and `_units_with_unchained_bodies` says
+    saturation is "a reason to CHANGE the experiment, never to drop the unit".
+
+    The lift is narrow: only the ROW filter may drop a gated unit that owns an unspent
+    unchained body.  `wall_blocked` keeps full membership so the seeder gates, the close
+    frontier and #2226's wrong-bag protection still see every wall.
+    """
+    import candidate_factory as CF
+
+    names = [f"__gate_lift_{i}" for i in range(5)]
+    pool = {f"main:{n}" for n in names}
+    exempt = {f"main:{names[0]}", f"main:{names[1]}", f"main:{names[2]}"}
+    con = _wall_gate_fixture(names)
+    returned = set(pool)
+
+    def fake_gate(con_, wall_ts=None, composition=None):
+        # Mirror the real contract: the full wall set is the return value, and the pool
+        # subset is reported through `composition` only.
+        if composition is not None:
+            composition.clear()
+            composition.update({"stagnant_tuple": set(returned)})
+        return set(returned)
+
+    saved = (CF.gated_source_walls, CF.stagnant_tuple_units,
+             CF._units_with_unchained_bodies, CF._ladder_saturated_units,
+             CF.spendable_information_frontier_units)
+    CF.gated_source_walls = fake_gate
+    CF.stagnant_tuple_units = lambda con_: {u: 1.0 for u in pool}
+    CF._units_with_unchained_bodies = lambda con_: set(exempt)
+    CF._ladder_saturated_units = lambda con_: set()
+    CF.spendable_information_frontier_units = lambda *a, **k: set()
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled", wave="gate_lift_w",
+            force=False, include_claimed=True, limit=10, no_reopen=True,
+            log_reopen=False, _no_seed=True)
+        out = CF.select_units(con, args)
+    finally:
+        (CF.gated_source_walls, CF.stagnant_tuple_units,
+         CF._units_with_unchained_bodies, CF._ladder_saturated_units,
+         CF.spendable_information_frontier_units) = saved
+        con.close()
+
+    got = {f"{r['module']}:{r['name']}" for r in out}
+    assert got == exempt, (got, exempt)
+    # The gate's own return value was never mutated: downstream seeder gates still see the
+    # full wall set, so #2226 cannot regress into a wrong-bag seed.
+    assert returned == pool, returned
+
+
+def check_source_wall_exhaustion_names_the_gate_that_owns_the_pool():
+    """A gate that owns the entire pool must say so, not just "cycle exhausted".
+
+    auto216's stop row carried `selection_exhaustion` with `source_walls_deferred=803` and
+    nothing about the 744-unit pool the gate had just removed, so the only visible symptom
+    was `selected=1`.  Report pool-before / exempt / pool-after and the owning component.
+    """
+    import contextlib
+    import io
+    import json
+
+    import candidate_factory as CF
+
+    names = [f"__gate_owner_{i}" for i in range(4)]
+    pool = {f"main:{n}" for n in names}
+    con = _wall_gate_fixture(names)
+    comp: dict[str, set[str]] = {}
+
+    saved = (CF._units_with_unchained_bodies, CF._ladder_saturated_units,
+             CF.spendable_information_frontier_units)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._ladder_saturated_units = lambda con_: set()
+    CF.spendable_information_frontier_units = lambda *a, **k: set()
+    try:
+        # Exercise the REAL gate: a repeated tuple with no spendable newer evidence is
+        # exactly the auto216 composition.  `stagnant_tuple_units` is the only component.
+        saved_tuple = CF.stagnant_tuple_units
+        CF.stagnant_tuple_units = lambda con_: {u: 1.0 for u in pool}
+        try:
+            gated = CF.gated_source_walls(con, composition=comp)
+        finally:
+            CF.stagnant_tuple_units = saved_tuple
+        assert gated == pool, gated
+        assert set(comp.get("stagnant_tuple") or ()) == pool, comp
+
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled", wave="gate_owner_w",
+            force=False, include_claimed=True, limit=10, no_reopen=True,
+            log_reopen=True, _no_seed=True)
+        CF.stagnant_tuple_units = lambda con_: {u: 1.0 for u in pool}
+        try:
+            report = io.StringIO()
+            with contextlib.redirect_stdout(report):
+                out = CF.select_units(con, args)
+        finally:
+            CF.stagnant_tuple_units = saved_tuple
+    finally:
+        (CF._units_with_unchained_bodies, CF._ladder_saturated_units,
+         CF.spendable_information_frontier_units) = saved
+        con.close()
+
+    assert out == [], out
+    payloads = [json.loads(line) for line in report.getvalue().splitlines()
+                if line.strip().startswith("{")
+                and '"selection_exhaustion"' in line]
+    assert payloads, report.getvalue()
+    payload = payloads[-1]
+    assert payload["pool_before_wall_gate"] == 4, payload
+    assert payload["wall_exempted"] == 0, payload
+    assert payload["pool_after_wall_gate"] == 0, payload
+    assert payload["wall_gate_composition"] == {"stagnant_tuple": 4}, payload
+    assert payload["wall_gate_owner"] == "stagnant_tuple", payload
+    assert payload["source_walls_deferred"] == 4, payload

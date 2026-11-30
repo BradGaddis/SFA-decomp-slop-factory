@@ -724,7 +724,11 @@ def selection_exhaustion_payload(
         unchained_pool: set[str] | None = None,
         effective_exhaustion: bool = False,
         claim_starved: bool = False,
-        chronic_repeat_deferred: set[str] | None = None) -> dict:
+        chronic_repeat_deferred: set[str] | None = None,
+        pool_before_wall_gate: int | None = None,
+        wall_exempted: int | None = None,
+        pool_after_wall_gate: int | None = None,
+        wall_gate_composition: dict[str, set[str]] | None = None) -> dict:
     """Machine-readable reason a sweep had no productive cells left.
 
     auto157 passes 7-9 selected 0 units: 229-231 source-wall cells were deferred, four
@@ -740,6 +744,8 @@ def selection_exhaustion_payload(
     pass rather than reported as a frontier stop.
     """
     dropped = {k: sorted(v) for k, v in sorted((close_dropped or {}).items()) if v}
+    composition = {k: len(v) for k, v in sorted((wall_gate_composition or {}).items()) if v}
+    owning_gate = (max(composition, key=composition.get) if composition else None)
     return {
         "kind": "selection_exhaustion",
         "reason": reason,
@@ -758,6 +764,11 @@ def selection_exhaustion_payload(
         "effective_exhaustion": bool(effective_exhaustion),
         "claim_starved": bool(claim_starved),
         "chronic_repeat_deferred": sorted(chronic_repeat_deferred or ()),
+        "pool_before_wall_gate": pool_before_wall_gate,
+        "wall_exempted": wall_exempted,
+        "pool_after_wall_gate": pool_after_wall_gate,
+        "wall_gate_owner": owning_gate,
+        "wall_gate_composition": composition,
     }
 
 
@@ -863,7 +874,8 @@ def section_source_lag_units(con: sqlite3.Connection) -> dict[str, float]:
 
 
 def gated_source_walls(con: sqlite3.Connection,
-                       wall_ts: dict[str, float] | None = None) -> set[str]:
+                       wall_ts: dict[str, float] | None = None,
+                       composition: dict | None = None) -> set[str]:
     """Handoff walls whose ledger has NOT moved since the wall was recorded.
 
     Newer ledger evidence is a genuine re-open: auto152's main:auto_fn_8002731C_text was
@@ -877,6 +889,8 @@ def gated_source_walls(con: sqlite3.Connection,
     Also gate latest candidate rows that already carry the nc wall signal (same predicate as
     cand_search.no_compiling_body_wall, size_equal==0) so the first encounter is deferred.
     """
+    if composition is not None:
+        composition.clear()
     wall_ts = dict(source_wall_units(con) if wall_ts is None else wall_ts)
     # One-pass-lag guard: gate latest candidate rows already classified as nc wall.
     try:
@@ -972,10 +986,17 @@ def gated_source_walls(con: sqlite3.Connection,
                             if section_lag else set())
     except Exception:  # noqa: BLE001 - a gate hint must never stop a sweep
         section_informed = set()
-    return ((set(wall_ts) - informed) | atlas_blocked | stagnant
-            | (set(bag_lag) - bag_informed)
-            | (set(section_lag) - section_informed)
-            | (set(repeated) - repeated_informed))
+    parts = {
+        "source_wall": set(wall_ts) - informed,
+        "atlas_no_compiling_body": set(atlas_blocked),
+        "stagnant_close": set(stagnant),
+        "bag_source_lag": set(bag_lag) - bag_informed,
+        "section_source_lag": set(section_lag) - section_informed,
+        "stagnant_tuple": set(repeated) - repeated_informed,
+    }
+    if composition is not None:
+        composition.update(parts)
+    return set().union(*parts.values())
 
 
 def terminal_bag_source_walls(con: sqlite3.Connection,
@@ -2675,15 +2696,41 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # sweep.  Filter the whole pool (not just `done`) so neither the fresh set nor the cycle
     # fallback can re-derive a body a fixer chain cannot change.  Explicit units, --force
     # and locked windows are operator decisions and still override the gate.
+    #
+    # THE LEVER THIS GATE WITHHELD (auto216): `stagnant_tuple_units` grew until it covered
+    # 715 of the 744 open units, so the gate emptied the pool, `select_units` returned 1
+    # unit against `--limit 10`, and seven of eight workers had nothing to do for three
+    # consecutive dry passes.  The units it removed still owned the experiment the ladder
+    # exists to spend: 191 of them had a source-backed, size-equal body that was measured
+    # and never chained.  A stale tuple is a reason to CHANGE the experiment, not to drop
+    # the unit (that is `_units_with_unchained_bodies`' own contract), so exempt exactly
+    # those units from the ROW filter.  `wall_blocked` keeps its full membership for the
+    # seeder gates, the close frontier and the exhaustion payload, because #2226's wrong-bag
+    # protection is built on it.
     wall_blocked: set[str] = set()
+    wall_exempted: set[str] = set()
+    wall_gate_composition: dict[str, set[str]] = {}
+    pool_before_wall_gate = len(rows)
+    pool_after_wall_gate = len(rows)
+    pool_names_wall = {f"{r['module']}:{r['name']}" for r in rows}
+    # Hoisted: the gate lift and the ranking below need the same repeat-spend verdict, and
+    # every non-force pass already paid for it at the ranking step.
+    chronic = set() if getattr(args, "force", False) else chronic_repeat_units(con)
+    _uch_all = _units_with_unchained_bodies(con)
     if not explicit and not getattr(args, "force", False) and not windowed:
-        wall_blocked = gated_source_walls(con)
+        wall_blocked = gated_source_walls(con, composition=wall_gate_composition)
+        pool_names = pool_names_wall
         if wall_blocked:
+            wall_exempted = (_uch_all - chronic) & wall_blocked & pool_names
+            row_gate = wall_blocked - wall_exempted
             rows = [r for r in rows
-                    if f"{r['module']}:{r['name']}" not in wall_blocked]
+                    if f"{r['module']}:{r['name']}" not in row_gate]
+            pool_after_wall_gate = len(rows)
             if getattr(args, "log_reopen", True):
+                exempt_note = (f" ({len(wall_exempted)} exempt: unspent unchained body)"
+                               if wall_exempted else "")
                 print(f"selection: {len(wall_blocked)} source-wall handoff unit(s) "
-                      "deferred to lane work", flush=True)
+                      f"deferred to lane work{exempt_note}", flush=True)
     done = set()
     try:
         # Explicit invalidation (factory_invalidate): the row says its inputs changed, so
@@ -2824,13 +2871,13 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # last (never dropped), and a non-saturated unit keeps its requested position in between.
     # Measured 2026-11-18.
     saturated = set() if getattr(args, "force", False) else _ladder_saturated_units(con)
-    unchained = _units_with_unchained_bodies(con) if saturated else set()
+    unchained = set(_uch_all) if saturated else set()
     # DEFECT #1921: an unchained body whose last N chained waves all reproduced the
     # identical best tuple is not a spendable lever.  Remove those units from the
     # unchained ranking (they fall to the last tier if other live evidence selects them)
     # and report them so the supervisor can publish ONE source handoff.  `_uch` is
     # subtracted below too: its `or` fallback would otherwise re-introduce them.
-    chronic = set() if getattr(args, "force", False) else chronic_repeat_units(con)
+    # `chronic` is computed once, above the wall gate, which needs the same verdict.
     chronic_deferred: set[str] = set()
     if chronic:
         unchained -= chronic
@@ -3271,7 +3318,12 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             cycle_gated=cycle_gated,
             selected=set(),
             claim_starved=claim_starved,
-            chronic_repeat_deferred=chronic_deferred)), flush=True)
+            chronic_repeat_deferred=chronic_deferred,
+            pool_before_wall_gate=pool_before_wall_gate,
+            wall_exempted=len(wall_exempted),
+            pool_after_wall_gate=pool_after_wall_gate,
+            wall_gate_composition={
+                k: v & pool_names_wall for k, v in wall_gate_composition.items()})), flush=True)
     if args.limit:
         out = out[:args.limit]
     # DEFECT #1852/#1853: a populated pass can still be effectively exhausted, but ONLY
@@ -3476,7 +3528,12 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             cycle_gated=True,
             selected=selected_full,
             effective_exhaustion=True,
-            chronic_repeat_deferred=chronic_deferred)), flush=True)
+            chronic_repeat_deferred=chronic_deferred,
+            pool_before_wall_gate=pool_before_wall_gate,
+            wall_exempted=len(wall_exempted),
+            pool_after_wall_gate=pool_after_wall_gate,
+            wall_gate_composition={
+                k: v & pool_names_wall for k, v in wall_gate_composition.items()})), flush=True)
     if chronic_deferred and getattr(args, "log_reopen", True):
         # DEFECT #1921: independent of exhaustion.  A productive pass (auto167 pass 1:
         # 7 material gains and 29 selected) is the common case and must still publish
