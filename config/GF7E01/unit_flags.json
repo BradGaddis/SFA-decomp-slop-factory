@@ -5748,8 +5748,11 @@
   "on"
  ],
  "auto_fn_800958A8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-use_lmw_stmw",
+  "off"
  ],
  "auto_fn_80095C00_text": [
   "-Cpp_exceptions",
@@ -41720,6 +41723,13 @@
   "-opt",
   "nocse",
   "-Cpp_exceptions",
+  "off"
+ ],
+ "main:auto_fn_800958A8_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-use_lmw_stmw",
   "off"
  ]
 }
