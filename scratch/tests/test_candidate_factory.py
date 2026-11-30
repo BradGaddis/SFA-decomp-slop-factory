@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sqlite3
 import sys
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,6 +56,46 @@ def check_packaged_verdict_decides_installable():
     src = (ROOT / "tools" / "cand_search.py").read_text()
     assert "packaged_exact" in src, "the packaged re-measure is not consulted"
     assert "best[\"installable\"] = True" not in src, "the false green came back"
+
+
+def check_close_order_spends_the_sweep_on_live_close_cells():
+    """`--order close` must lead with the best live cell, then the most cells.
+
+    auto136 (2026-11-21) stopped on a 5-wave 0-net streak while 108 open units still owned
+    366 live close cells at SFA_CLOSE_MIN_SEQ=70; --order p selected high-P(install) units
+    that had no live cell.  Counting cells (auto137) gave +9 gains / 1 loss over 7 waves -
+    4x the yield - but then hit a 4-wave 0-net streak once the high-yield cells were gone
+    (366 -> 120 live cells; only 3 at 100%, rest 70-80%).  A pure count rank treats four
+    75% cells as better than one 100% cell, so rank by BEST cell seq first, count second,
+    P(install) last.  Zero-cell units STILL in the sweep (they need lift/repair levers).
+    """
+    import candidate_factory as CF
+
+    names = ("no_cell_high_p", "low_cells", "one_100_cell", "four_75_cells")
+    rows = [{"module": "main", "name": n, "text_size": 100} for n in names]
+    base = [{"module": "main", "name": n, "text_size": 100} for n in names]
+    saved = (CF._order_by_probability, CF._live_close_cell_stats)
+    try:
+        CF._order_by_probability = lambda con, r: list(base)
+        CF._live_close_cell_stats = lambda con, r: {
+            "main:four_75_cells": (4, 75.0),   # more cells, lower yield
+            "main:one_100_cell": (1, 100.0),   # fewer cells, higher yield -> leads
+            "main:low_cells": (3, 72.0),
+        }
+        out = CF._order_by_close(None, rows)
+        got = [r["name"] for r in out]
+        assert got == ["one_100_cell", "four_75_cells", "low_cells", "no_cell_high_p"], got
+        # No unit is dropped and none is invented, even when there are no live cells.
+        assert sorted(r["name"] for r in CF._order_by_close(None, rows)) == sorted(names)
+        CF._live_close_cell_stats = lambda con, r: {}
+        assert [r["name"] for r in CF._order_by_close(None, rows)] == \
+            [r["name"] for r in base], "no live cells must keep the P(install) order"
+    finally:
+        (CF._order_by_probability, CF._live_close_cell_stats) = saved
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert '"close"' in src and "_order_by_close" in src
+    assert "cand_search.lever_failure_key(unit, \"close\", sig)" in src
 
 
 def check_select_units_skips_a_recently_searched_unit():
@@ -166,6 +207,130 @@ def check_close_tail_failure_memo_stops_the_zero_yield_recompile():
         "close_tail failures must not share the stage-0 close memo namespace"
 
 
+def check_close_tail_offers_the_packaging_rung():
+    """DEFECT #2137: text-exact bodies must be offered the packaging fixers.
+
+    auto190_190718 stopped dry with two seq=100 / folded=100 / size-equal bodies whose only
+    residues were packaging: m9:fn_12_3924 ("relocations differ from retail") and
+    main:auto_fn_800672D8_text ("extab: contents differ; symbol .text in .text metadata
+    differs").  Both were re-derived in auto188/189/190.  The two close-tail ladders named
+    only eight fixers and never reloc_adopt_equal / extab_sym_name / sym_bind_fix /
+    sym_value_adopt - the exact tools for those residues.  The rung list must live in ONE
+    place beside CLOSE_TIER (the old hand-copied tuple drifted), be offered by BOTH ladders,
+    and the post-tail copy must stay gated on a text-exact body so ten no-op fixers are not
+    paid for on a body that still owes words.
+    """
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.protofast import CLOSE_PACKAGE
+
+    for fixer in ("reloc_adopt_equal", "extab_sym_name", "sym_bind_fix",
+                  "sym_value_adopt", "extab_fpstate", "extab_len", "drop_data"):
+        assert fixer in CLOSE_PACKAGE, fixer
+
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert src.count('("package", _PKG)') == 2, \
+        "both close-tail ladders must offer the packaging rung"
+    assert src.count("from handlers.protofast import CLOSE_PACKAGE as _PKG") == 2, \
+        "both close-tail ladders must read the one canonical rung list"
+    assert 'float(best.get("seq_exact") or 0) < 99.99' in src, \
+        "the post-tail packaging rung must stay gated on a text-exact body"
+    ce = (ROOT / "tools" / "close_exact_wave.py").read_text()
+    assert "CLOSE_PACKAGE" in ce and "from handlers.protofast import" in ce, \
+        "close_exact_wave must share the canonical rung list, not hold a second copy"
+    assert "CLOSE_PACKAGE = [" not in ce, \
+        "a local CLOSE_PACKAGE definition would drift from the factory"
+
+
+def check_close_tail_breaks_the_extab_gate_cycle():
+    """DEFECT #2141: a text-exact body must get the retail-derived rename in ORDER.
+
+    auto191_195926 stopped dry with main:auto_fn_800672D8_text at seq=100 / folded=100 /
+    size-equal: stale 8-byte extab (2148000000000000 vs retail 280a000000000000), 18 stale
+    .rela.text offsets, `@61` where retail names `@etb_800068F0`, and two `.text` symbols with
+    st_value 4 vs retail's 0. savereg_extab refuses while a relocation differs, reloc_canon
+    cannot prove the names equal, and sym_meta_adopt refuses while extab is stale. The #2137
+    package rung ran in auto191 and could not break the cycle: canonical order puts
+    reloc_adopt_equal after the extab gates and omits the rename entirely.
+
+    The fix is a sixth rung built from a canonical tuple and priced in explicit order, with
+    the same text-exact gate as `package`. Losing the order silently restores the cycle.
+    """
+    import sys
+
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.protofast import CLOSE_EXTAB_BREAK, strip_packaging_post
+
+    assert CLOSE_EXTAB_BREAK == (
+        "extab_rename_adopt", "reloc_adopt_equal", "savereg_extab",
+        "extab_sym_name", "section_index_adopt", "sym_meta_adopt"), \
+        "rename must precede reloc offsets, which must precede extab and metadata"
+
+    pf = (ROOT / "tools" / "mcp" / "handlers" / "protofast.py").read_text()
+    assert '"extab_rename_adopt": ("w_extab_rename_adopt.py", "cr")' in pf, \
+        "the gate-cycle breaker must be reachable by a fixer-name chain"
+    assert (ROOT / "tools" / "w_extab_rename_adopt.py").is_file(), \
+        "the retail-derived rename wrapper must exist"
+
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert src.count('("extab_break", _EXT)') == 2, \
+        "both close-tail ladders must offer the gate-cycle rung"
+    assert src.count("from handlers.protofast import CLOSE_EXTAB_BREAK as _EXT") == 2, \
+        "both ladders must read the one canonical tail"
+    assert src.count('_rung == "extab_break" and (not _EXT') == 1, \
+        "the post-tail copy must stay gated on a text-exact body"
+    assert src.count("from handlers.protofast import last_mile_post as _last_mile") == 2, \
+        "both ladders must price this rung with the proven last-mile post"
+    assert "_strip_pkg" not in src, \
+        "a strip-only handoff post loses the text phase and fails install_units"
+    assert src.count("_last_mile(") == 2, \
+        "both ladders must call the shared last-mile builder"
+
+    ce = (ROOT / "tools" / "close_exact_wave.py").read_text()
+    assert "from handlers.protofast import last_mile_post" in ce, \
+        "the last-mile tool must share the factory's proven post builder"
+    assert "CLOSE_EXTAB_BREAK" not in ce, \
+        "the canonical tail must live in one place, beside CLOSE_PACKAGE"
+
+    # Runtime check of the strip boundary: the installer runs a manifest post as ONE shell
+    # command, so a stored failed packaging step must not survive into a handoff post, while
+    # the text phase (what made .text equal) must remain.
+    post = ("$python tools/post_step.py --object o.o --name reg_split -- true"
+            " && $python tools/post_step.py --object o.o --name autolink_extab -- false"
+            " && $python tools/post_step.py --object o.o --name sym_meta_adopt -- false"
+            " && $python tools/post_step.py --object o.o --name insdel_word -- true")
+    clean = strip_packaging_post(post)
+    assert "--name reg_split" in clean and "--name insdel_word" in clean
+    assert "autolink_extab" not in clean and "sym_meta_adopt" not in clean
+
+    # Lock the BUILDER shape, not just its call sites: the stored text phase must be replayed
+    # (otherwise install_units sees extra=['.sdata2']), packaging must be canonical, and the
+    # gate-cycle tail must be explicit so the rename precedes reloc_adopt_equal.
+    import handlers.protofast as PF  # noqa: PLC0415
+    seen = []
+
+    def fake_chain(unit, src, fixes=None, **kw):
+        seen.append((list(fixes or []), kw.get("order", "canonical")))
+        return {"command": "CMD%d" % len(seen)}
+
+    saved_chain, saved_cache = PF.post_chain, PF._LAST_MILE_CACHE
+    PF.post_chain = fake_chain
+    PF._LAST_MILE_CACHE = {}
+    try:
+        built = PF.last_mile_post("u", "p.c", "GC/1.3", ["-O4,p"], post)
+        assert built == "CMD1 && CMD2", built
+        base_fixers, base_order = seen[0]
+        tail_fixers, tail_order = seen[1]
+        assert base_order == "canonical" and tail_order == "explicit", seen
+        assert "reg_split" in base_fixers and "insdel_word" in base_fixers, base_fixers
+        assert "autolink_extab" not in base_fixers and "sym_meta_adopt" not in base_fixers
+        assert all(f in base_fixers for f in PF.CLOSE_PACKAGE), base_fixers
+        assert tail_fixers == list(PF.CLOSE_EXTAB_BREAK), tail_fixers
+    finally:
+        PF.post_chain, PF._LAST_MILE_CACHE = saved_chain, saved_cache
+
+
 def check_close_frontier_reopens_a_measured_body_under_no_reopen():
     """A >=95%-measured cell with stored source is an untried install verdict, not a repeat.
 
@@ -200,16 +365,166 @@ def check_close_frontier_reopens_a_measured_body_under_no_reopen():
     args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
                               wave="closefront_wave", force=False, include_claimed=True,
                               limit=0, no_reopen=True)
-    rows = CF.select_units(con, args)
-    names = [r["name"] for r in rows]
-    assert names[0] == "__closefront_test", names
-    assert "__matched_test" not in names, "a matched unit is already in the build"
-    # A direct test of the helper pins the epoch rule: an OLD cell must not reopen.
-    con.execute("UPDATE body_measure SET ts=? WHERE unit='main:__closefront_test'",
-                (now - 120,))
-    assert CF.close_frontier_units(
-        con, {"main:__closefront_test"},
-        {"main:__closefront_test": now - 60}) == set()
+    # #2161: the age gate now requires a LIVE close cell.  Stub the liveness oracle so
+    # this test still pins the epoch rule in isolation.
+    saved_live = CF._live_close_cell_stats
+    try:
+        CF._live_close_cell_stats = lambda con_, rows: {"main:__closefront_test": (1, 98.0)}
+        rows = CF.select_units(con, args)
+        names = [r["name"] for r in rows]
+        assert names[0] == "__closefront_test", names
+        assert "__matched_test" not in names, "a matched unit is already in the build"
+        # A direct test of the helper pins the epoch rule: an OLD cell must not reopen.
+        con.execute("UPDATE body_measure SET ts=? WHERE unit='main:__closefront_test'",
+                    (now - 120,))
+        assert CF.close_frontier_units(
+            con, {"main:__closefront_test"},
+            {"main:__closefront_test": now - 60}) == set()
+    finally:
+        CF._live_close_cell_stats = saved_live
+
+
+def check_unmemoized_close_cell_reopens_an_old_cooldown_excluded_unit():
+    """An OLD but unmemoized close cell is still an owed install verdict (auto140, 2026-11-21).
+
+    `close_frontier_units` reopens only cells newer than the last candidate row, but 191 open
+    units owned 711 live cells and three probed units (main:__init_data at 100.0,
+    main:auto_fn_80072D9C_text at 98.43, m8:fn_11_35E6C at 97.73) had bm.ts BEFORE that row
+    with memo_failed=False.  `close` ran in 1 of 7 waves and produced all 3 net gains.
+    Liveness must therefore be age-blind but still memo-aware: a cell that already failed
+    reverify must not be retried.
+    """
+    import time
+
+    import cand_search as CS
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL,"
+                " size_equal INT, ts REAL)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    # Both cells are TWO HOURS OLDER than the last candidate row and have stored source;
+    # only the second has a recorded close reverify failure.
+    for unit, sha, seq in (("main:__oldcell_test", "aaa111", 98.0),
+                           ("main:__failedcell_test", "bbb222", 99.0)):
+        con.execute("INSERT INTO body_measure VALUES (?, ?, ?, 1, ?)",
+                    (unit, sha, seq, now - 7200))
+        con.execute("INSERT INTO w_cand_src VALUES (?, ?, 'int x;')", (unit, sha))
+
+    failed_sig = "|".join(["bbb222", "GC/3.0a3",
+                           CS.normalise_flags(" ".join(CS._flags("-O4,p") or [])), ""])
+    failed_key = CS.lever_failure_key("main:__failedcell_test", "close", failed_sig)
+    saved = (CS._closeable_bodies, CS._lever_failure_get, CS.CLOSE_MIN_SEQ)
+    try:
+        CS.CLOSE_MIN_SEQ = 70.0
+        CS._closeable_bodies = lambda unit, limit=None: {
+            "main:__oldcell_test": [{"sha1": "aaa111", "compiler": "GC/3.0a3",
+                                     "flags": "-O4,p", "post": "", "seq_exact": 98.0}],
+            "main:__failedcell_test": [{"sha1": "bbb222", "compiler": "GC/3.0a3",
+                                        "flags": "-O4,p", "post": "", "seq_exact": 99.0}],
+        }.get(unit, [])
+        CS._lever_failure_get = lambda key: key == failed_key
+
+        assert set(CF._live_close_cell_stats(con, [
+            {"module": "main", "name": "__oldcell_test"},
+            {"module": "main", "name": "__failedcell_test"},
+        ])) == {"main:__oldcell_test"}, "a memoized-failed cell is not live"
+
+        done = {"main:__oldcell_test", "main:__failedcell_test", "main:__nocell_test"}
+        assert CF.unmemoized_close_frontier_units(con, done) == {"main:__oldcell_test"}
+        # The two gates are distinct: the age-based gate still rejects the very same cell.
+        assert CF.close_frontier_units(
+            con, {"main:__oldcell_test"},
+            {"main:__oldcell_test": now}) == set()
+    finally:
+        (CS._closeable_bodies, CS._lever_failure_get, CS.CLOSE_MIN_SEQ) = saved
+
+
+def check_close_frontier_does_not_reopen_dead_cells():
+    """#2161: an age-newer >=95 cell with no LIVE verdict is not owed a reverify.
+
+    auto196_094926 force-reopened five units whose only >=95% size-equal cells were
+    memoized close failures or objective-dominated wrong-bag bodies.  They burned
+    590.5 s in `post` and 103.5 s in `lift` for ZERO improvements and then produced
+    terminal source walls.  The age gate must intersect the liveness oracle, not
+    union with it.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL,"
+                " size_equal INT, ts REAL)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    for name in ("__aged_dead_test", "__aged_live_test"):
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0)",
+                    (full, now - 7200))
+        con.execute("INSERT INTO body_measure VALUES (?, 'aaa111', 99.0, 1, ?)",
+                    (full, now - 60))
+        con.execute("INSERT INTO w_cand_src VALUES (?, 'aaa111', 'int x;')", (full,))
+    done = {"main:__aged_dead_test", "main:__aged_live_test"}
+    last = {u: now - 7200 for u in done}
+    saved = CF._live_close_cell_stats
+    try:
+        CF._live_close_cell_stats = lambda con_, rows: {"main:__aged_live_test": (1, 99.0)}
+        assert CF.close_frontier_units(con, done, last) == {"main:__aged_live_test"}
+        args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                                  wave="closefront_2161", force=False, include_claimed=True,
+                                  limit=0, no_reopen=True)
+        names = [r["name"] for r in CF.select_units(con, args)]
+        assert names == ["__aged_live_test"], names
+    finally:
+        CF._live_close_cell_stats = saved
+
+
+def check_select_units_reopens_an_old_live_close_cell_without_new_info():
+    """select_units must union the age-blind frontier BEFORE the cooldown filter (auto140).
+
+    A/B: with the union present the old-cell unit is selected (and prioritized); with it
+    disabled the cooldown-excluded unit stays excluded and the wave surfaces exhaustion.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    for name in ("__oldcell_wave_test", "__nocell_wave_test"):
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0)",
+                    (f"main:{name}", now - 60))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="closefront_age_wave", force=False, include_claimed=True,
+                              limit=0, no_reopen=True)
+    saved = CF._live_close_cell_stats
+    try:
+        CF._live_close_cell_stats = lambda con_, rows: {
+            "main:__oldcell_wave_test": (2, 98.0)}
+        names = [r["name"] for r in CF.select_units(con, args)]
+        assert names == ["__oldcell_wave_test"], names
+        saved_helper = CF.unmemoized_close_frontier_units
+        try:
+            CF.unmemoized_close_frontier_units = lambda con_, done: set()
+            assert CF.select_units(con, args) == [], \
+                "without the age-blind union both cooldown-excluded units stay out"
+        finally:
+            CF.unmemoized_close_frontier_units = saved_helper
+    finally:
+        CF._live_close_cell_stats = saved
 
 
 def check_cycle_only_resweeps_units_with_newer_ledger_evidence():
@@ -313,6 +628,64 @@ def check_cycle_new_ledger_evidence_overrides_no_gain_cooldown():
     assert CF.select_units(con, args) == []
 
 
+def check_cycle_cooled_spendable_units_are_not_hidden_by_one_uncooled_unit():
+    """DEFECT #1919: cooldown must not hide a spendable ledger after the first hit.
+
+    auto167 pass 2 had 28 spendable open units, 27 of them no-net-cooled, but the old
+    cycle applied the NEW-info gate to `aged` (base minus no_gain) first and only fell
+    back to `base` when `aged` had no informed unit.  One non-cooled informed cell was
+    enough to hide all 27 cooled cells: two units were selected, 653.48 CPU-s spent,
+    zero gains, dry stop.  Newer spendable evidence overrides cooldown regardless of
+    how many uncooled informed cells exist.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+    ):
+        con.execute(ddl)
+    fresh = "main:__fresh_informed_test"
+    cooled_a = "main:__cooled_informed_a"
+    cooled_b = "main:__cooled_informed_b"
+    con.execute("INSERT INTO unit VALUES ('main','__fresh_informed_test','asm',100,1)")
+    con.execute("INSERT INTO candidate VALUES ('w0',?,?,0,90.0,1,0)", (fresh, now - 60))
+    for unit, name in ((cooled_a, "__cooled_informed_a"),
+                       (cooled_b, "__cooled_informed_b")):
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        # Two completed no-gain waves -> the no_gain cooldown query matches this unit.
+        for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
+            con.execute("INSERT INTO candidate VALUES (?,?,?,0,90.0,1,0)", (wave, unit, ts))
+            con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+    # All three have evidence newer than their last candidate row.  One is uncooled;
+    # two are cooled.  All three are spendable and must be ranked.
+    for unit in (fresh, cooled_a, cooled_b):
+        con.execute("INSERT INTO finding_unit VALUES ('main',?,?)",
+                    (unit.split(":", 1)[1], now - 30))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="cooled_spendable_wave", force=False,
+                              include_claimed=True, limit=50, no_reopen=True)
+    names = {r["name"] for r in CF.select_units(con, args)}
+    assert names == {"__fresh_informed_test", "__cooled_informed_a",
+                     "__cooled_informed_b"}, names
+    # With the cooled units' evidence removed, only the uncooled informed cell remains.
+    con.execute("DELETE FROM finding_unit WHERE unit IN (?,?)",
+                ("__cooled_informed_a", "__cooled_informed_b"))
+    names = {r["name"] for r in CF.select_units(con, args)}
+    assert names == {"__fresh_informed_test"}, names
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "cooled by no-net but overridden" in src
+
+
 def check_cycle_unchained_body_fallback_when_informed_pool_is_matched():
     """An unchained measured body is still work after the informed OPEN pool is consumed.
 
@@ -333,7 +706,8 @@ def check_cycle_unchained_body_fallback_when_informed_pool_is_matched():
     for ddl in (
         "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
         "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
-        " size_equal INT, installable INT, asm_block INT DEFAULT 0)",
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
         "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
         " finished REAL, cpu_s REAL)",
         "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
@@ -346,6 +720,11 @@ def check_cycle_unchained_body_fallback_when_informed_pool_is_matched():
         con.execute(ddl)
     target = "main:__unchained_fallback_test"
     handed = "main:__handed_unchained_test"
+    # DEFECT #1926: a gate-filtered pool of ONE unchained body is now withheld as an
+    # exhausted tail.  This regression is about the large pool (auto125 had 304 open
+    # bodies), so keep four eligible units - above EFFECTIVE_EXHAUSTION_MAX_UNITS -
+    # to prove unchained experiments are still spent when real work remains.
+    fillers = [f"main:__unchained_filler{i}_test" for i in range(3)]
     cutoff = "main:__old_cutoff_test"
     # The oldest candidate row sets information_frontier_units' scan cutoff.  Keep it
     # inside the 6 h freshness window so ALL units are 'done' and the cycle actually
@@ -354,8 +733,9 @@ def check_cycle_unchained_body_fallback_when_informed_pool_is_matched():
     con.execute("INSERT INTO unit VALUES ('main','__old_cutoff_test','asm',100,1)")
     con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
                 "VALUES ('w0',?,?,0,80.0,0,0)", (cutoff, now - 1800))
-    for unit, name in ((target, "__unchained_fallback_test"),
-                       (handed, "__handed_unchained_test")):
+    for unit, name in ([(target, "__unchained_fallback_test"),
+                        (handed, "__handed_unchained_test")]
+                       + [(u, u.split(":")[1]) for u in fillers]):
         con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
         # Two completed no-gain waves -> both units are no-net-cooled.
         for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
@@ -367,6 +747,9 @@ def check_cycle_unchained_body_fallback_when_informed_pool_is_matched():
         # evidence" - only the unchained-body fallback can surface it.
         con.execute("INSERT INTO body_measure VALUES (?,?,90.0,1,?,100,100,'')",
                     (unit, "abc", now - 3600))
+        # DEFECT #1907: the body must have reachable source text; otherwise the worker
+        # cannot run the unchained-chain experiment selection ranks it for.
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (unit, "abc", "int x;\n"))
     # One of the two unchained units is already handed off as installable; re-finding it
     # is measured 0 net (auto95_135540) and must be excluded.
     con.execute("INSERT INTO installable_handoff VALUES (?)", (handed,))
@@ -374,7 +757,2281 @@ def check_cycle_unchained_body_fallback_when_informed_pool_is_matched():
                               wave="unchained_wave", force=False, include_claimed=True,
                               limit=50, no_reopen=True)
     names = [r["name"] for r in CF.select_units(con, args)]
-    assert names == ["__unchained_fallback_test"], names
+    assert "__unchained_fallback_test" in names, names
+    assert len(names) == 4, names
+
+
+def check_zero_selection_cycle_emits_structured_exhaustion():
+    """A zero-selection cycle must publish WHY it is empty for the supervisor.
+
+    auto157 passes 7-9 selected 0 units and burned three `--revive-on-dry` passes: the
+    source-wall cells were deferred, four close-frontier cells were dropped by claim and
+    handoff gates, 364 installable cells were excluded, and no informed or unchained open
+    cell remained.  The child already knew all of that; the parent only saw a dry pass.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__zero_selection_test"
+    con.execute("INSERT INTO unit VALUES ('main','__zero_selection_test','asm',100,1)")
+    con.execute("INSERT INTO candidate VALUES ('oldwave',?,?,0)", (unit, now - 1800))
+    # Older ledger evidence: the unit is in the fresh set but has no new information, so
+    # the cycle cannot re-open it and selection must publish exhaustion.
+    con.execute("INSERT INTO body_measure VALUES (?,?,80.0,0,?,10,100,'')",
+                (unit, "abc", now - 3600))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="exhaust_wave", force=False, include_claimed=True,
+                              limit=50, no_reopen=True)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rows = CF.select_units(con, args)
+    assert rows == [], [r["name"] for r in rows]
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    exhaust = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+    assert len(exhaust) == 1, notices
+    assert exhaust[0]["cycle_gated"] is True, exhaust[0]
+    assert exhaust[0]["fresh_set"] == 1, exhaust[0]
+    assert exhaust[0]["informed"] == 0 and exhaust[0]["unchained"] == 0, exhaust[0]
+    # DEFECT #1855: the zero-selection path used to omit unchained_pool, so auto161
+    # reported unchained=42 alongside unchained_pool=0 and the gate census was unusable.
+    assert exhaust[0]["unchained"] == exhaust[0]["unchained_pool"], exhaust[0]
+    assert exhaust[0]["selected"] == 0 and exhaust[0]["selected_units"] == [], exhaust[0]
+    assert exhaust[0]["claim_starved"] is False, exhaust[0]
+
+
+def check_zero_selection_under_live_claims_is_claim_starved():
+    """DEFECT #1855: 900 live claims over 929 cells is not information exhaustion.
+
+    auto161 pass 2 selected zero units because every eligible cell belonged to a live
+    lane. The child already knows that number; it must name the gate so the supervisor
+    serves the lanes with `--include-claimed` instead of rotating orders three times.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE lane_claim(unit TEXT, ts REAL, expires_at REAL, beat REAL, lane TEXT)",
+    ):
+        con.execute(ddl)
+    units = ["main:__claimed_a", "main:__claimed_b"]
+    for i, unit in enumerate(units):
+        con.execute("INSERT INTO unit VALUES ('main',?,?,100,1)",
+                    (f"__claimed_{'ab'[i]}", "asm"))
+        con.execute("INSERT INTO candidate VALUES ('oldwave',?,?,0)", (unit, now - 1800))
+        con.execute("INSERT INTO body_measure VALUES (?,?,80.0,0,?,10,100,'')",
+                    (unit, "abc", now - 3600))
+        con.execute("INSERT INTO lane_claim VALUES (?,?,?,?,?)",
+                    (unit, now - 60, now + 3600, now, "orch_v_v5"))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="claim_wave", force=False, include_claimed=False,
+                              limit=50, no_reopen=True)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rows = CF.select_units(con, args)
+    assert rows == [], [r["name"] for r in rows]
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    exhaust = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+    assert len(exhaust) == 1, notices
+    notice = exhaust[0]
+    assert notice["claim_starved"] is True, notice
+    assert notice["reason"] == "live lane claims dominate", notice
+    assert notice["live_claims"] == 2 and notice["fresh_set"] == 2, notice
+    assert notice["unchained"] == notice["unchained_pool"], notice
+    assert notice["selected"] == 0 and notice["effective_exhaustion"] is False, notice
+
+
+def check_tiny_informed_cycle_tail_emits_effective_exhaustion():
+    """DEFECT #1852: a 1-3 unit informed re-sweep tail is effectively exhausted.
+
+    auto159 passes 2-4 selected 3/1/1 units, each with newer ledger evidence but zero
+    unchained stored bodies and zero progress.  #1849 only emitted a notice at zero
+    selections, so the supervisor rotated close/worst/best over the same tail.  The child
+    must publish the same structured exhaustion with a populated `selected` count.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__tiny_informed_test"
+    con.execute("INSERT INTO unit VALUES ('main','__tiny_informed_test','asm',100,1)")
+    for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
+        con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                    "VALUES (?,?,?,0,90.0,0,0)", (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+    # Ledger evidence newer than this unit's last candidate row: the CYCLE reopens it,
+    # but there is no unchained measured body, so it is the exhausted tail.
+    con.execute("INSERT INTO finding_unit VALUES ('main','__tiny_informed_test',?)",
+                (now - 30,))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="tiny_wave", force=False, include_claimed=True,
+                              limit=50, no_reopen=True)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rows = CF.select_units(con, args)
+    assert [r["name"] for r in rows] == ["__tiny_informed_test"], \
+        [r["name"] for r in rows]
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    exhaust = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+    assert len(exhaust) == 1, notices
+    notice = exhaust[0]
+    assert notice["effective_exhaustion"] is True, notice
+    assert notice["cycle_gated"] is True, notice
+    assert notice["selected"] == 1 and notice["selected_units"] == [unit], notice
+    assert notice["informed"] == 1 and notice["unchained"] == 0, notice
+    assert notice["unchained_pool"] == 0, notice
+
+
+def check_effective_exhaustion_requires_an_empty_unchained_pool():
+    """DEFECT #1853: 39 untried bodies are not exhaustion.
+
+    auto160 pass 1 selected a 3-unit informed tail and emitted effective_exhaustion=true
+    while the same notice reported unchained_pool=39.  The #1852 gate tested only whether
+    a SELECTED unit owned an unchained body, not whether the eligible POOL had one.  The
+    CYCLE gate must also spend on those measured-but-never-chained bodies instead of
+    hiding them behind timestamp-only re-sweeps.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+    informed = "main:__informed_tail"
+    measured = "main:__unchained_pool"
+    con.execute("INSERT INTO unit VALUES ('main','__informed_tail','asm',100,1)")
+    con.execute("INSERT INTO unit VALUES ('main','__unchained_pool','asm',100,1)")
+    for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
+        con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                    "VALUES (?,?,?,0,90.0,0,0)", (wave, informed, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+    # Ledger evidence makes this unit the tiny informed tail.
+    con.execute("INSERT INTO finding_unit VALUES ('main','__informed_tail',?)", (now - 30,))
+    # A DIFFERENT eligible unit owns a measured, never-chained size-equal body.  Three
+    # identical candidate tuples make it saturated, so `unchained` is populated; it is not
+    # informed, so the old gate saw selected_unchained=0 but unchained_pool=1.
+    for i, ts in enumerate((now - 7200, now - 7100, now - 7000)):
+        con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                    "VALUES (?,?,?,0,50.0,1,0)", (f"m{i}", measured, ts))
+    con.execute("INSERT INTO body_measure VALUES (?,?,50.0,1,?,100,100,'')",
+                (measured, "abc", now - 8000))
+    # DEFECT #1907: a source row makes the measured body a spendable experiment.
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (measured, "abc", "int x;\n"))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="pool_wave", force=False, include_claimed=True,
+                              limit=50, no_reopen=True)
+    saved_mtimes = CF._fixer_mtimes
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        CF._fixer_mtimes = saved_mtimes
+    names = [r["name"] for r in rows]
+    # The unchained experiment is now in the pool and the ladder ranks it first.
+    assert names == ["__unchained_pool", "__informed_tail"], names
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    exhaust = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+    assert exhaust == [], notices
+
+
+def check_tiny_unchained_fallback_tail_emits_effective_exhaustion():
+    """DEFECT #1920: a fallback-only 1-of-50 pass must publish its starvation.
+
+    auto167 pass 2 selected 2 units and auto168 pass 2 selected 1 (main:fn_801BA460,
+    40 tries / 45.9 CPU-s at the same 73.58 tuple as seven earlier waves) from the
+    unchained-body fallback with zero spendable informed cells.  The #1852/#1853
+    guard required selected <= informed AND no selected unchained, so neither pass
+    emitted a notice and the supervisor's stop row said selection_exhaustion=null.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT, "
+        " improved INT, ts REAL)",
+    ):
+        con.execute(ddl)
+    unit = "main:__tiny_fallback_test"
+    con.execute("INSERT INTO unit VALUES ('main','__tiny_fallback_test','asm',100,1)")
+    # Two completed no-gain waves cool the unit; the measured body is OLDER than the
+    # last candidate row, so it is not spendable informed evidence - only the
+    # unchained-body fallback can surface it.  Like auto171's main:fn_801CB5F4 the
+    # tries are shape/spell work, NOT corpus-chain waves, so #1921's chronic detector
+    # cannot classify this unit and the fallback is the only lever it has left.
+    for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
+        con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                    "VALUES (?,?,?,0,90.0,1,0)", (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+    con.execute("INSERT INTO body_measure VALUES (?,?,90.0,1,?,100,100,'')",
+                (unit, "abc", now - 3600))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (unit, "abc", "int x;\n"))
+    con.executemany("INSERT INTO candidate_try VALUES (?,?,?,?,0,?)",
+                    [("w2", unit, "shape1", f"lever{i}", now - 60)
+                     for i in range(211)])
+    saved_mtimes = CF._fixer_mtimes
+    saved_stored = CF.stored_cell_lever_seed
+    saved_piece = CF.piece_lever_seed
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    # This case verifies withholding, not seeding.  DEFECT #1951 now seeds the withheld
+    # tail first, so stub the seeders out to avoid compiling the synthetic unit.
+    CF.stored_cell_lever_seed = lambda *a, **k: []
+    CF.piece_lever_seed = lambda *a, **k: []
+    try:
+        assert unit not in CF.chronic_repeat_units(con)
+        args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                                  wave="tiny_fallback_wave", force=False,
+                                  include_claimed=True, limit=50, no_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        CF._fixer_mtimes = saved_mtimes
+        CF.stored_cell_lever_seed = saved_stored
+        CF.piece_lever_seed = saved_piece
+    # DEFECT #1926: the exhausted tail must be withheld before the worker pays for it.
+    assert rows == [], [r["name"] for r in rows]
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    exhaust = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+    assert len(exhaust) == 1, notices
+    notice = exhaust[0]
+    assert notice["effective_exhaustion"] is True, notice
+    assert notice["reason"] == "tiny unchained-body fallback with no informed lever", notice
+    assert notice["informed"] == 0 and notice["unchained"] == 1, notice
+    assert notice["unchained_pool"] == 1 and notice["selected"] == 1, notice
+    # The withheld unit is published as lane work, and the standalone row keeps the
+    # handoff independent of the supervisor's dry stop.
+    assert notice["chronic_repeat_deferred"] == [unit], notice
+    chronic = [n for n in notices if n.get("kind") == "chronic_repeat_deferred"]
+    assert chronic == [{"kind": "chronic_repeat_deferred", "units": [unit],
+                        "wave": "tiny_fallback_wave"}], notices
+
+
+def check_starved_wall_pool_seeds_a_fresh_piece_lever():
+    """DEFECT #1933: a dry pass must CREATE a spendable lever, not declare exhaustion.
+
+    auto175 pass 1 gained a material improvement; pass 2 selected zero units while
+    209 wall-deferred units still owned residual bodies and every informed cell was
+    claimed or handed off.  Re-ranking could not help - the factory has no enabled
+    source-editing stage - so a seeder must publish a NEW body from the piece corpus
+    and hand that body to this wave's worker.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT, "
+        " improved INT, ts REAL)",
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__piece_seed_test"
+    con.execute("INSERT INTO unit VALUES ('main','__piece_seed_test','asm',100,1)")
+    # Fresh candidate row -> excluded from the primary pool; no stored body -> no
+    # unchained lever; the wall row is newer than every ledger row -> gate-deferred.
+    con.execute("INSERT INTO candidate VALUES ('w1',?,?,0,88.0,1,0,0,'aaa','',1)",
+                (unit, now - 60))
+    con.execute("INSERT INTO source_wall_handoff VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (unit, "bag-source", "w1", now, 88.0, 12, "aaa", "", "",
+                 "BAG SOURCE REWRITE"))
+    calls = []
+
+    def _seed(connection, units, wave, log=True):
+        calls.append((list(units), wave))
+        return [unit]
+
+    saved = CF.piece_lever_seed
+    CF.piece_lever_seed = _seed
+    try:
+        args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                                  wave="piece_seed_wave", force=False,
+                                  include_claimed=False, limit=50, no_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        CF.piece_lever_seed = saved
+    assert [r["name"] for r in rows] == ["__piece_seed_test"], rows
+    assert len(calls) == 1, calls
+    assert calls[0][0] == [unit] and calls[0][1] == "piece_seed_wave", calls
+    notices = [__import__("json").loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    exhaust = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+    assert not [n for n in exhaust if n.get("effective_exhaustion")], notices
+
+
+def check_dry_seed_budget_reaches_both_age_only_and_wall_units():
+    """DEFECT #2160: the piece budget must not be consumed by one source class.
+
+    auto195_034751 spent its entire three-unit piece-seed budget on age-only cells
+    (m2:fn_6_12F44, m4:fn_8_1778, m4:fn_8_40460), all of which answered 'no compatible
+    donor line', while 204 source-wall cells were queued behind them and 161 wall units
+    owned size-equal donor bodies.  A starved pass must sample both classes, and the
+    budget must be large enough to reach the wall tail.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s INT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT, ts REAL)",
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+
+    age_units = []
+    wall_units = []
+    for i in range(4):
+        age = f"main:__seed_age_{i}_2160"
+        wall = f"main:__seed_wall_{i}_2160"
+        age_units.append(age)
+        wall_units.append(wall)
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)",
+                    (age.split(":", 1)[1],))
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)",
+                    (wall.split(":", 1)[1],))
+        # Age-only: old enough to escape the freshness window, no ledger evidence.
+        con.execute("INSERT INTO candidate VALUES ('w0',?,?,0,88.0,0,0,0,'aaa','',1)",
+                    (age, now - 100 * 3600))
+        # Wall-deferred: fresh candidate row, stationary source-wall handoff.
+        con.execute("INSERT INTO candidate VALUES ('w1',?,?,0,88.0,1,0,0,'bbb','',1)",
+                    (wall, now - 60))
+        con.execute("INSERT INTO source_wall_handoff VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (wall, "bag-source", "w1", now - 30 + i, 88.0, 12,
+                     "bbb", "", "", "BAG SOURCE REWRITE"))
+
+    captured = []
+    saved = (CF._stored_cell_seed_order, CF.stored_cell_lever_seed,
+             CF.piece_lever_seed, CF._seedable_units)
+    try:
+        CF._stored_cell_seed_order = lambda *a, **k: []
+        CF.stored_cell_lever_seed = lambda *a, **k: []
+        CF._seedable_units = lambda con, units: list(units)
+
+        def _piece(con, units, wave, log=True):
+            captured.extend(units)
+            return [wall_units[0]]
+
+        CF.piece_lever_seed = _piece
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled",
+            wave="seed_budget_2160", force=False, include_claimed=False,
+            limit=50, no_reopen=True, log_reopen=False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = CF.select_units(con, args)
+    finally:
+        (CF._stored_cell_seed_order, CF.stored_cell_lever_seed,
+         CF.piece_lever_seed, CF._seedable_units) = saved
+
+    budget = CF.PIECE_SEED_MAX_UNITS
+    assert budget >= 8, budget
+    assert len(captured) >= budget, captured
+    assert set(captured[:budget]) & set(age_units), captured[:budget]
+    assert set(captured[:budget]) & set(wall_units), captured[:budget]
+    assert [f"{r['module']}:{r['name']}" for r in rows][0] == wall_units[0], rows
+
+
+def check_age_only_slice_keeps_only_units_with_a_spendable_lever():
+    """DEFECT #1949: two levers in a 50-unit slice must not justify 48 re-derivations.
+
+    auto181 pass 3 selected 50 age-only units.  All 50 had a prior candidate row and none
+    had newer ledger evidence; exactly two owned a source-backed unchained body.  The old
+    all-or-nothing guard saw a non-empty lever set and kept the entire slice, paying
+    3,288.94 CPU-s / 1,478 compiles for 0 gains, 0 remeasurements and 0 installables.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+    import unit_sections
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+        " size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, measured INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT, ts REAL)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    levers = ["main:__age_lever_a", "main:__age_lever_b"]
+    stale_names = [f"main:__age_stale_{i}" for i in range(48)]
+    # Two recently searched, installable-handoff cells make `done` non-empty without
+    # competing for a factory slot: they are excluded as handed-off cells, so the 50
+    # older candidate rows form the fresh pool under test.
+    recent_names = ["main:__age_done_a", "main:__age_done_b"]
+    names = levers + stale_names + recent_names
+    for name in names:
+        module, short = name.split(":", 1)
+        con.execute("INSERT INTO unit VALUES (?,?, 'asm', 100, 1)", (module, short))
+    for i, unit in enumerate(levers + stale_names):
+        wave = f"w{i % 2}"
+        ts = now - 7 * 3600 - i  # older than SEARCH_FRESH_HOURS: the fresh pool
+        con.execute("INSERT INTO candidate VALUES (?,?,?,0,88.0,1,0,0,'aaa','',1)",
+                    (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)",
+                    (wave, ts - 60, ts))
+    for i, unit in enumerate(recent_names):
+        wave = f"done{i}"
+        ts = now - 3600 - i
+        con.execute("INSERT INTO candidate VALUES (?,?,?,0,100.0,1,1,0,'done','',1)",
+                    (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,1,?,?,0)",
+                    (wave, ts - 60, ts))
+    for i, unit in enumerate(levers):
+        sha = f"lever{i:08x}"
+        con.execute("INSERT INTO body_measure VALUES (?,?,'','',90.0,90.0,1,?,100,100,'')",
+                    (unit, sha, now - 10 * 3600))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,'int x;\n')", (unit, sha))
+    saved_mtimes = CF._fixer_mtimes
+    saved_blocked = unit_sections.KNOWN_BUILD_BREAKING
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    unit_sections.KNOWN_BUILD_BREAKING = set()
+    try:
+        args = argparse.Namespace(status="all", class_=None, module=None,
+                                  order="size-asc", wave="age_only_wave", force=False,
+                                  include_claimed=True, limit=50, no_reopen=True,
+                                  plan=True, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        CF._fixer_mtimes = saved_mtimes
+        unit_sections.KNOWN_BUILD_BREAKING = saved_blocked
+    got = {f"{r['module']}:{r['name']}" for r in rows}
+    assert got == set(levers), (len(rows), sorted(got)[:5])
+    assert not [r for r in rows if f"{r['module']}:{r['name']}" in stale_names]
+    notices = [line for line in buf.getvalue().splitlines()
+               if "age-only fresh unit(s) withheld" in line]
+    assert len(notices) == 1 and "48 age-only" in notices[0], notices
+
+
+def check_fresh_live_close_cells_survive_the_age_guard():
+    """DEFECT #2155: a live 100% close cell on a FRESH unit is a spendable lever.
+
+    auto193_020049 spent 467 levers on saturated bodies with ZERO close trials while
+    main:__init_data and main:auto_fn_800B0074_text each owned four live 100% cells.
+    The close-frontier reopen only inspects units in `done`, so those fresh units were
+    age-deferred and then skipped by the top-up.  The worker's own cell predicate is
+    the authority: a unit with a non-memoized close cell must lead the shuffled wave.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+    import unit_sections
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+        " size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, measured INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT, ts REAL)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    close_unit = "main:__fresh_close_test"
+    stale_unit = "main:__fresh_stale_test"
+    done_units = ["main:__done_a", "main:__done_b"]
+    for unit in (close_unit, stale_unit, *done_units):
+        module, short = unit.split(":", 1)
+        con.execute("INSERT INTO unit VALUES (?,?, 'asm', 100, 1)", (module, short))
+    # Both pool units are age-only: their newest candidate row predates the 6 h window.
+    for i, unit in enumerate((close_unit, stale_unit)):
+        wave = f"w{i}"
+        ts = now - 7 * 3600 - i
+        con.execute("INSERT INTO candidate VALUES (?,?,?,0,70.0,0,0,0,'aaa','',1)",
+                    (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts - 60, ts))
+    # Recent installable handoffs make `done` non-empty without competing for a slot.
+    for i, unit in enumerate(done_units):
+        wave = f"done{i}"
+        ts = now - 3600 - i
+        con.execute("INSERT INTO candidate VALUES (?,?,?,0,100.0,1,1,0,'done','',1)",
+                    (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,1,?,?,0)", (wave, ts - 60, ts))
+        con.execute("INSERT INTO installable_handoff VALUES (?)", (unit,))
+    saved = (
+        CF._fixer_mtimes, CF._live_close_cell_stats, CF.close_frontier_units,
+        CF.unmemoized_close_frontier_units, CF._units_with_unchained_bodies,
+        unit_sections.KNOWN_BUILD_BREAKING,
+    )
+    try:
+        CF._fixer_mtimes = lambda: {"fake": 0.0}
+        unit_sections.KNOWN_BUILD_BREAKING = set()
+        # The cell is FRESH, so neither close-frontier reopen can see it.  Only the
+        # worker-equivalent live-cell helper can name it as a lever.
+        CF.close_frontier_units = lambda con_, done_, last_: set()
+        CF.unmemoized_close_frontier_units = lambda con_, done_: set()
+        CF._units_with_unchained_bodies = lambda con_: set()
+        CF._live_close_cell_stats = lambda con_, rows_: {close_unit: (4, 100.0)}
+        args = argparse.Namespace(status="all", class_=None, module=None,
+                                  order="shuffled", wave="fresh_close_wave", force=False,
+                                  include_claimed=True, limit=1, no_reopen=True,
+                                  plan=True, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        (CF._fixer_mtimes, CF._live_close_cell_stats, CF.close_frontier_units,
+         CF.unmemoized_close_frontier_units, CF._units_with_unchained_bodies,
+         unit_sections.KNOWN_BUILD_BREAKING) = saved
+    got = {f"{r['module']}:{r['name']}" for r in rows}
+    assert got == {close_unit}, (len(rows), sorted(got))
+    assert "1 age-only fresh unit(s) withheld" in buf.getvalue(), buf.getvalue()
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "| live_close_units) & pool_full" in src
+    assert "priority = stale_units | reopened | close_frontier | live_close_units" in src
+
+
+def check_live_close_cells_survive_a_source_wall_on_a_dry_pass():
+    """DEFECT #2158: a source wall from priced cells must not hide untried close cells.
+
+    auto194 pass 1 tried two of main:__init_data's four 100% cells and wrote a
+    source-section wall.  Both dry seeders then published nothing and pass 2 ran ZERO units
+    while two cells were still live.  `close` is the highest-yield stage in the project
+    (6.3182 installs/1000s), so the unspent cells are a real fallback lever.
+    """
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    rows = [{"module": "main", "name": name, "text_size": 100}
+            for name in ("__walled", "__handed", "__claimed", "__blocked", "__bag",
+                         "__cooled")]
+    saved = CF._live_close_cell_stats
+    try:
+        CF._live_close_cell_stats = lambda _con, _rows: {
+            "main:__walled": (2, 100.0),
+            "main:__handed": (4, 100.0),
+            "main:__claimed": (1, 99.0),
+            "main:__blocked": (3, 98.0),
+            "main:__bag": (2, 100.0),
+            "main:__cooled": (1, 100.0),
+        }
+        got = CF.close_reverify_fallback_units(
+            con, rows,
+            handed_off={"main:__handed"}, live={"main:__claimed"},
+            blocked={"__blocked"}, wall_blocked={"main:__walled"},
+            bag_walls={"main:__bag"})
+    finally:
+        CF._live_close_cell_stats = saved
+    assert got == {"main:__walled"}, got
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "close_reverify_fallback_units(" in src
+    assert '"kind": "live_close_reverify_fallback"' in src
+    assert ("if (not seeded and (withheld_tail or not out) and not explicit"
+            in src), "the fallback must run only on a dry/withheld pass"
+    assert src.count("withheld_tail = False") >= 2, \
+        "the fallback must clear the withholding before the worker runs"
+
+
+def check_age_deferred_units_get_a_piece_seed_on_a_dry_pass():
+    """DEFECT #1949: a withheld age-only cell must not be stranded forever.
+
+    The guard keeps 48 leverless cells out of a populated sweep.  On the next dry pass the
+    seeder must try to CREATE a lever for them; otherwise those cells have no path back
+    into the factory and the stop row becomes permanent for the rest of the open set.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+    import unit_sections
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+        " size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, measured INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT, ts REAL)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__age_seed_test"
+    done = "main:__age_seed_done"
+    for full in (unit, done):
+        module, name = full.split(":", 1)
+        con.execute("INSERT INTO unit VALUES (?,?,'asm',100,1)", (module, name))
+    # One old candidate row: fresh pool, but no spendable lever.
+    con.execute("INSERT INTO candidate VALUES ('w0',?,?,0,88.0,1,0,0,'aaa','',1)",
+                (unit, now - 7 * 3600))
+    con.execute("INSERT INTO candidate_wave VALUES ('w0',1,0,?,?,0)",
+                (now - 7 * 3600 - 60, now - 7 * 3600))
+    # One recent installable handoff: makes `done` non-empty without competing for a slot.
+    con.execute("INSERT INTO candidate VALUES ('w1',?,?,0,100.0,1,1,0,'done','',1)",
+                (done, now - 3600))
+    con.execute("INSERT INTO candidate_wave VALUES ('w1',1,1,?,?,0)",
+                (now - 3600 - 60, now - 3600))
+
+    calls = []
+
+    def _seed(connection, units, wave, log=True):
+        calls.append((list(units), wave))
+        return [unit]
+
+    saved_seed = CF.piece_lever_seed
+    saved_mtimes = CF._fixer_mtimes
+    saved_blocked = unit_sections.KNOWN_BUILD_BREAKING
+    CF.piece_lever_seed = _seed
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    unit_sections.KNOWN_BUILD_BREAKING = set()
+    try:
+        args = argparse.Namespace(status="all", class_=None, module=None,
+                                  order="size-asc", wave="age_seed_wave", force=False,
+                                  include_claimed=True, limit=50, no_reopen=True,
+                                  plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        CF.piece_lever_seed = saved_seed
+        CF._fixer_mtimes = saved_mtimes
+        unit_sections.KNOWN_BUILD_BREAKING = saved_blocked
+    assert [r["name"] for r in rows] == ["__age_seed_test"], rows
+    assert len(calls) == 1 and calls[0] == ([unit], "age_seed_wave"), calls
+    assert "1 age-only fresh unit(s) withheld" in buf.getvalue(), buf.getvalue()
+
+
+def check_seed_preflight_skips_unbuildable_incumbents():
+    """DEFECT #2133: do not spend a dry seed budget on a body that never built.
+
+    auto189_183302 stopped dry after `stored_cell_lever_seed` priced six built=0 /
+    seq_exact=0 incumbents (m4:fn_8_*) and `piece_lever_seed` then re-tried the first
+    three, all of which died with "base does not compile".  Preflight the pool once in
+    select_units so BOTH seeders start at the first buildable incumbent.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+        " size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, measured INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT, ts REAL)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, suffix TEXT, seq_exact REAL, ts REAL, installable INT,"
+        " asm_block INT, built INT)",
+    ):
+        con.execute(ddl)
+    bad = [f"main:__seed_preflight_bad{i}" for i in range(3)]
+    good = "main:__seed_preflight_good"
+    done = "main:__seed_preflight_done"
+    for full in bad + [good, done]:
+        module, name = full.split(":", 1)
+        con.execute("INSERT INTO unit VALUES (?,?,'asm',100,1)", (module, name))
+    # Four age-deferred units: one old candidate row, no spendable body or ledger lever.
+    for full in bad + [good]:
+        con.execute("INSERT INTO candidate VALUES ('w0',?,?,0,88.0,1,0,0,'aaa','',1)",
+                    (full, now - 7 * 3600))
+    con.execute("INSERT INTO candidate_wave VALUES ('w0',4,0,?,?,0)",
+                (now - 7 * 3600 - 60, now - 7 * 3600))
+    con.execute("INSERT INTO candidate VALUES ('w1',?,?,0,100.0,1,1,0,'done','',1)",
+                (done, now - 3600))
+    con.execute("INSERT INTO candidate_wave VALUES ('w1',1,1,?,?,0)",
+                (now - 3600 - 60, now - 3600))
+    for full in bad:
+        con.execute("INSERT INTO best_candidate VALUES "
+                    "(?,?,'GC/1.3.2','[]','',NULL,0,1.0,0,0,0)", (full, "deadbeef"))
+    con.execute("INSERT INTO best_candidate VALUES "
+                "(?,?,'GC/1.3','[]','',NULL,88.0,1.0,0,0,1)", (good, "abcdef01"))
+    assert CF._seedable_units(con, bad + [good]) == [good]
+
+    calls = []
+
+    def _stored(connection, units, wave, log=True, bag_walls=None):
+        calls.append(("stored", list(units)))
+        return []
+
+    def _piece(connection, units, wave, log=True):
+        calls.append(("piece", list(units)))
+        return [good]
+
+    saved_stored = CF.stored_cell_lever_seed
+    saved_piece = CF.piece_lever_seed
+    CF.stored_cell_lever_seed = _stored
+    CF.piece_lever_seed = _piece
+    try:
+        args = argparse.Namespace(status="all", class_=None, module=None,
+                                  order="size-asc", wave="seed_preflight_wave",
+                                  force=False, include_claimed=True, limit=50,
+                                  no_reopen=True, plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        CF.stored_cell_lever_seed = saved_stored
+        CF.piece_lever_seed = saved_piece
+    assert [r["name"] for r in rows] == ["__seed_preflight_good"], rows
+    assert calls, calls
+    for kind, units in calls:
+        assert units == [good], (kind, units)
+    assert "seed preflight skipped 3 unit(s)" in buf.getvalue(), buf.getvalue()
+    con.close()
+
+
+def check_starved_tail_is_seeded_before_being_withheld():
+    """DEFECT #1951: seed the withheld starved tail, not only wall/age cells.
+
+    auto183_063717 selected 3 unchained-body units, withheld them as a starved tail,
+    then spent the whole dry-pass seed budget on 3 DIFFERENT wall units that published
+    nothing.  selected=0, lever_spend=0, and the supervisor stopped.  The seed pool
+    must lead with the units the pass withheld so the piece seeder can create a lever
+    for exactly those cells.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT, ts REAL)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__starved_seed_test"
+    con.execute("INSERT INTO unit VALUES ('main','__starved_seed_test','asm',100,1)")
+    # Two completed no-gain waves cool the unit; the body is older than the ledger row so
+    # it is not informed evidence - only the unchained-body fallback surfaces it.
+    for wave, ts in (("w1", now - 7200), ("w2", now - 60)):
+        con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                    "VALUES (?,?,?,0,90.0,1,0)", (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+    con.execute("INSERT INTO body_measure VALUES (?,?,90.0,1,?,100,100,'')",
+                (unit, "abc", now - 3600))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (unit, "abc", "int x;\n"))
+    con.executemany("INSERT INTO candidate_try VALUES (?,?,?,?,0,?)",
+                    [("w2", unit, "shape1", f"lever{i}", now - 60) for i in range(211)])
+
+    calls = []
+
+    def _no_stored(connection, units, wave, log=True, bag_walls=None):
+        calls.append(("stored", list(units), wave))
+        return []
+
+    def _piece(connection, units, wave, log=True):
+        calls.append(("piece", list(units), wave))
+        return [unit]  # the seeder published a new body for the withheld unit
+
+    saved_stored = CF.stored_cell_lever_seed
+    saved_piece = CF.piece_lever_seed
+    saved_mtimes = CF._fixer_mtimes
+    CF.stored_cell_lever_seed = _no_stored
+    CF.piece_lever_seed = _piece
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                                  wave="starved_seed_wave", force=False,
+                                  include_claimed=True, limit=50, no_reopen=True,
+                                  plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+    finally:
+        CF.stored_cell_lever_seed = saved_stored
+        CF.piece_lever_seed = saved_piece
+        CF._fixer_mtimes = saved_mtimes
+    # The published lever releases the withheld tail back into this wave's work.
+    assert [r["name"] for r in rows] == ["__starved_seed_test"], rows
+    piece_calls = [c for c in calls if c[0] == "piece"]
+    assert len(piece_calls) == 1, calls
+    # The withheld starved unit leads the seed pool; it gets the first piece slots.
+    assert piece_calls[0][1][0] == unit, calls
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    assert not [n for n in notices if n.get("kind") == "selection_exhaustion"], notices
+
+
+def check_piece_seed_rejects_incompatible_donor_lines():
+    """auto176_025339-piece spent 8 compiles on donor lines that could not build."""
+    import sys
+    import tempfile
+    import types
+    from pathlib import Path
+
+    import candidate_factory as CF
+
+    base = "void f(void) { int a; float f; a = 1; f = 2.0; }\n"
+    assert CF._compatible_piece_donor(base, "a = 1;", "res = g(p, len);") is False
+    assert CF._compatible_piece_donor(base, "a = 1;", "}") is False
+    assert CF._compatible_piece_donor(base, "a = 1;", "f = 3.0;") is True
+    assert CF._compatible_piece_donor(base, "a = 1;", "if (a == 0) {") is False
+    assert CF._compatible_piece_donor(base, "if (a == 1) {", "if (a == 0) {") is True
+
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "base.c"
+        src.write_text(base)
+        fake_btp = types.SimpleNamespace(
+            analyse=lambda unit: {"unit": unit, "base": str(src)},
+            glob_plan=lambda unit, plan: [
+                {"line": 1, "text": "a = 1;",
+                 "variants": ["res = g(p, len);", "}", "f = 3.0;"],
+                 "words": ["0x0", "0x4", "0x8"]}])
+        saved_btp = sys.modules.get("body_try_piece")
+        sys.modules["body_try_piece"] = fake_btp
+        import handlers.candidate as HC
+        saved_exp = HC.experiment
+        captured = {}
+
+        def fake_exp(unit, **kwargs):
+            captured.update(kwargs)
+            return {"published": {"published": False}}
+
+        HC.experiment = fake_exp
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        for ddl in (
+            "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, ts REAL, "
+            "seq_exact REAL, size_equal INT)",
+            "CREATE TABLE source_wall_handoff(unit TEXT, ts REAL)",
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, "
+            "post TEXT, suffix TEXT)",
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        ):
+            con.execute(ddl)
+        con.execute("INSERT INTO best_candidate VALUES "
+                    "('main:x','aaa','GC/1.3',?, 'post-all', NULL)",
+                    ('["-O4,p", "-Cpp_exceptions", "off"]',))
+        con.execute("INSERT INTO w_cand_src VALUES ('main:x','bbb',?)",
+                    ("void f(void) {\n    int a;\n    float f;\n"
+                     "    a = 9;\n    f = 3.0;\n}\n",))
+        con.execute("INSERT INTO body_measure VALUES ('main:x','bbb',0,94.0,1)")
+        try:
+            assert CF.piece_lever_seed(con, ["main:x"], "seed_wave", log=False) == []
+        finally:
+            HC.experiment = saved_exp
+            if saved_btp is None:
+                sys.modules.pop("body_try_piece", None)
+            else:
+                sys.modules["body_try_piece"] = saved_btp
+        trials = captured.get("trials") or []
+        assert len(trials) == 1 and trials[0]["replace"] == "f = 3.0;", trials
+        # DEFECT #1944: the donor edit must be priced with the incumbent's exact recipe,
+        # not the module default recipe that made a size-equal body look size-unequal.
+        assert captured.get("compiler") == "GC/1.3", captured
+        assert captured.get("flags") == ["-O4,p", "-Cpp_exceptions", "off"], captured
+        assert captured.get("post") == "post-all", captured
+
+
+def check_tier2_piece_donor_is_priced_and_labelled():
+    """#2165: a same-unit near-exact donor with the same source shape is a real lever.
+
+    auto199_123648 stopped dry with every selected unit on a terminal bag/source wall and no
+    tier-1 size-equal donor line.  diag_2163 measured 845 excluded compatible variants across
+    39 units.  Tier 2 must still refuse a donor with a different line count, an undeclared
+    identifier, or a different statement kind, and the verdict must be memoized under a
+    tier-2 key rather than mistaken for a tier-1 refusal.
+    """
+    import sys
+    import tempfile
+    import types
+    from pathlib import Path
+
+    import candidate_factory as CF
+
+    base = ("void f(void) {\n"
+            "    int a;\n"
+            "    float f;\n"
+            "    a = 1;\n"
+            "}\n")
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "base.c"
+        src.write_text(base)
+        fake_btp = types.SimpleNamespace(
+            analyse=lambda unit: {"unit": unit, "base": str(src)},
+            glob_plan=lambda unit, plan: [{
+                "line": 4, "text": "a = 1;",
+                "variants": ["a = 7;", "res = g(p, len);", "if (a == 0) {",
+                             "f = 3.0;", "}"],
+                "words": ["0x0", "0x4", "0x8", "0xc", "0x10"]}])
+        saved_btp = sys.modules.get("body_try_piece")
+        sys.modules["body_try_piece"] = fake_btp
+        import handlers.candidate as HC
+        saved_exp = HC.experiment
+        captured = {}
+
+        def fake_exp(unit, **kwargs):
+            captured.update(kwargs)
+            return {"published": {"published": False},
+                    "rows": [{"not_installable": ["terminal tier2 verdict"]}]}
+
+        HC.experiment = fake_exp
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        for ddl in (
+            "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, ts REAL, "
+            "seq_exact REAL, size_equal INT)",
+            "CREATE TABLE source_wall_handoff(unit TEXT, ts REAL)",
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, "
+            "post TEXT, suffix TEXT)",
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        ):
+            con.execute(ddl)
+        con.execute("INSERT INTO best_candidate VALUES "
+                    "('main:x','aaa','GC/1.3',?, 'post-all', NULL)",
+                    ('["-O4,p", "-Cpp_exceptions", "off"]',))
+        donors = {
+            # Same five-line shape, near-exact, size-unequal: tier 2 admits these lines.
+            "ccc": ("void f(void) {\n int a;\n float f;\n f = 3.0;\n}\n", 92.0),
+            "eee": ("void f(void) {\n int a;\n float f;\n res = g(p, len);\n}\n", 94.0),
+            "fff": ("void f(void) {\n int a;\n float f;\n if (a == 0) {\n}\n", 95.0),
+            # Four-line body: excluded by the source-shape gate even though "a = 7;" is
+            # otherwise identifier-compatible.
+            "ddd": ("void f(void) {\n int a;\n a = 7;\n}\n", 93.0),
+        }
+        for sha, (text, seq) in donors.items():
+            con.execute("INSERT INTO w_cand_src VALUES ('main:x',?,?)", (sha, text))
+            con.execute("INSERT INTO body_measure VALUES ('main:x',?,0,?,0)",
+                        (sha, seq))
+        try:
+            allowed = CF._tier2_donor_lines(con, "main:x", "aaa",
+                                            CF._piece_line_count(base))
+            assert "f = 3.0;" in allowed, allowed
+            assert "a = 7;" not in allowed, allowed  # different source line count
+            assert not CF._size_equal_donor_lines(con, "main:x", "aaa"), \
+                "tier 1 must be empty for this reproducer"
+            assert CF.piece_lever_seed(con, ["main:x"], "tier2_wave", log=False) == []
+            memo = con.execute(
+                "SELECT sig, detail FROM seeder_failure_memo WHERE unit='main:x'").fetchone()
+        finally:
+            HC.experiment = saved_exp
+            if saved_btp is None:
+                sys.modules.pop("body_try_piece", None)
+            else:
+                sys.modules["body_try_piece"] = saved_btp
+
+    trials = captured.get("trials") or []
+    assert [t["replace"] for t in trials] == ["f = 3.0;"], trials
+    assert trials[0]["label"].startswith("piece2:"), trials
+    # DEFECT #1944 still holds: the tier-2 edit is priced under the incumbent recipe.
+    assert captured.get("compiler") == "GC/1.3", captured
+    assert captured.get("flags") == ["-O4,p", "-Cpp_exceptions", "off"], captured
+    assert captured.get("post") == "post-all", captured
+    assert memo is not None, "a terminal tier-2 verdict must be memoized"
+    assert "|tier2:piece2:" in memo["sig"], memo["sig"]
+    assert "terminal tier2 verdict" in memo["detail"], memo["detail"]
+
+    src_text = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "PIECE_TIER2_MAX_BODIES" in src_text and "PIECE_TIER2_MAX_TRIALS" in src_text
+
+
+def check_analysis_measurement_does_not_reopen_a_sealed_wall():
+    """#1933: the -g analysis compile measures the incumbent body, not a new lever."""
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, ts REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+    ):
+        con.execute(ddl)
+    unit = "main:__seal_test"
+    con.execute("INSERT INTO source_wall_handoff VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (unit, "bag-source", "w1", now - 100, 88.0, 12, "aaa", "", "", ""))
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?)", (unit, "aaa", 88.0, now))
+    # The -g compile LOOKS like new evidence, so the wall is spuriously reopened.
+    assert unit not in CF.gated_source_walls(con)
+    CF._seal_analysis_evidence(con, unit)
+    assert unit in CF.gated_source_walls(con)
+    # A genuinely newer lane finding still reopens it.
+    con.execute("INSERT INTO finding_unit VALUES ('main','__seal_test',?)", (now + 10,))
+    assert unit not in CF.gated_source_walls(con)
+
+
+def check_nc_wall_candidate_lag_guard_gates_without_handoff():
+    """#2201/auto204_225731: latest size-unequal nc-wall candidate row is gated.
+
+    record_source_walls publishes handoffs post-pass, so a first-encounter nc wall
+    burned a full pass before the handoff existed.  gated_source_walls() must also
+    gate latest candidate rows carrying the nc wall signal (size_equal==0, no
+    installable, no asm_block, next_lever contains 'wall no-compiling-body') when
+    the information frontier has not reopened them.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE candidate(unit TEXT, ts REAL, next_lever TEXT, size_equal INT,"
+        " installable INT, asm_block INT, seq_exact REAL, residual_blocks INT, wave TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, multiset_equal INT, ts REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+    ):
+        con.execute(ddl)
+    # size-unequal nc wall, no handoff -> gated
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__nc_lag", now - 10,
+                 "insdel | wall no-compiling-body: base_mat", 0, 0, 0, 60.0, 10, "w1"))
+    # size-equal stale nc label -> not gated by nc predicate
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__nc_sz1", now - 10,
+                 "insdel | wall no-compiling-body: base_mat", 1, 0, 0, 96.0, 2, "w1"))
+    # latest row is not nc-wall -> not gated
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__nc_recovered", now - 20,
+                 "insdel | wall no-compiling-body: base_mat", 0, 0, 0, 60.0, 10, "w0"))
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__nc_recovered", now - 5,
+                 "addr_form_pre / base_mat", 0, 0, 0, 70.0, 8, "w1"))
+    con.commit()
+
+    gated = CF.gated_source_walls(con)
+    assert "main:__nc_lag" in gated, gated
+    assert "main:__nc_sz1" not in gated, gated
+    assert "main:__nc_recovered" not in gated, gated
+
+    # newer evidence reopens the nc-lag wall
+    con.execute("INSERT INTO finding_unit VALUES ('main','__nc_lag',?)", (now,))
+    assert "main:__nc_lag" not in CF.gated_source_walls(con)
+
+
+def check_wall_atlas_nc_gates_before_first_candidate():
+    """#2210/auto207_082249: wall-atlas nc size-mismatch is terminal pre-sweep.
+
+    auto207 spent 532 lever trials / 4,700 CPU-s for 0 gains; six of the nine
+    selected nc-wall units had no prior candidate row, so the one-pass-lag
+    guard could not see them.  A wall-atlas `no-compiling-body` row with
+    size_match=0 is already evidence that no candidate reproduces retail's
+    length, so select_units must defer it before the first burn.  A newer
+    size_equal=1 body is a genuine re-open.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT, ts REAL)",
+        "CREATE TABLE candidate(unit TEXT, ts REAL, size_equal INT, installable INT,"
+        " asm_block INT, next_lever TEXT, seq_exact REAL, residual_blocks INT, wave TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, ts REAL)",
+    ):
+        con.execute(ddl)
+    for name in ("__atlas_first", "__atlas_size0", "__atlas_size1"):
+        con.execute("INSERT INTO wall_atlas_unit VALUES ('main', ?, 'no-compiling-body', 0, ?)",
+                    (name, now - 100))
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__atlas_size0", now - 10, 0, 0, 0,
+                 "insdel | wall no-compiling-body", 60.0, 10, "w1"))
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__atlas_size1", now - 10, 1, 0, 0,
+                 "insdel | wall no-compiling-body", 96.0, 2, "w1"))
+    # Newer non-size evidence must not reopen the atlas-only wall.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?)",
+                ("main:__atlas_first", "aaa", 70.0, now - 1))
+    con.commit()
+
+    gated = CF.gated_source_walls(con)
+    assert "main:__atlas_first" in gated, gated
+    assert "main:__atlas_size0" in gated, gated
+    assert "main:__atlas_size1" not in gated, gated
+
+
+def check_stale_nc_wall_label_is_dropped_on_size_equal_body():
+    """#2210: size_equal=1 + multiset_equal=1 disproves a nc-wall prior."""
+    import cand_search as CS
+
+    prior = {"wall": "no-compiling-body", "fixers": ["base_mat", "base_split"]}
+    sized = {"size_equal": 1, "multiset_equal": 1, "seq_exact": 96.75}
+    assert CS._prior_wall_note(prior, sized) == ""
+    unequal = {"size_equal": 0, "multiset_equal": 0, "seq_exact": 70.0}
+    assert "wall no-compiling-body" in CS._prior_wall_note(prior, unequal)
+
+
+def check_stagnant_close_cells_are_gated():
+    """#2218: three identical size/bag-equal tuples near 100% are a source wall."""
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT, ts REAL)",
+        "CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL, seq_exact REAL,"
+        " size_equal INT, multiset_equal INT, sha1 TEXT, installable INT,"
+        " next_lever TEXT, residual_blocks INT, asm_block INT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, ts REAL)",
+    ):
+        con.execute(ddl)
+    for i, wave in enumerate(("w1", "w2", "w3")):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__stagnant", wave, 100 + i, 96.26, 1, 1, "abc123", 0,
+                     "insdel_word / base_mat", 10, 0))
+    # moved tuple: a new body is a genuine re-open
+    for i, wave in enumerate(("w1", "w2", "w3")):
+        sha = "moved" if i == 2 else "def456"
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__moved", wave, 100 + i, 96.26, 1, 1, sha, 0,
+                     "insdel_word / base_mat", 10, 0))
+    # size-unequal repeated tuple is not this predicate
+    for i, wave in enumerate(("w1", "w2", "w3")):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__unequal", wave, 100 + i, 96.26, 0, 0, "aaa111", 0,
+                     "insdel_word / base_mat", 10, 0))
+    con.commit()
+
+    assert CF.stagnant_close_units(con) == {"main:__stagnant"}
+    gated = CF.gated_source_walls(con)
+    assert "main:__stagnant" in gated, gated
+    assert "main:__moved" not in gated, gated
+    # The generic no-new-information gate also defers this size-unequal cell:
+    # three identical tuples across three waves cannot teach the factory more.
+    assert "main:__unequal" in gated, gated
+
+
+def check_bag_source_lag_units_gate_before_handoff():
+    """#2222/auto210_103614: newest wrong-bag evidence gates before the handoff."""
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT, ts REAL)",
+        "CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL, seq_exact REAL, folded_exact REAL,"
+        " size_equal INT, multiset_equal INT, sha1 TEXT, installable INT, asm_block INT,"
+        " residual_blocks INT, next_lever TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, author TEXT, source TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, folded_exact REAL,"
+        " ts REAL, compiler TEXT, flags TEXT, post TEXT, multiset_equal INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+
+    # near-close wrong bag: seq proxy proves the wall immediately
+    for i, wave in enumerate(("w1", "w2", "w3")):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__bag_near", wave, 100 + i, 91.05, 91.05, 1, 0, "aaa111",
+                     0, 0, 36, "BAG SOURCE REWRITE"))
+    # low-seq but 20 rows with no equal bag: history proof
+    for i in range(20):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__bag_history", f"h{i}", 200 + i, 60.0, 60.0, 1, 0, "bbb222",
+                     0, 0, 5, "insdel_word"))
+    # newest row reached an equal bag: a genuine re-open
+    for i, me in enumerate((0, 0, 1)):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__bag_reopen", f"r{i}", 300 + i, 91.0, 91.0, 1, me, "ccc333",
+                     0, 0, 9, "BAG SOURCE REWRITE"))
+    # too few attempts below the seq proxy: still worth a sweep
+    for i in range(3):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__bag_fresh", f"f{i}", 400 + i, 60.0, 60.0, 1, 0, "ddd444",
+                     0, 0, 5, "insdel_word"))
+    # a genuinely better measured body with an equal bag re-opens the lag wall
+    for i in range(2):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("main:__bag_measured", f"m{i}", 500 + i, 91.0, 91.0, 1, 0, "eee555",
+                     0, 0, 12, "BAG SOURCE REWRITE"))
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__bag_measured", "fff666", 100.0, 100.0, 900.0,
+                 "GC/1.2.5n", "-O4,p", "", 1))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                ("main:__bag_measured", "fff666", "int f(void) { return 1; }"))
+    con.commit()
+
+    lag = CF.bag_source_lag_units(con)
+    assert "main:__bag_near" in lag, lag
+    assert "main:__bag_history" in lag, lag
+    assert "main:__bag_reopen" not in lag, lag
+    assert "main:__bag_fresh" not in lag, lag
+    assert "main:__bag_measured" in lag, lag
+
+    gated = CF.gated_source_walls(con)
+    assert "main:__bag_near" in gated, gated
+    assert "main:__bag_history" in gated, gated
+    assert "main:__bag_reopen" not in gated, gated
+    # __bag_fresh is below both bag-wall thresholds, but its three identical
+    # rows are still deferred by the generic no-new-information gate.
+    assert "main:__bag_fresh" in gated, gated
+    assert "main:__bag_measured" not in gated, gated
+
+
+def check_wrong_bag_measurement_does_not_reopen_a_bag_wall():
+    """#2224/auto213_113829: a higher seq on another wrong bag is not a lever."""
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT,"
+        " ts REAL, measured INT)",
+        "CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL, seq_exact REAL, folded_exact REAL,"
+        " size_equal INT, multiset_equal INT, sha1 TEXT, installable INT, asm_block INT,"
+        " residual_blocks INT, next_lever TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, author TEXT,"
+        " source TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, folded_exact REAL,"
+        " ts REAL, compiler TEXT, flags TEXT, post TEXT, multiset_equal INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+
+    units = ("main:__bag_wrong", "main:__bag_equal", "main:__bag_finding",
+             "main:__bag_atlas")
+    for unit in units:
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, "w0", now - 10, 94.28, 94.63, 1, 0, "aaa111",
+                     0, 0, 34, "BAG SOURCE REWRITE"))
+        sha = unit.split(":")[1]
+        bag = 1 if unit == "main:__bag_equal" else 0
+        con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                    (unit, sha, 99.0, 99.0, now, "GC/1.2.5n", "-O4,p", "", bag))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                    (unit, sha, "int f(void) { return 1; }"))
+    con.execute("INSERT INTO finding_unit VALUES (?,?,?,?,?,?)",
+                ("main", "__bag_finding", now + 1, "external/source-edit",
+                 "lane-agent", "lane-agent"))
+    con.execute("INSERT INTO wall_atlas_unit VALUES (?,?,?,?,?,?)",
+                ("main", "__bag_atlas", "bag-source", 1, now + 1, 1))
+    con.commit()
+
+    last = {u: now - 10 for u in units}
+    spendable = CF.spendable_information_frontier_units(con, last, set())
+    assert "main:__bag_wrong" not in spendable, spendable
+    assert "main:__bag_equal" in spendable, spendable
+    assert "main:__bag_finding" in spendable, spendable
+    assert "main:__bag_atlas" in spendable, spendable
+
+    gated = CF.gated_source_walls(con)
+    assert "main:__bag_wrong" in gated, gated
+    assert "main:__bag_equal" not in gated, gated
+    assert "main:__bag_finding" not in gated, gated
+    assert "main:__bag_atlas" not in gated, gated
+
+
+def check_section_source_lag_units_gate_before_handoff():
+    """#2223/auto212_111851: the packaged section wall gates before its handoff."""
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT, ts REAL)",
+        "CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL, seq_exact REAL, folded_exact REAL,"
+        " size_equal INT, multiset_equal INT, sha1 TEXT, installable INT, asm_block INT,"
+        " residual_blocks INT, next_lever TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, author TEXT, source TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, folded_exact REAL,"
+        " ts REAL, compiler TEXT, flags TEXT, post TEXT, multiset_equal INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+    wall = ("SOURCE-LEVEL SECTION WALL (no mechanical lever applies): "
+            ".init: candidate 168 B, retail 192 B  [SOURCE: needs a source change "
+            "whatever .text does] fixer chains cannot change a section size.")
+
+    def add(unit, wave, ts, lever, sha, installed=0):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, wave, ts, 100.0, 100.0, 1, 1, sha, installed, 0, 0, lever))
+
+    for i, wave in enumerate(("w1", "w2", "w3")):
+        add("main:__section_lag", wave, now - 30 + 10 * i, wall, f"aaa{i}")
+    add("main:__section_recovered", "w0", now - 30, wall, "bbb0")
+    add("main:__section_recovered", "w1", now - 5,
+        "packaging: run unit_sections; try data_split / local_sym_alias", "bbb1")
+    add("main:__section_downstream", "w0", now - 10,
+        wall + " DOWNSTREAM: resolves once .text is byte-exact", "ccc0")
+    add("main:__section_installed", "w0", now - 10, wall, "ddd0", installed=1)
+    add("main:__section_measured", "w0", now - 30, wall, "eee0")
+    add("main:__section_measured", "w1", now - 10, wall, "eee1")
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__section_measured", "fff666", 101.0, 101.0, now,
+                 "GC/2.6", "-O4,p", "", 1))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                ("main:__section_measured", "fff666", "int f(void) { return 1; }"))
+    for unit, topic, author in (
+        ("__section_operator_finding", "factory-lag/section-source-wall",
+         "mcp:factory-operator"),
+        ("__section_lane_finding", "external/source-edit", "lane-agent"),
+    ):
+        add(f"main:{unit}", "w0", now - 10, wall, f"sha_{unit}")
+        con.execute("INSERT INTO finding_unit VALUES (?,?,?,?,?,?)",
+                    ("main", unit, now + 1, topic, author, "mcp:finding_add"))
+    con.commit()
+
+    lag = CF.section_source_lag_units(con)
+    assert "main:__section_lag" in lag, lag
+    assert "main:__section_recovered" not in lag, lag
+    assert "main:__section_downstream" not in lag, lag
+    assert "main:__section_installed" not in lag, lag
+    assert "main:__section_measured" in lag, lag
+
+    gated = CF.gated_source_walls(con)
+    assert "main:__section_lag" in gated, gated
+    assert "main:__section_recovered" not in gated, gated
+    assert "main:__section_downstream" not in gated, gated
+    assert "main:__section_installed" not in gated, gated
+    assert "main:__section_measured" not in gated, gated
+    assert "main:__section_operator_finding" in gated, gated
+    assert "main:__section_lane_finding" not in gated, gated
+
+
+def check_close_fallback_excludes_section_walls():
+    """#2223: a proven .init section wall must not be reopened by the dry fallback."""
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT, ts REAL)",
+        "CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL, seq_exact REAL, folded_exact REAL,"
+        " size_equal INT, multiset_equal INT, sha1 TEXT, installable INT, asm_block INT,"
+        " residual_blocks INT, next_lever TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, author TEXT, source TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, folded_exact REAL, ts REAL)",
+    ):
+        con.execute(ddl)
+    unit = "main:__section_wall"
+    lever = ("SOURCE-LEVEL SECTION WALL (no mechanical lever applies): "
+             ".init: candidate 168 B, retail 192 B")
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (unit, "w1", now - 10, 100.0, 100.0, 1, 1, "aaa111", 0, 0, 0, lever))
+    con.execute("INSERT INTO source_wall_handoff VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (unit, "source-section", "w1", now - 10, 100.0, 0, "aaa111", "", "", lever))
+    con.commit()
+    wall_blocked = CF.gated_source_walls(con)
+    assert unit in wall_blocked, wall_blocked
+    section_walls = CF.terminal_section_source_walls(con, wall_blocked)
+    assert unit in section_walls, section_walls
+
+    rows = [{"module": "main", "name": name, "text_size": 100}
+            for name in ("__section_wall", "__unwalled")]
+    saved = CF._live_close_cell_stats
+    try:
+        CF._live_close_cell_stats = lambda _con, _rows: {
+            "main:__section_wall": (2, 100.0),
+            "main:__unwalled": (2, 100.0),
+        }
+        got = CF.close_reverify_fallback_units(
+            con, rows, handed_off=set(), live=set(), blocked=set(),
+            wall_blocked={"main:__section_wall", "main:__unwalled"},
+            bag_walls=set(), section_walls=section_walls)
+        # Without the wall-class guard the dry pass used to re-spend the walled cell.
+        old = CF.close_reverify_fallback_units(
+            con, rows, handed_off=set(), live=set(), blocked=set(),
+            wall_blocked={"main:__section_wall", "main:__unwalled"}, bag_walls=set())
+    finally:
+        CF._live_close_cell_stats = saved
+    assert got == {"main:__unwalled"}, got
+    assert old == {"main:__section_wall", "main:__unwalled"}, old
+
+
+def check_stagnant_tuple_units_defer_any_repeated_no_gain_cell():
+    """#2222: identical tuple across three waves is no new information, even below 90%."""
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT, ts REAL)",
+        "CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL, seq_exact REAL, folded_exact REAL,"
+        " size_equal INT, multiset_equal INT, sha1 TEXT, installable INT, asm_block INT,"
+        " residual_blocks INT, next_lever TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, author TEXT, source TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, folded_exact REAL,"
+        " ts REAL, compiler TEXT, flags TEXT, post TEXT, multiset_equal INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+
+    def put(unit, wave, ts, seq, sha="aaa111", installed=0):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, wave, ts, seq, seq, 0, 0, sha, installed, 0, 20, "insdel_word"))
+
+    for i, wave in enumerate(("w1", "w2", "w3")):
+        put("main:__tuple_stuck", wave, 100 + i, 38.86)
+        sha = "moved" if i == 2 else "bbb222"
+        put("main:__tuple_moved", wave, 200 + i, 38.86, sha)
+        put("main:__tuple_install", wave, 300 + i, 38.86, installed=(i == 2))
+        put("main:__tuple_onewave", "w1", 400 + i, 38.86)
+        put("main:__tuple_reopen", wave, 500 + i, 60.0, "ccc333")
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                ("main:__tuple_reopen", "ddd444", 100.0, 100.0, now + 10,
+                 "GC/1.2.5n", "-O4,p", "", 1))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                ("main:__tuple_reopen", "ddd444", "int f(void) { return 1; }"))
+    con.commit()
+
+    repeated = CF.stagnant_tuple_units(con)
+    assert "main:__tuple_stuck" in repeated, repeated
+    assert "main:__tuple_moved" not in repeated, repeated
+    assert "main:__tuple_install" not in repeated, repeated
+    assert "main:__tuple_onewave" not in repeated, repeated
+    assert "main:__tuple_reopen" in repeated, repeated
+
+    gated = CF.gated_source_walls(con)
+    assert "main:__tuple_stuck" in gated, gated
+    assert "main:__tuple_moved" not in gated, gated
+    assert "main:__tuple_onewave" not in gated, gated
+    assert "main:__tuple_reopen" not in gated, gated
+
+
+def check_chronic_repeat_units_defer_a_spent_unchained_lever():
+    """DEFECT #1921: an unchained lever spent three times at one tuple is not work.
+
+    auto166..auto169 each chained three source-backed bodies of main:fn_801BA460 and
+    reproduced 73.58 / size_equal=1 / sha1 42d9784f for 40-78 CPU-s with zero material
+    gains.  auto169_231122 had exactly one gate-filtered unchained body left - that unit -
+    and paid 43.1 CPU-s for it before stopping dry.  cand_search's wall predicates never
+    tagged it, so gated_source_walls() could not defer it.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT DEFAULT 0, cost_s REAL DEFAULT 0)",
+    ):
+        con.execute(ddl)
+    unit = "main:__chronic_repeat_test"
+    con.execute("INSERT INTO unit VALUES ('main','__chronic_repeat_test','asm',100,1)")
+    # Three completed waves with the identical dominant tuple.  ts stays inside the
+    # 6 h freshness window so all of them are 'done' and the cycle branch runs.
+    for i, wave in enumerate(("cw1", "cw2", "cw3")):
+        ts = now - 7200 + i * 60
+        con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,"
+                    "installable,sha1) VALUES (?,?,?,0,73.58,1,0,'42d9784f')",
+                    (wave, unit, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+        # The lever was actually spent each wave: one corpus chain on 'chainbod'.
+        con.execute("INSERT INTO candidate_try VALUES (?,?,'post',"
+                    "'corpus-chain:chainbod',0,13.0)", (wave, unit))
+    # 'chainbod' is already chained (excluded by _units_with_unchained_bodies), but a
+    # DIFFERENT body 'freshbod' is measured, source-backed and never chained: that is
+    # the equivalent body selection would otherwise rank as a new experiment.
+    for sha in ("42d9784f", "chainbod", "freshbod"):
+        con.execute("INSERT INTO body_measure VALUES (?,?,73.58,1,?,100,100,'')",
+                    (unit, sha, now - 3600))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,'int x;\n')", (unit, sha))
+    saved_mtimes = CF._fixer_mtimes
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="chronic_wave", force=False, include_claimed=True,
+                              limit=50, no_reopen=True)
+    try:
+        CF._fixer_mtimes = lambda: {"fake": 0.0}  # older than every attempt
+        assert CF.chronic_repeat_units(con) == {unit}, CF.chronic_repeat_units(con)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        assert rows == [], [r["name"] for r in rows]
+        notices = [json.loads(line) for line in buf.getvalue().splitlines()
+                   if line.startswith("{\"kind\"")]
+        exhaustion = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+        deferrals = [n for n in notices if n.get("kind") == "chronic_repeat_deferred"]
+        assert len(exhaustion) == 1, notices
+        assert exhaustion[0]["chronic_repeat_deferred"] == [unit], exhaustion[0]
+        assert exhaustion[0]["selected"] == 0, exhaustion[0]
+        assert deferrals == [{"kind": "chronic_repeat_deferred", "units": [unit],
+                              "wave": "chronic_wave"}], notices
+
+        # Production shape (auto167 pass 1): gains and a 29-unit selection while the
+        # same chronic unit is deferred.  Four informed cells push the selected tail
+        # past EFFECTIVE_EXHAUSTION_MAX_UNITS, so NO exhaustion notice is printed;
+        # the standalone row is the only way the supervisor learns the deferral.
+        for i, name in enumerate(("__inform_a", "__inform_b", "__inform_c", "__inform_d")):
+            u = f"main:{name}"
+            con.execute("INSERT INTO unit VALUES ('main',?, 'asm',100,1)", (name,))
+            for j, wave in enumerate(("cw1", "cw2", "cw3")):
+                ts = now - 7200 + j * 60
+                con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,"
+                            "size_equal,installable,sha1) VALUES (?,?,?,0,?,0,0,?)",
+                            (wave, u, ts, 40.0 + i + j, f"inform{i}{j}"))
+                con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,0)", (wave, ts, ts))
+            con.execute("INSERT INTO finding_unit VALUES ('main',?,?)", (name, now - 60))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        assert len(rows) >= 4, [r["name"] for r in rows]
+        notices = [json.loads(line) for line in buf.getvalue().splitlines()
+                   if line.startswith("{\"kind\"")]
+        assert not [n for n in notices if n.get("kind") == "selection_exhaustion"], notices
+        assert [n for n in notices if n.get("kind") == "chronic_repeat_deferred"] == [
+            {"kind": "chronic_repeat_deferred", "units": [unit],
+             "wave": "chronic_wave"}], notices
+
+        # A new fixer is new information: the same history must re-open the lever.
+        CF._fixer_mtimes = lambda: {"fake": now + 9999.0}
+        assert CF.chronic_repeat_units(con) == set()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        assert "__chronic_repeat_test" in [r["name"] for r in rows], \
+            [r["name"] for r in rows]
+        assert not [json.loads(x) for x in buf.getvalue().splitlines()
+                    if x.startswith("{\"kind\"")
+                    and json.loads(x).get("kind") == "chronic_repeat_deferred"], \
+            buf.getvalue()
+    finally:
+        CF._fixer_mtimes = saved_mtimes
+
+
+def check_close_frontier_drop_gates_are_reported():
+    """The exhaustion notice must name which closed cell dropped a reopened frontier."""
+    import candidate_factory as CF
+
+    payload = CF.selection_exhaustion_payload(
+        reason="new-info cycle exhausted",
+        close_frontier={"main:a", "main:b"},
+        close_dropped={"live_claim": ["main:a"],
+                       "installable_handoff": ["main:b"]},
+        wall_blocked={"main:c"},
+        handed_off={"main:b", "main:c"},
+        live={"main:a"},
+        done={"main:a", "main:b"},
+        informed=set(), unchained=set(), cycle_gated=True)
+    assert payload["kind"] == "selection_exhaustion"
+    assert payload["close_frontier_reopened"] == 2
+    assert payload["close_frontier_dropped"] == {
+        "installable_handoff": ["main:b"], "live_claim": ["main:a"]}
+    assert payload["source_walls_deferred"] == 1
+    assert payload["installable_excluded"] == 2
+    assert payload["live_claims"] == 1
+
+
+def check_prior_best_body_rejects_a_rewritten_scratch_path():
+    """A stale candidate path must not become the next wave's prior-best body.
+
+    auto157_081145 adopted the size-equal main:auto_03_80067984_text cell whose recorded
+    sha1 was a3192537a5b8 while the mutable scratch file had been rewritten to
+    04437ac54c29; it failed to compile and the wave fell to a lower-objective seq body.
+    """
+    import hashlib
+    import tempfile
+
+    import cand_search as CS
+
+    stale_text = '#include "types.h"\nint stale_body;\n'
+    good_text = '#include "types.h"\nint good_body;\n'
+    with tempfile.TemporaryDirectory() as td:
+        stale = Path(td) / "stale.c"
+        good = Path(td) / "good.c"
+        stale.write_text(stale_text)
+        good.write_text(good_text)
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        con.execute(
+            "CREATE TABLE candidate(unit TEXT, path TEXT, sha1 TEXT, compiler TEXT,"
+            " flags TEXT, post TEXT, built INT, size_equal INT, multiset_equal INT,"
+            " seq_exact REAL, folded_exact REAL, residual_blocks INT)")
+        con.executemany(
+            "INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", [
+                ("main:x", str(stale), "0" * 40, "GC/2.6", '["-O4,p"]', "", 1, 1, 0,
+                 25.0, 61.0, 21),
+                ("main:x", str(good), hashlib.sha1(good_text.encode()).hexdigest(),
+                 "GC/2.6", '["-O4,p"]', "", 1, 0, 0, 61.0, 61.0, 19),
+            ])
+        saved = CS.advisory_connect
+        CS.advisory_connect = lambda *a, **k: con
+        try:
+            body = CS._prior_best_body("main:x", "objective")
+        finally:
+            CS.advisory_connect = saved
+            con.close()
+    assert body is not None
+    assert body["sha1"] == hashlib.sha1(good_text.encode()).hexdigest(), body
+    assert "good_body" in body["text"], body
+
+
+def check_cooled_topup_prefers_unchained_and_rotates_by_wave():
+    """Cooled top-up must not re-add the same highest-P units every wave (auto143, defect 1600).
+
+    auto143's four dry waves shared 33 of 50 selected units, and 0 of the 50 owned an unchained
+    stored body even though 2,064 open units did: `_append_topup(True)` walked `rows` in static
+    P(install) order.  The fix prefers untried unchained-body experiments, then rotates the rest
+    by wave seed so successive passes spend different cooled units instead of re-deriving the
+    same tuples.  This pins both halves with a deterministic stand-in for the wave key.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    def _seeded_key(wave, unit):
+        acc = 0
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+
+    # One fresh unit (no candidate row) keeps `out` non-empty but below limit, so the top-up
+    # branch runs instead of the cycle branch (which has its own unchained/rotation logic).
+    con.execute("INSERT INTO unit VALUES ('main','__fresh_topup_test','asm',100,1)")
+    unchained, plain = [], []
+    for i in range(12):
+        for prefix, bucket in (("unch", unchained), ("plain", plain)):
+            name = f"__{prefix}_{i}_topup_test"
+            full = f"main:{name}"
+            bucket.append(full)
+            con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+            # A recent candidate row puts the unit in `done`, excluding it from the fresh pass
+            # and the non-cooled top-up; only the cooled top-up may re-add it.
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES ('w0',?,?,0,90.0,1,0)", (full, now - 60))
+
+    # Force the saturated ranking path so the top-up sees a non-empty `unchained` set from the
+    # patched function; the wave key is replaced with a deterministic stand-in.
+    saved_sat = CF._ladder_saturated_units
+    saved_uch = CF._units_with_unchained_bodies
+    saved_key = CF._wave_shuffle_key
+    CF._ladder_saturated_units = lambda con: {"main:__fresh_topup_test"}
+    CF._units_with_unchained_bodies = lambda con: set(unchained)
+    CF._wave_shuffle_key = _seeded_key
+    try:
+        def selected(wave):
+            args = argparse.Namespace(
+                status="all", class_=None, module=None, order="size-asc",
+                wave=wave, force=False, include_claimed=True, limit=5,
+                no_reopen=True, log_reopen=False)
+            return [f"{r['module']}:{r['name']}" for r in CF.select_units(con, args)]
+
+        a = selected("topup_wave_A")
+        b = selected("topup_wave_B")
+    finally:
+        CF._ladder_saturated_units = saved_sat
+        CF._units_with_unchained_bodies = saved_uch
+        CF._wave_shuffle_key = saved_key
+
+    # The fresh unit leads.  Every top-up slot must be an untried unchained-body unit, never a
+    # plain cooled unit (the defect re-added the highest-P plain units in static order).
+    assert a[0] == "main:__fresh_topup_test", a
+    assert set(a[1:]) <= set(unchained), a
+    assert set(b[1:]) <= set(unchained), b
+    # Ordering is exactly the seeded rotation among unchained units, and the wave seed changes
+    # which cooled units are spent.
+    want_a = sorted(unchained, key=lambda u: _seeded_key("topup_wave_A", u))[:4]
+    want_b = sorted(unchained, key=lambda u: _seeded_key("topup_wave_B", u))[:4]
+    assert a[1:] == want_a, (a[1:], want_a)
+    assert b[1:] == want_b, (b[1:], want_b)
+    assert a[1:] != b[1:], (a, b)
+
+
+def check_shuffled_topup_prefers_spendable_levers():
+    """DEFECT #2131: wave-shuffling must not outrank live levers with age-only work.
+
+    auto188 pass 1 selected 50, spent 6,748.63 CPU-s on 2,649 compiles and 544 lever spends,
+    and gained nothing: 47 age-only units were withheld, only 2 spendable units survived, and
+    the top-up filled the remaining slots by raw wave key from saturated cooled units.  Under
+    --order shuffled the remaining slots must go to units with a spendable body/ledger lever,
+    with the wave seed deciding order only inside that tier.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    def _seeded_key(wave, unit):
+        acc = 0
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+
+    # One age-only unit keeps `out` non-empty but below limit; the age guard withholds it.
+    age_only = "main:__age_only_shuffle_topup_test"
+    con.execute("INSERT INTO unit VALUES ('main','__age_only_shuffle_topup_test','asm',100,1)")
+    con.execute(
+        "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+        "VALUES ('w0',?,?,0,90.0,1,0)", (age_only, now - 7 * 3600))
+
+    spend, plain = [], []
+    for i in range(10):
+        for prefix, bucket in (("spend", spend), ("plain", plain)):
+            name = f"__{prefix}_{i}_shuffle_topup_test"
+            full = f"main:{name}"
+            bucket.append(full)
+            con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES ('w0',?,?,0,90.0,1,0)", (full, now - 60))
+
+    saved_sat = CF._ladder_saturated_units
+    saved_uch = CF._units_with_unchained_bodies
+    saved_key = CF._wave_shuffle_key
+    saved_spendable = CF.spendable_information_frontier_units
+    CF._ladder_saturated_units = lambda con: set(spend) | set(plain) | {age_only}
+    CF._units_with_unchained_bodies = lambda con: set()
+    CF._wave_shuffle_key = _seeded_key
+    CF.spendable_information_frontier_units = lambda con, last, remeasured: set(spend)
+    try:
+        def selected(wave):
+            args = argparse.Namespace(
+                status="all", class_=None, module=None, order="shuffled",
+                wave=wave, force=False, include_claimed=True, limit=5,
+                no_reopen=True, log_reopen=False)
+            return [f"{r['module']}:{r['name']}" for r in CF.select_units(con, args)]
+
+        a = selected("shuffle_topup_A")
+        b = selected("shuffle_topup_B")
+    finally:
+        CF._ladder_saturated_units = saved_sat
+        CF._units_with_unchained_bodies = saved_uch
+        CF._wave_shuffle_key = saved_key
+        CF.spendable_information_frontier_units = saved_spendable
+
+    # The age-only unit is withheld; every slot goes to a spendable lever, rotated by wave.
+    assert age_only not in a and age_only not in b, (a, b)
+    assert set(a) <= set(spend), a
+    assert set(b) <= set(spend), b
+    want_a = sorted(spend, key=lambda u: _seeded_key("shuffle_topup_A", u))[:5]
+    want_b = sorted(spend, key=lambda u: _seeded_key("shuffle_topup_B", u))[:5]
+    assert a == want_a, (a, want_a)
+    assert b == want_b, (b, want_b)
+    assert a != b, (a, b)
+
+
+def check_cycle_gated_shuffled_pass_still_fills_fifty():
+    """#2164: cycle gating must not shrink a shuffled rolling pass to the informed tail.
+
+    auto199_123648 asked for 50 units, but its fresh set was exhausted and every unit had a
+    recent candidate row, so `cycle_gated=true`.  The top-up guard excluded that state and
+    selected only the five informed cells; the pass spent 302 compiles / 1664.5 CPU-s on
+    terminal walls and stopped dry.  Under shuffled the informed cells stay first and the
+    wave-keyed rotation fills the remaining slots.  Non-shuffled keeps the small tail.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    def _seeded_key(wave, unit):
+        acc = 0
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+
+    informed, cooled = [], []
+    for i in range(50):
+        bucket = informed if i < 5 else cooled
+        prefix = "inform" if i < 5 else "cool"
+        name = f"__{prefix}_{i}_cycle_topup_test"
+        full = f"main:{name}"
+        bucket.append(full)
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        # Every unit was searched recently: the fresh pool is empty and the cycle owns the
+        # selection.  The five informed cells are reopened by the spendable-frontier stub.
+        con.execute(
+            "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+            "VALUES ('w0',?,?,0,90.0,1,0)", (full, now - 60))
+
+    saved_sat = CF._ladder_saturated_units
+    saved_uch = CF._units_with_unchained_bodies
+    saved_key = CF._wave_shuffle_key
+    saved_spendable = CF.spendable_information_frontier_units
+    CF._ladder_saturated_units = lambda con_: set(informed) | set(cooled)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = _seeded_key
+    CF.spendable_information_frontier_units = (
+        lambda con_, last, remeasured: set(informed))
+    try:
+        def selected(wave, order):
+            args = argparse.Namespace(
+                status="all", class_=None, module=None, order=order,
+                wave=wave, force=False, include_claimed=True, limit=50,
+                no_reopen=True, log_reopen=False)
+            return [f"{r['module']}:{r['name']}" for r in CF.select_units(con, args)]
+
+        a = selected("cycle_topup_A", "shuffled")
+        b = selected("cycle_topup_B", "shuffled")
+        tail = selected("cycle_topup_A", "size-asc")
+    finally:
+        CF._ladder_saturated_units = saved_sat
+        CF._units_with_unchained_bodies = saved_uch
+        CF._wave_shuffle_key = saved_key
+        CF.spendable_information_frontier_units = saved_spendable
+
+    assert len(a) == 50 and len(b) == 50, (len(a), len(b))
+    assert set(a[:5]) == set(informed), a[:5]
+    assert set(b[:5]) == set(informed), b[:5]
+    want_a = sorted(cooled, key=lambda u: _seeded_key("cycle_topup_A", u))[:45]
+    want_b = sorted(cooled, key=lambda u: _seeded_key("cycle_topup_B", u))[:45]
+    assert a[5:] == want_a, (a[5:], want_a)
+    assert b[5:] == want_b, (b[5:], want_b)
+    assert a[5:] != b[5:], (a, b)
+    # A non-shuffled rolling pass keeps the old small informed tail, with no top-up.
+    assert len(tail) == 5 and set(tail) == set(informed), tail
+
+
+def check_cooled_filled_shuffled_pass_seeds_its_own_cells():
+    """#2166: a full shuffled pass built from cooled cells must create a lever first.
+
+    auto200_131437 topped its five informed cells up to 50 from the 313 no-net-cooled pool,
+    queued another 50 claim reserves, swept 100 units with 844 real levers and 1,410 memo
+    hits, and stopped dry.  The seeder gate only fired on `not out` or a <=3-unit starved
+    tail, so none of the 176-598 unspent tier-1 donor lines on the wall cells was ever
+    priced.  A cooled top-up is the same starvation signal and must lead the seed pool.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    def _seeded_key(wave, unit):
+        acc = 0
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+
+    informed, cooled = [], []
+    for i in range(50):
+        bucket = informed if i < 2 else cooled
+        prefix = "inform" if i < 2 else "cool"
+        name = f"__{prefix}_{i}_cooled_seed_test"
+        full = f"main:{name}"
+        bucket.append(full)
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        con.execute(
+            "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+            "VALUES ('w0',?,?,0,90.0,1,0)", (full, now - 60))
+
+    calls = []
+
+    def _no_stored(connection, units, wave, log=True, bag_walls=None):
+        calls.append(("stored", wave, list(units)))
+        return []
+
+    def _piece(connection, units, wave, log=True):
+        calls.append(("piece", wave, list(units)))
+        return [cooled[0]]  # the seeder published a donor-line body for a cooled cell
+
+    saved = (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+             CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+             CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes)
+    CF._ladder_saturated_units = lambda con_: set(informed) | set(cooled)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = _seeded_key
+    CF.spendable_information_frontier_units = (
+        lambda con_, last, remeasured: set(informed))
+    CF.stored_cell_lever_seed = _no_stored
+    CF.piece_lever_seed = _piece
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        def selected(wave, order):
+            args = argparse.Namespace(
+                status="all", class_=None, module=None, order=order,
+                wave=wave, force=False, include_claimed=True, limit=50,
+                no_reopen=True, plan=False, log_reopen=False)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rows = CF.select_units(con, args)
+            return [f"{r['module']}:{r['name']}" for r in rows], buf.getvalue()
+
+        shuffled, _log = selected("cooled_seed_A", "shuffled")
+        plain, _plain_log = selected("cooled_seed_B", "size-asc")
+    finally:
+        (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+         CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+         CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes) = saved
+
+    assert len(shuffled) == 50 and shuffled[0] == cooled[0], (len(shuffled), shuffled[:3])
+    shuffled_calls = [c for c in calls if c[1] == "cooled_seed_A"]
+    assert [c[0] for c in shuffled_calls] == ["stored", "piece"], calls
+    # The cooled slots lead both seeders; the informed cells already own a fresh lever.
+    for _kind, _wave, units in shuffled_calls:
+        assert units[:8] == sorted(cooled)[:8], units[:8]
+    # A non-shuffled small tail keeps the old contract and never pays for a seeder.
+    assert len(plain) == 2 and set(plain) == set(informed), plain
+    assert not [c for c in calls if c[1] == "cooled_seed_B"], calls
+
+
+def check_cadence_front_status_reports_exhaustion_in_one_query():
+    """The 600 s snapshot must expose the exhaustion signal without bespoke SQL (defect 1601).
+
+    auto138/141/143/144 all stopped on a 4-wave 0-net streak after the same front was drained,
+    and every diagnosis needed hand-written SQL.  `front_status` puts unsearched-unit count,
+    live dispatchable close cells and the text-exact handoff targets into each snapshot.  The
+    live-cell helper is stubbed here: this pins the aggregation contract, not its internals.
+    """
+    import sqlite3 as _sq
+
+    import cadence_check as CC
+    import candidate_factory as CF
+
+    con = _sq.connect(":memory:")
+    con.row_factory = _sq.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT)",
+        "CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+    ):
+        con.execute(ddl)
+    # Two open units, one matched; only one open unit has ever been searched.
+    con.execute("INSERT INTO unit VALUES ('main','open_searched','asm')")
+    con.execute("INSERT INTO unit VALUES ('main','open_unsearched','asm')")
+    con.execute("INSERT INTO unit VALUES ('main','already_matched','matched')")
+    con.execute("INSERT INTO candidate VALUES ('main:open_searched','w0',1.0)")
+    # One open unit owns a text-exact sourced body -> a source-level handoff target.
+    con.execute("INSERT INTO body_measure VALUES ('main:open_searched','abc',100.0,1)")
+    con.execute("INSERT INTO w_cand_src VALUES ('main:open_searched','abc','void f(void){}')")
+
+    saved = CF._live_close_cell_stats
+    CF._live_close_cell_stats = lambda con, rows: {
+        "main:open_searched": (3, 100.0)}
+    try:
+        st = CC.front_status(con)
+    finally:
+        CF._live_close_cell_stats = saved
+
+    assert st["open_units"] == 2, st
+    assert st["unsearched"] == 1, st
+    assert st["close_units"] == 1, st
+    assert st["dispatchable_close_cells"] == 3, st
+    assert st["text_exact_open_units"] == ["main:open_searched"], st
+    con.close()
 
 
 def check_close_reverify_covers_the_95_to_99_band():
@@ -389,14 +3046,21 @@ def check_close_reverify_covers_the_95_to_99_band():
     assert CS.CLOSE_MIN_SEQ == 95.0, "the measured 95% gate must be the default"
     con = sqlite3.connect(":memory:")
     con.row_factory = sqlite3.Row
+    # The objective gate reads the cell's multiset/blocks/section_gap and the best candidate's
+    # full tuple.  Keep the original nine positional INSERT values working with DEFAULTs, but
+    # make the columns real so this test exercises the gate instead of its exception fallback.
     con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
-                " post TEXT, seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL)")
+                " post TEXT, seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+                " multiset_equal INT DEFAULT 0, blocks INT, section_gap INT DEFAULT 0)")
     con.execute("CREATE TABLE candidate(unit TEXT, sha1 TEXT, built INT, asm_block INT,"
-                " path TEXT)")
+                " path TEXT, size_equal INT DEFAULT 0, multiset_equal INT DEFAULT 0,"
+                " seq_exact REAL DEFAULT -1, folded_exact REAL DEFAULT -1,"
+                " residual_blocks INT, installable INT DEFAULT 0)")
     con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
     for sha, seq in (("near", 98.5), ("far", 94.0)):
-        con.execute("INSERT INTO body_measure VALUES (?, ?, 'GC/2.6', '-O4,p', '', ?, ?, 1, 1)",
-                    ("main:__closeband_test", sha, seq, seq))
+        con.execute("INSERT INTO body_measure(unit, sha1, compiler, flags, post, seq_exact,"
+                    " folded_exact, size_equal, ts) VALUES (?, ?, 'GC/2.6', '-O4,p', '', ?, ?,"
+                    " 1, 1)", ("main:__closeband_test", sha, seq, seq))
         con.execute("INSERT INTO w_cand_src VALUES (?, ?, 'int x;')",
                     ("main:__closeband_test", sha))
     saved = CS.advisory_connect
@@ -406,6 +3070,168 @@ def check_close_reverify_covers_the_95_to_99_band():
     finally:
         CS.advisory_connect = saved
     assert [b["sha1"] for b in bodies] == ["near"], bodies
+
+
+def _reusable_connect(con):
+    """advisory_connect() is called once per close query and closes its connection each time.
+
+    An in-memory fixture cannot survive that close, so hand out a no-close proxy for the few
+    cases that call _closeable_bodies twice (gate on / gate off).  Production still gets a
+    fresh connection from the real advisory_connect.
+    """
+    class _NoClose:
+        def execute(self, *args, **kwargs):
+            return con.execute(*args, **kwargs)
+
+        def close(self):
+            pass
+
+    return lambda: _NoClose()
+
+
+def check_close_only_improving_cells_are_dispatched():
+    """A close cell that still beats the stored best must stay dispatchable (auto142).
+
+    The auto141 failure was NOT dispatch: close ran in all four waves.  It was spending every
+    recompile on cells whose measured tuple was already matched or beaten by the unit's stored
+    candidate.  This case pins the positive half of the new gate before the negative half.
+    """
+    import cand_search as CS
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+                " post TEXT, seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+                " multiset_equal INT, blocks INT, section_gap INT)")
+    con.execute("CREATE TABLE candidate(unit TEXT, sha1 TEXT, built INT, asm_block INT,"
+                " path TEXT, size_equal INT, multiset_equal INT, seq_exact REAL,"
+                " folded_exact REAL, residual_blocks INT, installable INT)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    unit = "main:__closeimprove_test"
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (unit, "better", "GC/2.6", "-O4,p", "", 98.5, 98.5, 1, 1, 1, 0, 0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (unit, "better", "int x;"))
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (unit, "oldbest", 1, 0, "", 1, 1, 85.0, 85.0, 5, 0))
+    saved = CS.advisory_connect
+    CS.advisory_connect = _reusable_connect(con)
+    try:
+        assert [b["sha1"] for b in CS._closeable_bodies(unit)] == ["better"]
+        saved_gate = CS.CLOSE_ONLY_IMPROVING
+        try:
+            CS.CLOSE_ONLY_IMPROVING = False
+            assert [b["sha1"] for b in CS._closeable_bodies(unit)] == ["better"]
+        finally:
+            CS.CLOSE_ONLY_IMPROVING = saved_gate
+    finally:
+        CS.advisory_connect = saved
+
+
+def check_close_dominated_and_equal_cells_are_skipped():
+    """158 live cells, 0 could improve the tuple: equal/dominated cells must not be compiled.
+
+    Measured after auto141 stopped (2026-11-21, defect 1594): 54 units / 158 cells; 112 equal
+    to the stored best seq, 46 dominated, 0 with higher folded_exact.  The sole exception is a
+    text-exact cell on a unit with no installable row - all 24 historical closes with
+    improved=0 had objective [1,1,100,100,0,0] and needed the close stage's tail ladder.
+    """
+    import cand_search as CS
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+                " post TEXT, seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+                " multiset_equal INT, blocks INT, section_gap INT)")
+    con.execute("CREATE TABLE candidate(unit TEXT, sha1 TEXT, built INT, asm_block INT,"
+                " path TEXT, size_equal INT, multiset_equal INT, seq_exact REAL,"
+                " folded_exact REAL, residual_blocks INT, installable INT)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+
+    def put(unit, sha, seq, folded, blocks=0, installable=0):
+        con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, sha, "GC/2.6", "-O4,p", "", seq, folded, 1, 1, 1, blocks, 0))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (unit, sha, "int x;"))
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, "best-" + sha, 1, 0, "", 1, 1, seq, folded, blocks, installable))
+
+    gate = "main:__closegate_test"
+    put(gate, "dominated", 95.5, 95.5, blocks=9)
+    put(gate, "equal", 98.5, 90.0)
+    put(gate, "exact_equal", 98.5, 98.5)
+    tail = "main:__closetail_test"
+    put(tail, "tail", 100.0, 100.0)
+    installed = "main:__closeinstalled_test"
+    put(installed, "installed_tail", 100.0, 100.0, installable=1)
+    saved = CS.advisory_connect
+    CS.advisory_connect = _reusable_connect(con)
+    try:
+        assert CS._closeable_bodies(gate) == [], \
+            "equal/dominated cells must not cost another recompile"
+        assert [b["sha1"] for b in CS._closeable_bodies(tail)] == ["tail"], \
+            "text-exact cells on uninstalled units own the only packaging path"
+        assert CS._closeable_bodies(installed) == [], \
+            "a unit that already has an installable row does not need tail repair"
+        saved_gate = CS.CLOSE_ONLY_IMPROVING
+        try:
+            CS.CLOSE_ONLY_IMPROVING = False
+            assert {b["sha1"] for b in CS._closeable_bodies(gate)} == {
+                "dominated", "equal", "exact_equal"}, \
+                "A/B: the old ungated behaviour must still return every cell"
+        finally:
+            CS.CLOSE_ONLY_IMPROVING = saved_gate
+    finally:
+        CS.advisory_connect = saved
+
+
+def check_close_window_ranks_score_before_chain_cost():
+    """The pre-gate LIMIT must hold high-score cells, not the cheapest no-chain ones (1599).
+
+    Measured on auto142 (2026-11-21): with SFA_CLOSE_MIN_SEQ=70 the 12-row window for
+    main:fn_80174A94 was twelve 77.48 no-chain cells and its seven 100.0 cells were never
+    seen, so it owned 0 dispatchable close cells; at 95 the WHERE removed the 77.48 rows
+    and all seven survived.  mb01b:fn_15_2570 showed 12x 86.x -> 0 versus 95.99 -> 4.
+    Lowering the ladder therefore SHRANK the front and helped cause a 4-wave 0-net streak.
+    A lower threshold must be a superset of a higher one, not a subset.
+    """
+    import cand_search as CS
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+                " post TEXT, seq_exact REAL, folded_exact REAL, size_equal INT, ts REAL,"
+                " multiset_equal INT, blocks INT, section_gap INT)")
+    con.execute("CREATE TABLE candidate(unit TEXT, sha1 TEXT, built INT, asm_block INT,"
+                " path TEXT, size_equal INT, multiset_equal INT, seq_exact REAL,"
+                " folded_exact REAL, residual_blocks INT, installable INT)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    unit = "main:__closewindow_test"
+    con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (unit, "best", 1, 0, "", 1, 1, 80.0, 80.0, 0, 0))
+    # Fifteen no-chain cells at 70, all dominated by the stored 80 best.  The old
+    # `(post<>'')` order filled the whole 12-row window with these before the gate ran.
+    for i in range(15):
+        sha = f"filler{i}"
+        con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, sha, "GC/2.6", "-O4,p", "", 70.0, 70.0, 1, float(i), 1, 0, 0))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (unit, sha, "int x;"))
+    # Two improving cells that need a chain: mid is inside only the >=70 gate, high is in both.
+    for sha, seq in (("mid", 85.0), ("high", 100.0)):
+        con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, sha, "GC/2.6", "-O4,p", "chain", seq, seq, 1, 1.0, 1, 0, 0))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?)", (unit, sha, "int x;"))
+    saved = (CS.advisory_connect, CS.CLOSE_MIN_SEQ, CS.CLOSE_ONLY_IMPROVING)
+    CS.advisory_connect = _reusable_connect(con)
+    CS.CLOSE_ONLY_IMPROVING = True
+    try:
+        CS.CLOSE_MIN_SEQ = 70.0
+        at70 = {b["sha1"] for b in CS._closeable_bodies(unit, limit=4)}
+        CS.CLOSE_MIN_SEQ = 95.0
+        at95 = {b["sha1"] for b in CS._closeable_bodies(unit, limit=4)}
+    finally:
+        (CS.advisory_connect, CS.CLOSE_MIN_SEQ, CS.CLOSE_ONLY_IMPROVING) = saved
+    assert "high" in at70 and "mid" in at70, at70
+    assert at95 == {"high"}, at95
+    assert at95 <= at70, (at70, at95)
 
 
 def check_post_allowed_reads_the_absolute_size_gap():
@@ -838,8 +3664,13 @@ def check_saturated_units_get_a_new_experiment_not_a_skip():
     con2 = sq.connect(":memory:")
     con2.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, size_cand INT, "
                  "size_retail INT, post TEXT)")
+    con2.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    con2.execute("CREATE TABLE candidate(unit TEXT, sha1 TEXT, path TEXT, "
+                 "built INT, asm_block INT)")
     con2.execute("INSERT INTO body_measure VALUES('m:flat','a',100,100,'')")
     con2.execute("INSERT INTO body_measure VALUES('m:climbing','b',100,100,'all+close')")
+    # DEFECT #1907: only the source-backed unchained body is a spendable experiment.
+    con2.execute("INSERT INTO w_cand_src VALUES('m:flat','a','int x;')")
     assert CF._units_with_unchained_bodies(con2) == {"m:flat"}
 
     src = (ROOT / "tools" / "candidate_factory.py").read_text()
@@ -870,6 +3701,29 @@ def check_rung_attempts_are_recorded():
         "the reserve is computed but neither the gate nor the loop honours it"
 
 
+def check_shuffled_order_is_wave_seeded():
+    """Operator requirement 2026-11-28: 50 shuffled units per pass, not a fixed sample.
+
+    `--order sample` repeats the same pseudo-random order on every wave; the freshness
+    window changes the slice but does not reshuffle it.  `_order_by_shuffle` must be stable
+    for a wave (so a resumed pass keeps its order) and different for the next wave.
+    """
+    import candidate_factory as CF
+
+    rows = [{"module": "main", "name": f"u{i:03d}"} for i in range(50)]
+    a = [r["name"] for r in CF._order_by_shuffle(None, rows, "auto187_175150")]
+    again = [r["name"] for r in CF._order_by_shuffle(None, rows, "auto187_175150")]
+    b = [r["name"] for r in CF._order_by_shuffle(None, rows, "auto187_180000")]
+    assert a == again
+    assert a != b
+    assert len(set(a)) == 50
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    start = src.index('ap.add_argument("--order", default="size-asc"')
+    end = src.index("ap.add_argument", start + 1)
+    assert '"shuffled"' in src[start:end]
+    assert 'args.order != "sample" and not explicit' in src
+
+
 def check_p_order_falls_back_to_the_live_body_tuple():
     """`--order p` with a stale snapshot must not silently become size-ascending.
 
@@ -897,11 +3751,24 @@ def check_p_order_falls_back_to_the_live_body_tuple():
             {"module": "main", "name": "near", "text_size": 900}]
     out = CF._order_by_probability(con, rows)
     assert out[0]["name"] == "near", out
+    # auto147_132246 (2026-11-24): a body-tuple-only fallback swept 50 zero-cell units for
+    # 678.4s wall / 4507.92 CPU-s / 2090 compiles and gained nothing while 10 open units
+    # owned live 100% close cells.  A live cell must outrank the better body tuple.
+    saved_stats = CF._live_close_cell_stats
+    try:
+        CF._live_close_cell_stats = lambda con_, rows_: {"main:far": (1, 100.0)}
+        out = CF._order_by_probability(con, rows)
+        assert out[0]["name"] == "far", out
+    finally:
+        CF._live_close_cell_stats = saved_stats
     # A FRESH snapshot is evidence and wins: p_install says `far`, so `far` goes first.
     con.execute("UPDATE smart_loop_unit_state SET updated=?",
                 (__import__("time").time(),))
     out = CF._order_by_probability(con, rows)
     assert out[0]["name"] == "far", out
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "_order_by_close_from(con, rows, _order_by_body_score" in src, \
+        "the stale p fallback must spend live close cells before the body-tuple tail"
 
 
 
@@ -1392,3 +4259,2015 @@ def check_saturated_re_sweep_dispatches_levers_on_alternate_bases():
     assert any(s == "shape1" and sha == "bbb222" for s, _, sha in disp), disp
     # Best remains the higher-scoring body; alternates were explored for new variants.
     assert (out.get("best") or {}).get("src_sha1") == "aaa111", out.get("best")
+
+
+def check_source_only_packaging_block_survives_fixer_registry_bumps():
+    """DEFECT #1759: a SOURCE-tagged section mismatch must memoize across post_chain_sig.
+
+    auto147_105329 spent 171.6 s + 116.9 s on two close tails whose own verdict said a
+    section's byte count needs a source change.  The ordinary close_tail memo reopened
+    each time a strategy was registered (1795532831 -> 1795535940 -> 1795536537).
+    """
+    import cand_search as CS
+
+    src = (".init: candidate 168 B, retail 192 B  "
+           "[SOURCE: needs a source change whatever .text does]")
+    row = {"size_equal": 1, "seq_exact": 100.0, "src_sha1": "9bc5c738",
+           "compiler": "GC/2.6", "not_installable": [src, "symbol table differs"]}
+    assert CS.source_only_packaging_block(row) is True, row
+    assert CS.source_only_packaging_block({**row, "not_installable": [
+        ".sbss: candidate 64 B, not in retail  "
+        "[DOWNSTREAM: resolves once .text is byte-exact]"]}) is False
+    assert CS.source_only_packaging_block({**row, "seq_exact": 95.0}) is False
+    assert CS.source_only_packaging_block({**row, "size_equal": 0}) is False
+
+    # DEFECT #1786: unit_sections omits the tags entirely once .text is byte-exact.
+    # The two surviving 100/100 cells in auto149_151754 are these untagged forms, and they
+    # burned 65.4 + 27.8 CPU-s with zero installs.  A missing/extra section on a text-exact
+    # body is terminal; a DOWNSTREAM-tagged one is not.
+    untagged = {"size_equal": 1, "seq_exact": 100.0, "src_sha1": "0bbd666a",
+                "compiler": "GC/2.0p1", "not_installable": [
+                    ".sbss: candidate 64 B, not in retail",
+                    "extra section(s) ['.sbss']"]}
+    assert CS.terminal_section_wall(untagged) is True, untagged
+    assert CS.source_only_packaging_block(untagged) is True, untagged
+    assert ".sbss: candidate 64 B, not in retail" in CS.source_wall_reason(untagged)
+    assert CS.terminal_section_wall({**untagged, "seq_exact": 95.0}) is False
+    assert CS.terminal_section_wall({**untagged, "not_installable": [
+        ".sbss: candidate 64 B, not in retail  "
+        "[DOWNSTREAM: resolves once .text is byte-exact]"]}) is False
+
+    unit = "main:__init_data"
+    key = CS.source_block_key(unit, row)
+    untagged_key = CS.source_block_key("main:auto_fn_80039250_text", untagged)
+    ordinary = CS.lever_failure_key(unit, "close_tail", "sig")
+    saved = CS.post_chain_sig
+    try:
+        CS.post_chain_sig = lambda: "a-fresh-fixer-registry"
+        assert CS.source_block_key(unit, row) == key, "a new fixer reopened a source block"
+        assert CS.source_block_key("main:auto_fn_80039250_text", untagged) == untagged_key
+        assert CS.lever_failure_key(unit, "close_tail", "sig") != ordinary
+    finally:
+        CS.post_chain_sig = saved
+    assert CS.source_block_key(unit, {**row, "src_sha1": "different-body"}) != key
+
+
+def check_cycle_fallback_never_resweeps_installable_handoffs():
+    """DEFECT #1827: the CYCLE must inherit the primary loop's handoff filter.
+
+    auto154 passes 4/6/8/9 re-swept 36 units that had been installable since auto147/auto153
+    (worker reported 12 new installables, supervisor netted 0) for >337 s.  `select_units()`
+    dropped `handed_off` in the primary `out` loop but rebuilt `base` without it once `out`
+    was empty, and the newer-ledger-evidence pool then ranked exactly those closed cells.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT,"
+                " installable INT DEFAULT 0, asm_block INT DEFAULT 0)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL,"
+                " size_equal INT, ts REAL)")
+    con.execute("CREATE TABLE installable_handoff(unit TEXT, ts REAL, reason TEXT)")
+    # DEFECT #1912: an older body re-measurement is bookkeeping, not a lever.  The
+    # newer-ledger-evidence pool now needs SPENDABLE evidence; a lane finding is the
+    # fixture for that (this test is about #1827's handoff filter, not about frontier
+    # provenance, which check_spendable_frontier_requires_unspent_evidence covers).
+    con.execute("CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT,"
+                " author TEXT, source TEXT)")
+    for name in ("__handoff_cycle_test", "__open_cycle_test"):
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0, 0, 0)",
+                    (full, now - 120))
+        # Both units have newer ledger evidence, so both are in the cycle pool.
+        con.execute("INSERT INTO body_measure VALUES (?, 'aaa111', 70.0, 0, ?)",
+                    (full, now - 60))
+        con.execute("INSERT INTO finding_unit VALUES ('main', ?, ?, 'lane_close',"
+                    " 'laneX', '')", (name, now - 60))
+    con.execute("INSERT INTO installable_handoff VALUES (?, ?, 'installable')",
+                ("main:__handoff_cycle_test", now - 30))
+
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="handoff_cycle_wave", force=False, include_claimed=True,
+                              limit=0, no_reopen=True)
+    names = [r["name"] for r in CF.select_units(con, args)]
+    assert "__open_cycle_test" in names, names
+    assert "__handoff_cycle_test" not in names, names
+
+    # --force is the operator override; it empties `handed_off` and may re-verify a cell.
+    args.force = True
+    assert "__handoff_cycle_test" in [r["name"] for r in CF.select_units(con, args)]
+
+
+def check_later_zero_row_does_not_unmask_a_solved_unit():
+    """DEFECT #2198: a byte-exact body stays solved after a later memo skip.
+
+    auto202_181808 selected two units whose best rows were 100%%/size_equal=1 and
+    installable=0 (main:auto_fn_80030144_text, main:auto_fn_8010B99C_text).  Both owned an
+    earlier non-asm installable body; a subsequent memo-suppressed `installable=0`
+    re-measurement became the newest row and the latest-row-only `handed_off` filter let
+    them back into the 50-unit wave.  The faster body must not un-solve the unit.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT,"
+                " installable INT DEFAULT 0, asm_block INT DEFAULT 0)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL,"
+                " size_equal INT, ts REAL)")
+    con.execute("CREATE TABLE installable_handoff(unit TEXT, ts REAL, reason TEXT)")
+    con.execute("CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT,"
+                " author TEXT, source TEXT)")
+    solved = "main:__masked_solved_test"
+    open_unit = "main:__masked_open_test"
+    for full in (solved, open_unit):
+        name = full.split(":", 1)[1]
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0, 0, 0)",
+                    (full, now - 400))
+        con.execute("INSERT INTO body_measure VALUES (?, 'aaa111', 70.0, 0, ?)",
+                    (full, now - 300))
+        con.execute("INSERT INTO finding_unit VALUES ('main', ?, ?, 'lane_close',"
+                    " 'laneX', '')", (name, now - 300))
+    # The installable body is old and stale=1; the later row carries the same sha1 but
+    # skipped the install predicate on a memo hit, so it is NOT an invalidation.
+    con.execute("INSERT INTO candidate VALUES ('seederwave', ?, ?, 1, 1, 0)",
+                (solved, now - 200))
+    con.execute("INSERT INTO candidate VALUES ('mainwave', ?, ?, 0, 0, 0)",
+                (solved, now - 100))
+
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="masked_wave", force=False, include_claimed=True,
+                              limit=0, no_reopen=True)
+    names = [r["name"] for r in CF.select_units(con, args)]
+    assert "__masked_open_test" in names, names
+    assert "__masked_solved_test" not in names, names
+
+    args.force = True
+    assert "__masked_solved_test" in [r["name"] for r in CF.select_units(con, args)]
+
+
+def check_source_wall_short_circuits_the_pre_close_ladder():
+    """DEFECT #1782: a memoized SOURCE section wall must stop the whole ladder.
+
+    auto148_142906 spent 3726.38 CPU-s / 3947 compiles for 0 gains after the close stage
+    had already memoized that main:__init_data's 168B vs 192B .init mismatch needs a source
+    edit.  The memo was consulted ONLY inside `close`, so acquire/lift/cpp/recipe/flags/
+    spell/shape re-measured the same walled body every wave: 12754 tries, 9668 SOURCE
+    verdicts and 11022 CPU-s on that one unit with zero installs.  No pre-close lever can
+    change a section byte count, so the run must stop at the wall and name the source edit.
+    """
+    import cand_search as CS
+    import handlers.permute as HP
+
+    src = (".init: candidate 168 B, retail 192 B  "
+           "[SOURCE: needs a source change whatever .text does]")
+    orig = {}
+
+    def save(name):
+        orig[name] = getattr(CS, name, None)
+
+    def restore():
+        for k, v in orig.items():
+            setattr(CS, k, v)
+
+    calls = []
+
+    def fake_acquire(unit, wave):
+        return [{"kind": "stored", "sha1": "walled111", "path": "/tmp/cf_walled.c",
+                 "text": "int x;\n", "suffix": ".c", "compiler": "GC/2.6",
+                 "flags": "-O4,p"}]
+
+    def fake_measure(unit, src_path, compiler=None, flags=None, post="", reuse=True):
+        return {"built": True, "size_equal": True, "multiset_equal": True,
+                "seq_exact": 100.0, "folded_exact": 100.0, "residual_blocks": 0,
+                "src": str(src_path), "src_sha1": "walled111",
+                "compiler": compiler or "GC/2.6", "flags": flags or "-O4,p",
+                "post": post or "", "installable": False,
+                "not_installable": [src], "size": {"cand": 168, "retail": 192}}
+
+    def fake_permute_run(unit, s, strategies=None, budget=0, jobs=1, **kw):
+        calls.append(("run", str(s)))
+        return {"results": []}
+
+    def fake_permute_spell(unit, s, budget=0, jobs=1, **kw):
+        calls.append(("spell", str(s)))
+        return {"results": []}
+
+    post_calls = []
+    for key in ("resolve_unit", "acquire", "measure", "source_blocked_close",
+                "claimed_by_lane", "_prior_best_body", "_closeable_bodies",
+                "_tu_cluster", "inputs_epoch", "advisory_connect",
+                "pairing_oracle_held", "memoised_post_chain"):
+        save(key)
+    hp_run, hp_spell = HP.permute_run, HP.permute_spell
+    try:
+        CS.resolve_unit = lambda u: {"module": "main", "unit": "fn_walled",
+                                     "row": {"status": "asm"}}
+        CS.acquire = fake_acquire
+        CS.measure = fake_measure
+        CS.source_blocked_close = lambda unit, row: True
+        CS.claimed_by_lane = lambda *a, **k: ""
+        CS._prior_best_body = lambda unit: None
+        CS._closeable_bodies = lambda unit: []
+        CS._tu_cluster = lambda unit: None
+        CS.inputs_epoch = lambda *a, **k: "epoch"
+        CS.advisory_connect = lambda: (_ for _ in ()).throw(Exception("no db"))
+        CS.pairing_oracle_held = lambda *a, **k: None
+        CS.memoised_post_chain = lambda chain, hits: (post_calls.append("post") or chain)
+        HP.permute_run = fake_permute_run
+        HP.permute_spell = fake_permute_spell
+        out = CS.run_unit("main:fn_walled", wave="w", budget_s=60, deep=True,
+                          rounds=1, shape_budget=8, spell_budget=4,
+                          skip_stages=["climb", "word_climb", "anneal", "close"])
+    finally:
+        HP.permute_run, HP.permute_spell = hp_run, hp_spell
+        restore()
+
+    assert calls == [], f"the memoized source wall still ran the pre-close ladder: {calls}"
+    assert post_calls == [], f"the post stage ran a chain on a source-walled body: {post_calls}"
+    wall = [r for r in (out.get("ledger") or []) if r.get("strategy") == "source-wall"]
+    assert len(wall) == 1, out.get("ledger")
+    assert wall[0]["stage"] == "close" and src in wall[0]["verdict"], wall
+    lever = out.get("next_lever") or ""
+    assert "SOURCE-LEVEL SECTION WALL" in lever, lever
+    assert "168 B, retail 192 B" in lever, lever
+
+
+def check_untagged_extra_section_wall_short_circuits_the_ladder():
+    """DEFECT #1786: a text-exact body with an untagged extra section is terminal too.
+
+    auto149_151754: main:auto_fn_80039250_text (100/100, '.sbss: candidate 64 B, not in
+    retail; extra section(s) [.sbss]') burned 29 tries / 65.4 CPU-s and
+    main:auto_fn_8004227C_text ('.sbss2: candidate 8 B, not in retail') 29 tries / 27.8
+    CPU-s, zero installs.  unit_sections.py omits the SOURCE tag when .text is byte-exact,
+    so the #1782 gate keyed on the literal tag missed them.  The fix must recognize the
+    structural form, stop the ladder, and name the exact section in next_lever.
+    """
+    import cand_search as CS
+    import handlers.permute as HP
+
+    reasons = [".sbss: candidate 64 B, not in retail", "extra section(s) ['.sbss']"]
+    orig = {}
+
+    def save(name):
+        orig[name] = getattr(CS, name, None)
+
+    def restore():
+        for k, v in orig.items():
+            setattr(CS, k, v)
+
+    calls = []
+    post_calls = []
+
+    def fake_acquire(unit, wave):
+        return [{"kind": "stored", "sha1": "sbss1111", "path": "/tmp/cf_sbss.c",
+                 "text": "int x;\n", "suffix": ".c", "compiler": "GC/2.0p1",
+                 "flags": "-O4,p"}]
+
+    def fake_measure(unit, src_path, compiler=None, flags=None, post="", reuse=True):
+        return {"built": True, "size_equal": True, "multiset_equal": True,
+                "seq_exact": 100.0, "folded_exact": 100.0, "residual_blocks": 0,
+                "src": str(src_path), "src_sha1": "sbss1111",
+                "compiler": compiler or "GC/2.0p1", "flags": flags or "-O4,p",
+                "post": post or "", "installable": False, "not_installable": list(reasons),
+                "size": {"cand": 128, "retail": 128}}
+
+    for key in ("resolve_unit", "acquire", "measure", "source_blocked_close",
+                "claimed_by_lane", "_prior_best_body", "_closeable_bodies",
+                "_tu_cluster", "inputs_epoch", "advisory_connect",
+                "pairing_oracle_held", "memoised_post_chain"):
+        save(key)
+    hp_run, hp_spell = HP.permute_run, HP.permute_spell
+    try:
+        CS.resolve_unit = lambda u: {"module": "main", "unit": "fn_sbss",
+                                     "row": {"status": "asm"}}
+        CS.acquire = fake_acquire
+        CS.measure = fake_measure
+        CS.source_blocked_close = lambda unit, row: True
+        CS.claimed_by_lane = lambda *a, **k: ""
+        CS._prior_best_body = lambda unit: None
+        CS._closeable_bodies = lambda unit: []
+        CS._tu_cluster = lambda unit: None
+        CS.inputs_epoch = lambda *a, **k: "epoch"
+        CS.advisory_connect = lambda: (_ for _ in ()).throw(Exception("no db"))
+        CS.pairing_oracle_held = lambda *a, **k: None
+        CS.memoised_post_chain = lambda chain, hits: (post_calls.append("post") or chain)
+        HP.permute_run = lambda u, s, *a, **k: (calls.append(("run", str(s))) or {"results": []})
+        HP.permute_spell = lambda u, s, *a, **k: (calls.append(("spell", str(s))) or {"results": []})
+        out = CS.run_unit("main:fn_sbss", wave="w", budget_s=60, deep=True,
+                          rounds=1, shape_budget=8, spell_budget=4,
+                          skip_stages=["climb", "word_climb", "anneal", "close"])
+    finally:
+        HP.permute_run, HP.permute_spell = hp_run, hp_spell
+        restore()
+
+    assert calls == [], f"untagged section wall still ran the ladder: {calls}"
+    assert post_calls == [], f"post chain ran on an untagged section wall: {post_calls}"
+    wall = [r for r in (out.get("ledger") or []) if r.get("strategy") == "source-wall"]
+    assert len(wall) == 1, out.get("ledger")
+    assert reasons[0] in wall[0]["verdict"], wall
+    lever = out.get("next_lever") or ""
+    assert "SOURCE-LEVEL SECTION WALL" in lever, lever
+    assert ".sbss" in lever, lever
+
+
+def check_bag_wall_gets_a_source_rewrite_lever():
+    """DEFECT #1797: a wrong opcode bag on a size-equal >=90 body is source-level work.
+
+    auto150_160620 returned dry with 5903 CPU-s / 5302 compiles / 0 gains and ZERO close
+    trials.  Its six size-equal >=90 units were ALL bag-blocked (multiset_equal=0, seq
+    90.48-97.10, 13-56 residual blocks), yet next_lever named only post fixers that cannot
+    add or remove an opcode.  The predicate must isolate that population and the run_unit
+    advice must name the opcode census + source edit instead.
+    """
+    import cand_search as CS
+
+    # The predicate: size-equal + wrong bag + near-exact + a real residual.
+    wall = {"size_equal": 1, "multiset_equal": 0, "seq_exact": 97.1, "residual_blocks": 21}
+    assert CS.bag_source_wall(wall) is True, wall
+    assert CS.bag_source_wall({**wall, "multiset_equal": 1}) is False
+    assert CS.bag_source_wall({**wall, "seq_exact": 89.99}) is False
+    assert CS.bag_source_wall({**wall, "residual_blocks": 0}) is False
+    assert CS.bag_source_wall({**wall, "size_equal": 0}) is False
+    assert CS.bag_source_wall(None) is False
+    # A terminal SECTION wall must NOT be relabelled as a bag wall.
+    section = {"size_equal": 1, "seq_exact": 100.0,
+               "not_installable": [".sbss: candidate 64 B, not in retail"]}
+    assert CS.bag_source_wall(section) is False, section
+    assert CS.source_only_packaging_block(section) is True
+
+    advice = CS.bag_source_wall_lever(wall)
+    assert "BAG SOURCE REWRITE" in advice, advice
+    assert "21 residual block(s)" in advice, advice
+    assert "w_hand_op_census" in advice, advice
+
+    # Functional: run_unit must surface that advice, not the generic residual map.
+
+    orig = {}
+
+    def save(name):
+        orig[name] = getattr(CS, name, None)
+
+    for key in ("resolve_unit", "acquire", "measure", "source_blocked_close",
+                "claimed_by_lane", "_prior_best_body", "_closeable_bodies",
+                "_tu_cluster", "inputs_epoch", "advisory_connect",
+                "pairing_oracle_held", "memoised_post_chain"):
+        save(key)
+    try:
+        CS.resolve_unit = lambda u: {"module": "main", "unit": "fn_bag",
+                                     "row": {"status": "asm"}}
+        CS.acquire = lambda unit, wave: [
+            {"kind": "stored", "sha1": "bag1111", "path": "/tmp/cf_bag.c",
+             "text": "int x;\n", "suffix": ".c", "compiler": "GC/2.6",
+             "flags": "-O4,p"}]
+        CS.measure = lambda unit, src_path, compiler=None, flags=None, post="", reuse=True: {
+            "built": True, "size_equal": True, "multiset_equal": False,
+            "seq_exact": 97.1, "folded_exact": 97.1, "residual_blocks": 21,
+            "src": str(src_path), "src_sha1": "bag1111",
+            "compiler": compiler or "GC/2.6", "flags": flags or "-O4,p",
+            "post": post or "", "installable": False,
+            "not_installable": ["opcode multiset differs: extra/missing word"],
+            "size": {"cand": 128, "retail": 128}}
+        CS.source_blocked_close = lambda unit, row: False
+        CS.claimed_by_lane = lambda *a, **k: ""
+        CS._prior_best_body = lambda unit: None
+        CS._closeable_bodies = lambda unit: []
+        CS._tu_cluster = lambda unit: None
+        CS.inputs_epoch = lambda *a, **k: "epoch"
+        CS.advisory_connect = lambda: (_ for _ in ()).throw(Exception("no db"))
+        CS.pairing_oracle_held = lambda *a, **k: None
+        CS.memoised_post_chain = lambda chain, hits: chain
+        out = CS.run_unit(
+            "main:fn_bag", wave="w", budget_s=60, deep=True, rounds=1,
+            shape_budget=0, spell_budget=0,
+            skip_stages=["climb", "word_climb", "anneal", "close", "lift", "prior",
+                         "recipe", "shape1", "spell1", "classlever", "walllever",
+                         "cpp", "corpus", "scalarframe", "post"])
+    finally:
+        for k, v in orig.items():
+            setattr(CS, k, v)
+
+    lever = out.get("next_lever") or ""
+    assert "BAG SOURCE REWRITE" in lever, lever
+    assert "21 residual block(s)" in lever, lever
+    assert "97.10%" in lever, lever
+
+
+def check_chronic_bag_below_90_is_a_source_wall():
+    """DEFECT #1839: history, not the 90% seq proxy, decides whether a bag is terminal.
+
+    auto155_035048 spent 4,106 CPU-s on 39 size-equal bag cells at 16.51..87.84%.  Every
+    one had never reached multiset_equal or installable in 53..212 candidate rows.  A fresh
+    85% bag still deserves a relift; a chronic one is an opcode-census source edit.
+    """
+    import cand_search as CS
+
+    chronic = {"size_equal": 1, "multiset_equal": 0, "seq_exact": 85.25,
+               "residual_blocks": 22, "bag_attempts": 212, "bag_ever_equal": 0}
+    assert CS.bag_source_wall(chronic) is True, chronic
+    assert CS.bag_source_wall({**chronic, "bag_attempts": 19}) is False
+    assert CS.bag_source_wall({**chronic, "bag_ever_equal": 1}) is False
+    # A caller with only one row has no history annotation: the old proxy still applies.
+    assert CS.bag_source_wall({k: v for k, v in chronic.items()
+                               if k not in ("bag_attempts", "bag_ever_equal")}) is False
+    assert "212 candidate rows" in CS.bag_source_wall_lever(chronic)
+
+
+def check_source_wall_handoff_defers_stationary_walls_only():
+    """DEFECT #1825: a published source wall is lane work until its ledger moves.
+
+    auto153 spent 50 of 115 close trials on two section-source handoff walls (0 installs,
+    324.2 CPU-s across 11 waves); auto152 proved that a wall CAN reopen when a newer
+    100.0 body_measure arrives (main:auto_fn_8002731C_text closed at 100/100).  A/B in one
+    sweep: a stationary wall must be deferred, a wall with newer evidence must still be
+    selected, and an ordinary live cell must be unaffected.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL,"
+                " size_equal INT, ts REAL)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    con.execute("CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, ts REAL)")
+    for name in ("__stationary_wall_test", "__informed_wall_test", "__plain_cell_test"):
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('oldwave', ?, ?, 0)", (full, now - 120))
+        con.execute("INSERT INTO w_cand_src VALUES (?, 'aaa111', 'int x;')", (full,))
+    # All three own a >=95% close cell NEWER than their candidate row, so all three are
+    # on the close frontier before the wall gate applies.  The stationary wall's body is
+    # still OLDER than its wall row, exactly as the two auto153 section walls were
+    # (body_measure 1795578345.7 vs handoff 1795578345.8); the informed wall's is newer.
+    for full, ts in (("main:__stationary_wall_test", now - 90),
+                     ("main:__plain_cell_test", now - 90),
+                     ("main:__informed_wall_test", now - 30)):
+        con.execute("INSERT INTO body_measure VALUES (?, 'aaa111', 98.0, 1, ?)", (full, ts))
+    for full in ("main:__stationary_wall_test", "main:__informed_wall_test"):
+        con.execute("INSERT INTO source_wall_handoff VALUES (?, 'section-source', ?)",
+                    (full, now - 60))
+
+    assert set(CF.source_wall_units(con)) == {
+        "main:__stationary_wall_test", "main:__informed_wall_test"}
+    assert CF.gated_source_walls(con) == {"main:__stationary_wall_test"}
+
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="sourcewall_gate_wave", force=False, include_claimed=True,
+                              limit=0, no_reopen=True)
+    # #2161: the age gate now requires a LIVE cell; stub that oracle so this test
+    # isolates the separate source-wall decision.
+    saved_live = CF._live_close_cell_stats
+    live_cells = {f"main:{n}": (1, 98.0) for n in
+                  ("__stationary_wall_test", "__informed_wall_test", "__plain_cell_test")}
+    try:
+        CF._live_close_cell_stats = lambda con_, rows: live_cells
+        names = [r["name"] for r in CF.select_units(con, args)]
+        assert "__stationary_wall_test" not in names, names
+        assert "__informed_wall_test" in names, names
+        assert "__plain_cell_test" in names, names
+
+        # --force is an operator override: the gate must not silently drop what it names.
+        args.force = True
+        assert "__stationary_wall_test" in [r["name"] for r in CF.select_units(con, args)]
+    finally:
+        CF._live_close_cell_stats = saved_live
+
+
+def check_seq_anchor_does_not_replace_size_equal_objective_best():
+    """DEFECT #1848: a raw seq gap must not outrank size_equal.
+
+    auto156_065157 promoted 16 non-size-equal bodies over size-equal bests (seq gaps
+    11.22..61.31); pass_progress counted every one as a loss.  The anchor helper must
+    refuse that promotion while still allowing a genuine objective gain.
+    """
+    import cand_search as CS
+
+    obj = {"built": 1, "size_equal": 1, "multiset_equal": 0,
+           "seq_exact": 28.97, "folded_exact": 57.94, "residual_blocks": 40,
+           "asm_block": 0}
+    seq = {"built": 1, "size_equal": 0, "multiset_equal": 0,
+           "seq_exact": 68.15, "folded_exact": 68.15, "residual_blocks": 24,
+           "asm_block": 0}
+    assert CS._dominant_key(obj) > CS._dominant_key(seq)
+    assert CS._objective_dominates(obj, seq) is True
+    assert CS._objective_dominates(seq, obj) is False
+    assert CS._better(seq, obj) is False
+    assert CS._should_promote_seq_anchor(obj, seq) is False
+
+    # Same size/bag, higher sequence: this is the case the 15-point anchor exists for.
+    same_a = {**obj, "seq_exact": 50.0, "folded_exact": 50.0}
+    same_b = {**same_a, "seq_exact": 70.0, "folded_exact": 70.0}
+    assert CS._objective_dominates(same_b, same_a) is False
+    assert CS._better(same_b, same_a) is True
+    assert CS._should_promote_seq_anchor(same_a, same_b) is True
+
+
+def check_run_unit_keeps_size_equal_prior_under_high_seq_anchor():
+    """DEFECT #1848 end to end: the prior stage must not hand the ladder a regressed base.
+
+    The objective-best body is size-equal at 28.97%; the seq-best body is not size-equal
+    at 68.15%.  Before the fix the 39-point gap promoted the seq body, and the final row
+    regressed the ledger's objective tuple.  The returned best must be the size-equal body.
+    """
+    import cand_search as CS
+
+    obj_text = "// SEQ_ANCHOR_OBJ\n"
+    seq_text = "// SEQ_ANCHOR_SEQ\n"
+
+    def fake_prior(unit, mode="objective"):
+        text = seq_text if mode == "seq" else obj_text
+        return {"text": text, "sha1": CS._sha(text), "suffix": ".c",
+                "compiler": "GC/1.3", "flags": "-O4,p", "post": ""}
+
+    def fake_measure(unit, src, compiler=None, flags=None, post="", reuse=True):
+        text = Path(str(src)).read_text(errors="replace")
+        if "SEQ_ANCHOR_SEQ" in text:
+            sha, se, seq, fold, blocks = "seqbody", 0, 68.15, 68.15, 24
+        elif "SEQ_ANCHOR_OBJ" in text:
+            sha, se, seq, fold, blocks = "objbody", 1, 28.97, 57.94, 40
+        else:
+            raise AssertionError(f"unexpected body text: {text[:80]!r}")
+        return {"built": True, "size_equal": se, "multiset_equal": 0,
+                "seq_exact": seq, "folded_exact": fold, "residual_blocks": blocks,
+                "src": str(src), "src_sha1": sha,
+                "compiler": compiler or "GC/1.3", "flags": flags or "-O4,p",
+                "post": post or "", "installable": False, "not_installable": [],
+                "size": {"cand": 128, "retail": 128}}
+
+    orig = {}
+
+    def save(name):
+        orig[name] = getattr(CS, name, None)
+
+    for key in ("resolve_unit", "acquire", "measure", "source_blocked_close",
+                "claimed_by_lane", "_prior_best_body", "_closeable_bodies",
+                "_tu_cluster", "inputs_epoch", "advisory_connect",
+                "pairing_oracle_held", "memoised_post_chain", "prior_cells",
+                "_residual", "stamp_compilers"):
+        save(key)
+    try:
+        CS.resolve_unit = lambda u: {"module": "main", "unit": "fn_anchor",
+                                     "row": {"status": "open"}}
+        CS.acquire = lambda unit, wave: []
+        CS.measure = fake_measure
+        CS.source_blocked_close = lambda unit, row: False
+        CS.claimed_by_lane = lambda *a, **k: ""
+        CS._prior_best_body = fake_prior
+        CS._closeable_bodies = lambda unit: []
+        CS._tu_cluster = lambda unit: None
+        CS.inputs_epoch = lambda *a, **k: "epoch"
+        CS.advisory_connect = lambda: (_ for _ in ()).throw(Exception("no db"))
+        CS.pairing_oracle_held = lambda *a, **k: None
+        CS.memoised_post_chain = lambda chain, *a, **k: chain
+        CS.prior_cells = lambda unit, epoch: set()
+        CS._residual = lambda *a, **k: {"classes": {}}
+        CS.stamp_compilers = lambda *a, **k: []
+        out = CS.run_unit(
+            "main:fn_anchor", wave="anchor_regression", budget_s=60, deep=True,
+            rounds=1, shape_budget=0, spell_budget=0,
+            skip_stages=["climb", "word_climb", "anneal", "close", "lift", "prior",
+                         "recipe", "shape1", "spell1", "classlever", "walllever",
+                         "cpp", "corpus", "scalarframe", "post", "flags"])
+    finally:
+        for key, value in orig.items():
+            setattr(CS, key, value)
+
+    best = out.get("best") or {}
+    assert best.get("size_equal") == 1, best
+    assert best.get("seq_exact") == 28.97, best
+    assert best.get("src_sha1") == "objbody", best
+
+
+def check_source_section_wall_blocks_the_compiler_ladder():
+    """DEFECT #1902: a non-.text SOURCE section verdict is terminal for the ladder.
+
+    auto164_185127 spent 1250.9 CPU-s / 111 trials / 32 units (55% of the pass) on
+    bodies whose install verdict already said a source change was needed.  The two
+    existing section guards only fire on TEXT-exact bodies, so a non-exact body with
+    the same verdict kept getting re-compiled under every compiler in the ladder.
+    main:fn_80170198 paid 143.6 CPU-s to learn the same .sdata2 wall three times.
+    """
+    import cand_search as CS
+
+    def body(reason, seq=80.0, exact=False):
+        return {"seq_exact": seq, "size_equal": 1 if exact else 0,
+                "not_installable": [reason]}
+
+    # The measured auto164 shapes: a data section the C source emits, on a body that
+    # is NOT text-exact.  These used to fall straight through to the compiler ladder.
+    assert CS.source_section_ladder_block(
+        body(".sdata2: candidate 16 B, not in retail  [SOURCE: needs a source "
+             "change whatever .text does]"))
+    assert CS.source_section_ladder_block(
+        body(".rodata: candidate 16 B, not in retail  [SOURCE: needs a source "
+             "change whatever .text does]"))
+    assert CS.source_section_ladder_block(
+        body(".sdata2: candidate 8 B, not in retail"))
+    assert CS.source_section_ladder_block(
+        body("extra section(s) [.sbss]"))
+    # A text-exact body is terminal too, even though the older guards own it already.
+    assert CS.source_section_ladder_block(
+        body(".sbss2: candidate 8 B, not in retail", seq=100.0, exact=True))
+
+    # A .text-size reason is downstream of alignment work; the ladder may still help.
+    assert not CS.source_section_ladder_block(
+        body(".text: candidate 948 B, retail 756 B  [DOWNSTREAM: resolves once "
+             ".text is byte-exact]"))
+    assert not CS.source_section_ladder_block(
+        body(".text: candidate 912 B, retail 1040 B  [SOURCE: needs a source change]"))
+    assert not CS.source_section_ladder_block(body(""))
+    assert not CS.source_section_ladder_block({})
+
+    # The gate must actually consume the predicate, and must record the skip so the
+    # next pass can price it from candidate_try.  Lifts still run: they can produce a
+    # different body that does not emit the section.
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "not _recipe_source_block" in src, "the recipe ladder is not gated"
+    assert '_note("recipe", "skipped-source-section-wall"' in src, \
+        "the skip is invisible to the next pass"
+    assert ('if source_section_ladder_block(row) and not _is_exact(row):\n'
+            '            break') in src, \
+        "the ladder keeps compiling after the first body reports the wall"
+
+
+def check_priors_scopes_the_fixer_yield_scan():
+    """DEFECT #1900: priors must not fetch the whole 1.35M-row body_measure ledger.
+
+    The old call to reuse.fixer_yield() pulled every body_measure row into Python before
+    dispatch.  Under a concurrent lane's writes that fetch sat in D folio_wait_bit_common
+    past a 75 s SIGKILL, so the supervisor looked hung after the selection line.  Only
+    this wave's units are needed for the prior, and `unit` is the leading PK column.
+    """
+    import candidate_factory as CF
+    import reuse
+
+    seen = {}
+    orig = reuse.fixer_yield
+
+    def fake(*args, **kwargs):
+        seen["units"] = kwargs.get("units")
+        seen["args"] = args
+        return {"fixers": []}
+
+    units = ["main:fn_80170198", "m2:fn_6_BBDC"]
+    try:
+        reuse.fixer_yield = fake
+        CF.priors(units)
+    finally:
+        reuse.fixer_yield = orig
+    assert seen.get("units") == units, seen
+    assert seen.get("args") == (), seen
+
+    src = (ROOT / "tools" / "reuse.py").read_text()
+    assert "WHERE unit IN (%s)" in src, "the ledger scan is not indexed by unit"
+    assert "def fixer_yield(limit: int = 40, units: list[str] | None = None)" in src
+
+
+def check_unchained_body_scan_uses_a_covering_index():
+    """DEFECT #1903: the per-pass unchained-body ranking must not scan 41 GB.
+
+    select_units() calls _units_with_unchained_bodies() on every pass.  Its predicate
+    (`post` empty, size_cand=size_retail) had no index and SQLite walked the whole
+    body_measure table through body_measure_unit_ts; under a concurrent lane's I/O the
+    query was SIGKILLed after 40 s.  The covering index declared in db.ensure_schema
+    turns it into two indexed searches on (post, size_cand).
+    """
+    import db
+
+    con = db.connect()
+    try:
+        db.ensure_schema(con)
+        sql = ("SELECT DISTINCT unit FROM body_measure "
+               "WHERE size_cand=size_retail AND size_cand>0 "
+               "AND (post IS NULL OR post='')")
+        plan = [r[3] for r in con.execute("EXPLAIN QUERY PLAN " + sql)]
+        assert any("idx_bm_post_size" in row for row in plan), plan
+        assert all("SCAN body_measure" not in row for row in plan), plan
+        assert con.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='index' "
+                           "AND name='idx_bm_post_size'").fetchone()[0] == 1
+    finally:
+        con.close()
+
+
+def check_stored_body_chains_run_when_primary_body_is_gated():
+    """DEFECT #1906: `skipped-far` on the primary body must not suppress corpus chains.
+
+    auto165_200700 spent 817.5 s on 50 asm units: 50/50 primary bodies had residual
+    blocks>0, emitted one `skipped-far` row, and `continue`d past the stored-body chain
+    lever, so 0 corpus chains ran and nothing improved.  The gate prices the primary
+    body; a stored body is an independent experiment and must still be chained.
+    """
+    import sys
+    import cand_search as CS
+    import handlers.protofast as PF
+
+    orig = {}
+    orig_pf = {}
+
+    def save(name):
+        orig[name] = getattr(CS, name, None)
+
+    def restore():
+        for k, v in orig.items():
+            setattr(CS, k, v)
+        for k, v in orig_pf.items():
+            setattr(PF, k, v)
+
+    def fake_measure(unit, src, compiler=None, flags=None, post="", reuse=True):
+        s = str(src)
+        seq = 95.0 if "cf_stored" in s else 50.0
+        return {"built": True, "size_equal": True, "multiset_equal": True,
+                "seq_exact": seq, "folded_exact": seq, "residual_blocks": 30,
+                "src": s, "src_sha1": "cfstored" if "cf_stored" in s else "cfprimary",
+                "compiler": compiler or "GC/2.6", "flags": flags or "-O4,p",
+                "post": post or "", "installable": False, "not_installable": [],
+                "size": {"cand": 100, "retail": 100}}
+
+    class _FakeCur:
+        def fetchone(self):
+            return None
+
+        def fetchall(self):
+            return []
+
+    class _FakeCon:
+        def execute(self, *a, **k):
+            return _FakeCur()
+
+        def close(self):
+            pass
+
+    try:
+        for n in ("resolve_unit", "acquire", "measure", "best_for", "prior_cells",
+                  "_prior_best_body", "_closeable_bodies", "inputs_epoch",
+                  "claimed_by_lane", "_tu_cluster", "pairing_oracle_held",
+                  "advisory_connect", "_corpus_bodies", "compiler_ladder",
+                  "flag_ladder", "compiler_installed", "post_chain",
+                  "memoised_post_chain", "_structurally_near"):
+            save(n)
+        orig_pf["post_chain"] = getattr(PF, "post_chain", None)
+        CS.resolve_unit = lambda u: {"module": "main", "unit": "fn_gate",
+                                     "row": {"status": "asm"}}
+        CS.acquire = lambda u, w: [{"kind": "stored", "sha1": "cfprimary",
+                                    "path": "/scratch/tmp/cf_primary.c",
+                                    "text": "p\n", "suffix": ".c",
+                                    "compiler": "GC/2.6", "flags": "-O4,p"}]
+        CS.measure = fake_measure
+        CS.best_for = lambda *a, **k: None
+        CS.prior_cells = lambda *a, **k: set()
+        CS._prior_best_body = lambda *a, **k: None
+        CS._closeable_bodies = lambda *a, **k: []
+        CS.inputs_epoch = lambda *a, **k: "ep"
+        CS.claimed_by_lane = lambda *a, **k: ""
+        CS._tu_cluster = lambda *a, **k: None
+        CS.pairing_oracle_held = lambda *a, **k: None
+        CS.advisory_connect = lambda: _FakeCon()
+        CS._corpus_bodies = lambda *a, **k: [{
+            "sha1": "cfstored112233", "path": "/scratch/tmp/cf_stored.c",
+            "compiler": "GC/2.6", "flags": "-O4,p", "src": "s\n"}]
+        CS.compiler_ladder = lambda *a, **k: []
+        CS.flag_ladder = lambda *a, **k: []
+        CS.compiler_installed = lambda c: True
+        CS._structurally_near = lambda row: False
+        PF.post_chain = lambda *a, **k: {"after_ok": False, "command": "noop",
+                                         "after_pct": 95.0}
+        out = CS.run_unit("main:fn_gate", wave="w", budget_s=60, deep=False,
+                          rounds=1, stages=["post"])
+    finally:
+        restore()
+
+    led = out.get("ledger") or []
+    gate = [r for r in led if r.get("strategy") == "skipped-far"]
+    corpus = [r for r in led if str(r.get("strategy") or "").startswith("corpus-chain:")]
+    assert gate, "the primary body was not gated; the reproducer is not exercising #1906"
+    assert corpus, ("a skipped-far primary body still suppressed every stored-body "
+                    f"chain: {[(r.get('stage'), r.get('strategy')) for r in led]}")
+    assert any(r.get("improved") for r in corpus), corpus
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "def _stored_body_chains(" in src
+    assert "primary_gated = not post_allowed(body)" in src
+
+
+def check_unchained_body_selection_requires_reachable_source():
+    """DEFECT #1907: an unchained body with no source is not a spendable experiment.
+
+    auto165_200700 ranked main:auto_fn_8010B99C_text from three size-equal bodies, but none
+    had w_cand_src.src or candidate.path, so _corpus_bodies() returned [] and the gated post
+    stage emitted skipped-far with zero corpus-chain rows.  Only 14 of the wave's 50 units
+    had source-backed bodies.  The ranking must name the same bodies the worker can chain.
+    """
+    import sqlite3
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    try:
+        con.executescript(
+            "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, post TEXT, "
+            "  size_cand INTEGER, size_retail INTEGER); "
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT); "
+            "CREATE TABLE candidate(unit TEXT, sha1 TEXT, path TEXT, "
+            "  built INTEGER, asm_block INTEGER);")
+        con.executemany(
+            "INSERT INTO body_measure VALUES(?,?,?,?,?)",
+            [("u:nosrc", "a", "", 100, 100),
+             ("u:dbsrc", "b", "", 100, 100),
+             ("u:pathsrc", "c", "", 100, 100),
+             ("u:chained", "d", "fixers", 100, 100),
+             ("u:asmsrc", "e", "", 100, 100),
+             ("u:unequal", "f", "", 101, 100)])
+        con.executemany("INSERT INTO w_cand_src VALUES(?,?,?)",
+                        [("u:dbsrc", "b", "int x;\n"),
+                         ("u:chained", "d", "int x;\n")])
+        con.executemany("INSERT INTO candidate VALUES(?,?,?,?,?)",
+                        [("u:pathsrc", "c", "/scratch/cand/u/pathsrc.c", 1, 0),
+                         ("u:asmsrc", "e", "/scratch/cand/u/asmsrc.s", 1, 1)])
+        got = CF._units_with_unchained_bodies(con)
+        assert got == {"u:dbsrc", "u:pathsrc"}, got
+        src = (ROOT / "tools" / "candidate_factory.py").read_text()
+        assert "w_cand_src w" in src and "candidate c" in src, \
+            "the source filter is not shared with _corpus_bodies"
+    finally:
+        con.close()
+
+
+def check_unchained_source_filter_uses_partial_covering_indexes():
+    """DEFECT #1908: source reachability must be an index probe, not a row fetch.
+
+    The first #1907 implementation used COALESCE(src,'') and COALESCE(path,''), which
+    could not use a partial index: all 9,563 unchained bodies fetched w_cand_src.src and
+    candidate.path, taking 79.254 s on project.db under a live lane.  The predicates and
+    db.ensure_schema's partial covering indexes must be spelled identically so every
+    select_units() pass stays cheap.
+    """
+    cf = (ROOT / "tools" / "candidate_factory.py").read_text()
+    db_src = (ROOT / "tools" / "db.py").read_text()
+    assert "w.src IS NOT NULL AND w.src<>''" in cf
+    assert "c.built=1 AND c.asm_block=0" in cf
+    assert "c.path IS NOT NULL AND c.path<>''" in cf
+    # The planner picked w_cand_src's PRIMARY KEY even with the partial index present,
+    # fetching src for every body.  Name it explicitly, with a minimal-DB fallback.
+    assert "INDEXED BY idx_src_unit_sha_nonempty" in cf
+    assert "INDEXED BY idx_cand_unit_sha_path" in cf
+    assert "COALESCE(w.src" not in cf and "COALESCE(c.path" not in cf
+    assert "CREATE INDEX IF NOT EXISTS idx_src_unit_sha_nonempty" in db_src
+    assert "ON w_cand_src(unit, sha1) WHERE src IS NOT NULL AND src<>''" in db_src
+    assert "CREATE INDEX IF NOT EXISTS idx_cand_unit_sha_path" in db_src
+    assert "ON candidate(unit, sha1) WHERE built=1 AND asm_block=0" in db_src
+    assert "AND path IS NOT NULL AND path<>''" in db_src
+    # The indexes are part of the stamped generation, so a live DB stamped with the
+    # previous generation is upgraded on connect instead of paying 79.254 s forever.
+    import sqlite3
+    import db
+    assert "HOT_PARTIAL_INDEXES" in db_src
+    assert "HOT_PARTIAL_INDEXES" in db_src[db_src.index("def _schema_generation"):]
+    con = sqlite3.connect(":memory:")
+    try:
+        con.executescript(
+            "CREATE TABLE w_cand_src(unit TEXT, src TEXT, sha1 TEXT); "
+            "CREATE TABLE candidate(unit TEXT, sha1 TEXT, path TEXT, "
+            "  built INT, asm_block INT);")
+        db._ensure_hot_partial_indexes(con)
+        names = {r[0] for r in con.execute("SELECT name FROM sqlite_master "
+                                           "WHERE type='index'")}
+        assert "idx_src_unit_sha_nonempty" in names, names
+        assert "idx_cand_unit_sha_path" in names, names
+    finally:
+        con.close()
+
+
+def check_spendable_frontier_requires_unspent_evidence():
+    """DEFECT #1912: a NEW ledger row is not automatically a NEW lever.
+
+    auto166 pass 2 ranked six units whose only new evidence was a finding written by an
+    earlier factory pass (`candidate-factory/*`, `factory-progress/*`) or a re-measurement
+    of the incumbent tuple.  237 candidate_try rows / 78.2 CPU-s produced six stage=`prior`
+    re-measurements, zero material gains and a dry stop.  The cycle must use the narrowed
+    frontier: keep external findings, strictly improved source-backed bodies and measured
+    wall rows; drop the factory's own bookkeeping and same-tuple re-measurements.
+    """
+    import time
+    import sqlite3
+
+    import candidate_factory as CF
+    import db
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    try:
+        con.executescript(
+            "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, seq_exact REAL, "
+            "  folded_exact REAL, sha1 TEXT, path TEXT, built INT, asm_block INT); "
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, "
+            "  author TEXT, source TEXT); "
+            "CREATE TABLE body_measure(unit TEXT, ts REAL, sha1 TEXT, seq_exact REAL, "
+            "  folded_exact REAL); "
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, measured INT); "
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT);")
+        db._ensure_hot_partial_indexes(con)
+        units = ["u:self_topic", "u:self_author", "u:self_source", "u:external",
+                 "u:remeasure", "u:improved_nosrc", "u:improved_src",
+                 "u:improved_path", "u:wall", "u:unmeasured", "u:noevidence",
+                 "u:operator_finding", "u:reserved_topic", "u:oldlast"]
+        con.executemany(
+            "INSERT INTO candidate(wave,unit,ts,seq_exact,folded_exact) "
+            "VALUES('old',?,?,50,50)", [(u, now - 7200) for u in units[:-1]])
+        # The global cutoff is the OLDEST candidate row, not each unit's own last row.
+        con.execute(
+            "INSERT INTO candidate(wave,unit,ts,seq_exact,folded_exact) "
+            "VALUES('old','u:oldlast',?,50,50)", (now - 20000,))
+        con.executemany(
+            "INSERT INTO finding_unit(module,unit,ts,topic,author,source) "
+            "VALUES('u',?,?,?,?,?)", [
+                ("self_topic", now - 3600, "candidate-factory/source-section-ladder",
+                 "mcp:wave_findings", ""),
+                # An OLD external finding must not lend its topic/author to the newer
+                # self-authored row through independent MAX() aggregation.
+                ("self_topic", now - 10000, "orch_k_v5_lane_close", "orch_k_v5", ""),
+                ("self_author", now - 3600, "factory-progress/residual-sentinel",
+                 "candidate-factory-operator", ""),
+                ("self_source", now - 3600, "lane:handoff", "laneX",
+                 "mcp:candidate_factory"),
+                # DEFECT #1923: the operator's own MCP finding and ANY author using a
+                # reserved factory topic are bookkeeping, not external evidence.
+                ("operator_finding", now - 3600, "candidate-factory/lift-repair",
+                 "mcp:candidate-factory-operator", ""),
+                ("reserved_topic", now - 3600, "factory-progress/residual-sentinel",
+                 "laneX", ""),
+                ("external", now - 3600, "orch_k_v5_lane_close", "orch_k_v5", "")])
+        con.executemany(
+            "INSERT INTO body_measure(unit,ts,sha1,seq_exact,folded_exact) "
+            "VALUES(?,?,?,?,?)", [
+                ("u:remeasure", now - 3600, "r" * 40, 50.0, 50.0),
+                ("u:improved_nosrc", now - 3600, "n" * 40, 60.0, 50.0),
+                ("u:improved_src", now - 3600, "s" * 40, 60.0, 50.0),
+                ("u:improved_path", now - 3600, "p" * 40, 50.0, 61.0)])
+        con.executemany("INSERT INTO w_cand_src VALUES(?,?,?)", [
+            ("u:remeasure", "r" * 40, "int x;\n"),
+            ("u:improved_src", "s" * 40, "int y;\n")])
+        con.execute(
+            "INSERT INTO candidate(unit,sha1,path,built,asm_block) "
+            "VALUES('u:improved_path',?,'/scratch/cand/u/improved_path.c',1,0)",
+            ("p" * 40,))
+        con.executemany("INSERT INTO wall_atlas_unit VALUES('u',?,?,?)", [
+            ("wall", now - 3600, 1), ("unmeasured", now - 3600, 0)])
+
+        last = {u: now - 7200 for u in units[:-1]}
+        last["u:oldlast"] = now - 20000
+        broad = CF.information_frontier_units(con, last)
+        assert broad == {
+            "u:self_topic", "u:self_author", "u:self_source", "u:external",
+            "u:remeasure", "u:improved_nosrc", "u:improved_src",
+            "u:improved_path", "u:wall", "u:unmeasured", "u:operator_finding",
+            "u:reserved_topic"}, broad
+        got = CF.spendable_information_frontier_units(con, last)
+        assert got == {"u:external", "u:improved_src", "u:improved_path",
+                       "u:wall"}, got
+
+        src = (ROOT / "tools" / "candidate_factory.py").read_text()
+        assert "informed_pool = spendable_information_frontier_units(con, last, remeasured)" in src
+    finally:
+        con.close()
+
+
+def check_remeasured_body_signature_is_not_a_new_lever():
+    """DEFECT #1922: a diagnostic re-emission of a spent body is not a new lever.
+
+    auto170 pass 2 selected only main:auto_fn_800FE94C_text on an 89.16 body_report cell,
+    spent 90 compiles / 382.46 CPU-s, and reproduced the 12-wave-old 77.53 tuple.  After
+    the wave wrote its candidate row, insn_diff emitted the SAME (sha1, compiler, flags,
+    post) signature with a newer ts.  The old gate read only ts > candidate.ts, so a fresh
+    selection would pay for the identical failed experiment again.
+    """
+    import sqlite3
+    import time
+
+    import candidate_factory as CF
+    import db
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    try:
+        con.executescript(
+            "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, seq_exact REAL, "
+            "  folded_exact REAL, sha1 TEXT, path TEXT, built INT, asm_block INT); "
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, "
+            "  author TEXT, source TEXT); "
+            "CREATE TABLE body_measure(unit TEXT, ts REAL, sha1 TEXT, seq_exact REAL, "
+            "  folded_exact REAL, compiler TEXT, flags TEXT, post TEXT); "
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, measured INT); "
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT);")
+        db._ensure_hot_partial_indexes(con)
+        units = ("u:repeat", "u:newbody", "u:newrecipe", "u:debugflag")
+        for unit in units:
+            con.execute("INSERT INTO candidate(wave,unit,ts,seq_exact,folded_exact) "
+                        "VALUES('old',?,?,77.53,77.53)", (unit, now - 7200))
+        sha_a, sha_b = "a" * 40, "b" * 40
+        flags = "-O4,p -opt nocse -Cpp_exceptions on"
+
+        def measure(unit, ts, sha, post, recipe=flags):
+            con.execute(
+                "INSERT INTO body_measure(unit,ts,sha1,seq_exact,folded_exact,"
+                "compiler,flags,post) VALUES(?,?,?,?,?,?,?,?)",
+                (unit, ts, sha, 89.16, 89.16, "GC/2.0", recipe, post))
+
+        # The previous wave owned signature A and failed to reproduce it; a diagnostic
+        # tool re-emits A after the candidate row.
+        measure("u:repeat", now - 7300, sha_a, "post-A")
+        measure("u:repeat", now - 60, sha_a, "post-A")
+        # DEFECT #1924: the same re-emission with a debug flag added/removed is still A.
+        measure("u:debugflag", now - 7300, sha_a, "post-A", flags + " -g")
+        measure("u:debugflag", now - 60, sha_a, "post-A")
+        # A genuinely new body and a new recipe on the old body are still spendable.
+        measure("u:newbody", now - 60, sha_b, "post-A")
+        measure("u:newrecipe", now - 7300, sha_a, "post-A")
+        measure("u:newrecipe", now - 60, sha_a, "post-B")
+        con.executemany("INSERT INTO w_cand_src VALUES(?,?,?)",
+                        [(u, sha, "int x;\n")
+                         for u, sha in (("u:repeat", sha_a), ("u:newbody", sha_b),
+                                        ("u:newrecipe", sha_a),
+                                        ("u:debugflag", sha_a))])
+
+        assert CF._body_measure_sig(sha_a, "GC/2.0", flags + " -g", "post-A") == \
+               CF._body_measure_sig(sha_a, "GC/2.0", flags, "post-A")
+        # Normalising must not erase a real compile-recipe change.
+        assert CF._body_measure_sig(sha_a, "GC/2.0", flags, "post-A") != \
+               CF._body_measure_sig(sha_a, "GC/2.0", "-O2,p -Cpp_exceptions on", "post-A")
+
+        last = {u: now - 7200 for u in units}
+        assert set(units) <= CF.information_frontier_units(con, last)
+        deferred: set[str] = set()
+        got = CF.spendable_information_frontier_units(con, last, deferred)
+        assert got == {"u:newbody", "u:newrecipe"}, got
+        assert deferred == {"u:repeat", "u:debugflag"}, deferred
+        # The old two-argument call keeps its contract.
+        assert CF.spendable_information_frontier_units(con, last) == got
+    finally:
+        con.close()
+
+
+def check_unchained_body_excludes_already_chained_corpus():
+    """DEFECT #1912: a chained corpus body is not an untried experiment.
+
+    `_corpus_bodies()`'s ledger (`corpus_chained_prefixes`) skips a body whose
+    `corpus-chain:<sha8>` try row already exists, but body_measure keeps the post=''
+    row forever.  auto166 pass 2 ranked main:fn_801BA460 over three bodies it had
+    already chained (three x ~16 CPU-s, all 73.58 -> 73.58).  The exclusion must
+    be part of the same index-only query, with a named covering index on the
+    3.6M-row candidate_try table.
+    """
+    import sqlite3
+
+    import candidate_factory as CF
+    import db
+
+    class _Recorder:
+        def __init__(self, con):
+            self.con = con
+            self.sql: list[str] = []
+
+        def execute(self, sql, *args):
+            self.sql.append(sql)
+            return self.con.execute(sql, *args)
+
+    con = sqlite3.connect(":memory:")
+    try:
+        con.executescript(
+            "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, post TEXT, "
+            "  size_cand INTEGER, size_retail INTEGER); "
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT); "
+            "CREATE TABLE candidate(unit TEXT, sha1 TEXT, path TEXT, "
+            "  built INTEGER, asm_block INTEGER); "
+            "CREATE TABLE candidate_try(unit TEXT, stage TEXT, strategy TEXT);")
+        db._ensure_hot_partial_indexes(con)
+        bodies = [("u:free", "a" * 40, ""), ("u:chained", "b" * 40, ""),
+                  ("u:otherstrategy", "c" * 40, ""),
+                  ("u:priorstage", "d" * 40, ""), ("u:nosrc", "e" * 40, ""),
+                  ("u:postset", "f" * 40, "fixers")]
+        con.executemany(
+            "INSERT INTO body_measure VALUES(?,?,?,100,100)",
+            [(u, sha, post) for u, sha, post in bodies])
+        con.executemany("INSERT INTO w_cand_src VALUES(?,?,?)", [
+            (u, sha, "int x;\n") for u, sha, _ in bodies if u != "u:nosrc"])
+        con.executemany("INSERT INTO candidate_try VALUES(?,?,?)", [
+            ("u:chained", "post", "corpus-chain:" + "b" * 8),
+            ("u:otherstrategy", "post", "alt-chain:" + "c" * 8),
+            ("u:priorstage", "acquire", "corpus-chain:" + "d" * 8)])
+
+        rec = _Recorder(con)
+        got = CF._units_with_unchained_bodies(rec)
+        assert got == {"u:free", "u:otherstrategy", "u:priorstage"}, got
+        indexed = [s for s in rec.sql
+                   if "idx_ct_post_corpus" in s and "NOT EXISTS" in s]
+        assert indexed, rec.sql
+        plan = " ".join(str(r[3]) for r in
+                        con.execute("EXPLAIN QUERY PLAN " + indexed[0]))
+        assert "idx_ct_post_corpus" in plan, plan
+
+        cf = (ROOT / "tools" / "candidate_factory.py").read_text()
+        db_src = (ROOT / "tools" / "db.py").read_text()
+        assert "INDEXED BY idx_ct_post_corpus" in cf
+        assert "CREATE INDEX IF NOT EXISTS idx_ct_post_corpus" in db_src
+        assert "ON candidate_try(unit, strategy) WHERE stage='post'" in db_src
+    finally:
+        con.close()
+
+
+def check_claim_race_cancels_pending_jobs():
+    """DEFECT #1927: a lane heartbeat mid-wave must stop queued work.
+
+    auto172_004550 selected 50 units whose leases orch_q_v5 held idle.  The lane beat
+    them 104 s into the wave; all 50 workers returned skipped_claimed and the wave
+    spent 465 s at zero CPU-s of useful work.  Once one worker reports the race, the
+    parent must cancel every still-queued job the lane now holds.
+    """
+    import candidate_factory as CF
+
+    class FakeFuture:
+        def __init__(self, state="pending"):
+            self.state = state
+            self.cancelled = 0
+
+        def done(self):
+            return self.state in ("finished", "cancelled")
+
+        def cancel(self):
+            if self.state != "pending":
+                return False
+            self.state = "cancelled"
+            self.cancelled += 1
+            return True
+
+    running = FakeFuture("running")
+    queued_claimed = FakeFuture()
+    queued_free = FakeFuture()
+    finished = FakeFuture("finished")
+    futures = {
+        running: {"unit": "main:claimed_a"},
+        queued_claimed: {"unit": "main:claimed_b"},
+        queued_free: {"unit": "main:free"},
+        finished: {"unit": "main:claimed_c"},
+    }
+    assert CF.cancel_claimed_pending(futures, {"main:claimed_a", "main:claimed_b"}) == 1
+    assert queued_claimed.cancelled == 1, queued_claimed.state
+    assert queued_free.cancelled == 0, queued_free.state
+    assert running.cancelled == 0 and finished.cancelled == 0
+    # A second refresh must not double-count a job that was already cancelled.
+    assert CF.cancel_claimed_pending(futures, {"main:claimed_a", "main:claimed_b"}) == 0
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "except CancelledError" in src
+    # #2167: cancellations are accumulated into `lost`, then both the counter and the
+    # reactive reserve are fed from that one number (no double counting, no pre-queue).
+    assert "lost += cancel_claimed_pending(" in src
+    assert 'counts["skipped_claimed"] += lost' in src
+    assert "reserve.note_loss(lost)" in src
+    assert "now_live" in src
+
+
+def check_stale_atlas_truth_superseded_by_factory_body():
+    """DEFECT #1930: a newer, better factory body must unblock the lane lease gate.
+
+    auto173_010226 selected zero units while lanes could not lease 293 open units that
+    the factory had already improved to 80%+.  atlas_truth freezes a 2026-11-02..11-11
+    measurement (main:auto_fn_80058A14_text: stated 66.45 / measured 0.65), so the default
+    --allow-overstated=off gate refused them even though candidate rows from 2026-11-23
+    scored 82.82.  The refusal is only valid while the atlas row is the newest evidence.
+    """
+    import claim
+
+    con = sqlite3.connect(":memory:")
+    try:
+        con.executescript(claim.SCHEMA)
+        con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT)")
+        con.execute("CREATE TABLE queue(module TEXT, unit TEXT, blocker TEXT)")
+        con.execute("CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, bytes INT, wall TEXT,"
+                    " words_off INT, best_pct REAL, best_src TEXT, best_compiler TEXT,"
+                    " best_flags TEXT, first_diff_off INT, retail_insn TEXT, cand_insn TEXT,"
+                    " mislabel TEXT)")
+        con.execute("CREATE TABLE atlas_truth(module TEXT, unit TEXT, measured_pct REAL,"
+                    " measured_words_off INT, ok INT, ts REAL)")
+        con.execute("CREATE TABLE candidate(unit TEXT, seq_exact REAL, ts REAL, path TEXT,"
+                    " sha1 TEXT)")
+        con.executemany("INSERT INTO unit VALUES (?,?,?,?)",
+                        [("main", u, "asm", 100) for u in
+                         ("superseded", "older_body", "equal_body")])
+        atlas = [(u, 600, "no-compiling-body", 93, pct, "", "", "", 0, "", "", "")
+                 for u, pct in (("superseded", 66.45), ("older_body", 60.0),
+                                ("equal_body", 60.0))]
+        con.executemany("INSERT INTO wall_atlas_unit VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        [(("main",) + row) for row in atlas])
+        con.executemany("INSERT INTO atlas_truth VALUES (?,?,?,?,?,?)", [
+            ("main", "superseded", 0.65, 195, 0, 100.0),
+            ("main", "older_body", 5.0, 190, 0, 300.0),
+            ("main", "equal_body", 5.0, 190, 0, 100.0),
+        ])
+        con.executemany("INSERT INTO candidate VALUES (?,?,?,?,?)", [
+            ("main:superseded", 82.82, 200.0, "scratch/cand/w/superseded.c", "aaa"),
+            ("main:older_body", 40.0, 200.0, "scratch/cand/w/older.c", "bbb"),
+            ("main:equal_body", 60.0, 200.0, "scratch/cand/w/equal.c", "ccc"),
+        ])
+
+        rows, refused = claim._eligible(con, None, 10000, None, None, 10, False, 0)
+        got = {r["unit"]: r for r in rows}
+        assert "superseded" in got, (refused, list(got))
+        assert got["superseded"]["current_pct"] == 82.82, got["superseded"]
+        assert got["superseded"]["current_path"] == "scratch/cand/w/superseded.c"
+        assert "older_body" not in got, got
+        assert "equal_body" not in got, got
+        assert refused == 2, refused
+
+        src = (ROOT / "tools" / "claim.py").read_text()
+        assert "def _superseding_candidate(" in src
+        assert "and not superseded" in src
+    finally:
+        con.close()
+
+
+def check_age_only_fresh_pool_defers_to_spendable_cycle():
+    """DEFECT #1932: an old candidate row is not a spendable lever.
+
+    auto174 pass 4 selected 50 units whose newest candidate rows were old, but which owned
+    no unchained body and no newer ledger evidence (900-4,380 prior tries each).  It spent
+    1,850 trials / 404 s reproducing the incumbent tuple on all 50 and stopped dry.  The
+    productive passes 1-3 owned unchained bodies in 47/50, 7/41 and 2/2 of their units.
+    When the age-only fresh pool has no lever but the wider pool does, the factory must
+    defer it to the cycle so the cycle ranks the lever-bearing unit instead.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT,"
+                " installable INT DEFAULT 0, asm_block INT DEFAULT 0, built INT DEFAULT 0,"
+                " path TEXT, sha1 TEXT)")
+    con.execute("CREATE TABLE body_measure(unit TEXT, sha1 TEXT, post TEXT, size_equal INT,"
+                " size_cand INT, size_retail INT, seq_exact REAL, ts REAL)")
+    con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+    con.execute("CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT,"
+                " strategy TEXT)")
+    con.execute("CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT,"
+                " author TEXT, source TEXT)")
+    con.execute("CREATE TABLE installable_handoff(unit TEXT, ts REAL, reason TEXT)")
+    for name in ("__age_only_test", "__lever_cycle_test"):
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+    # The age-only unit is old enough to leave `done`; it owns no unspent experiment.
+    con.execute("INSERT INTO candidate VALUES ('oldwave', 'main:__age_only_test',"
+                " ?, 0, 0, 0, 1, '', '')", (now - 10 * 3600,))
+    # The lever unit was searched recently (so it is in `done`, not the fresh pool) but owns
+    # a size-equal measured body with source that has never been chained.
+    con.execute("INSERT INTO candidate VALUES ('recentwave', 'main:__lever_cycle_test',"
+                " ?, 0, 0, 0, 1, '', '')", (now - 60,))
+    con.execute("INSERT INTO body_measure VALUES ('main:__lever_cycle_test', 'aaa111', '',"
+                " 1, 100, 100, 75.0, ?)", (now - 120,))
+    con.execute("INSERT INTO w_cand_src VALUES ('main:__lever_cycle_test', 'aaa111',"
+                " 'int x;\\n')")
+    # A newer lane finding is a spendable lever, and keeps the one-unit cycle from being
+    # withheld as the #1926 starved fallback tail.
+    con.execute("INSERT INTO finding_unit VALUES ('main', '__lever_cycle_test', ?,"
+                " 'lane_close', 'laneX', '')", (now - 30,))
+
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="age_gate_wave", force=False, include_claimed=True,
+                              limit=0, no_reopen=True)
+    names = [r["name"] for r in CF.select_units(con, args)]
+    assert names == ["__lever_cycle_test"], names
+    assert "__age_only_test" not in names, names
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "AGE IS NOT A LEVER" in src
+    assert "age_deferred = _fresh_full - _gate_levers" in src
+    con.close()
+
+
+def check_stored_cell_seed_spends_a_different_signature():
+    """DEFECT #1945: a dry pass must price an unspent stored size-equal cell.
+
+    auto178_032041 ended with units=0 while 16 open units owned a better size-equal cell
+    under a different (sha1, compiler, flags, post) signature.  cand_search never adopts a
+    stored cell for a size-equal incumbent, so the factory must spend it itself.  A cell
+    with the incumbent's exact recipe is a memo hit and must be skipped; so must an asm
+    transcription.  The surviving cell is priced with ITS OWN recipe, not the unit default.
+    """
+    import candidate_factory as CF
+    import handlers.candidate as HC
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, path TEXT, suffix TEXT, seq_exact REAL, ts REAL, installable INT,"
+        " asm_block INT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, seq_exact REAL, size_equal INT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT, suffix TEXT)",
+        "CREATE TABLE candidate(unit TEXT, sha1 TEXT, asm_block INT, path TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__stored_seed_test"
+    con.execute("INSERT INTO unit VALUES ('main', '__stored_seed_test', 'asm', 100)")
+    base_text = "void f(void) { int a; a = 1; }\n"
+    cell_text = "void f(void) { int a; a = 2; }\n"
+    # A matched unit whose stale 'asm' best_candidate row still claims a 100 % cell must not
+    # take a seed slot: the live unit census owns the open set.
+    closed = "main:__closed_stale_test"
+    con.execute("INSERT INTO unit VALUES ('main', '__closed_stale_test', 'matched', 100)")
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (closed, "ddd", "GC/1.3", "[]", "", "", None, 50.0, 1.0, 0, 0))
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?)",
+                (closed, "eee", "GC/1.3", "-O4,p", "", 100.0, 1, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)", (closed, "eee", cell_text))
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (unit, "aaa", "GC/1.3", '["-O4,p", "-Cpp_exceptions", "off"]',
+                 "post-all", "", None, 87.84, 1.0, 0, 0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)", (unit, "aaa", base_text))
+    # Same recipe as the incumbent, even though the flags are encoded as a shell line:
+    # a re-measured memo cell, not a new lever.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?)",
+                (unit, "aaa", "GC/1.3", "-O4,p -Cpp_exceptions off", "post-all",
+                 99.0, 1, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)", (unit, "aaa", cell_text))
+    # The real lever: a different compiler and a better score.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?)",
+                (unit, "bbb", "GC/1.0", '["-O4,p", "-Cpp_exceptions", "off"]',
+                 "post-all", 89.19, 1, 3.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)", (unit, "bbb", cell_text))
+    # An asm transcription is not a repairable source cell even at 100 %.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?)",
+                (unit, "ccc", "GC/2.6", "-O4,p", "post-all", 100.0, 1, 4.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)", (unit, "ccc", cell_text))
+    con.execute("INSERT INTO candidate VALUES (?,?,?,NULL)", (unit, "ccc", 1))
+
+    assert CF._stored_cell_seed_order(con, {unit}) == [unit]
+    cells = CF._stored_size_equal_cells(con, unit, {
+        "sig": CF._stored_cell_sig("aaa", "GC/1.3",
+                                   '["-O4,p", "-Cpp_exceptions", "off"]', "post-all"),
+        "se": 87.84})
+    assert [c["sha1"] for c in cells] == ["bbb"], cells
+
+    captured = {}
+
+    def _fake_experiment(unit_arg, **kwargs):
+        assert unit_arg == unit, unit_arg
+        captured.update(kwargs)
+        return {"published": {"published": True}}
+
+    saved = HC.experiment
+    HC.experiment = _fake_experiment
+    try:
+        assert CF.stored_cell_lever_seed(con, [unit], "seed_wave", log=False) == [unit]
+    finally:
+        HC.experiment = saved
+    assert captured.get("compiler") == "GC/1.0", captured
+    assert captured.get("flags") == ["-O4,p", "-Cpp_exceptions", "off"], captured
+    assert captured.get("post") == "post-all", captured
+    assert captured.get("text") == base_text, captured
+    assert captured.get("wave") == "seed_wave-stored", captured
+    trials = captured.get("trials") or []
+    assert len(trials) == 1 and trials[0]["text"] == cell_text, trials
+    con.close()
+
+
+def check_stored_cell_seed_refuses_wrong_bag_on_terminal_wall():
+    """DEFECT #1948: a terminal bag wall must not price a wrong-bag stored cell.
+
+    auto180_041209 spent 339.8 s in `post` chaining four bag-wall units and got two
+    micro gains / zero installs.  The dry seeder had published cells whose own verdict
+    already said the emitted section was not in retail.  A fixer chain cannot change
+    an opcode bag, so only an equal-bag cell is spendable on such a wall; non-bag
+    walls and equal-bag cells must keep their existing behaviour.
+    """
+    import candidate_factory as CF
+    import handlers.candidate as HC
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, path TEXT, suffix TEXT, seq_exact REAL, ts REAL, installable INT,"
+        " asm_block INT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, seq_exact REAL, size_equal INT, multiset_equal INT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT, suffix TEXT)",
+        "CREATE TABLE candidate(unit TEXT, sha1 TEXT, asm_block INT, path TEXT)",
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT,"
+        " ts REAL, seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT,"
+        " flags TEXT, lever TEXT)",
+    ):
+        con.execute(ddl)
+    bag = "main:__bag_wall_stored_test"
+    equal_bag = "main:__bag_equal_stored_test"
+    section = "main:__section_wall_stored_test"
+    for unit in (bag, equal_bag, section):
+        module, name = unit.split(":", 1)
+        con.execute("INSERT INTO unit VALUES (?,?,?,?)", (module, name, "asm", 100))
+        cls = "section-source" if unit == section else "bag-source"
+        con.execute(
+            "INSERT INTO source_wall_handoff VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (unit, cls, "wall_wave", 10.0, 40.0, 5, "aaa", "GC/1.3", "[]", "wall"))
+        con.execute(
+            "INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (unit, "aaa", "GC/1.3", '["-O4,p"]', "", "", None, 40.0, 1.0, 0, 0))
+        con.execute(
+            "INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+            (unit, "aaa", "GC/1.3", '["-O4,p"]', "", 40.0, 1, 0, 1.0))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                    (unit, "aaa", "void f(void) { int a; a = 1; }\n"))
+    # Highest-scoring cell on the bag wall is a wrong-bag cell: it must be refused.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (bag, "bbb", "GC/1.0", "-O4,p", "", 90.0, 1, 0, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (bag, "bbb", "void f(void) { int a; a = 2; }\n"))
+    # An equal-bag cell is still a lever on that same wall.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (equal_bag, "ccc", "GC/1.0", "-O4,p", "", 60.0, 1, 1, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (equal_bag, "ccc", "void f(void) { int a; a = 3; }\n"))
+    # A non-bag wall keeps its old behaviour even when the cell's bag is wrong.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (section, "ddd", "GC/1.0", "-O4,p", "", 70.0, 1, 0, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (section, "ddd", "void f(void) { int a; a = 4; }\n"))
+
+    walled = {bag, equal_bag, section}
+    bag_walls = CF.terminal_bag_source_walls(con, walled)
+    assert bag_walls == {bag, equal_bag}, bag_walls
+    best = {"sig": CF._stored_cell_sig("aaa", "GC/1.3", '["-O4,p"]', ""),
+            "se": 40.0}
+    assert CF._stored_size_equal_cells(
+        con, bag, best, bag_source_wall=True) == []
+    assert [c["sha1"] for c in CF._stored_size_equal_cells(
+        con, bag, best, bag_source_wall=False)] == ["bbb"]
+    assert [c["sha1"] for c in CF._stored_size_equal_cells(
+        con, equal_bag, best, bag_source_wall=True)] == ["ccc"]
+    assert bag not in CF._stored_cell_seed_order(con, walled, bag_walls)
+    assert equal_bag in CF._stored_cell_seed_order(con, walled, bag_walls)
+    assert section in CF._stored_cell_seed_order(con, walled, bag_walls)
+
+    seen = []
+
+    def _fake_experiment(unit_arg, **kwargs):
+        seen.append((unit_arg, kwargs["trials"][0]["label"]))
+        return {"published": {"published": True}}
+
+    saved = HC.experiment
+    HC.experiment = _fake_experiment
+    try:
+        published = CF.stored_cell_lever_seed(
+            con, [bag, equal_bag, section], "seed_wave", log=False,
+            bag_walls=bag_walls)
+    finally:
+        HC.experiment = saved
+    assert published == [equal_bag, section], published
+    assert seen == [(equal_bag, "stored:ccc"), (section, "stored:ddd")], seen
+    con.close()
+
+
+def check_equal_bag_cell_at_exact_100_is_a_seed_lever():
+    """DEFECT #1953: `se + 0.5` is unreachable at se=100.
+
+    auto184_070550 stopped dry while main:auto_fn_800355F8_text owned 098d02ec28 /
+    95f20ed0be and main:auto_fn_800672D8_text owned a new-sig 675885bb9a: equal-bag,
+    size-equal cells at exactly seq=100 with a NEW recipe signature and zero prior
+    tries.  The seeder must be able to price them - the lever is the recipe, not a
+    sequence gain.  A wrong-bag cell at the same score must still be refused.
+    """
+    import candidate_factory as CF
+    import handlers.candidate as HC
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, path TEXT, suffix TEXT, seq_exact REAL, ts REAL, installable INT,"
+        " asm_block INT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, seq_exact REAL, size_equal INT, multiset_equal INT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT, suffix TEXT)",
+        "CREATE TABLE candidate(unit TEXT, sha1 TEXT, asm_block INT, path TEXT)",
+        "CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+        " improved INT, ts REAL)",
+    ):
+        con.execute(ddl)
+    unit = "main:__exact100_seed_test"
+    con.execute("INSERT INTO unit VALUES ('main','__exact100_seed_test','asm',100)")
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (unit, "aaa", "GC/1.3", '["-O4,p"]', "", "", None, 100.0, 1.0, 0, 0))
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (unit, "aaa", "GC/1.3", '["-O4,p"]', "", 100.0, 1, 1, 1.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (unit, "aaa", "void f(void) { int a; a = 1; }\n"))
+    # Equal-bag cell at exactly 100 under a NEW recipe: the spendable lever.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (unit, "ccc", "GC/1.1p1", '["-O4,p"]', "", 100.0, 1, 1, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (unit, "ccc", "void f(void) { int a; a = 2; }\n"))
+    # Same score but WRONG bag: still refused even without a wall gate.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (unit, "bbb", "GC/1.0", '["-O4,p"]', "", 100.0, 1, 0, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (unit, "bbb", "void f(void) { int a; a = 3; }\n"))
+    # Equal bag below the incumbent is not a lever.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (unit, "ddd", "GC/1.2.5n", '["-O4,s"]', "", 99.0, 1, 1, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (unit, "ddd", "void f(void) { int a; a = 4; }\n"))
+
+    best = {"sig": CF._stored_cell_sig("aaa", "GC/1.3", '["-O4,p"]', ""),
+            "se": 100.0}
+    cells = CF._stored_size_equal_cells(con, unit, best)
+    assert [c["sha1"] for c in cells] == ["ccc"], cells
+    assert unit in CF._stored_cell_seed_order(con, {unit})
+
+    seen = []
+
+    def _fake_experiment(unit_arg, **kwargs):
+        seen.append((unit_arg, kwargs["trials"][0]["label"]))
+        return {"published": {"published": True}}
+
+    saved = HC.experiment
+    HC.experiment = _fake_experiment
+    try:
+        published = CF.stored_cell_lever_seed(con, [unit], "seed_wave", log=False)
+    finally:
+        HC.experiment = saved
+    assert published == [unit], published
+    assert seen == [(unit, "stored:ccc")], seen
+    con.close()
+
+
+def check_stored_seed_memo_boxes_a_terminal_verdict():
+    """DEFECT #1954: a terminal seeder verdict is priced once, not recompiled forever.
+
+    auto185_072950 priced stored:098d02ec / stored:675885bb and got the same terminal
+    `extab ... symbol .text ... metadata differs` the packaging tail already gave in
+    auto181_050151 / auto174_012304.  Once seeder sub-waves count as lever spends, an
+    unmemoized cell would buy an infinite productive loop on those two units.
+    """
+    import candidate_factory as CF
+    import handlers.candidate as HC
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, path TEXT, suffix TEXT, seq_exact REAL, ts REAL, installable INT,"
+        " asm_block INT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, seq_exact REAL, size_equal INT, multiset_equal INT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT, suffix TEXT)",
+        "CREATE TABLE candidate(unit TEXT, sha1 TEXT, asm_block INT, path TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__seed_memo_test"
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (unit, "aaa", "GC/1.3", '["-O4,p"]', "", "", None, 100.0, 1.0, 0, 0))
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (unit, "aaa", "GC/1.3", '["-O4,p"]', "", 100.0, 1, 1, 1.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (unit, "aaa", "void f(void) { int a; a = 1; }\n"))
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (unit, "ccc", "GC/1.1p1", '["-O4,p"]', "", 100.0, 1, 1, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (unit, "ccc", "void f(void) { int a; a = 2; }\n"))
+
+    verdict = "extab: contents differ; symbol .text in .text metadata differs"
+    calls: list[str] = []
+
+    def _fake_experiment(unit_arg, **kwargs):
+        calls.append(kwargs["trials"][0]["label"])
+        return {"published": {"published": False},
+                "rows": [{"not_installable": [verdict]}]}
+
+    saved = HC.experiment
+    HC.experiment = _fake_experiment
+    try:
+        assert CF.stored_cell_lever_seed(con, [unit], "seed_wave", log=False,
+                                         bag_walls=set()) == []
+        assert calls == ["stored:ccc"], calls
+        assert con.execute("SELECT count(*) FROM seeder_failure_memo").fetchone()[0] == 1
+        calls.clear()
+
+        def _must_not_run(unit_arg, **kwargs):
+            raise AssertionError("terminal stored cell was re-priced")
+
+        HC.experiment = _must_not_run
+        wave2_published = CF.stored_cell_lever_seed(con, [unit], "seed_wave2", log=False,
+                                                    bag_walls=set())
+    finally:
+        HC.experiment = saved
+    assert wave2_published == [], wave2_published
+    assert calls == [], calls
+    con.close()
+
+
+def check_stored_seed_budget_reaches_live_cells_past_dead_units():
+    """#2162: a dead wall cell must not consume a dry pass's seed budget.
+
+    auto197_105753 selected only five terminal wall units.  Its six-slot stored seeder
+    priced six dead cells (four memoized/refused, two wrong-bag) and published nothing,
+    while 19 free units owned live unspent size-equal cells that were never attempted.
+    Ranking must filter the seeder's exact memo key, and the spend loop must walk past
+    dead units with a cap on REAL experiments, not a cap on list positions.
+    """
+    import candidate_factory as CF
+    import handlers.candidate as HC
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, path TEXT, suffix TEXT, seq_exact REAL, ts REAL, installable INT,"
+        " asm_block INT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, seq_exact REAL, size_equal INT, multiset_equal INT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT, suffix TEXT)",
+        "CREATE TABLE candidate(unit TEXT, sha1 TEXT, asm_block INT, path TEXT)",
+    ):
+        con.execute(ddl)
+
+    def _add(unit: str, cell_sha: str, seq: float) -> None:
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100)",
+                    (unit.split(":", 1)[1],))
+        con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, "aaa", "GC/1.3", '["-O4,p"]', "", "", None, 50.0,
+                     1.0, 0, 0))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                    (unit, "aaa", "void f(void) { int a; a = 1; }\n"))
+        con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                    (unit, cell_sha, "GC/1.1", '["-O4,p"]', "", seq, 1, 1, 2.0))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                    (unit, cell_sha, "void f(void) { int a; a = 2; }\n"))
+
+    dead = []
+    for i in range(1, 7):
+        name = f"__dead_seed_{i}"
+        unit = f"main:{name}"
+        cell = f"bbb{i}"
+        _add(unit, cell, 100.0)   # a bigger gain than the live cell: ranked first
+        sig = CF._stored_cell_sig(cell, "GC/1.1", '["-O4,p"]', "")
+        CF._seeder_memo_put(con, CF._seeder_memo_key(unit, f"aaa|{sig}"),
+                            unit, str(sig), "terminal stored seed verdict")
+        dead.append(unit)
+    live = "main:__live_seed"
+    _add(live, "bbblive", 60.0)
+
+    saved_budget = CF.STORED_SEED_MAX_UNITS
+    saved = HC.experiment
+    calls: list[str] = []
+    try:
+        CF.STORED_SEED_MAX_UNITS = 6
+        assert CF._stored_cell_seed_order(con, set()) == [live], (
+            CF._stored_cell_seed_order(con, set()))
+
+        # One REAL experiment is allowed; the six dead units before it must cost none.
+        CF.STORED_SEED_MAX_UNITS = 1
+
+        def _fake_experiment(unit_arg, **kwargs):
+            calls.append(kwargs["trials"][0]["label"])
+            return {"published": {"published": True}}
+
+        HC.experiment = _fake_experiment
+        published = CF.stored_cell_lever_seed(con, dead + [live], "seed_wave",
+                                              log=False, bag_walls=set())
+    finally:
+        HC.experiment = saved
+        CF.STORED_SEED_MAX_UNITS = saved_budget
+    assert published == [live], published
+    assert calls == ["stored:bbblive"], calls
+    con.close()
+
+
+def check_zero_score_is_not_a_phantom_stored_cell():
+    """#2163: a legitimate seq_exact of 0.0 must not become a missing score.
+
+    auto198_113644 stopped dry with 19 units ranked as owning unspent stored
+    size-equal cells.  Every one was a built=0/seq=0 incumbent whose only cell was
+    the same sha1 under a different recipe at seq=0.  `float(best['se'] or -1.0)`
+    turned the incumbent's 0.0 into -1.0, so the higher-cell predicate admitted
+    those phantoms.  The seeder priced them, accumulated 38 memo rows and published
+    nothing.  Keep seq=0.0 exact: only a wrong-bag equal score is inadmissible,
+    while a genuinely higher cell and the #1953 equal-bag lever stay spendable.
+    """
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, path TEXT, suffix TEXT, seq_exact REAL, ts REAL, installable INT,"
+        " asm_block INT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT,"
+        " post TEXT, seq_exact REAL, size_equal INT, multiset_equal INT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT, suffix TEXT)",
+        "CREATE TABLE candidate(unit TEXT, sha1 TEXT, asm_block INT, path TEXT)",
+    ):
+        con.execute(ddl)
+
+    phantom = "main:__zero_score_phantom"
+    live = "main:__zero_score_live"
+    for unit in (phantom, live):
+        module, name = unit.split(":", 1)
+        con.execute("INSERT INTO unit VALUES (?,?,?,?)", (module, name, "asm", 100))
+        con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (unit, "aaa", "GC/1.3", '["-O4,p"]', "", "", None, 0.0, 1.0, 0, 0))
+        con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                    (unit, "aaa", "void f(void) { int a; a = 1; }\n"))
+    # The phantom: same sha1 as the incumbent, different recipe, measured at the
+    # incumbent's legitimate 0.0 with a wrong bag.  se=-1.0 used to admit it.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (phantom, "aaa", "GC/1.1", '["-O4,p"]', "", 0.0, 1, 0, 2.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (phantom, "aaa", "void f(void) { int a; a = 2; }\n"))
+    # A real higher cell and an equal-bag zero-score cell stay spendable at se=0.
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (live, "bbb", "GC/1.1", '["-O4,p"]', "", 60.0, 1, 0, 3.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (live, "bbb", "void f(void) { int a; a = 2; }\n"))
+    con.execute("INSERT INTO body_measure VALUES (?,?,?,?,?,?,?,?,?)",
+                (live, "ccc", "GC/1.2", '["-O4,p"]', "", 0.0, 1, 1, 4.0))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,?,NULL)",
+                (live, "ccc", "void f(void) { int a; a = 3; }\n"))
+
+    assert CF._score_or_default(0.0) == 0.0
+    assert CF._score_or_default(None) == -1.0
+    assert CF._score_or_default("") == -1.0
+
+    best = {"sig": CF._stored_cell_sig("aaa", "GC/1.3", '["-O4,p"]', ""),
+            "se": 0.0}
+    assert CF._stored_size_equal_cells(con, phantom, best) == []
+    cells = CF._stored_size_equal_cells(con, live, best, limit=4)
+    assert [c["sha1"] for c in cells] == ["bbb", "ccc"], cells
+
+    rank = CF._stored_cell_seed_order(con, set(), set())
+    assert phantom not in rank, rank
+    assert live in rank, rank
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert 'float(best.get("se") or -1.0)' not in src
+    con.close()
+
+
+def check_claim_reserve_units_are_disjoint_and_quiet():
+    """DEFECT #1947: a claim race must queue unclaimed replacements, not lose the slots.
+
+    auto179_034220 selected 50 units and 45 were claimed before the workers ran; only 5
+    units produced rows (2 micro gains, 0 material).  The reserve selection must exclude
+    the primary units, keep the wave limit, and suppress duplicate reopen notices.
+    """
+    import argparse
+
+    import candidate_factory as CF
+
+    calls = {}
+
+    def _fake_select(con, args):
+        calls["exclude"] = set(getattr(args, "exclude", None) or ())
+        calls["log_reopen"] = getattr(args, "log_reopen", None)
+        calls["limit"] = getattr(args, "limit", None)
+        calls["no_seed"] = getattr(args, "_no_seed", None)
+        return [
+            {"module": "main", "name": "a"},
+            {"module": "main", "name": "b"},
+            {"module": "main", "name": "a"},
+        ]
+
+    saved = CF.select_units
+    CF.select_units = _fake_select
+    args = argparse.Namespace(limit=50, include_claimed=False, units=None, plan=False,
+                              wave="reserve_wave")
+    try:
+        out = CF.claim_reserve_units(None, args, ["main:a"])
+    finally:
+        CF.select_units = saved
+    assert out == ["main:b"], out
+    assert calls["exclude"] == {"main:a"}, calls
+    assert calls["log_reopen"] is False, calls
+    assert calls["limit"] == 50, calls
+    # #2166: an advisory refill must not price a second seed budget for the same wave.
+    assert calls["no_seed"] is True, calls
+
+    args.include_claimed = True
+    assert CF.claim_reserve_units(None, args, []) == []
+
+
+def check_claim_reserve_is_lazy_and_one_for_one():
+    """#2167: a 50-unit pass must not queue a second 50 before a claim race is seen.
+
+    auto200_131437 and auto201_155450 both printed `selected=50, reserve=50, queued=100`
+    with `skipped_claimed=0`, doubling every rolling pass.  The reserve must stay unpriced
+    until a worker reports a loss, then supply exactly one disjoint replacement per slot.
+    """
+    import argparse
+
+    import candidate_factory as CF
+
+    calls: list[tuple] = []
+    submitted: list[dict] = []
+
+    def _fake_reserve(con, args, selected):
+        calls.append((tuple(selected), args.limit))
+        return ["main:r1", "main:r2", "main:r3"]
+
+    saved = CF.claim_reserve_units
+    CF.claim_reserve_units = _fake_reserve
+    args = argparse.Namespace(limit=50, include_claimed=False, units=None, plan=False,
+                              wave="reactive_wave")
+    try:
+        q = CF.ClaimReserveQueue(None, args, ["main:a", "main:b"],
+                                 lambda u: {"unit": u}, submitted.append)
+        assert (q.lost, q.submitted) == (0, 0)
+        assert q.note_loss(1) == 1
+        assert submitted == [{"unit": "main:r1"}], submitted
+        assert q.note_loss(2) == 2
+        assert submitted == [{"unit": "main:r1"}, {"unit": "main:r2"},
+                             {"unit": "main:r3"}], submitted
+        assert calls == [(("main:a", "main:b"), 50)], calls
+        assert q.note_loss(1) == 0  # the single selection is exhausted, no second price
+        assert len(calls) == 1 and len(submitted) == 3, (calls, submitted)
+
+        args.include_claimed = True
+        q2 = CF.ClaimReserveQueue(None, args, ["main:a"], lambda u: {"unit": u},
+                                  submitted.append)
+        assert q2.note_loss(5) == 0
+        assert len(submitted) == 3 and len(calls) == 1
+    finally:
+        CF.claim_reserve_units = saved
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "queued_full = full + reserve_full" not in src
+    assert "ClaimReserveQueue(con, a, full" in src
+
+
+def check_select_units_exclude_keeps_the_reserve_disjoint():
+    """The reserve attribute must filter the real selection pool, not just the helper."""
+    import argparse
+
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    for name in ("__keep_test", "__skip_test"):
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="reserve_wave", force=False, include_claimed=True,
+                              limit=0, exclude={"main:__skip_test"})
+    names = {r["name"] for r in CF.select_units(con, args)}
+    assert names == {"__keep_test"}, names
+    con.close()
+
+
+def check_experiment_publishes_a_ledger_gain_when_the_local_baseline_ties():
+    """DEFECT #2145: an equal local tuple can still beat the LEDGER's best tuple.
+
+    auto192_002952 priced m4:fn_8_1AEA0's stored size-equal cell under GC/1.3.  The trial
+    and its in-call baseline both measured 100/100, so `improved` was false and the body was
+    discarded - even though the published best was 89.86.  The starved tail then published
+    nothing and the supervisor stopped on selected=0.  A ledger-level gain must publish.
+    """
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    import handlers.candidate as MOD
+    import paths
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, asm_block INT, size_equal INT,"
+                " multiset_equal INT, seq_exact REAL, folded_exact REAL, residual_blocks INT,"
+                " section_gap INT, ts REAL, path TEXT)")
+    con.execute("CREATE TABLE candidate_try(wave TEXT, unit TEXT, stage TEXT, strategy TEXT,"
+                " src_sha1 TEXT, built INT, objective TEXT, improved INT, installable INT,"
+                " cost_s REAL, verdict TEXT, ts REAL)")
+    con.execute("CREATE TABLE candidate_wave(wave TEXT, started REAL, finished REAL,"
+                " units INT, exact INT, installable INT, params_json TEXT)")
+    con.execute("INSERT INTO candidate VALUES ('old', 'm4:fn_8_1AEA0', 0, 1, 0, 89.86,"
+                " 90.7, 40, 0, 100.0, 'scratch/cand/auto192_001220/m4/old.c')")
+    # The current wave's row is NOT a prior reference: without the wave filter the trial
+    # would be compared against its own measurement and every gain would look like a tie.
+    con.execute("INSERT INTO candidate VALUES ('diag2145', 'm4:fn_8_1AEA0', 0, 1, 1, 100.0,"
+                " 100.0, 3, 0, 200.0, 'scratch/cand/diag2145/m4/current.c')")
+
+    captured: dict = {}
+
+    def fake_publish(unit, text, **kwargs):
+        captured["unit"] = unit
+        captured.update(kwargs)
+        return {"published": True, "exact": False}
+
+    def fake_one(payload):
+        _full, path, _compiler, _flags, _post, _record = payload
+        row = {"built": 1, "installable": 0, "size_equal": 1, "multiset_equal": 1,
+               "seq_exact": 100.0, "folded_exact": 100.0, "residual_blocks": 3,
+               "section_gap": 0, "not_installable": [],
+               "label": "base" if ".base" in str(path) else "stored:f1ca2869"}
+        return row
+
+    body_sweep = types.ModuleType("body_sweep")
+    body_sweep.one = fake_one
+    matcher = types.ModuleType("match")
+    matcher.stage_suffix = lambda module, name, text, suffix=None: ".c"
+    publisher = types.ModuleType("handlers.publish")
+    publisher.publish_measured_body = fake_publish
+
+    class _NoClose:
+        """experiment() closes its connection; keep the fixture's in-memory DB alive."""
+
+        def __init__(self, inner):
+            self._inner = inner
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+        def close(self):
+            pass
+
+    saved_modules = {name: sys.modules.get(name)
+                     for name in ("body_sweep", "match", "handlers.publish")}
+    saved_connect = MOD._connect
+    saved_resolve = paths.resolve_unit
+    saved_root = paths.ROOT
+    try:
+        sys.modules["body_sweep"] = body_sweep
+        sys.modules["match"] = matcher
+        sys.modules["handlers.publish"] = publisher
+        MOD._connect = lambda: _NoClose(con)
+        paths.ROOT = ROOT / "scratch" / "tmp" / "tests" / "diag2145"
+        paths.resolve_unit = lambda name: {"module": "m4", "unit": "fn_8_1AEA0",
+                                           "row": {"status": "asm"}}
+        # `text=` also supplies the in-call baseline. The real seeder passes `base=`, so no
+        # second _connect() is opened to find a path; the fake connection must stay usable.
+        result = MOD.experiment("m4:fn_8_1AEA0",
+                                trials=[{"label": "stored:f1ca2869", "text": "int x;"}],
+                                text="int x;", compiler="GC/1.3", flags=[], post="",
+                                wave="diag2145")
+        # The trial ties its local baseline but beats the ledger: its provenance row must
+        # say improved so pass_progress can tell this from a stored-body re-measurement.
+        flags = [int(r[0]) for r in con.execute(
+            "SELECT improved FROM candidate_try WHERE wave=? AND unit=?",
+            ("diag2145", "m4:fn_8_1AEA0"))]
+    finally:
+        for name, value in saved_modules.items():
+            if value is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = value
+        MOD._connect = saved_connect
+        paths.resolve_unit = saved_resolve
+        paths.ROOT = saved_root
+        con.close()
+
+    assert result["improved"] is False, result
+    assert result["ledger_gain"] is True, result
+    assert result["publishable"] is True, result
+    assert captured.get("unit") == "m4:fn_8_1AEA0", captured
+    assert captured.get("row", {}).get("seq_exact") == 100.0, captured
+    assert captured.get("previous", {}).get("seq_exact") == 89.86, captured
+    assert result.get("prior", {}).get("objective") == [1, 0, 89.86, 90.7, -40, 0], result
+    assert (result.get("published") or {}).get("published") is True, result
+    assert flags == [1], flags
+
+
+def check_publish_gate_refuses_an_equal_ledger_tuple():
+    """A new recipe with the SAME tuple is a re-measurement, not a lever."""
+    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    from handlers.candidate import publish_worthy
+
+    row = {"built": 1, "installable": 0, "size_equal": 1, "multiset_equal": 1,
+           "seq_exact": 100.0, "folded_exact": 100.0, "residual_blocks": 3,
+           "section_gap": 0}
+    tie = (1, 1, 100.0, 100.0, -3, 0)
+    worse = (1, 1, 89.86, 90.7, -40, 0)
+    assert publish_worthy(row, tie, tie) is False
+    assert publish_worthy(row, tie, worse) is True
+    assert publish_worthy(dict(row, installable=1), tie, tie) is True
+    assert publish_worthy(dict(row, built=0), tie, worse) is False
