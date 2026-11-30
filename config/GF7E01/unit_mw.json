@@ -7195,5 +7195,7 @@
  "main:fn_8016BCEC": "GC/2.6",
  "fn_8016BCEC": "GC/2.6",
  "main:fn_8016CB8C": "GC/2.6",
- "fn_8016CB8C": "GC/2.6"
+ "fn_8016CB8C": "GC/2.6",
+ "main:auto_fn_80039918_text": "GC/2.6",
+ "auto_fn_80039918_text": "GC/2.6"
 }
