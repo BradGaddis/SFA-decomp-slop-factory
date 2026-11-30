@@ -6825,8 +6825,11 @@
   "on"
  ],
  "auto_fn_800C71EC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nocse"
  ],
  "auto_fn_800C7964_text": [
   "-Cpp_exceptions",
@@ -41731,5 +41734,12 @@
   "on",
   "-use_lmw_stmw",
   "off"
+ ],
+ "main:auto_fn_800C71EC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nocse"
  ]
 }
