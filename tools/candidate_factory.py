@@ -1994,6 +1994,65 @@ def _corpus_donor_lines(con: sqlite3.Connection, lang: str = "") -> set[str]:
     return {str(r[0]).strip() for r in rows if str(r[0] or "").strip()}
 
 
+def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[str]:
+    """Rank dry piece-seed units by incumbent lines the project corpus can donate.
+
+    DEFECT #2226 (auto215_121723): the piece seeder inherits the stored-cell order, so all
+    eight slots went to high-seq terminal-bag cells while the seed pool already contained
+    units whose incumbents had 168-304 lines present in `body_piece`.  Ranking by that cheap
+    overlap puts the corpus tier where a donor line exists; the seeder still applies the
+    identifier/statement compatibility gate, the incumbent recipe and the ledger regression
+    gate, so this only changes which cells are priced first on a dry pass.
+    """
+    if not units:
+        return []
+    try:
+        import body_try_piece as BTP  # noqa: PLC0415 - optional lever generator
+    except Exception:  # noqa: BLE001 - a missing tool must not stop selection
+        return list(units)
+    cols = _present_columns(con, "best_candidate")
+    if "path" not in cols:
+        return list(units)
+    seq_expr = "b.seq_exact" if "seq_exact" in cols else "0.0"
+    suffix = getattr(BTP, "_suffix", None)
+    corpus_cache: dict[str, set[str]] = {}
+    ranked: list[tuple[int, float, str]] = []
+    try:
+        for unit in units:
+            row = con.execute(
+                "SELECT b.path," + seq_expr + ",w.src FROM best_candidate b "
+                "LEFT JOIN w_cand_src w ON w.unit=b.unit AND w.sha1=b.sha1 "
+                "WHERE b.unit=? LIMIT 1", (unit,)).fetchone()
+            text = ""
+            seq = 0.0
+            if row is not None:
+                text = str(row[2] or "")
+                path = str(row[0] or "")
+                if not text and path:
+                    body = Path(path)
+                    if not body.is_absolute():
+                        body = ROOT / body
+                    if body.is_file():
+                        text = body.read_text(errors="replace")
+                try:
+                    seq = float(row[1] or 0.0)
+                except (TypeError, ValueError):
+                    seq = 0.0
+            lang = str(suffix(text) or "") if suffix else ""
+            if lang not in corpus_cache:
+                corpus_cache[lang] = _corpus_donor_lines(con, lang)
+            corpus = corpus_cache[lang]
+            score = 0
+            for line in text.splitlines():
+                stripped = line.strip()
+                if stripped and stripped in corpus:
+                    score += 1
+            ranked.append((-score, seq, unit))
+    except Exception:  # noqa: BLE001 - ranking is advisory; keep the old order
+        return list(units)
+    return [unit for _neg_score, _seq, unit in sorted(ranked)]
+
+
 # DEFECT #1954: `handlers.candidate.experiment()` has no memo.  Once #1953 admitted the
 # equal-bag seq=100 cells, auto185_072950 priced stored:098d02ec / stored:675885bb and got
 # the SAME terminal `extab: contents differ; symbol .text in .text metadata differs` that
@@ -3326,7 +3385,15 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         seeded = stored_cell_lever_seed(con, seed_units, wave_name,
                                         bag_walls=bag_walls)
         if not seeded:
-            seeded = piece_lever_seed(con, seed_units, wave_name)
+            # #2226: the stored seeder failed, so price the units whose incumbent source
+            # actually shares lines with the cross-unit corpus first.  A bare stored-cell
+            # order spends the whole piece budget on terminal wrong-bag walls.
+            piece_units = _piece_corpus_seed_order(con, seed_units)
+            if piece_units != seed_units:
+                print(json.dumps({"kind": "piece_corpus_seed_order",
+                                  "wave": wave_name,
+                                  "units": piece_units[:PIECE_SEED_MAX_UNITS]}), flush=True)
+            seeded = piece_lever_seed(con, piece_units, wave_name)
     if seeded:
         seeded_set = set(seeded)
         seeded_rows: list[dict] = []

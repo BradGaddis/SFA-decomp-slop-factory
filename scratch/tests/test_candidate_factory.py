@@ -2038,6 +2038,74 @@ def check_corpus_donor_tier_escapes_memoized_terminal_piece_verdict():
     con.close()
 
 
+def check_corpus_ranked_seed_order_reaches_high_donor_cells():
+    """#2226: after a failed stored seed, price the corpus-rich cells first.
+
+    auto215_121723 spent all eight piece slots on stored-cell/wall-ranked units.  The seed
+    pool already contained cells whose incumbent source shared 168-304 lines with
+    `body_piece`, but they sat behind wrong-bag wall cells, so the corpus tier never reached
+    them.  Rank by cheap corpus-line overlap, then by the published score as a tie-break.
+    """
+    import sqlite3
+    import sys
+    import types
+
+    import candidate_factory as CF
+
+    fake_btp = types.SimpleNamespace(_suffix=lambda _text: ".c")
+    saved_btp = sys.modules.get("body_try_piece")
+    sys.modules["body_try_piece"] = fake_btp
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, path TEXT, "
+                    "seq_exact REAL)")
+        con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+        con.execute("CREATE TABLE body_piece(text TEXT, kind TEXT, lang TEXT, ts REAL)")
+        con.executemany("INSERT INTO body_piece VALUES (?,?,?,?)", [
+            ("int a = 1;", "body", ".c", 1.0),
+            ("int b = 2;", "body", ".c", 1.0),
+        ])
+        units = ["main:wall_low", "main:corpus_high", "main:corpus_tie_a",
+                 "main:corpus_tie_b"]
+        bodies = {
+            "main:wall_low": "void f(void) { int z = 9; }",
+            "main:corpus_high": "void f(void) { int a = 1;\n int b = 2; }",
+            "main:corpus_tie_a": "void f(void) { int a = 1; }",
+            "main:corpus_tie_b": "void f(void) { int b = 2; }",
+        }
+        scores = {"main:wall_low": 95.0, "main:corpus_high": 70.0,
+                  "main:corpus_tie_a": 90.0, "main:corpus_tie_b": 80.0}
+        for unit in units:
+            con.execute("INSERT INTO best_candidate VALUES (?,?,?,?)",
+                        (unit, "aaa", None, scores[unit]))
+            con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                        (unit, "aaa", bodies[unit]))
+        ordered = CF._piece_corpus_seed_order(con, units)
+        assert ordered == ["main:corpus_high", "main:corpus_tie_b",
+                           "main:corpus_tie_a", "main:wall_low"], ordered
+
+        # A minimal schema without incumbent paths keeps the old order: ranking is advisory.
+        con.execute("CREATE TABLE minimal(unit TEXT)")
+        minimal = sqlite3.connect(":memory:")
+        try:
+            minimal.execute("CREATE TABLE best_candidate(unit TEXT, sha1 TEXT)")
+            assert CF._piece_corpus_seed_order(minimal, units) == units
+        finally:
+            minimal.close()
+    finally:
+        con.close()
+        if saved_btp is None:
+            sys.modules.pop("body_try_piece", None)
+        else:
+            sys.modules["body_try_piece"] = saved_btp
+
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "piece_units = _piece_corpus_seed_order(con, seed_units)" in src
+    assert "seeded = piece_lever_seed(con, piece_units, wave_name)" in src
+    assert '"kind": "piece_corpus_seed_order"' in src
+
+
 def check_analysis_measurement_does_not_reopen_a_sealed_wall():
     """#1933: the -g analysis compile measures the incumbent body, not a new lever."""
     import time
