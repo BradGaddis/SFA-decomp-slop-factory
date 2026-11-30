@@ -41757,5 +41757,27 @@
   "on",
   "-opt",
   "nopropagation,nocse"
+ ],
+ "mb01b:fn_15_AE8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_15_AE8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
