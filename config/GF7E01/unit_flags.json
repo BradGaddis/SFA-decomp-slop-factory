@@ -6917,6 +6917,9 @@
   "on"
  ],
  "auto_fn_800C9BF0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -41863,5 +41866,12 @@
   "on",
   "-opt",
   "nopropagation,nocse"
+ ],
+ "main:auto_fn_800C9BF0_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
