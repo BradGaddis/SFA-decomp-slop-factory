@@ -3972,6 +3972,7 @@
   "on"
  ],
  "auto_fn_80052A60_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -41741,5 +41742,10 @@
   "on",
   "-opt",
   "nocse"
+ ],
+ "main:auto_fn_80052A60_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
