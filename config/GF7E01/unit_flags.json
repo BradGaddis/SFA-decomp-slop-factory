@@ -6947,8 +6947,11 @@
   "on"
  ],
  "auto_fn_800CC59C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "on",
+  "-opt",
+  "nopropagation,nocse"
  ],
  "auto_fn_800CDEC0_text": [
   "-Cpp_exceptions",
@@ -41853,5 +41856,12 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:auto_fn_800CC59C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-opt",
+  "nopropagation,nocse"
  ]
 }
