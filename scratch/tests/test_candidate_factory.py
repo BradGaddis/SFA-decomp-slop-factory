@@ -817,6 +817,65 @@ def check_zero_selection_cycle_emits_structured_exhaustion():
     assert exhaust[0]["claim_starved"] is False, exhaust[0]
 
 
+def check_zero_selection_exhaustion_excludes_solved_handoffs():
+    """DEFECT #2239: a solved installable handoff is not a spendable frontier cell.
+
+    auto246_124121 selected 0 units, but its exhaustion row claimed `unchained=1` and
+    `unchained_pool=1`.  The only survivor after the wall gate was
+    main:auto_fn_800D9878_text, already in installable_handoff with a non-asm installable
+    candidate row.  The notice must count the gate-filtered pool, not `pool_full`, or the
+    supervisor and the operator cannot tell information exhaustion from a closed cell.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, "
+        "installable INT DEFAULT 0, asm_block INT DEFAULT 0, size_equal INT DEFAULT 0, "
+        "sha1 TEXT, built INT DEFAULT 0, path TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT, "
+        "ts REAL, size_cand INT, size_retail INT, post TEXT, multiset_equal INT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    unit = "main:__solved_handoff_test"
+    con.execute("INSERT INTO unit VALUES ('main','__solved_handoff_test','asm',100,1)")
+    con.execute("INSERT INTO candidate(wave,unit,ts,stale) VALUES ('oldwave',?,?,0)",
+                (unit, now - 1800))
+    # A measured, size-equal body that was never chained is an unchained lever in the raw
+    # ledger, but the unit itself is already solved and handed off.
+    con.execute("INSERT INTO body_measure VALUES (?,?,80.0,1,?,10,10,'',1)",
+                (unit, "abc", now - 3600))
+    con.execute("INSERT INTO w_cand_src VALUES (?,?,'void f(void) {}')", (unit, "abc"))
+    con.execute("INSERT INTO installable_handoff VALUES (?)", (unit,))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="size-asc",
+                              wave="solved_handoff_wave", force=False,
+                              include_claimed=True, limit=50, no_reopen=True)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rows = CF.select_units(con, args)
+    assert rows == [], [r["name"] for r in rows]
+    notices = [json.loads(line) for line in buf.getvalue().splitlines()
+               if line.startswith("{")]
+    exhaust = [n for n in notices if n.get("kind") == "selection_exhaustion"]
+    assert len(exhaust) == 1, notices
+    assert exhaust[0]["informed"] == 0, exhaust[0]
+    assert exhaust[0]["unchained"] == 0, exhaust[0]
+    assert exhaust[0]["unchained_pool"] == 0, exhaust[0]
+    assert exhaust[0]["installable_excluded"] == 1, exhaust[0]
+
+
 def check_zero_selection_under_live_claims_is_claim_starved():
     """DEFECT #1855: 900 live claims over 929 cells is not information exhaustion.
 

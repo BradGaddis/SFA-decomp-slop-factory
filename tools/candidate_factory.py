@@ -3084,6 +3084,14 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     informed_pool: set[str] = set()
     _uch: set[str] = set()
     pool_full = {f"{r['module']}:{r['name']}" for r in rows}
+    # DEFECT #2239 (auto246_124121): `pool_full` still contains lane claims, installable
+    # handoffs and blacklisted cells.  The zero-selection notice and the effective-exhaustion
+    # test must count only cells the ladder can actually spend: auto246 reported one
+    # unchained frontier cell whose sole survivor was already solved and handed off.
+    spendable_pool = {f"{r['module']}:{r['name']}" for r in rows
+                      if f"{r['module']}:{r['name']}" not in blocked
+                      and f"{r['module']}:{r['name']}" not in live
+                      and f"{r['module']}:{r['name']}" not in handed_off}
     # DEFECT #2155 (auto193_020049).  The close-frontier reopen only inspects units already
     # in `done`, so a FRESH age-only unit can own a live >=95% close cell that no gate
     # recognises as a lever.  The age guard then defers it and the top-up skips deferred
@@ -3485,9 +3493,9 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             handed_off=handed_off,
             live=live,
             done=done,
-            informed=informed_pool & pool_full,
-            unchained=_uch & pool_full,
-            unchained_pool=_uch & pool_full,
+            informed=informed_pool & spendable_pool,
+            unchained=_uch & spendable_pool,
+            unchained_pool=_uch & spendable_pool,
             cycle_gated=cycle_gated,
             selected=set(),
             claim_starved=claim_starved,
@@ -3506,8 +3514,8 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # the whole eligible unchained pool to be empty of new work.  A gain in the pass is
     # still judged by pass_progress, so this never suppresses real progress.
     selected_full = {f"{r['module']}:{r['name']}" for r in out}
-    eligible_informed = informed_pool & pool_full
-    eligible_unchained = unchained & pool_full
+    eligible_informed = informed_pool & spendable_pool
+    eligible_unchained = unchained & spendable_pool
     selected_unchained = unchained & selected_full
     # DEFECT #1920: the #1852/#1853 guard only recognized a tail selected from the
     # INFORMED pool.  auto167/auto168 pass 2 selected 2/1 units from the UNCHAINED-BODY
