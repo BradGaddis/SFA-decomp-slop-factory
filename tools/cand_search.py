@@ -137,6 +137,12 @@ CANONICAL_FLAGSETS = [
 ]
 
 _COMPILER_RATES: dict[str, tuple[int, int]] | None = None
+#: DEFECT #1609: a full-table GROUP BY over body_measure (1.2M rows, no compiler index)
+#: costs 25-58 s per forkserver worker.  Cache the result in a small table, refreshed at
+#: most once per TTL; the ranking is an aggregate over a million measurements and does not
+#: change materially inside six hours.  SFA_COMPILER_RATE_TTL=0 restores the old behaviour.
+_COMPILER_RATE_TTL = float(os.environ.get("SFA_COMPILER_RATE_TTL", "21600"))
+_COMPILER_RATE_TABLE = "compiler_rate_cache"
 #: Flag sets already attempted by THIS factory process.  A pass runs hundreds of units in
 #: one process, so a set that is measured on unit 1 must not keep taking the exploratory
 #: slot on unit 2 just because `_FLAG_RATES` was cached before the memo flush.
@@ -312,6 +318,68 @@ def class_transforms(unit: str) -> list[str]:
     return out
 
 
+def _load_compiler_rates() -> dict[str, tuple[int, int]]:
+    """Read compiler exact-rates from the small persisted cache, refreshing once per TTL.
+
+    DEFECT #1609: the original code ran a full-table GROUP BY over body_measure (1.2M rows,
+    no index on compiler) in every forkserver worker - 24.9 s standalone, 58.4 s under live
+    factory contention - for a table that changes a few rows an hour.  The cache is a small
+    table in the same DB; a failed write is harmless, the freshly computed rates are still
+    returned.  Set SFA_COMPILER_RATE_TTL=0 to force the old scan every call.
+    """
+    now = time.time()
+    if _COMPILER_RATE_TTL > 0:
+        try:
+            con = advisory_connect()
+            try:
+                con.execute(
+                    f"CREATE TABLE IF NOT EXISTS {_COMPILER_RATE_TABLE} "
+                    "(compiler TEXT PRIMARY KEY, tries INTEGER, exact INTEGER, ts REAL)")
+                row = con.execute(
+                    f"SELECT MAX(ts) FROM {_COMPILER_RATE_TABLE}").fetchone()
+                if row and row[0] and now - float(row[0]) < _COMPILER_RATE_TTL:
+                    rates = {(r[0] or ""): (int(r[1] or 0), int(r[2] or 0))
+                             for r in con.execute(
+                                 f"SELECT compiler, tries, exact FROM {_COMPILER_RATE_TABLE}")}
+                    if rates:
+                        return rates
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - cache is an optimisation, never a verdict
+            pass
+
+    rates: dict[str, tuple[int, int]] = {}
+    try:
+        con = db.connect()
+        try:
+            for comp, tries, exact in con.execute(
+                    "SELECT compiler, COUNT(*), "
+                    "SUM(CASE WHEN size_equal=1 AND seq_exact>=100 AND folded_exact>=100 "
+                    "THEN 1 ELSE 0 END) FROM body_measure "
+                    "WHERE compiler<>'' GROUP BY compiler"):
+                rates[(comp or "").strip()] = (int(tries or 0), int(exact or 0))
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001 - a missing ledger must not break a search
+        return {}
+
+    if _COMPILER_RATE_TTL > 0:
+        try:
+            con = advisory_connect()
+            try:
+                con.execute(f"DELETE FROM {_COMPILER_RATE_TABLE}")
+                con.executemany(
+                    f"INSERT INTO {_COMPILER_RATE_TABLE}(compiler,tries,exact,ts) "
+                    "VALUES (?,?,?,?)",
+                    [(c, t, e, now) for c, (t, e) in rates.items()])
+                con.commit()
+            finally:
+                con.close()
+        except Exception:  # noqa: BLE001 - a cache write must never fail a search
+            pass
+    return rates
+
+
 def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
     """Compilers to sweep, ordered by MEASURED exact rate, default excluded.
 
@@ -325,21 +393,7 @@ def compiler_ladder(default: str = "", limit: int = 4) -> list[str]:
     """
     global _COMPILER_RATES
     if _COMPILER_RATES is None:
-        rates: dict[str, tuple[int, int]] = {}
-        try:
-            con = db.connect()
-            try:
-                for comp, tries, exact in con.execute(
-                        "SELECT compiler, COUNT(*), "
-                        "SUM(CASE WHEN size_equal=1 AND seq_exact>=100 AND folded_exact>=100 "
-                        "THEN 1 ELSE 0 END) FROM body_measure "
-                        "WHERE compiler<>'' GROUP BY compiler"):
-                    rates[(comp or "").strip()] = (int(tries or 0), int(exact or 0))
-            finally:
-                con.close()
-        except Exception:  # noqa: BLE001 - a missing ledger must not break a search
-            rates = {}
-        _COMPILER_RATES = rates
+        _COMPILER_RATES = _load_compiler_rates()
     order: dict[str, int] = {}
     seq = list(M.MW_VERSIONS)
     try:
@@ -705,6 +759,254 @@ def _admissible(row: dict) -> int:
 def _better(new: dict, old: dict | None) -> bool:
     return old is None or (_admissible(new), objective(new)) > (_admissible(old),
                                                                 objective(old))
+
+
+def _dominant_key(row: dict | None) -> tuple:
+    """Objective fields that rank BEFORE seq_exact: admissibility, size, bag.
+
+    DEFECT #1848 (auto156_065157): a 15-point seq gap used to promote a non-size-equal
+    body over a size-equal one.  Sequence is a tiebreaker, not a reason to discard
+    byte-count equality.  Anchor decisions must compare these dominant fields first.
+    """
+    row = row or {}
+    return (_admissible(row),
+            1 if row.get("size_equal") else 0,
+            1 if row.get("multiset_equal") else 0)
+
+
+def _objective_dominates(row: dict | None, other: dict | None) -> bool:
+    """True when `row` wins on every field that outranks seq_exact."""
+    return _dominant_key(row) > _dominant_key(other)
+
+
+def _should_promote_seq_anchor(obj_row: dict | None, seq_row: dict | None) -> bool:
+    """Promote a high-seq body only if it is ALSO better by the real objective.
+
+    A raw sequence gap cannot justify replacing a size-equal body with a
+    non-size-equal one: auto156_065157 did exactly that on 16 cells and every one
+    was a net loss in pass_progress.  The 15-point gap is retained so a rounding-level
+    seq lift still does not move the search base.
+    """
+    if not obj_row or not seq_row or _is_exact(obj_row):
+        return False
+    try:
+        gap = (float(seq_row.get("seq_exact") or -1.0)
+               - float(obj_row.get("seq_exact") or -1.0))
+    except (TypeError, ValueError):
+        return False
+    return gap >= 15.0 and _better(seq_row, obj_row)
+
+
+def close_memo_required(improved: bool, objective_gain: bool, is_exact: bool) -> bool:
+    """A close cell goes into the failure memo when it cannot move the objective.
+
+    `_better` also ranks admissibility, so a reverify can be `improved` while the
+    progress tuple is unchanged.  auto133 repeated exactly such a cell in four
+    consecutive waves because the old rule only memoized `not improved`.
+    """
+    return (not improved or not objective_gain) and not is_exact
+
+
+def source_wall_reason(row: dict) -> str:
+    """The reason a text-exact body still needs a SOURCE edit, tagged or not.
+
+    DEFECT #1786 (auto149_151754): unit_sections.py:540-550 adds the SOURCE/DOWNSTREAM tags
+    ONLY when `.text` is not byte-exact, so a body whose `.text` IS byte-exact returns its
+    section reasons UNTAGGED.  Both forms name work no fixer chain can do.
+    """
+    reasons = [str(x) for x in (row.get("not_installable") or [])]
+    tagged = next((x for x in reasons if "SOURCE: needs a source change" in x), "")
+    if tagged:
+        return tagged
+    return next((x for x in reasons
+                 if "not in retail" in x or "extra section(s)" in x), "")
+
+
+def terminal_section_wall(row: dict) -> bool:
+    """True when a text-exact body still emits a section retail does not have.
+
+    MEASURED 2026-11-24, auto149_151754: main:auto_fn_80039250_text (100/100,
+    '.sbss: candidate 64 B, not in retail; extra section(s) [.sbss]') burned 29 tries /
+    65.4 CPU-s and main:auto_fn_8004227C_text ('.sbss2: candidate 8 B, not in retail')
+    29 tries / 27.8 CPU-s, with zero installs.  A fixer chain cannot delete an emitted
+    section from a body whose text already matches retail; only a source edit can.  A
+    DOWNSTREAM-tagged reason is excluded: it is explicitly resolvable by finishing .text
+    and must keep the packaging lever.
+    """
+    if not (row.get("size_equal") and float(row.get("seq_exact") or 0) >= 99.99):
+        return False
+    return any(("not in retail" in str(x) or "extra section(s)" in str(x))
+               and "DOWNSTREAM:" not in str(x)
+               for x in (row.get("not_installable") or []))
+
+
+def source_only_packaging_block(row: dict) -> bool:
+    """True when unit_sections says a text-exact body needs a SOURCE change.
+
+    MEASURED 2026-11-24, wave auto147_105329: 12 close trials / 356.7 CPU-s / 0 installs
+    went to two text-exact units.  main:__init_data's verdict was
+    '.init: candidate 168 B, retail 192 B  [SOURCE: needs a source change whatever .text
+    does]'.  A post chain cannot change a section's byte count or add source, so no amount
+    of fixer registration reopens that cell.  DEFECT #1786: the same verdict is emitted
+    UNTAGGED when .text is byte-exact, so an extra/missing section on a 100/100 body now
+    qualifies structurally too; a DOWNSTREAM-tagged reason keeps the packaging lever.
+    """
+    if not (row.get("size_equal") and float(row.get("seq_exact") or 0) >= 99.99):
+        return False
+    if any("SOURCE: needs a source change" in str(x)
+           for x in (row.get("not_installable") or [])):
+        return True
+    # DEFECT #1786: unit_sections.py:540-550 tags reasons ONLY when .text is not
+    # byte-exact, so a 100/100 body's section reasons come back untagged.  An extra or
+    # missing section on a text-exact body is just as terminal as a tagged one.
+    return terminal_section_wall(row)
+
+
+def source_section_ladder_block(row: dict) -> bool:
+    """True when a MEASURED body already carries a non-.text SOURCE section verdict.
+
+    DEFECT #1902 (auto164_185127): 111 candidate_try rows / 1250.9 CPU-s / 32 units -
+    55% of the pass - re-compiled bodies the install predicate had already declared
+    terminal with '[SOURCE: needs a source change whatever .text does]'.  lift spent
+    737.4 CPU-s and recipe 444.7 CPU-s there, all with improved=0 and installable=0.
+    main:fn_80170198 body faa70100b8fb was measured under GC/1.3.2r (55.3s), GC/1.3
+    (52.7s) and GC/2.6 (35.6s) against the identical .sdata2 wall; m2:fn_6_BBDC burned
+    415.2 CPU-s on one m2c:gotos lift for a .rodata wall.  The two existing section
+    guards require a TEXT-exact body, so a non-exact body with the same terminal
+    verdict fell straight into the compiler ladder.  A compiler version cannot delete
+    a section the C source emits - the verdict says so explicitly - so the ladder
+    cannot move this body's install verdict.
+
+    A DOWNSTREAM reason stays eligible (finishing .text resolves it), and a .text
+    reason is not a section wall: alignment work can still change that body.
+    """
+    for raw in (row.get("not_installable") or []):
+        reason = str(raw).strip()
+        if "DOWNSTREAM:" in reason:
+            continue
+        tagged = "SOURCE: needs a source change" in reason
+        structural = "not in retail" in reason or "extra section(s)" in reason
+        if not (tagged or structural):
+            continue
+        head = reason.split(":", 1)[0].strip()
+        if head.startswith(".") and head != ".text":
+            return True
+        if reason.startswith("extra section(s)"):
+            return True
+    return False
+
+
+# DEFECT #1797 (auto150_160620): the opcode BAG is a source property.  A post fixer rewrites
+# or reorders the words that are already in the body; it cannot add an opcode the source never
+# emitted or remove one the source emitted twice.  Measured on 6 units in that dry pass -
+# main:auto_fn_8003F224_text 97.10/21 blocks, main:auto_fn_80121FD8_text 96.44/13,
+# m9:fn_12_156AC 95.95/33, main:fn_801FE13C 93.24/56, main:auto_fn_800D4BA4_text 90.50/41,
+# main:fn_8015F4EC 90.48/33 - all size_equal=1, multiset_equal=0, blocker=bag, with 5903
+# CPU-s / 5302 compiles and ZERO gains.  Every next_lever named only post fixers, so a lane
+# following the advice could never reach the one lever that applies.  90 is the band the
+# runbook calls source-level word work; below it a relift can still change the bag.
+BAG_SOURCE_WALL_MIN_SEQ = float(os.environ.get("SFA_BAG_SOURCE_WALL_MIN_SEQ") or 90.0)
+
+# DEFECT #1839 (auto155_035048): seq is only a PROXY for the thing that actually decides a
+# bag wall.  All 39 size-equal bag cells in that dry wave were below the 90% proxy
+# (16.51..87.84), and every one of them had never reached multiset_equal or installable in
+# 53..212 candidate rows over 53..194 distinct waves.  An opcode bag that history proves
+# invariant is a source property at ANY seq: no fixer chain invents or deletes an opcode.
+# The unit-level test needs >=20 rows so a freshly lifted body still gets its relift chance.
+BAG_SOURCE_WALL_MIN_ATTEMPTS = int(os.environ.get(
+    "SFA_BAG_SOURCE_WALL_MIN_ATTEMPTS") or "20")
+
+
+def bag_source_wall(row: dict | None) -> bool:
+    """A size-equal body whose remaining gap is a wrong, source-determined opcode multiset.
+
+    Two independent proofs, either one sufficient: the near-exact seq proxy above, or a
+    long history in which the bag has NEVER become equal.  The second needs the unit-level
+    fields `bag_attempts` / `bag_ever_equal` that record_source_walls() annotates; a caller
+    that has only a single row falls back to the seq proxy exactly as before.
+    """
+    if not row or not row.get("size_equal") or row.get("multiset_equal"):
+        return False
+    seq = float(row.get("seq_exact") or 0)
+    if (seq >= BAG_SOURCE_WALL_MIN_SEQ
+            and int(row.get("residual_blocks") or 0) > 0):
+        return True
+    return (int(row.get("bag_attempts") or 0) >= BAG_SOURCE_WALL_MIN_ATTEMPTS
+            and not row.get("bag_ever_equal"))
+
+
+def bag_source_wall_lever(row: dict) -> str:
+    """The honest advice for a bag wall: an opcode census and a SOURCE edit."""
+    attempts = int(row.get("bag_attempts") or 0)
+    history = (f" across {attempts} candidate rows with no equal bag"
+               if attempts >= BAG_SOURCE_WALL_MIN_ATTEMPTS else "")
+    return (f"BAG SOURCE REWRITE (no fixer chain changes an opcode bag): "
+            f"{int(row.get('residual_blocks') or 0)} residual block(s) at "
+            f"{float(row.get('seq_exact') or 0):.2f}% sequence{history} with a wrong multiset. "
+            "Run residual_class / w_hand_op_census for the exact extra and missing "
+            "opcodes, then edit the source; post fixers only permute or rewrite the "
+            "words already in the body.")
+
+
+# DEFECT #2201 (auto203_202651): 41/50 selected units had next_lever
+# `wall no-compiling-body` (wall-atlas: no candidate reproduces retail
+# .text length) and the pass burned 580 lever trials for 0 material gains,
+# 0 installs, 48 unchanged.  31 of those units had no source_wall_handoff
+# row, so gated_source_walls() could not defer them.  Record as a terminal
+# handoff wall when the body is still size-unequal: evidence newer than the
+# wall ts (body_measure/finding/wall_atlas) reopens it through the normal
+# frontier gate.
+_NO_COMPILING_BODY_RE = re.compile(r"\bwall no-compiling-body\b", re.I)
+
+
+def no_compiling_body_wall(row: dict | None) -> bool:
+    """True when a size-unequal body is classified as wall-atlas no-compiling-body.
+
+    The next_lever is written by cand_search from wall-atlas/prior
+    classification (`| wall no-compiling-body: ...`).  Wall-atlas defines
+    this as "no candidate ever reproduces retail's .text length"; while the
+    body is size-unequal, word-level fixers are unlikely to pay and the
+    factory should not keep re-spending the same lever budget.  Size-equal
+    bodies are excluded because the wall label can be stale/inconsistent.
+    """
+    if not row or row.get("installable") or row.get("asm_block"):
+        return False
+    if row.get("size_equal"):
+        return False
+    return bool(_NO_COMPILING_BODY_RE.search(str(row.get("next_lever") or "")))
+
+
+def no_compiling_body_wall_lever(row: dict) -> str:
+    """Honest advice for a no-compiling-body wall: reach size equality first."""
+    return (
+        "NO-COMPILING-BODY WALL (no candidate reproduces retail .text length): "
+        f"{int(row.get('residual_blocks') or 0)} residual block(s) at "
+        f"{float(row.get('seq_exact') or 0):.2f}% sequence, size_equal=0. "
+        "Produce a size-matching/compiling body or a source-shape repair "
+        "before spending word-level fixer budget.")
+
+
+def source_block_sig(unit: str, row: dict) -> str:
+    """Stable cell identity: the body and the source-level reason, NOT the fixer registry."""
+    reason = source_wall_reason(row)
+    return "|".join([str(unit), str(row.get("src_sha1") or row.get("sha1") or ""),
+                     str(row.get("compiler") or ""), reason[:200]])
+
+
+def source_block_key(unit: str, row: dict) -> str:
+    import json as _json  # noqa: PLC0415
+    return hashlib.sha1(_json.dumps(
+        {"lever": "close_source", "sig": source_block_sig(unit, row)},
+        sort_keys=True).encode()).hexdigest()
+
+
+def source_blocked_close(unit: str, row: dict) -> bool:
+    return _lever_failure_get(source_block_key(unit, row))
+
+
+def record_source_block(unit: str, row: dict, detail: str = "") -> None:
+    sig = source_block_sig(unit, row)
+    _lever_failure_put(source_block_key(unit, row), unit, "close_source", sig, detail)
 
 
 def auto_jobs(workers: int = 1, ncpu: int | None = None) -> int:
@@ -1900,6 +2202,30 @@ def _memo_row(unit: str, src, hit, compiler, flags, post: str, sha1: str,
     return row
 
 
+def memo_preview(unit: str, src, compiler: str | None = None, flags=None,
+                 post: str = "", text: str | None = None) -> dict | None:
+    """The memo-only row `measure()` would return for `src`, or None if it must compile.
+
+    DEFECT #1604: `permute_run` materialised and compiled every generated variant even when
+    `body_measure` already held the same (unit, sha1, recipe) verdict.  In auto146 that was
+    9,814 distinct bodies and 92.2 % of the wave's CPU.  This is the SAME test `measure()`
+    uses - `_memo_cell` plus `_memo_row` - so an installable body, an ambiguous recipe and an
+    unproven asm block still go to the compiler.  No object is produced here: callers keep the
+    source path so the downstream `measure()` serves the identical memo row.
+    """
+    fl = _flags(flags)
+    if text is None:
+        try:
+            text = Path(src).read_text(errors="replace")
+        except OSError:
+            text = ""
+    sha1 = hashlib.sha1(text.encode()).hexdigest() if text else ""
+    if not sha1:
+        return None
+    hit = _memo_cell(unit, sha1, compiler, fl, post or "")
+    return _memo_row(unit, src, hit, compiler, fl, post or "", sha1, text)
+
+
 def measure(unit: str, src: str | Path, compiler: str | None = None,
             flags=None, post: str = "", reuse: bool = True) -> dict:
     """One install-identical measurement (body_sweep.one does the proof).
@@ -2007,6 +2333,16 @@ CLOSE_TAIL_BUDGET = float(os.environ.get("SFA_CLOSE_TAIL_BUDGET") or 60.0)
 # SFA_CLOSE_MIN_SEQ=99 restores the old purely-install-led gate.  Install verdicts are never
 # served from memo, so a reverify is always a fresh install attempt.
 CLOSE_MIN_SEQ = float(os.environ.get("SFA_CLOSE_MIN_SEQ") or 95.0)
+# MEASURED auto141 (2026-11-21): after the age-gate fix (defect 1592) close dispatched in all
+# four passes (152/121/140/107 trials, 3/5/10/16 stage-local improvements) for aggregate
+# 0-net / 0 installable over 12,626 CPU-s.  The remaining front was 54 units / 158 cells and
+# ZERO of those cells could beat their unit's best non-asm candidate on objective(): 112 were
+# exactly equal, 46 dominated, and none of the equal ones had a higher folded_exact.  The 3-16
+# "improvements" all ended at the prior seq (e.g. main:auto_fn_80012534_text 87.70 -> 87.70).
+# A cell is an owed INSTALL verdict only while its measured tuple can still move the objective;
+# once dominated it is a repeat compile that the memo has to discover the expensive way.
+# SFA_CLOSE_ONLY_IMPROVING=0 restores the old spend-all-cells behaviour for A/B.
+CLOSE_ONLY_IMPROVING = os.environ.get("SFA_CLOSE_ONLY_IMPROVING", "1") != "0"
 
 
 def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict]:
@@ -2028,11 +2364,25 @@ def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict
     """
     if limit <= 0:
         return []
+    best_obj: tuple | None = None
+    has_installable = False
     try:
         con = advisory_connect()
         try:
+            # WINDOW ORDER (defect 1599, auto142 2026-11-21).  The objective gate below runs
+            # AFTER this LIMIT, so the window must hold the highest-objective cells first.
+            # `(post<>'')` used to lead, putting every no-chain cell ahead of a chain cell
+            # regardless of score: at SFA_CLOSE_MIN_SEQ=70 the 12-row window for
+            # main:fn_80174A94 was 12x 77.48 and its 7 cells at 100.0 were invisible (0 close
+            # cells), while at 95 the WHERE removed the 77.48 rows and 7 survived.  Equally
+            # mb01b:fn_15_2570 showed 12x 86.x -> 0 cells versus 95.99/95.77 -> 4 improving
+            # cells.  That is why walking the ladder 95->70 SHRANK the live close front from
+            # 11 cells to 3, and why auto142 spent 8 waves / ~35,000 CPU-s for 1 objective
+            # gain.  Rank by objective()'s own fields (all rows here are size_equal=1);
+            # chain cost is only a tiebreak between equal-scoring cells.
             rows = con.execute(
                 "SELECT bm.sha1, bm.compiler, bm.flags, bm.post, bm.seq_exact, bm.folded_exact,"
+                "       bm.multiset_equal, bm.blocks, bm.section_gap,"
                 "       MAX(c.path) path, MAX(w.src) src "
                 "FROM body_measure bm "
                 "LEFT JOIN candidate c ON c.unit=bm.unit AND c.sha1=bm.sha1 "
@@ -2040,8 +2390,23 @@ def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict
                 "LEFT JOIN w_cand_src w ON w.unit=bm.unit AND w.sha1=bm.sha1 "
                 "WHERE bm.unit=? AND bm.size_equal=1 AND COALESCE(bm.seq_exact,0)>=? "
                 "GROUP BY bm.sha1, bm.compiler, bm.flags, bm.post "
-                "ORDER BY (COALESCE(bm.post,'')<>''), COALESCE(bm.folded_exact,0) DESC, "
+                "ORDER BY COALESCE(bm.multiset_equal,0) DESC, COALESCE(bm.seq_exact,0) DESC, "
+                "         COALESCE(bm.folded_exact,0) DESC, COALESCE(bm.blocks,1000000) ASC, "
+                "         COALESCE(bm.section_gap,0) ASC, (COALESCE(bm.post,'')<>''), "
                 "         bm.ts DESC LIMIT ?", (unit, CLOSE_MIN_SEQ, int(limit) * 3)).fetchall()
+            if CLOSE_ONLY_IMPROVING:
+                # Only NON-asm rows define the tuple to beat: a transcript scores 100 % by
+                # copying assembly and is refused by the install predicate (_admissible).
+                for pr in con.execute(
+                        "SELECT size_equal, multiset_equal, seq_exact, folded_exact,"
+                        "       residual_blocks, COALESCE(installable,0) installable "
+                        "FROM candidate WHERE unit=? AND COALESCE(asm_block,0)=0",
+                        (unit,)).fetchall():
+                    if pr["installable"]:
+                        has_installable = True
+                    o = objective(dict(pr))
+                    if best_obj is None or o > best_obj:
+                        best_obj = o
         finally:
             con.close()
     except Exception:  # noqa: BLE001 - an empty list is not a failure
@@ -2060,6 +2425,23 @@ def _closeable_bodies(unit: str, limit: int = CLOSE_REVERIFY_LIMIT) -> list[dict
                 text = ""
         if not text:
             continue
+        if CLOSE_ONLY_IMPROVING and best_obj is not None:
+            cell_obj = objective({
+                "size_equal": 1, "multiset_equal": row["multiset_equal"],
+                "seq_exact": row["seq_exact"], "folded_exact": row["folded_exact"],
+                "residual_blocks": row["blocks"], "section_gap": row["section_gap"]})
+            # The one equal-objective cell that is worth compiling is a TEXT-EXACT body whose
+            # unit has no installable row yet: the close stage's tail ladder (savereg_extab,
+            # extab_fpstate, local_sym_alias, ...) is the only path to a packaging verdict.
+            # All 24 historical closes with improved=0 were exactly this class (objective
+            # [1,1,100,100,0,0]); main:__init_data still owns four such cells.  Everything
+            # else with cell_obj <= best_obj is a measured duplicate and is dropped here, so
+            # the same single predicate also removes it from _live_close_cell_stats and the
+            # close-front reopen rather than spending a compile to memoize it again.
+            tail_rescue = (not has_installable
+                           and float(row["seq_exact"] or 0) >= 99.99)
+            if cell_obj <= best_obj and not tail_rescue:
+                continue
         out.append({"sha1": row["sha1"], "compiler": row["compiler"],
                     "flags": row["flags"], "post": row["post"] or "",
                     "seq_exact": row["seq_exact"], "folded_exact": row["folded_exact"],
@@ -2105,17 +2487,26 @@ def _prior_best_body(unit: str, mode: str = "objective") -> dict | None:
                     "coalesce(blocks, 1000000) ASC")
     con = advisory_connect()
     try:
-        row = con.execute(
-            "SELECT path, compiler, flags, post FROM candidate "
+        # DEFECT #1850: a candidate row records the body's sha1 but stores it under a
+        # MUTABLE scratch path.  auto157_081145 adopted a size-equal body whose path had
+        # been rewritten (recorded a3192537a5b8, file 04437ac54c29), could not compile it,
+        # and fell back to a lower-objective seq body.  Verify the digest before adoption
+        # and keep walking the ordered rows instead of trusting the first stale path.
+        rows = con.execute(
+            "SELECT path, sha1, compiler, flags, post FROM candidate "
             "WHERE unit=? AND built=1 AND path IS NOT NULL "
-            f"ORDER BY {order} LIMIT 1", (unit,)).fetchone()
-        if row:
+            f"ORDER BY {order} LIMIT 256", (unit,)).fetchall()
+        for row in rows:
             p = Path(row[0])
-            if p.is_file():
-                text = p.read_text(errors="replace")
-                text, suffix = body_text_suffix(text)
-                return {"text": text, "suffix": suffix, "compiler": row[1],
-                        "flags": row[2], "post": row[3] or "", "sha1": _sha(text)}
+            if not p.is_file():
+                continue
+            text = p.read_text(errors="replace")
+            digest = _sha(text)
+            if row[1] and digest != row[1]:
+                continue
+            text, suffix = body_text_suffix(text)
+            return {"text": text, "suffix": suffix, "compiler": row[2],
+                    "flags": row[3], "post": row[4] or "", "sha1": digest}
         # The corpus copy is content-addressed, so it survives a wave's scratch cleanup.
         module = unit.split(":", 1)[0]
         row2 = con.execute(
@@ -2126,6 +2517,8 @@ def _prior_best_body(unit: str, mode: str = "objective") -> dict | None:
                 p = ROOT / "scratch" / "cand" / "corpus" / module / f"{row2[0][:12]}{suf}"
                 if p.is_file():
                     text = p.read_text(errors="replace")
+                    if _sha(text) != row2[0]:
+                        continue
                     text, suffix = body_text_suffix(text)
                     return {"text": text, "suffix": suffix, "compiler": row2[1],
                             "flags": row2[2], "post": "", "sha1": _sha(text)}
@@ -2747,8 +3140,33 @@ def corpus_window_converged(results: list, streak: int | None = None) -> bool:
     n = CORPUS_CONVERGED_STREAK if streak is None else streak
     if n <= 0 or len(results) < n:
         return False
-    tail = results[-n:]
+    tail = [(r[0], r[1]) for r in results[-n:]]
     return not any(t for _, t in tail) and len({o for o, _ in tail}) == 1
+
+
+def corpus_window_regressed(results: list, streak: int | None = None,
+                            margin: float = 1.0) -> bool:
+    """True when `streak` chains in a row took nothing and regressed past the incumbent.
+
+    DEFECT #2234 (auto241_085820): the identical-objective guard above cannot stop a
+    window whose donors regress by DIFFERENT amounts, so eight chains at 90.43 -> 90.17 /
+    90.3 / 90.43 each paid 15-35 s for no install.  Replaying 13,512 ledger rows showed
+    that three consecutive no-take results more than one sequence point below the
+    incumbent saves 62,598 CPU-s and loses no installable bodies.  The margin keeps a
+    near-tie alive, where a different objective field (blocks, section gap) can still
+    take; a deep regression cannot.
+    """
+    n = CORPUS_CONVERGED_STREAK if streak is None else streak
+    if n <= 0 or len(results) < n:
+        return False
+    for row in results[-n:]:
+        if len(row) < 4 or row[1]:
+            return False
+        seq = _float(row[2], 0.0)
+        incumbent = _float(row[3], 0.0)
+        if seq >= incumbent - margin:
+            return False
+    return True
 
 
 def diverse_by_raw_tuple(rows: list, limit: int) -> list:
@@ -3329,6 +3747,25 @@ def _next_lever_from_reasons(row: dict) -> str:
     return ""
 
 
+def _prior_wall_note(prior: dict, best: dict | None) -> str:
+    """Measured prior wall advice, minus labels the current body disproves.
+
+    auto207_082249: three size_equal=1 / multiset_equal=1 bodies at 94-97% still
+    carried `wall no-compiling-body` from the wall atlas, a contradiction - that
+    wall means NO candidate reproduces retail's .text length.  They burned 351
+    trials / 1,297 CPU-s for 0 gains.  Drop the stale label so the visible lever
+    names the real residual work; size-unequal bodies keep the measured advice.
+    """
+    wall = str((prior or {}).get("wall") or "")
+    fixers = (prior or {}).get("fixers") or []
+    if not wall or not fixers:
+        return ""
+    if (wall.lower() == "no-compiling-body" and best
+            and best.get("size_equal") and best.get("multiset_equal")):
+        return ""
+    return f" | wall {wall}: {', '.join(str(f) for f in fixers[:3])}"
+
+
 def _residual(unit: str, src: str, compiler, flags, post: str) -> dict:
     try:
         from handlers.prototyping import residual_class  # noqa: PLC0415
@@ -3757,6 +4194,87 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             if row.get("cached"):
                 cache_hits[0] += 1
         return row
+    def _stored_body_chains(best, incumbent, body_sha1, chain, fixers,
+                            improved_by_all, body, chain_fn, chain_spend,
+                            post_t0_, limit_deadline):
+        """Chain this unit's stored, never-chained bodies; independent of the primary gate.
+
+        DEFECT #1906: this lever used to live inside the `post_allowed(body)` branch of
+        `run_unit`'s body loop.  A best body with residual_blocks>0 emitted one `skipped-far`
+        row and `continue`d past it, so the historically best stage (23/25 improved) was
+        unreachable on exactly the units that own the most unchained bodies.  Measured on
+        auto165_200700: 50/50 skipped-far, 0 corpus chains, 817.5 s, 0 gains.  The gate
+        prices the PRIMARY body; this lever experiments on OTHER bodies and must run even
+        when the primary one is refused.
+        """
+        if (chain.get("after_ok") or _is_exact(incumbent or best)
+                or time.time() >= limit_deadline):
+            return chain, fixers, improved_by_all, body, False
+        _unit_chain = ""
+        try:
+            _q = advisory_connect().execute(
+                "SELECT strategy FROM candidate_try WHERE unit=? AND stage='post' "
+                "AND improved=1 AND strategy NOT LIKE 'rung:%' "
+                "AND strategy NOT LIKE 'corpus-chain:%' AND strategy NOT LIKE 'alt%' "
+                "AND strategy<>'' ORDER BY ts DESC LIMIT 1", (unit,)).fetchone()
+            _unit_chain = (_q[0] if _q else "") or ""
+        except sqlite3.Error:
+            _unit_chain = ""
+        _corpus_fixes = [_unit_chain] if _unit_chain else ["all", "close"]
+        _corpus_seen: list[tuple] = []
+        _took_any = False
+        for hb in _corpus_bodies(unit, POST_CORPUS_BODIES,
+                                 {body_sha1}, diverse=True,
+                                 skip_prefixes=corpus_chained_prefixes(unit)):
+            if chain.get("after_ok") or time.time() >= limit_deadline:
+                break
+            try:
+                _ht = chain_fn(f"corpus:{str(hb.get('sha1') or '')[:8]}",
+                               unit, hb["path"], fixes=_corpus_fixes,
+                               order="explicit", compiler=hb.get("compiler"),
+                               flags=_flags(hb.get("flags")))
+            except Exception:  # noqa: BLE001 - a refused body is not a failure
+                continue
+            _ok = bool(_ht and _ht.get("after_ok"))
+            _pct = float((_ht or {}).get("after_pct") or 0)
+            _cand = _timed_measure(hb["path"], hb.get("compiler"),
+                                   _flags(hb.get("flags")),
+                                   (_ht or {}).get("command") or "")
+            _cand["post"] = (_ht or {}).get("command") or ""
+            _incumbent = improved_by_all or incumbent or best
+            _took = bool(_ok and not best.get("installable")) or _better(_cand, _incumbent)
+            # #2234: keep the incumbent seq alongside the objective so a window of
+            # differently-regressed donor results can be stopped without paying the
+            # remaining 15-35 s chains.
+            _corpus_seen.append((tuple(objective(_cand)), _took,
+                                 _cand.get("seq_exact"), best.get("seq_exact")))
+            ledger.append({
+                "stage": "post",
+                "strategy": f"corpus-chain:{str(hb.get('sha1') or '')[:8]}",
+                "built": True, "objective": list(objective(best)),
+                "improved": _took,
+                "installable": _ok,
+                "verdict": (f"stored body chained: ok={_ok} "
+                            f"seq {best.get('seq_exact')} -> "
+                            f"{_cand.get('seq_exact')} "
+                            f"(took={_took})")[:300],
+                "cost_s": (chain_spend[-1][1] if chain_spend else
+                           round(time.time() - post_t0_, 2)),
+                "src_sha1": body_sha1})
+            if not _took:
+                if (corpus_window_converged(_corpus_seen)
+                        or corpus_window_regressed(_corpus_seen)):
+                    break
+                continue
+            _took_any = True
+            chain = _ht
+            fixers = _corpus_fixes
+            improved_by_all = _cand if not _ok else None
+            body = corpus_row_as_body(hb)
+            if _ok:
+                break
+        return chain, fixers, improved_by_all, body, _took_any
+
 
     last_note = [started]
 
@@ -3835,6 +4353,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     def _accept_candidate(row: dict, current: dict | None) -> bool:
         imp = _better(row, current)
         if imp and _seq_anchor is not None and not _is_exact(row):
+            # DEFECT #1848: a size/bag-better body must not be rejected merely because
+            # its sequence is below a high-seq anchor.  The anchor is only a base for
+            # search, never a reason to discard the objective's dominant fields.
+            if _objective_dominates(row, current):
+                return True
             try:
                 if float(row.get("seq_exact") or -1.0) < float(_seq_anchor) - 10.0:
                     return False
@@ -3844,6 +4367,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     def _enforce_seq_anchor(current: dict | None) -> dict | None:
         nonlocal _seq_anchor_row
         if _seq_anchor is None or current is None or _is_exact(current):
+            return current
+        if _objective_dominates(current, _seq_anchor_row):
             return current
         try:
             cur_seq = float(current.get("seq_exact") or -1.0)
@@ -3878,12 +4403,13 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         _seq_c = _prior_candidates.get("seq")
         _primary_mode = "objective"
         if _obj_c and _seq_c and not _is_exact(_obj_c[0]):
-            _obj_seq = float(_obj_c[0].get("seq_exact") or -1.0)
-            _seq_seq = float(_seq_c[0].get("seq_exact") or -1.0)
-            if _seq_seq >= _obj_seq + 15.0:
+            # DEFECT #1848: only promote the seq base when it is ALSO an objective gain.
+            # auto156_065157 promoted 16 non-size-equal bodies over size-equal bests
+            # on raw seq gaps of 11.22..61.31; pass_progress counted all 16 as losses.
+            if _should_promote_seq_anchor(_obj_c[0], _seq_c[0]):
                 best = _seq_c[0]
                 _primary_mode = "seq"
-                _seq_anchor = _seq_seq
+                _seq_anchor = float(_seq_c[0].get("seq_exact") or -1.0)
                 _seq_anchor_row = dict(_seq_c[0])
         for _pmode, _pstage in (("objective", "prior-best"), ("seq", "prior-seq-best")):
             _pc = _prior_candidates.get(_pmode)
@@ -3932,6 +4458,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             src_path = _write(wave, module, name, hb["text"], suffix)
             row = _timed_measure(src_path, hb.get("compiler"), _flags(hb.get("flags")),
                                  hb.get("post") or "")
+            # `_better` also ranks admissibility, so a cell that only improves the
+            # asm/C label while leaving the progress tuple identical comes back
+            # improved=1.  auto133 burned four waves re-measuring exactly that cell
+            # (main:auto_fn_80012534_text facc251f) because the memo below only
+            # recorded `not improved`.  Memoize on the objective delta instead,
+            # keeping the old rule for cells `_accept_candidate` rejected.
+            _obj_before = objective(best) if best is not None else None
+            _obj_after = objective(row)
+            _obj_gain = _obj_before is None or _obj_after > _obj_before
             improved = _accept_candidate(row, best)
             if improved:
                 best = row
@@ -3946,9 +4481,18 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 source_kind = "close-reverify"
             _note("close", f"reverify:{str(hb.get('sha1') or '')[:8]}", row, improved,
                   digest=str(hb.get("sha1") or ""))
-            if not improved and not _is_exact(row):
+            if close_memo_required(improved, _obj_gain, _is_exact(row)):
                 _lever_failure_put(_ckey, unit, "close", _csig,
-                                   f"reverify {str(hb.get('sha1') or '')[:8]} did not improve")
+                                   f"reverify {str(hb.get('sha1') or '')[:8]} did not improve "
+                                   f"(objective gain={_obj_gain})")
+            # SOURCE-LEVEL SECTION MISMATCH.  The stable memo below survives the post_chain_sig
+            # bumps that reopen the ordinary close/close_tail memos every time a strategy is
+            # registered (measured 1795532831 -> 1795535940 -> 1795536537 on the same cell).
+            if source_only_packaging_block(row):
+                record_source_block(unit, row, "source-level section mismatch; post chains "
+                                              "cannot change section bytes")
+            if source_blocked_close(unit, row):
+                continue
             if _is_exact(best):
                 break
             # TEXT ALREADY RETAIL'S, PACKAGING LEFT.  A re-verified cell at 99.99 % is not a
@@ -3993,6 +4537,17 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 # jump table, which `auto_07_802624C0_data` owns as `@87_802631C4`), and it
                 # renames a reference the shipped build spelled `@13_80262EE8`.  It runs
                 # before `local_sym_alias` because that step refuses while a section differs.
+                # DEFECT #2137: the packaging-only rung.  The eight fixers in "tail" never
+                # named reloc_adopt_equal, extab_sym_name, sym_bind_fix or sym_value_adopt,
+                # so a text-exact body blocked on "relocations differ" / "symbol .text in
+                # .text metadata differs" was re-derived every wave and never closed.
+                # Read the list from the one definition beside CLOSE_TIER.
+                try:
+                    from handlers.protofast import CLOSE_PACKAGE as _PKG  # noqa: PLC0415
+                    from handlers.protofast import CLOSE_EXTAB_BREAK as _EXT  # noqa: PLC0415
+                    from handlers.protofast import last_mile_post as _last_mile  # noqa: PLC0415
+                except Exception:  # noqa: BLE001 - same policy as _post_command below
+                    _PKG, _EXT, _last_mile = (), (), None
                 for _rung, _tail in (
                         ("tail", ("savereg_extab", "extab_fpstate", "extab_len",
                                   # a body that never emitted the pair can only get retail's
@@ -4013,9 +4568,18 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         # no arguments a cell cannot supply.
                         ("tail_surplus", ("surplus_section", "drop_data")),
                         ("tail_short", ("savereg_extab", "surplus_section",
-                                        "local_sym_alias"))):
+                                        "local_sym_alias")),
+                        ("package", _PKG),
+                        # DEFECT #2141: the extab/relocation/symbol gate cycle. Retail-derived
+                        # rename first, THEN reloc offsets, THEN extab bytes and metadata;
+                        # _post_command emits this tuple in the order written (no reordering).
+                        ("extab_break", _EXT)):
                     if time.time() >= min(deadline - 10, _tail_deadline):
                         break
+                    if _rung == "package" and not _PKG:
+                        continue
+                    if _rung == "extab_break" and not _EXT:
+                        continue
                     try:
                         from handlers.protofast import _post_command  # noqa: PLC0415
                         # A cell measured with NO chain is not a cell that cannot use the
@@ -4024,8 +4588,20 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         # begins with `&&`, which the shell rejects - the tail silently did
                         # nothing and the unit stayed open on a droppable `.data`.
                         _base = (hb.get("post") or "").strip()
-                        _tail_cmd = _post_command(module, name, list(_tail))
-                        _cmd = f"{_base} && {_tail_cmd}" if _base else _tail_cmd
+                        if _rung == "extab_break":
+                            # Use the SAME post close_exact_wave proves at the installer:
+                            # stored text phase + CLOSE_PACKAGE + explicit CLOSE_EXTAB_BREAK.
+                            # Stripping packaging and appending only the new tail left a
+                            # `.sdata2` the installer rejects (measured skeptic r2).
+                            if _last_mile is None:
+                                continue
+                            _cmd = _last_mile(unit, src_path, hb.get("compiler"),
+                                              _flags(hb.get("flags")), _base)
+                            if not _cmd:
+                                continue  # the body already verifies; no chain to price
+                        else:
+                            _tail_cmd = _post_command(module, name, list(_tail))
+                            _cmd = f"{_base} && {_tail_cmd}" if _base else _tail_cmd
                     except Exception:  # noqa: BLE001 - a refused rung is not a failure
                         continue
                     _pk = _timed_measure(src_path, hb.get("compiler"),
@@ -4037,6 +4613,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                         source_kind = "close-packaging"
                     _note("close", f"rung:{_rung}", _pk, _imp,
                           digest=str(hb.get("sha1") or ""))
+                    if source_only_packaging_block(_pk):
+                        record_source_block(unit, _pk, "stage-0 close tail met a source-level "
+                                                       "section mismatch")
+                        break
                     if _is_exact(best):
                         break
                 try:
@@ -4195,6 +4775,32 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                   str(hb.get("sha1") or ""))
             if _is_exact(best) or best.get("size_equal"):
                 break
+
+    # SOURCE-WALLED BODY.  DEFECT #1782, measured on auto148_142906 (2026-11-24): a
+    # text-exact body whose only remaining blocker is an explicit SOURCE section mismatch
+    # was re-sent through lift/cpp/recipe/flags/spell/shape every wave, even though the close
+    # stage had already memoized that no chain can change a section byte count or add source.
+    # main:__init_data alone owns 12,754 tries, 9,668 SOURCE verdicts and 11,022 CPU-s with
+    # zero installs; the whole dry wave cost 3,726 CPU-s and ran only two close trials.  The
+    # source memo used to be consulted ONLY inside the close loop, so propagate it to the
+    # ladder with the same deadline short-circuit the closed unit uses.  This gate sits AFTER
+    # every body-selection stage (prior/acquire/corpus) so it sees the same `best` the ladder
+    # would use; before acquire, `best` is still None and the wall cannot be recognized.
+    # The memo is keyed on body sha + compiler + reason, not on the fixer registry, so a new
+    # registered fixer cannot silently reopen a wall it cannot affect.  Both the explicit
+    # SOURCE tag (#1782) and an untagged extra/missing section on a 100/100 body (#1786)
+    # qualify; a DOWNSTREAM-tagged reason is resolvable and keeps the full ladder.
+    _source_walled = bool(best and source_only_packaging_block(best)
+                          and source_blocked_close(unit, best))
+    _source_wall_reason = ""
+    if _source_walled:
+        _source_wall_reason = source_wall_reason(best)
+        ledger.append({"stage": "close", "strategy": "source-wall",
+                       "built": False, "objective": list(objective(best)),
+                       "improved": False, "installable": False, "cost_s": 0.0,
+                       "verdict": _source_wall_reason[:300],
+                       "src_sha1": str(best.get("src_sha1") or ""), "epoch": epoch})
+        deadline = min(deadline, time.time())
 
     # 0. m2c RECONSTRUCTION MATRIX.  The wrong reconstruction family cannot be edited
     #    into the right one, and m2c's default guess is only one of several.  This is
@@ -4366,9 +4972,18 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     if holder:
         return _claimed_result(module, name, unit, holder, unit_status,
                                cluster, tu_ready, mid=True)
+    # DEFECT #1902: a body whose install verdict already names a non-.text SOURCE
+    # section is terminal for every compiler in the ladder - the section is emitted
+    # by the source, not by codegen.  auto164 spent 444.7 CPU-s / 33 recipe trials on
+    # such bodies with 0 improvements; main:fn_80170198 re-measured one body under
+    # three compilers (143.6 CPU-s) for the same .sdata2 verdict.  Record the skip so
+    # the next pass can price it from candidate_try instead of inferring it from a
+    # missing row.  Lifts still run: a different lift can produce a different body.
+    _recipe_source_block = bool(best) and source_section_ladder_block(best)
     recipe_candidates: list[str] = []
-    if best and not _is_exact(best) and (_structurally_near(best)
-                                         or not best.get("size_equal")) \
+    if best and not _is_exact(best) and not _recipe_source_block \
+            and (_structurally_near(best)
+                 or not best.get("size_equal")) \
             and _stage_on("recipe"):
         row = resolved.get("row") or {}
         peers = peer_compilers(unit, module, int(row.get("text_size") or 0))
@@ -4402,6 +5017,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
               {"built": False, "error": "not an installed MWCC toolchain: "
                + ", ".join(_skipped_uninstalled)}, False,
               (best.get("src_sha1") or "") if best else "", cost=0.0)
+    if _recipe_source_block and _stage_on("recipe"):
+        _note("recipe", "skipped-source-section-wall",
+              {"built": False, "error": "compiler ladder skipped: SOURCE section "
+               "verdict on body " + (best.get("src_sha1") or "")},
+              False, best.get("src_sha1") or "", cost=0.0)
     for comp in recipe_candidates:
         if time.time() >= deadline:
             break
@@ -4423,6 +5043,15 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 except Exception:
                     pass
         _note("recipe", comp, row, improved, best.get("src_sha1") or "")
+        # DEFECT #1902: the first compiler that reports a non-.text SOURCE section
+        # wall has already priced this BODY for the rest of the ladder.  Every later
+        # compiler measures the same source and emits the same section, so continuing
+        # only buys more zero-yield compiles.  main:fn_80170198 paid 143.6 CPU-s to
+        # learn the same .sdata2 wall three times; main:auto_fn_800AA8A4_text paid
+        # ~8.3 CPU-s to learn it six times.  Lifts still run: a different lift can
+        # produce a body that does not emit the section.
+        if source_section_ladder_block(row) and not _is_exact(row):
+            break
         if _is_exact(best):
             break
 
@@ -4587,7 +5216,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                 compilers=[_bcomp] if _bcomp else None,
                                 flags_sets=[_bfl] if _bfl else None)
                             results = cl.get("results") or []
-                            compiles[0] += len(results)
+                            compiles[0] += sum(1 for r in results if not r.get("memo_skipped"))
                             best = _search_stage(
                                 unit, _variant_paths(cl, 4 * len(class_levers)),
                                 best, ledger, "classlever", started, deadline, tried,
@@ -4645,9 +5274,9 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                 flags_sets=[_bfl] if _bfl else None)
                             results = wl.get("results") or []
                             round_rows += results
-                            # permute_run compiles its own variants internally, so these are
-                            # real compiles whatever the memo did for the ladder's measures.
-                            compiles[0] += len(results)
+                            # permute_run compiles its own variants internally, EXCEPT the
+                            # memo-skipped rows (defect #1604): those came from body_measure.
+                            compiles[0] += sum(1 for r in results if not r.get("memo_skipped"))
                             best = _search_stage(
                                 unit, _variant_paths(wl, 4 * len(lever_names)),
                                 best, ledger, "walllever", started, deadline, tried,
@@ -4711,7 +5340,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                               compilers=[_bcomp] if _bcomp else None,
                                               flags_sets=[_bfl] if _bfl else None)
                         round_rows += spell.get("results") or []
-                        compiles[0] += len(spell.get("results") or [])
+                        compiles[0] += sum(1 for r in (spell.get("results") or [])
+                                           if not r.get("memo_skipped"))
                         best = _search_stage(unit, _variant_paths(spell, spell_budget),
                                              best, ledger, _sp_stage, started,
                                              deadline, tried, compiles, _bcomp, _bfl,
@@ -4758,7 +5388,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                                             compilers=[_bcomp] if _bcomp else None,
                                             flags_sets=[_bfl] if _bfl else None)
                         round_rows += shape.get("results") or []
-                        compiles[0] += len(shape.get("results") or [])
+                        compiles[0] += sum(1 for r in (shape.get("results") or [])
+                                           if not r.get("memo_skipped"))
                         best = _search_stage(unit, _variant_paths(shape, shape_budget),
                                              best, ledger, _sh_stage, started,
                                              deadline, tried, compiles, _bcomp, _bfl,
@@ -4845,9 +5476,11 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     # FILL THE BLOCK COUNT BEFORE THE GATE READS IT.  Most `best` rows are served from the
     # tuple memo, and every row written before body_report.metrics measured the count has
     # blocks=NULL - that is how cf07 reached the gate without one on 256 of 257 bodies.
-    if best and not _is_exact(best) and _stage_on("post") and not _text_exact:
+    if best and not _is_exact(best) and _stage_on("post") and not _text_exact \
+            and not _source_walled:
         best = ensure_block_count(unit, best)
-    if best and not _is_exact(best) and _stage_on("post") and not _text_exact:
+    if best and not _is_exact(best) and _stage_on("post") and not _text_exact \
+            and not _source_walled:
         post_bodies.append(best)
         if POST_EXTRA_BODIES > 0 and time.time() < post_deadline and not wc_pending:
             post_bodies += _post_alternates(best, acquired_rows, POST_EXTRA_BODIES)
@@ -4865,19 +5498,59 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                 body_sha1 = _sha(Path(body["src"]).read_text(errors="replace"))
             except OSError:
                 body_sha1 = ""
-        if not post_allowed(body):
-            # Only the primary body gets a ledger row: one "skipped-far" per unit keeps
-            # the stage's verdict readable, and an alternate that fails the same gate is
-            # not new information.
-            if not rank:
-                ledger.append({
-                    "stage": "post", "strategy": "skipped-far", "built": True,
-                    "objective": list(objective(body)), "improved": False,
-                    "installable": False, "cost_s": 0.0,
-                    "verdict": (post_refusal_reason(body)
-                                + (f"; {len(post_bodies) - 1} alternate body(ies) also "
-                                   f"gated" if len(post_bodies) > 1 else ""))[:300],
-                    "src_sha1": body_sha1})
+        primary_gated = not post_allowed(body)
+        if primary_gated and not rank:
+            # One "skipped-far" row per unit keeps the stage verdict readable; an
+            # alternate that fails the same gate is not new information.
+            ledger.append({
+                "stage": "post", "strategy": "skipped-far", "built": True,
+                "objective": list(objective(body)), "improved": False,
+                "installable": False, "cost_s": 0.0,
+                "verdict": (post_refusal_reason(body)
+                            + (f"; {len(post_bodies) - 1} alternate body(ies) also "
+                               f"gated" if len(post_bodies) > 1 else ""))[:300],
+                "src_sha1": body_sha1})
+        if primary_gated:
+            # DEFECT #1906: the gate prices the PRIMARY body, not the stored bodies.
+            # Run the corpus lever with a plain chain fn; the primary chain's memo and
+            # accounting belong only to bodies the gate admitted.
+            _gated_spend: list[tuple[str, float]] = []
+            _gated_t0 = time.time()
+            try:
+                from handlers.protofast import post_chain as _gated_post_chain  # noqa: PLC0415
+
+                # The gated lever still deserves the same cell memo as the admitted
+                # chain: cf04 measured 37 of 41 plan chains as exact re-runs (4,288
+                # CPU-s), and a gated unit can own eight stored bodies.
+                _gated_post_chain = memoised_post_chain(_gated_post_chain,
+                                                        chain_memo_hits)
+
+                def _gchain(label, *a, **k):
+                    _t = time.time()
+                    try:
+                        return _gated_post_chain(*a, **k)
+                    finally:
+                        _gated_spend.append((label, round(time.time() - _t, 2)))
+
+                _gc, _gf, _gi, _gb, _took = _stored_body_chains(
+                    best, best, body_sha1, {"after_ok": False}, [], None,
+                    body, _gchain, _gated_spend, _gated_t0, deadline)
+                if _gi is not None:
+                    best = _gi
+                elif _gc.get("after_ok") and _gb.get("src"):
+                    _packed = _timed_measure(_gb["src"], _gb.get("compiler"),
+                                             _flags(_gb.get("flags")),
+                                             _gc.get("command") or "")
+                    _packed["post"] = _gc.get("command") or ""
+                    if _better(_packed, best):
+                        best = _packed
+            except Exception as exc:  # noqa: BLE001 - a gated unit still returns a body
+                ledger.append({"stage": "post", "strategy": "error", "built": False,
+                               "objective": list(objective(best)), "improved": False,
+                               "installable": False,
+                               "verdict": f"{type(exc).__name__}: {exc}"[:300],
+                               "cost_s": round(time.time() - _gated_t0, 2),
+                               "src_sha1": body_sha1})
             continue
         # The fixer chain does real work (plan + run + re-measure) but every `post` row
         # used to be written with cost_s=0.0, so post-stage yield had no cost and the
@@ -5243,88 +5916,13 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             # 320 open units with post='' (measured 2026-11-15).  Each is ~25 s of chain
             # and no compile, and the chain is the only stage that can install one.  Runs
             # only while the unit is still not exact, so a closed unit pays nothing.
-            if not chain.get("after_ok") and not _is_exact(improved_by_all or best) \
-                    and time.time() < deadline:
-                # WHICH CHAIN RUNS ON A STORED BODY?  Not a generic one.  The recorded best
-                # was produced by THIS unit's winning chain, and a stored body is raw - so
-                # chaining it with `all,close` and comparing to a chain-produced best is
-                # unwinnable by construction.  Measured on pass auto68_090115: 276 stored-body
-                # chains with `all,close`, ZERO improved, every result BELOW the best
-                # (54.71 -> 54.48, 86.93 -> 84.09).  Replay the unit's own winning fixer list
-                # instead (recorded as `strategy` on its best post row), falling back to
-                # `all,close` only when the unit has none.
-                _unit_chain = ""
-                try:
-                    _q = advisory_connect().execute(
-                        "SELECT strategy FROM candidate_try WHERE unit=? AND stage='post' "
-                        "AND improved=1 AND strategy NOT LIKE 'rung:%' "
-                        "AND strategy NOT LIKE 'corpus-chain:%' AND strategy NOT LIKE 'alt%' "
-                        "AND strategy<>'' ORDER BY ts DESC LIMIT 1", (unit,)).fetchone()
-                    _unit_chain = (_q[0] if _q else "") or ""
-                except sqlite3.Error:
-                    _unit_chain = ""
-                _corpus_fixes = [_unit_chain] if _unit_chain else ["all", "close"]
-                # One body per raw tuple, never a body this unit already chained: see
-                # `diverse_by_raw_tuple` / `corpus_chained_prefixes` (2026-11-18, cf01: 80
-                # chains over 10 units, all from one raw class each, 0 improved).
-                _corpus_seen: list[tuple] = []
-                for hb in _corpus_bodies(unit, POST_CORPUS_BODIES,
-                                         {body.get("src_sha1") or ""}, diverse=True,
-                                         skip_prefixes=corpus_chained_prefixes(unit)):
-                    if chain.get("after_ok") or time.time() >= deadline:
-                        break
-                    try:
-                        _ht = _chain(f"corpus:{str(hb.get('sha1') or '')[:8]}",
-                                         unit, hb["path"], fixes=_corpus_fixes,
-                                         order="explicit",
-                                         compiler=hb.get("compiler"),
-                                         flags=_flags(hb.get("flags")))
-                    except Exception:  # noqa: BLE001 - a refused body is not a failure
-                        continue
-                    _ok = bool(_ht and _ht.get("after_ok"))
-                    _pct = float((_ht or {}).get("after_pct") or 0)
-                    # A STORED-BODY CHAIN MUST LEAVE AN HONEST ROW.  The stage was invisible
-                    # (the single `post` row keeps the plan chain's name), and the first
-                    # version of this row compared `after_pct` with `best.pct`, which is 0.00
-                    # for a body whose tuple came from a chain - so a live run on
-                    # main:auto_03_800D6E3C_text printed eight "improved" rows while the
-                    # tuple stayed at 73.32.  Compare the MEASURED tuple instead.
-                    _cand = _timed_measure(hb["path"], hb.get("compiler"),
-                                           _flags(hb.get("flags")),
-                                           (_ht or {}).get("command") or "")
-                    _cand["post"] = (_ht or {}).get("command") or ""
-                    # Compare with the RUNNING winner, not the entry best: measured on cf01p
-                    # (m8:fn_11_39544, 2026-11-18) a later 87.84 body replaced an earlier 88.42
-                    # because both only had to beat the entry 87.64.
-                    _incumbent = improved_by_all or best
-                    _took = bool(_ok and not best.get("installable")) \
-                        or _better(_cand, _incumbent)
-                    _corpus_seen.append((tuple(objective(_cand)), _took))
-                    ledger.append({
-                        "stage": "post",
-                        "strategy": f"corpus-chain:{str(hb.get('sha1') or '')[:8]}",
-                        "built": True, "objective": list(objective(best)),
-                        "improved": _took,
-                        "installable": _ok,
-                        "verdict": (f"stored body chained: ok={_ok} "
-                                    f"seq {best.get('seq_exact')} -> "
-                                    f"{_cand.get('seq_exact')} "
-                                    f"(took={_took})")[:300],
-                        "cost_s": _chain_spend[-1][1], "src_sha1": body_sha1})
-                    if not _took:
-                        if corpus_window_converged(_corpus_seen):
-                            break    # the window has hit one fixpoint; free the worker
-                        continue
-                    chain = _ht
-                    fixers = _corpus_fixes
-                    improved_by_all = _cand if not _ok else None
-                    # The packaged row describes THIS body now.  A corpus row carries `path`,
-                    # not `src`, and packaging reads body["src"]: measured on cf02
-                    # (2026-11-18) main:auto_fn_80103C58_text's stored body b66b49e1 chained to
-                    # ok=True / 100 % and the close was lost to `KeyError: 'src'`.
-                    body = corpus_row_as_body(hb)
-                    if _ok:
-                        break
+            # DEFECT #1906: the stored-body lever is shared with the `skipped-far` branch
+            # above, where the primary body's gate must not suppress it.  Each stored body
+            # is priced by its own measured tuple, not by the primary body's block count.
+            chain, fixers, improved_by_all, body, _corpus_taken = _stored_body_chains(
+                best, improved_by_all or best, body_sha1,
+                chain, fixers, improved_by_all, body,
+                _chain, _chain_spend, post_t0, deadline)
             if True:
                 # An alternate's strategy is tagged `altN+...` so the ledger can answer
                 # "did chaining a second body ever pay?" with one LIKE, instead of the
@@ -5428,6 +6026,12 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
             from handlers.protofast import _post_command  # noqa: PLC0415
         except Exception:  # noqa: BLE001
             _post_command = None
+        try:
+            from handlers.protofast import CLOSE_PACKAGE as _PKG  # noqa: PLC0415
+            from handlers.protofast import CLOSE_EXTAB_BREAK as _EXT  # noqa: PLC0415
+            from handlers.protofast import last_mile_post as _last_mile  # noqa: PLC0415
+        except Exception:  # noqa: BLE001
+            _PKG, _EXT, _last_mile = (), (), None
         if _post_command is not None and not _is_exact(best) \
                 and time.time() < deadline - 10:
             _lm_base = str(best.get("post") or "").strip()
@@ -5441,12 +6045,41 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                               # comment; refuses unless .text already equals retail's.
                               "jumptable_sym",
                               "surplus_section", "local_sym_alias", "reloc_canon")),
-                    ("tail_surplus", ("surplus_section", "drop_data"))):
+                    ("tail_surplus", ("surplus_section", "drop_data")),
+                    # DEFECT #2137: every fixer in CLOSE_PACKAGE refuses unless .text is
+                    # already retail's, so price it only on a text-exact body.  The stage-0
+                    # ladder runs it whenever seq>=99.99; this post-tail ladder keeps its
+                    # own (stricter) gate so a word-differing body never pays for ten no-ops.
+                    ("package", _PKG),
+                    # DEFECT #2141: the retail-derived rename + explicit-order tail that
+                    # breaks the extab/relocation/symbol gate cycle. Same text-exact gate.
+                    ("extab_break", _EXT)):
+                # A source-level section mismatch was already proved on this body: the
+                # ordinary close_tail memo reopens on every post_chain_sig bump, this one
+                # does not.  MEASURED auto147_105329 (2026-11-24), 171.6 s + 116.9 s tails.
+                if source_blocked_close(unit, best):
+                    break
                 if _is_exact(best) or time.time() >= deadline - 8:
                     break
+                if _rung == "package" and (not _PKG or float(best.get("seq_exact") or 0) < 99.99):
+                    continue
+                if _rung == "extab_break" and (not _EXT or float(best.get("seq_exact") or 0) < 99.99):
+                    continue
                 try:
-                    _tail_cmd = _post_command(module, name, list(_tail))
-                    _cmd = f"{_lm_base} && {_tail_cmd}" if _lm_base else _tail_cmd
+                    if _rung == "extab_break":
+                        # Same post as close_exact_wave: text phase + current packaging +
+                        # explicit gate-cycle tail. See last_mile_post in protofast.
+                        if _last_mile is None:
+                            continue
+                        _cmd = _last_mile(unit, best["src"], best.get("effective_compiler")
+                                          or best.get("compiler"),
+                                          _flags(best.get("effective_flags")
+                                                 or best.get("flags")), _lm_base)
+                        if not _cmd:
+                            continue
+                    else:
+                        _tail_cmd = _post_command(module, name, list(_tail))
+                        _cmd = f"{_lm_base} && {_tail_cmd}" if _lm_base else _tail_cmd
                 except Exception:  # noqa: BLE001 - a refused rung is not a failure
                     continue
                 # The tail chain is rebuilt and recompiled from the SAME cell on every wave.
@@ -5470,6 +6103,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                     best = _pk
                 _note("close", f"post-tail:{_rung}", _pk, _imp,
                       str(best.get("src_sha1") or ""))
+                if source_only_packaging_block(_pk):
+                    record_source_block(unit, _pk, "post-tail met a source-level section "
+                                                   "mismatch")
+                    break
                 if not _imp:
                     _lever_failure_put(_ctkey, unit, "close_tail", _ctsig,
                                        f"post-tail:{_rung} did not improve")
@@ -5756,9 +6393,7 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         # The measured priors beat the static map: name the wall and the fixers that
         # actually closed units of that class, skipping any that regressed.
         prior = (priors or {}).get("by_unit", {}).get(unit) or {}
-        if prior.get("fixers"):
-            next_lever = (f"{next_lever} | wall {prior.get('wall')}: "
-                          f"{', '.join(prior['fixers'][:3])}")
+        next_lever += _prior_wall_note(prior, best)
     elif best and not best.get("built"):
         next_lever = "repair compile diagnostics"
     elif best and best.get("asm_block"):
@@ -5769,6 +6404,26 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     else:
         next_lever = (_next_lever_from_reasons(best or {})
                       or "inspect residual with word_repair_propose")
+    # DEFECT #1797 (auto150_160620): a wrong opcode bag on a size-equal >=90 body is
+    # source-level work.  The generic RESIDUAL_LEVER branch above sends six near-close units
+    # to post fixers that cannot add or remove an opcode, hiding the only lever that applies.
+    # Keep the measured prior/fixer note after the pipe; the stronger SOURCE-section-wall,
+    # TU, asm and packaging branches above still own their own advice.
+    if (not _source_walled and bag_source_wall(best)
+            and unit_status != "needs-tu"
+            and not (best or {}).get("asm_block")
+            and (best or {}).get("built")):
+        next_lever = f"{bag_source_wall_lever(best)} | {next_lever}"
+    if _source_walled:
+        # DEFECT #1782: "packaging: run unit_sections" used to be the advice even after
+        # the close stage had proved the mismatch needs a SOURCE edit.  Name the exact
+        # verdict so the next agent edits the section instead of sweeping fixers.
+        next_lever = (f"SOURCE-LEVEL SECTION WALL (no mechanical lever applies): "
+                      f"{_source_wall_reason} Edit the source so the section byte count and "
+                      "symbol layout match retail (run unit_sections for the exact diff); "
+                      "fixer chains cannot change a section size. The source-block memo is "
+                      "keyed on body sha + compiler + reason, so this cell reopens on a "
+                      "source edit.")
 
     blocker = _blocker(best or {}, unit_status) if best else "lift"
     if _is_exact(best):

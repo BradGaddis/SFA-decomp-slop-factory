@@ -4555,6 +4555,37 @@ def check_corpus_window_groups_by_object_and_stops_on_a_fixpoint():
         "obj_sha must be computed before the memo write or body_measure never stores it"
 
 
+def check_corpus_window_regression_stop():
+    """#2234: three regressed, no-take chains must end the donor window.
+
+    auto241_085820 paid 1,173.5 CPU-s for 62 corpus chains and got 0 installable bodies.
+    The identical-objective guard cannot stop donors that regress by different amounts
+    (86.23 -> 67.66 / 68.26 / 85.03).  A >1-point regression streak stops the window
+    without sacrificing the near-ties where another objective field can still take.
+    """
+    import cand_search as CS
+
+    def row(seq, incumbent, took=False, obj=(1, 0, 0.0, 0.0)):
+        return (obj, took, seq, incumbent)
+
+    regressed = [row(88.0, 90.43), row(87.5, 90.43), row(86.0, 90.43)]
+    assert not CS.corpus_window_regressed(regressed[:2], 3)
+    assert CS.corpus_window_regressed(regressed, 3)
+    # One take in the tail keeps the window alive: a chain state actually changed.
+    assert not CS.corpus_window_regressed(regressed[:2] + [row(86.0, 90.43, True)], 3)
+    # Near-ties stay alive; a different objective field can still take there.
+    assert not CS.corpus_window_regressed([row(90.3, 90.43)] * 4, 3)
+    # An improving result resets the streak.
+    assert not CS.corpus_window_regressed([row(90.17, 90.43), row(91.0, 90.43),
+                                           row(89.0, 90.43)], 3)
+    assert not CS.corpus_window_regressed(regressed * 2, 0), "0 disables the stop"
+    # The legacy identical-objective predicate still accepts 4-field rows.
+    t = (1, 0, 87.64, 87.64)
+    assert CS.corpus_window_converged([(t, False, 80.0, 90.0)] * 3, 3)
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "corpus_window_regressed(_corpus_seen)" in src
+
+
 def check_a_winning_corpus_body_can_be_packaged():
     """A stored body that wins the corpus window must carry `src` into packaging.
 
