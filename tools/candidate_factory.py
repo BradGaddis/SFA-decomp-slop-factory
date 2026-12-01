@@ -496,6 +496,26 @@ SELF_FINDING_AUTHORS = {"candidate-factory-operator",
 # becomes fake new evidence and reopens the wall it just described.
 SELF_FINDING_TOPIC_PREFIXES = ("candidate-factory/", "factory-progress/",
                                "factory-lag/", "factory-lift-suggestion/")
+# DEFECT #2238 (auto245_115821): a topic denylist is open-ended.  The repair loop files
+# findings through mcp:wave_findings with an EMPTY source and a factory wave, so a novel
+# topic (`auto244-bag-exemption`) bypassed all three predicates above and reopened the
+# nine chronic units it had just diagnosed.  Identify bookkeeping by where it came from.
+REPAIR_FINDING_AUTHORS = {"mcp:wave_findings"}
+
+
+def _factory_wave_names(con: sqlite3.Connection) -> set[str]:
+    """Waves the factory itself ran; the repair loop names one of them in every finding.
+
+    Kept separate from a prefix heuristic: a lane may legitimately file through the same
+    MCP tool, and the supervisor's wave prefix is operator-chosen.
+    """
+    try:
+        return {str(r[0]) for r in con.execute(
+            "SELECT DISTINCT wave FROM candidate_wave") if r[0]}
+    except sqlite3.Error:
+        return set()
+
+
 NEW_BODY_TUPLE_EPSILON = 0.5
 
 
@@ -604,13 +624,14 @@ def spendable_information_frontier_units(con: sqlite3.Connection,
     # DEFECT #2224: evaluate this once so all call sites inherit the same wall predicate.
     # A minimal schema with no candidate/multiset columns simply has no bag-lag gate.
     bag_walls = bag_source_lag_units(con)
+    factory_waves = _factory_wave_names(con)
 
-    # Do NOT aggregate (topic, author, source) with MAX(): the three maxima can come from
-    # three different rows, turning a factory-authored finding into an apparently external
+    # Do NOT aggregate (topic, author, source, wave) with MAX(): the four maxima can come
+    # from three different rows, turning a factory-authored finding into an apparently external
     # one.  Evaluate each row independently; the first spendable row after the candidate
     # row is enough.
     f_extra = [name if name in cols["finding_unit"] else "''"
-               for name in ("topic", "author", "source")]
+               for name in ("topic", "author", "source", "wave")]
     try:
         findings = con.execute(
             "SELECT module||':'||unit AS unit, ts, " + ", ".join(f_extra)
@@ -618,7 +639,7 @@ def spendable_information_frontier_units(con: sqlite3.Connection,
             (cutoff,)).fetchall()
     except sqlite3.Error:
         findings = []
-    for unit, ts, topic, author, source in findings:
+    for unit, ts, topic, author, source, wave in findings:
         if unit in out or unit not in frontier:
             continue
         if float(ts or 0.0) <= float(last.get(unit) or 0.0):
@@ -626,6 +647,14 @@ def spendable_information_frontier_units(con: sqlite3.Connection,
         if str(source or "") in SELF_FINDING_SOURCES:
             continue
         if str(author or "") in SELF_FINDING_AUTHORS:
+            continue
+        # DEFECT #2238: the repair loop's own diagnosis is bookkeeping whatever its topic
+        # is called.  auto245 re-swept the nine units it had just filed findings for,
+        # paying 3,816 CPU-s for 0 installable.  A lane finding has either a non-empty
+        # source or a non-factory wave, so this does not withhold genuine lane evidence.
+        if (str(author or "") in REPAIR_FINDING_AUTHORS
+                and not str(source or "")
+                and str(wave or "") in factory_waves):
             continue
         # DEFECT #1923: topic ownership is independent of author.  A repair-loop finding
         # filed with author='mcp:candidate-factory-operator' must not become "external

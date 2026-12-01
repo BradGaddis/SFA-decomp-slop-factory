@@ -6128,6 +6128,63 @@ def check_spendable_frontier_requires_unspent_evidence():
         con.close()
 
 
+def check_repair_loop_finding_does_not_reopen_a_chronic_unit():
+    """#2238: a repair note is not external evidence, whatever its topic is called.
+
+    auto245_115821 selected nine units that the gate had already deferred as chronic
+    no-net.  The cycle re-added them through `informed_pool`: the repair loop's own
+    wave_findings rows for auto244 (author='mcp:wave_findings', source='', a novel topic
+    'auto244-bag-exemption') were newer than their pre-pass candidate rows and bypassed
+    all three SELF_FINDING predicates.  2,048 compiles / 3,816 CPU-s, 0 installable.
+    """
+    import sqlite3
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    try:
+        con.executescript(
+            "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, seq_exact REAL, "
+            "  folded_exact REAL, sha1 TEXT, path TEXT, built INT, asm_block INT); "
+            "CREATE TABLE candidate_wave(wave TEXT); "
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, "
+            "  author TEXT, source TEXT, wave TEXT); "
+            "CREATE TABLE body_measure(unit TEXT, ts REAL, sha1 TEXT, seq_exact REAL, "
+            "  folded_exact REAL); "
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL, measured INT); "
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT);")
+        con.execute("INSERT INTO candidate_wave VALUES('auto244_110302')")
+        units = ["u:repair_dry", "u:repair_lift", "u:lane_same_wave",
+                 "u:lane_other_wave", "u:repair_unknown_wave"]
+        con.executemany(
+            "INSERT INTO candidate(wave,unit,ts,seq_exact,folded_exact) "
+            "VALUES('auto244_110302',?,?,50,50)", [(u, now - 7200) for u in units])
+        # Every row is authored by the same MCP tool, but only the two that name a factory
+        # wave with no source file are the repair loop's own bookkeeping.  The topic is
+        # deliberately novel in all five: a topic denylist cannot tell them apart.
+        con.executemany(
+            "INSERT INTO finding_unit(module,unit,ts,topic,author,source,wave) "
+            "VALUES('u',?,?,'auto244-bag-exemption','mcp:wave_findings',?,?)", [
+                ("repair_dry", now - 3600, "", "auto244_110302"),
+                ("repair_lift", now - 3600, "", "auto244_110302"),
+                ("lane_same_wave", now - 3600, "scratch/work/lane/plans.json",
+                 "auto244_110302"),
+                ("lane_other_wave", now - 3600, "", "orch_r_v5_shard2_pass4"),
+                ("repair_unknown_wave", now - 3600, "", "not_a_factory_wave")])
+        last = {u: now - 7200 for u in units}
+        broad = CF.information_frontier_units(con, last)
+        assert broad == set(units), broad
+        got = CF.spendable_information_frontier_units(con, last)
+        assert got == {"u:lane_same_wave", "u:lane_other_wave",
+                       "u:repair_unknown_wave"}, got
+        src = (ROOT / "tools" / "candidate_factory.py").read_text()
+        assert "str(wave or \"\") in factory_waves" in src
+    finally:
+        con.close()
+
+
 def check_remeasured_body_signature_is_not_a_new_lever():
     """DEFECT #1922: a diagnostic re-emission of a spent body is not a new lever.
 
