@@ -3476,8 +3476,11 @@ def check_seeder_section_wall_units_are_deferred():
     selected = {f"{r['module']}:{r['name']}" for r in rows}
     assert len(selected) == 10 and blocked not in selected, selected
     assert "proven source-section wall unit(s) deferred" in log, log[:500]
-    # A published body changes the incumbent sha1, so the same cell is spendable again.
+    # #2231: a factory body rewrite changes the sha1 but not the section declarations,
+    # so the wall must still hold; only a lane installable body clears it.
     con.execute("UPDATE best_candidate SET sha1='newsha' WHERE unit=?", (blocked,))
+    assert CF.seeder_section_wall_units(con) == {blocked}
+    con.execute("INSERT INTO installable_handoff VALUES (?)", (blocked,))
     assert CF.seeder_section_wall_units(con) == set()
     con.close()
 

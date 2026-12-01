@@ -1069,23 +1069,34 @@ def seeder_section_wall_units(con: sqlite3.Connection) -> set[str]:
 
     DEFECT #2230 (auto237_225528): a full shuffled pass selected ten cells whose
     `seeder_failure_memo` already said `.sdata2/.data/.rodata/.sbss` needs a source change
-    "whatever .text does" for the CURRENT incumbent sha1.  Both dry seeders priced text-only
-    donor lines and published nothing; the ladder then spent 778 compiles / 2,329 CPU-s /
-    241 levers for zero material gains.  Fifteen open units carry that verdict today.  A
-    newly published body has a different sha1 and reopens the cell, so this gate only holds
-    while the measured wall still belongs to the incumbent.
+    "whatever .text does".  Both dry seeders priced text-only donor lines and published
+    nothing; the ladder then spent 778 compiles / 2,329 CPU-s / 241 levers for zero gains.
+    DEFECT #2231 (auto238_232751): a factory body rewrite changes the sha1 but NOT the
+    section declarations, so an exact-sha gate let the same walls back in.  The gate is
+    unit-level and clears only when a lane records an installable body/handoff.
     """
     try:
-        incumbent = {str(u): str(s or "") for u, s in con.execute(
-            "SELECT unit, sha1 FROM best_candidate")}
-        rows = con.execute(
-            "SELECT unit, sig FROM seeder_failure_memo "
-            "WHERE detail LIKE '%SOURCE: needs a source change whatever .text does%'"
-        ).fetchall()
+        locked = {str(u) for (u,) in con.execute(
+            "SELECT DISTINCT unit FROM seeder_failure_memo "
+            "WHERE detail LIKE '%SOURCE: needs a source change whatever .text does%'")}
     except sqlite3.Error:
         return set()
-    return {str(unit) for unit, sig in rows
-            if str(sig or "").split("|", 1)[0] == incumbent.get(str(unit))}
+    # DEFECT #2231: the memo's sha1 is NOT the right key.  Section declarations survive a
+    # factory body rewrite: m8:fn_11_2C394 carried the same .data/.rodata SOURCE wall under
+    # two old shas while its incumbent was a third, and auto238_232751 selected it again
+    # after the #2230 exact-sha gate deferred 13 other cells.  Only a LANE source change -
+    # recorded as an installable body/handoff - can clear the wall.
+    try:
+        locked -= {str(u) for (u,) in con.execute(
+            "SELECT unit FROM installable_handoff")}
+    except sqlite3.Error:
+        pass
+    try:
+        locked -= {str(u) for (u,) in con.execute(
+            "SELECT DISTINCT unit FROM candidate WHERE installable=1")}
+    except sqlite3.Error:
+        pass
+    return locked
 
 
 def matched_frontier_units(con) -> list[str]:
