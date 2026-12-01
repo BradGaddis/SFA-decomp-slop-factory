@@ -3145,16 +3145,19 @@ def corpus_window_converged(results: list, streak: int | None = None) -> bool:
 
 
 def corpus_window_regressed(results: list, streak: int | None = None,
-                            margin: float = 1.0) -> bool:
+                            margin: float = 0.0) -> bool:
     """True when `streak` chains in a row took nothing and regressed past the incumbent.
 
     DEFECT #2234 (auto241_085820): the identical-objective guard above cannot stop a
     window whose donors regress by DIFFERENT amounts, so eight chains at 90.43 -> 90.17 /
-    90.3 / 90.43 each paid 15-35 s for no install.  Replaying 13,512 ledger rows showed
-    that three consecutive no-take results more than one sequence point below the
-    incumbent saves 62,598 CPU-s and loses no installable bodies.  The margin keeps a
-    near-tie alive, where a different objective field (blocks, section gap) can still
-    take; a deep regression cannot.
+    90.3 / 90.43 each paid 15-35 s for no install.
+
+    DEFECT #2235 (auto242_092626): the original one-point margin left shallow regressions
+    alive, so two units still paid nine chains each (42.21 -> 41.68 / 41.51 / 42.03 and
+    85.05 -> 84.56 / 84.83 / 84.43).  Replaying all 13,512 ledger rows: a three-result
+    streak STRICTLY below the incumbent saves 2,719 trials / 62,833 CPU-s and loses zero
+    installable bodies; the one-point margin saved only 37,189 CPU-s.  Equal or improving
+    results still reset the streak: a genuine tie can take on another objective field.
     """
     n = CORPUS_CONVERGED_STREAK if streak is None else streak
     if n <= 0 or len(results) < n:

@@ -4556,12 +4556,13 @@ def check_corpus_window_groups_by_object_and_stops_on_a_fixpoint():
 
 
 def check_corpus_window_regression_stop():
-    """#2234: three regressed, no-take chains must end the donor window.
+    """#2234/#2235: three below-incumbent, no-take chains must end the donor window.
 
     auto241_085820 paid 1,173.5 CPU-s for 62 corpus chains and got 0 installable bodies.
     The identical-objective guard cannot stop donors that regress by different amounts
-    (86.23 -> 67.66 / 68.26 / 85.03).  A >1-point regression streak stops the window
-    without sacrificing the near-ties where another objective field can still take.
+    (86.23 -> 67.66 / 68.26 / 85.03).  auto242_092626 showed the one-point margin left
+    shallow regressions alive (42.21 -> 41.68 / 41.51 / 42.03, nine chains each).  A
+    strict below-incumbent streak stops both; an equal or improving result stays alive.
     """
     import cand_search as CS
 
@@ -4571,13 +4572,17 @@ def check_corpus_window_regression_stop():
     regressed = [row(88.0, 90.43), row(87.5, 90.43), row(86.0, 90.43)]
     assert not CS.corpus_window_regressed(regressed[:2], 3)
     assert CS.corpus_window_regressed(regressed, 3)
+    # #2235: shallow but strictly worse results also stop the window.
+    shallow = [row(41.68, 42.21), row(41.51, 42.21), row(42.03, 42.21)]
+    assert CS.corpus_window_regressed(shallow, 3)
     # One take in the tail keeps the window alive: a chain state actually changed.
     assert not CS.corpus_window_regressed(regressed[:2] + [row(86.0, 90.43, True)], 3)
-    # Near-ties stay alive; a different objective field can still take there.
-    assert not CS.corpus_window_regressed([row(90.3, 90.43)] * 4, 3)
-    # An improving result resets the streak.
+    # A genuine tie or an improvement resets the streak.
+    assert not CS.corpus_window_regressed([row(90.43, 90.43)] * 4, 3)
     assert not CS.corpus_window_regressed([row(90.17, 90.43), row(91.0, 90.43),
                                            row(89.0, 90.43)], 3)
+    # The old, weaker guard is still available when a caller asks for it explicitly.
+    assert not CS.corpus_window_regressed(shallow, 3, margin=1.0)
     assert not CS.corpus_window_regressed(regressed * 2, 0), "0 disables the stop"
     # The legacy identical-objective predicate still accepts 4-field rows.
     t = (1, 0, 87.64, 87.64)
