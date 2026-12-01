@@ -2907,6 +2907,9 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             handed_off = set()
     out = []
     cycle_gated = False
+    # DEFECT #2228: hoisted out of the cycle branch so the dry-lever gate can see it on
+    # a pass that filled its whole --limit from the exhausted resweep pool.
+    _exhausted_resweep = False
     informed_pool: set[str] = set()
     _uch: set[str] = set()
     pool_full = {f"{r['module']}:{r['name']}" for r in rows}
@@ -3105,7 +3108,6 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # Exhausted/near-exhausted resweeps (few or no non-cooled units left) get deeper
         # budgets so repeat dispatches can try a different epoch instead of the same search.
         # Rotate order by wave to avoid re-selecting the same cooled slice in the same order.
-        _exhausted_resweep = False
         try:
             non_cooled = [r for r in base if f"{r['module']}:{r['name']}" not in no_gain]
             if (not aged) or (getattr(args, "limit", None) and len(non_cooled) < int(args.limit)):
@@ -3381,7 +3383,15 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # donor lines.  Filling the rolling 50 from cooled cells is the same starvation signal:
     # seed the cells about to be swept before the budget is paid.  Non-shuffled passes keep
     # the old small-tail contract and its effective-exhaustion notice.
-    need_lever_seed = (getattr(args, "order", None) == "shuffled" and bool(cooled_fill))
+    # DEFECT #2228: the same starvation signal arrives WITHOUT a cooled top-up when the
+    # fresh set is exhausted and the cycle fills a full --limit from its informed/unchained
+    # tail in wave-rotated-headroom mode.  auto231/232/233 each selected 10 such cells,
+    # spent 125-156 levers re-deriving the same tuples under an unchanged inputs_epoch,
+    # and stopped dry; the seeders existed but were never called because `out` was full
+    # and `cooled_fill` was empty.  An exhausted resweep has no fresh experiment to spend,
+    # so it must create one before the budget is paid, exactly like a cooled fill.
+    need_lever_seed = (getattr(args, "order", None) == "shuffled"
+                       and (bool(cooled_fill) or _exhausted_resweep))
     # DEFECT #1933: a dry pass is the moment to CREATE a lever, not to declare the pool
     # exhausted.  auto175 pass 2 selected 0 units while 209 wall-deferred units still
     # owned residual bodies; none of those levers was spendable by the ladder, but the
@@ -3404,9 +3414,10 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # published donor-line body is the lever that lets the next pass spend them.  They
         # also get the first PIECE_SEED_MAX_UNITS slots, which is the whole piece budget.
         if withheld_tail or need_lever_seed:
-            # #1951: seed the withheld tail first.  #2166: seed the cooled slots of a filled
-            # shuffled pass first - they are the cells that own no fresh lever this wave.
-            preferred = selected_full if withheld_tail else cooled_fill
+            # #1951: seed the withheld tail first.  #2166/#2228: seed the slots of a filled
+            # shuffled pass with no fresh lever first - cooled top-ups and exhausted-resweep
+            # cells are the same thing from the ladder's point of view.
+            preferred = selected_full if (withheld_tail or _exhausted_resweep) else cooled_fill
             seed_units = [u for u in sorted(preferred) if u not in set(seed_units)] + seed_units
         have_seed = set(seed_units)
         # DEFECT #1949: the 48 leverless cells withheld above must not be stranded.  A wall

@@ -3170,6 +3170,109 @@ def check_cooled_filled_shuffled_pass_seeds_its_own_cells():
     assert not [c for c in calls if c[1] == "cooled_seed_B"], calls
 
 
+def check_exhausted_resweep_full_pass_seeds_its_own_cells():
+    """#2228: a full shuffled pass from the wave-rotated-headroom cycle must seed too.
+
+    auto231/232/233 each selected 10 units from `cycle: fresh set searched ...
+    re-sweeping ... wave-rotated-headroom`, spent 125-156 levers on dispatches that the
+    unchanged inputs_epoch marked as repeats, published no gain, and stopped dry.  The
+    seeder gate saw `out=10` and `cooled_fill=set()` and never created a lever.  An
+    exhausted resweep has no fresh experiment either, so it must lead the seed pool.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    def _seeded_key(wave, unit):
+        acc = 0
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+
+    # Twelve cooled units: every unit's newest wave reproduced its predecessor's tuple,
+    # so no_gain owns the whole pool and the cycle takes over.  Ten of them carry newer
+    # ledger evidence and fill the whole --limit from the informed tail.
+    informed = []
+    for i in range(12):
+        name = f"__resweep_{i}_2228_test"
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        for wave, ts in (("w0", now - 7200), ("w1", now)):
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES (?,?,?,0,90.0,1,0)", (wave, full, ts))
+        con.execute(
+            "INSERT INTO candidate_wave VALUES (?,1,0,?,?,1.0)",
+            ("w1", now - 60, now))
+        if i < 10:
+            informed.append(full)
+
+    calls = []
+
+    def _no_stored(connection, units, wave, log=True, bag_walls=None):
+        calls.append(("stored", wave, list(units)))
+        return []
+
+    def _piece(connection, units, wave, log=True):
+        calls.append(("piece", wave, list(units)))
+        return [sorted(informed)[0]]  # a donor-line body for a cell about to be swept
+
+    saved = (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+             CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+             CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes)
+    CF._ladder_saturated_units = lambda con_: set(informed)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = _seeded_key
+    CF.spendable_information_frontier_units = (
+        lambda con_, last, remeasured: set(informed))
+    CF.stored_cell_lever_seed = _no_stored
+    CF.piece_lever_seed = _piece
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled",
+            wave="resweep_2228", force=False, include_claimed=True, limit=10,
+            no_reopen=True, plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        log = buf.getvalue()
+    finally:
+        (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+         CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+         CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes) = saved
+
+    selected = [f"{r['module']}:{r['name']}" for r in rows]
+    assert len(selected) == 10 and set(selected) <= set(informed), (len(selected), selected)
+    # Both seeders saw the selected cells; the published cell leads the new wave.
+    assert [c[0] for c in calls] == ["stored", "piece"], calls
+    for _kind, _wave, units in calls:
+        assert units[:10] == sorted(selected), (units[:10], sorted(selected))
+    assert selected[0] == sorted(informed)[0], selected[:3]
+    assert "wave-rotated-headroom" in log, log[:400]
+
+
 def check_cadence_front_status_reports_exhaustion_in_one_query():
     """The 600 s snapshot must expose the exhaustion signal without bespoke SQL (defect 1601).
 
