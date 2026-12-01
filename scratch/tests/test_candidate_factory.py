@@ -3485,6 +3485,108 @@ def check_seeder_section_wall_units_are_deferred():
     con.close()
 
 
+def check_fresh_seeder_wall_backfills_the_selected_cell():
+    """#2232: a memo written BY this pass's seeder must not leave a dead sweep slot.
+
+    auto239_234415 selected ten cells, then its piece seeder wrote four terminal
+    SOURCE-section memos before the wave started.  The sweep paid 471.6 CPU-s running
+    text-only levers on those cells for zero gains.  The final selected list must be
+    re-gated after seeding and refilled from the already-gated pool.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT)",
+        "CREATE TABLE seeder_failure_memo(key TEXT PRIMARY KEY, unit TEXT, seed TEXT,"
+        " sig TEXT, ts REAL, detail TEXT)",
+    ):
+        con.execute(ddl)
+
+    names = [f"__freshwall_{i}_2232_test" for i in range(12)]
+    dooming = f"__freshwall_doom_2232_test"
+    for name in names + [dooming]:
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        for wave, ts in (("w0", now - 7200), ("w1", now)):
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES (?,?,?,0,90.0,1,0)", (wave, full, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,1.0)",
+                    ("w1", now - 60, now))
+    doomed = f"main:{dooming}"
+    con.execute("INSERT INTO best_candidate VALUES (?,?)", (doomed, "doomsha"))
+    assert CF.seeder_section_wall_units(con) == set()
+
+    def _shuffle(wave, unit):
+        if unit == doomed:
+            return b"\x00\x00\x00\x00"
+        acc = 1
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    def _no_stored(connection, units, wave, log=True, bag_walls=None):
+        return []
+
+    def _piece_writes_memo(connection, units, wave, log=True):
+        # Simulate the seeder's late verdict: it runs AFTER selection picked the cell.
+        key = CF._seeder_memo_key(doomed, "doomsha|piece:4:0")
+        CF._seeder_memo_put(connection, key, doomed, "doomsha|piece:4:0",
+                            ".sdata2: candidate 16 B, not in retail  [SOURCE: needs a "
+                            "source change whatever .text does]")
+        return []
+
+    saved = (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+             CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+             CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes)
+    CF._ladder_saturated_units = lambda con_: {f"main:{n}" for n in names} | {doomed}
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = _shuffle
+    CF.spendable_information_frontier_units = (
+        lambda con_, last, remeasured: {f"main:{n}" for n in names} | {doomed})
+    CF.stored_cell_lever_seed = _no_stored
+    CF.piece_lever_seed = _piece_writes_memo
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled",
+            wave="freshwall_2232", force=False, include_claimed=True, limit=10,
+            no_reopen=True, plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        log = buf.getvalue()
+    finally:
+        (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+         CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+         CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes) = saved
+
+    selected = {f"{r['module']}:{r['name']}" for r in rows}
+    assert CF.seeder_section_wall_units(con) == {doomed}
+    assert len(selected) == 10 and doomed not in selected, selected
+    assert "cell(s) proved source-section walls by this pass's seeder replaced" in log, log[-600:]
+    con.close()
+
+
 def check_cadence_front_status_reports_exhaustion_in_one_query():
     """The 600 s snapshot must expose the exhaustion signal without bespoke SQL (defect 1601).
 

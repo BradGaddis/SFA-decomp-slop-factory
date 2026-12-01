@@ -1099,6 +1099,40 @@ def seeder_section_wall_units(con: sqlite3.Connection) -> set[str]:
     return locked
 
 
+def backfill_seeder_walls(out: list[dict], rows: list[dict],
+                          walls: set[str], skip: set[str],
+                          blocked: set[str]) -> tuple[list[dict], set[str]]:
+    """Replace cells the seeders just proved to be source-section walls.
+
+    DEFECT #2232 (auto239_234415): the #2230/#2231 gate runs once, before the
+    seeders, but `piece_lever_seed` writes its terminal memo DURING selection.  Six
+    memos landed at 04:47-04:49 UTC in that pass, before the wave started at 04:49:18;
+    four proved SOURCE walls on cells already in `out`, and the sweep still spent
+    471.6 of 1,921 CPU-s running text-only levers on them for zero gains.  Refill the
+    freed slots from the already-gated pool with the fresh-selection skip rules, so
+    the pass keeps its full --limit of work that a factory lever can actually move.
+    """
+    def _full(row: dict) -> str:
+        return f"{row['module']}:{row['name']}"
+
+    doomed = {_full(r) for r in out} & walls
+    if not doomed:
+        return out, set()
+    kept = [r for r in out if _full(r) not in doomed]
+    have = {_full(r) for r in kept}
+    target = len(out)
+    for row in rows:
+        if len(kept) >= target:
+            break
+        full = _full(row)
+        if (full in have or full in walls or full in skip
+                or row.get("name") in blocked):
+            continue
+        kept.append(row)
+        have.add(full)
+    return kept, doomed
+
+
 def matched_frontier_units(con) -> list[str]:
     """Frontier units whose `unit` row is now matched, compared as strings.
 
@@ -3544,6 +3578,23 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # don't emit a starvation notice for a pass that now has work to do.
         withheld_tail = False
         effective_exhaustion = False
+    # DEFECT #2232: the seeders write their terminal memos AFTER the top-of-selection
+    # gate ran.  Four cells selected by auto239 were proved to be source-section walls
+    # during that selection and still consumed 471.6 CPU-s of text-only levers.  Refill
+    # those slots from the already-gated pool using the same skip rules as the fresh
+    # selection (done / claims / handoffs / deferred levers / blacklist).  This sits at
+    # the outer level: a seeder that publishes nothing still writes its verdict memo.
+    fresh_walls = seeder_section_wall_units(con)
+    # `done` and `no_gain` are freshness/cooldown hints, not hard gates: the cycle already
+    # overrode both to fill `out`, so a replacement drawn from the same gated `rows` pool
+    # must be allowed to use them too (otherwise a shuffled pass loses the freed slot).
+    _wall_skip = (set(live) | set(handed_off) | set(age_deferred)
+                  | set(chronic_deferred))
+    out, fresh_wall_doomed = backfill_seeder_walls(
+        out, rows, fresh_walls, _wall_skip, blocked)
+    if fresh_wall_doomed and getattr(args, "log_reopen", True):
+        print(f"selection: {len(fresh_wall_doomed)} cell(s) proved source-section "
+              "walls by this pass's seeder replaced from the gated pool", flush=True)
     # DEFECT #2158: a source wall from cells the close stage ALREADY priced must not hide
     # cells it did not reach.  Both dry seeders only publish donor-line bodies; when they
     # publish nothing they used to leave a 0-unit wave while live 100% close cells were
