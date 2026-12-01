@@ -1301,6 +1301,11 @@ POST_EXTRA_BODIES = int(os.environ.get("SFA_POST_EXTRA_BODIES") or 0)
 # query returns `post=''` cells only, so the next pass takes the next eight.
 # Set SFA_POST_CORPUS_BODIES=2 to restore the older, narrower window.
 POST_CORPUS_BODIES = int(os.environ.get("SFA_POST_CORPUS_BODIES") or 8)
+# DEFECT #2236: a window that takes a micro gain mid-run resets both stop predicates and
+# keeps paying ~17-25 s per donor.  Replaying all 13,920 corpus-chain rows by (wave, unit):
+# five chains per window saves 70,266 CPU-s and loses ZERO installable bodies; four loses one.
+# Set SFA_CORPUS_WINDOW_CHAINS=0 for the old unbounded window.
+CORPUS_WINDOW_MAX_CHAINS = int(os.environ.get("SFA_CORPUS_WINDOW_CHAINS") or 5)
 # The word-driven climb (stage 3.45) is the only stage that edits the SOURCE from the word
 # diff.  It is gated to bodies whose text is already the right size and whose word sequence is
 # nearly right: below that the residual is a shape error, and a one-token edit cannot move it.
@@ -4229,7 +4234,10 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
         for hb in _corpus_bodies(unit, POST_CORPUS_BODIES,
                                  {body_sha1}, diverse=True,
                                  skip_prefixes=corpus_chained_prefixes(unit)):
-            if chain.get("after_ok") or time.time() >= limit_deadline:
+            # #2236: a take resets both streak guards; cap the window itself so a donor
+            # run that keeps taking micro gains cannot spend the whole unit budget.
+            if (chain.get("after_ok") or time.time() >= limit_deadline
+                    or 0 < CORPUS_WINDOW_MAX_CHAINS <= len(_corpus_seen)):
                 break
             try:
                 _ht = chain_fn(f"corpus:{str(hb.get('sha1') or '')[:8]}",

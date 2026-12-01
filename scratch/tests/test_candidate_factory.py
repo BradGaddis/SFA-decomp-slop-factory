@@ -4591,6 +4591,126 @@ def check_corpus_window_regression_stop():
     assert "corpus_window_regressed(_corpus_seen)" in src
 
 
+def check_corpus_window_chain_cap():
+    """#2236: cap a donor window at five chains even when every chain takes a gain.
+
+    auto243_101202 worked all 87 eligible open units and stayed dry: the post stage paid
+    7,056.6 CPU-s for 409 corpus chains and found zero installable bodies.  The #2234/#2235
+    streak guards only fire on no-take runs, so a window that takes a micro gain mid-run
+    reset them and kept paying ~17-25 s per donor.  Replaying all 13,920 corpus-chain rows:
+    cap=5 saves 70,266 CPU-s with zero installable bodies lost; cap=4 loses one.
+    """
+    import re
+    import cand_search as CS
+    import handlers.protofast as PF
+
+    orig = {}
+    orig_pf = {}
+
+    def save(name):
+        orig[name] = getattr(CS, name, None)
+
+    def restore():
+        for k, v in orig.items():
+            setattr(CS, k, v)
+        for k, v in orig_pf.items():
+            setattr(PF, k, v)
+
+    def fake_measure(unit, src, compiler=None, flags=None, post="", reuse=True):
+        s = str(src)
+        m = re.search(r"cf_stored_(\d+)\.c", s)
+        # Every stored donor is a strict improvement over the last one, so neither
+        # streak guard can fire and the hard cap is the only possible stop.
+        seq = 95.0 + float(m.group(1)) if m else 50.0
+        return {"built": True, "size_equal": True, "multiset_equal": True,
+                "seq_exact": seq, "folded_exact": seq, "residual_blocks": 30,
+                "src": s, "src_sha1": "cfstored" if m else "cfprimary",
+                "compiler": compiler or "GC/2.6", "flags": flags or "-O4,p",
+                "post": post or "", "installable": False, "not_installable": [],
+                "size": {"cand": 100, "retail": 100}}
+
+    class _FakeCur:
+        def fetchone(self):
+            return None
+
+        def fetchall(self):
+            return []
+
+    class _FakeCon:
+        def execute(self, *a, **k):
+            return _FakeCur()
+
+        def close(self):
+            pass
+
+    def run_with_cap(cap):
+        calls = []
+
+        def fake_chain(unit, src, fixes=None, order="canonical",
+                       compiler=None, flags=None, **kw):
+            if "cf_stored_" in str(src):
+                calls.append(str(src))
+            return {"after_ok": False, "command": "noop", "after_pct": 95.0}
+
+        bodies = [{"sha1": f"cfstored{i:08d}", "path": f"/scratch/tmp/cf_stored_{i}.c",
+                   "compiler": "GC/2.6", "flags": "-O4,p", "src": "s\n"}
+                  for i in range(9)]
+        for n in ("resolve_unit", "acquire", "measure", "best_for", "prior_cells",
+                  "_prior_best_body", "_closeable_bodies", "inputs_epoch",
+                  "claimed_by_lane", "_tu_cluster", "pairing_oracle_held",
+                  "advisory_connect", "_corpus_bodies", "compiler_ladder",
+                  "flag_ladder", "compiler_installed", "post_chain",
+                  "memoised_post_chain", "_structurally_near",
+                  "CORPUS_WINDOW_MAX_CHAINS"):
+            save(n)
+        orig_pf["post_chain"] = getattr(PF, "post_chain", None)
+        try:
+            CS.CORPUS_WINDOW_MAX_CHAINS = cap
+            CS.resolve_unit = lambda u: {"module": "main", "unit": "fn_cap",
+                                         "row": {"status": "asm"}}
+            CS.acquire = lambda u, w: [{"kind": "stored", "sha1": "cfprimary",
+                                        "path": "/scratch/tmp/cf_primary.c",
+                                        "text": "p\n", "suffix": ".c",
+                                        "compiler": "GC/2.6", "flags": "-O4,p"}]
+            CS.measure = fake_measure
+            CS.best_for = lambda *a, **k: None
+            CS.prior_cells = lambda *a, **k: set()
+            CS._prior_best_body = lambda *a, **k: None
+            CS._closeable_bodies = lambda *a, **k: []
+            CS.inputs_epoch = lambda *a, **k: "ep"
+            CS.claimed_by_lane = lambda *a, **k: ""
+            CS._tu_cluster = lambda *a, **k: None
+            CS.pairing_oracle_held = lambda *a, **k: None
+            CS.advisory_connect = lambda: _FakeCon()
+            CS._corpus_bodies = lambda *a, **k: bodies
+            CS.compiler_ladder = lambda *a, **k: []
+            CS.flag_ladder = lambda *a, **k: []
+            CS.compiler_installed = lambda c: True
+            CS._structurally_near = lambda row: False
+            PF.post_chain = fake_chain
+            out = CS.run_unit("main:fn_cap", wave="w", budget_s=60, deep=False,
+                              rounds=1, stages=["post"])
+        finally:
+            restore()
+        return calls, out
+
+    calls, out = run_with_cap(5)
+    corpus = [r for r in (out.get("ledger") or [])
+              if str(r.get("strategy") or "").startswith("corpus-chain:")]
+    # run_unit can re-chain the winning body after the window closes, so count distinct
+    # donors, not raw calls: those extra calls all reuse the final donor.
+    assert len({c for c in calls}) == 5, ("a window that keeps taking must still "
+                                          f"stop at five donors: {calls}")
+    assert len(corpus) == 5, corpus
+    assert all(r.get("improved") for r in corpus), corpus
+    unlimited, _ = run_with_cap(0)
+    assert len({c for c in unlimited}) == 9, \
+        f"SFA_CORPUS_WINDOW_CHAINS=0 must restore the old window: {unlimited}"
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "CORPUS_WINDOW_MAX_CHAINS <= len(_corpus_seen)" in src, \
+        "the cap must be enforced at the donor loop, not only in the constant"
+
+
 def check_a_winning_corpus_body_can_be_packaged():
     """A stored body that wins the corpus window must carry `src` into packaging.
 
