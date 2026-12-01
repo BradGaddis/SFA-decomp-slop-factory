@@ -3273,6 +3273,215 @@ def check_exhausted_resweep_full_pass_seeds_its_own_cells():
     assert "wave-rotated-headroom" in log, log[:400]
 
 
+def check_corpus_ranking_does_not_demote_selected_seed_cells():
+    """#2229: the corpus-ranked piece pool must keep the selected cells at its head.
+
+    auto235_223130 fired the #2228 seeders, but `piece_corpus_seed_order` put
+    main:tu_d10/tu_d15/tu_c16 in all eight slots; they were memoized terminal SOURCE-wall
+    cells, so `published: []`, and none of the ten selected units got a fresh lever.  The
+    pass then spent 637 compiles and stopped dry.  Ranking is advisory for the tail only.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    def _seeded_key(wave, unit):
+        acc = 0
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+
+    informed = []
+    for i in range(12):
+        name = f"__seedhead_{i}_2229_test"
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        for wave, ts in (("w0", now - 7200), ("w1", now)):
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES (?,?,?,0,90.0,1,0)", (wave, full, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,1.0)",
+                    ("w1", now - 60, now))
+        if i < 10:
+            informed.append(full)
+    wall = "main:__seedhead_wall_2229_test"
+
+    captured = []
+
+    def _no_stored(connection, units, wave, log=True, bag_walls=None):
+        return []
+
+    def _piece(connection, units, wave, log=True):
+        captured.append(list(units))
+        return [sorted(informed)[0]]
+
+    saved = (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+             CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+             CF.stored_cell_lever_seed, CF.piece_lever_seed,
+             CF._piece_corpus_seed_order, CF._wall_seed_order, CF._fixer_mtimes)
+    CF._ladder_saturated_units = lambda con_: set(informed)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = _seeded_key
+    CF.spendable_information_frontier_units = (
+        lambda con_, last, remeasured: set(informed))
+    CF.stored_cell_lever_seed = _no_stored
+    CF.piece_lever_seed = _piece
+    # Stand in for a corpus-rich wall cell: the real ranker would put it first.
+    CF._piece_corpus_seed_order = lambda con_, units: list(reversed(units))
+    CF._wall_seed_order = lambda con_, walls: [wall]
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled",
+            wave="seedhead_2229", force=False, include_claimed=True, limit=10,
+            no_reopen=True, plan=False, log_reopen=False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = CF.select_units(con, args)
+    finally:
+        (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+         CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+         CF.stored_cell_lever_seed, CF.piece_lever_seed,
+         CF._piece_corpus_seed_order, CF._wall_seed_order, CF._fixer_mtimes) = saved
+
+    selected = {f"{r['module']}:{r['name']}" for r in rows}
+    assert len(captured) == 1 and len(captured[0]) == 11, captured
+    assert set(captured[0][:10]) == selected, captured[0][:10]
+    assert captured[0][-1] == wall, captured[0]
+    con.close()
+
+
+def check_seeder_section_wall_units_are_deferred():
+    """#2230: a proven non-.text section wall is lane work, not a shuffled slot.
+
+    auto237_225528 spent ten slots on cells whose seeder memo already said `.sdata2` /
+    `.data` / `.rodata` / `.sbss` needs a source change whatever .text does.  Text donor
+    edits cannot move those sections, and all eight piece trials regressed.  Fifteen open
+    units carry that verdict; a new incumbent sha1 reopens the cell.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT)",
+        "CREATE TABLE seeder_failure_memo(unit TEXT, sig TEXT, detail TEXT, ts REAL)",
+    ):
+        con.execute(ddl)
+
+    informed = []
+    for i in range(12):
+        name = f"__seederwall_{i}_2230_test"
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        for wave, ts in (("w0", now - 7200), ("w1", now)):
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES (?,?,?,0,90.0,1,0)", (wave, full, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,1.0)",
+                    ("w1", now - 60, now))
+        if i < 11:
+            informed.append(full)
+    blocked = "main:__seederwall_proven_2230_test"
+    con.execute("INSERT INTO unit VALUES ('main','__seederwall_proven_2230_test',"
+                "'asm',100,1)")
+    for wave, ts in (("w0", now - 7200), ("w1", now)):
+        con.execute(
+            "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+            "VALUES (?,?,?,0,90.0,1,0)", (wave, blocked, ts))
+    con.execute("INSERT INTO best_candidate VALUES (?,?)", (blocked, "wallsha"))
+    con.execute("INSERT INTO seeder_failure_memo VALUES (?,?,?,?)",
+                (blocked, "wallsha|piece:4:0",
+                 ".sdata2: candidate 16 B, not in retail  [SOURCE: needs a source "
+                 "change whatever .text does]", now))
+
+    assert CF.seeder_section_wall_units(con) == {blocked}
+
+    def _shuffle(wave, unit):
+        if unit == blocked:
+            return b"\x00\x00\x00\x00"
+        acc = 1
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    def _no_stored(connection, units, wave, log=True, bag_walls=None):
+        return []
+
+    def _piece(connection, units, wave, log=True):
+        return [sorted(informed)[0]]
+
+    saved = (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+             CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+             CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes)
+    CF._ladder_saturated_units = lambda con_: set(informed + [blocked])
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = _shuffle
+    CF.spendable_information_frontier_units = (
+        lambda con_, last, remeasured: set(informed + [blocked]))
+    CF.stored_cell_lever_seed = _no_stored
+    CF.piece_lever_seed = _piece
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled",
+            wave="seederwall_2230", force=False, include_claimed=True, limit=10,
+            no_reopen=True, plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        log = buf.getvalue()
+    finally:
+        (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+         CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+         CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes) = saved
+
+    selected = {f"{r['module']}:{r['name']}" for r in rows}
+    assert len(selected) == 10 and blocked not in selected, selected
+    assert "proven source-section wall unit(s) deferred" in log, log[:500]
+    # A published body changes the incumbent sha1, so the same cell is spendable again.
+    con.execute("UPDATE best_candidate SET sha1='newsha' WHERE unit=?", (blocked,))
+    assert CF.seeder_section_wall_units(con) == set()
+    con.close()
+
+
 def check_cadence_front_status_reports_exhaustion_in_one_query():
     """The 600 s snapshot must expose the exhaustion signal without bespoke SQL (defect 1601).
 

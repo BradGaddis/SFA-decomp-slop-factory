@@ -1064,6 +1064,30 @@ def terminal_section_source_walls(con: sqlite3.Connection,
     return (handoffs | lag) & wall_blocked
 
 
+def seeder_section_wall_units(con: sqlite3.Connection) -> set[str]:
+    """Cells whose incumbent has a proven non-.text section wall; lane work, not a lever.
+
+    DEFECT #2230 (auto237_225528): a full shuffled pass selected ten cells whose
+    `seeder_failure_memo` already said `.sdata2/.data/.rodata/.sbss` needs a source change
+    "whatever .text does" for the CURRENT incumbent sha1.  Both dry seeders priced text-only
+    donor lines and published nothing; the ladder then spent 778 compiles / 2,329 CPU-s /
+    241 levers for zero material gains.  Fifteen open units carry that verdict today.  A
+    newly published body has a different sha1 and reopens the cell, so this gate only holds
+    while the measured wall still belongs to the incumbent.
+    """
+    try:
+        incumbent = {str(u): str(s or "") for u, s in con.execute(
+            "SELECT unit, sha1 FROM best_candidate")}
+        rows = con.execute(
+            "SELECT unit, sig FROM seeder_failure_memo "
+            "WHERE detail LIKE '%SOURCE: needs a source change whatever .text does%'"
+        ).fetchall()
+    except sqlite3.Error:
+        return set()
+    return {str(unit) for unit, sig in rows
+            if str(sig or "").split("|", 1)[0] == incumbent.get(str(unit))}
+
+
 def matched_frontier_units(con) -> list[str]:
     """Frontier units whose `unit` row is now matched, compared as strings.
 
@@ -2731,6 +2755,20 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                                if wall_exempted else "")
                 print(f"selection: {len(wall_blocked)} source-wall handoff unit(s) "
                       f"deferred to lane work{exempt_note}", flush=True)
+        # DEFECT #2230: the seeder memo already measured these cells as source-section
+        # walls on the incumbent body.  Text donor lines and fixer chains cannot change a
+        # .sdata2/.data/.rodata/.sbss mismatch, so spending a shuffled slot on one is a
+        # guaranteed dry trial.  Defer them to lane work, like the source-wall gate above;
+        # a published body has a new sha1 and reopens the cell automatically.
+        seeder_walls = (set() if explicit or getattr(args, "force", False) or windowed
+                        else seeder_section_wall_units(con) & pool_names_wall)
+        if seeder_walls:
+            rows = [r for r in rows
+                    if f"{r['module']}:{r['name']}" not in seeder_walls]
+            pool_after_wall_gate = len(rows)
+            if getattr(args, "log_reopen", True):
+                print(f"selection: {len(seeder_walls)} proven source-section wall unit(s) "
+                      "deferred to lane work", flush=True)
     done = set()
     try:
         # Explicit invalidation (factory_invalidate): the row says its inputs changed, so
@@ -3452,6 +3490,20 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             # actually shares lines with the cross-unit corpus first.  A bare stored-cell
             # order spends the whole piece budget on terminal wrong-bag walls.
             piece_units = _piece_corpus_seed_order(con, seed_units)
+            # DEFECT #2229: the corpus ranking must not demote the cells this pass already
+            # selected.  #2228 prepends them to `seed_units`, but auto235_223130 then ranked
+            # main:tu_d10/tu_d15/tu_c16 into all eight piece slots; those cells were memoized
+            # terminal SOURCE-wall verdicts, so the seeder published nothing and the ten
+            # selected cells were swept with no new lever at all (637 compiles, dry).  A
+            # stable partition keeps the selected/cooled head ahead of the corpus-ranked
+            # tail; the corpus order inside the tail is unchanged.
+            if withheld_tail or need_lever_seed:
+                _seed_head = [u for u in seed_units
+                              if u in selected_full or u in cooled_fill]
+                if _seed_head:
+                    _head_set = set(_seed_head)
+                    piece_units = _seed_head + [u for u in piece_units
+                                                if u not in _head_set]
             if piece_units != seed_units:
                 print(json.dumps({"kind": "piece_corpus_seed_order",
                                   "wave": wave_name,
