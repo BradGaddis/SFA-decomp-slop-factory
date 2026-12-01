@@ -1352,14 +1352,33 @@ def word_climb_budget(best) -> float:
         return WORD_CLIMB_BUDGET_NEAR
     return WORD_CLIMB_BUDGET
 WORD_CLIMB_TRIES = int(os.environ.get("SFA_WORD_CLIMB_TRIES") or 300)
-# DISABLED (2026-11-20).  All-time 705 tries / 23 gains / 250,346 CPU-s, and ZERO gains in
-# the 138 tries since auto56 (14,696 CPU-s).  auto118 spent 3,025.9 s/20 tries/0 and
-# auto119_112505 813.7 s/7 tries/0; the acceptance-chain fix above still could not turn a
-# 75-word equal-word gain into a seq_exact gain - this body class is source-level lane work.
-# The last real installable gain came from `close` reverify (auto117_081509, 11.11 s), not
-# from the climb.  Every second here is a second the working stages do not get.  Set
-# SFA_WORD_CLIMB_ENABLED=1 to restore it when a new fixer changes the population.
-WORD_CLIMB_ENABLED = os.environ.get("SFA_WORD_CLIMB_ENABLED") == "1"
+# ENABLED BY THE TOOL CLOCK (2026-12-01).  The stage was switched off on 2026-11-20 with
+# "zero gains in the 138 tries since auto56": all-time 705 tries / 23 gains / 250,346 CPU-s,
+# and auto118 spent 3,025.9 s / 20 tries / 0.  That measurement priced the OLD 80 floor - the
+# band table above says the 85-95 band is 352 trials / 0 installs, and the disable note now
+# sits on a stage that has produced EVERY one of its 5 installs from a >=95 body.  The
+# population the disable was measured on is no longer eligible (floor 95), while the >=95
+# population has not been climbed once since the fixers landed: 744 open units, 0 of them
+# climbed under the 2026-11-28 fixer set, and 7 size-equal bodies at >=95 (the op10_1 probe
+# re-derived 5 of them under the post chain for 1,463 CPU-s and zero tuple movement - the
+# chain cannot move a semantic word, and with the climb off nothing else can).
+#
+# It stays self-limiting: `word_climb_exhausted` is keyed on (body sha, recipe, toolchain
+# signature) and is now written for a zero-gain climb too, so each body is priced at most
+# once per tool generation.  SFA_WORD_CLIMB_ENABLED=0 is the hard off switch.
+def word_climb_enabled(raw: str | None = None) -> bool:
+    """Is the word climb on?  Only an explicit `SFA_WORD_CLIMB_ENABLED=0/off` turns it off.
+
+    Single predicate so the default (clock-gated ON, see the measurement above) and the
+    operator override cannot drift apart between the reserve (`wc_pending`) and the spend.
+    """
+    if raw is None:
+        raw = os.environ.get("SFA_WORD_CLIMB_ENABLED")
+    return str(raw if raw is not None else "1").strip().lower() not in (
+        "0", "false", "off", "no")
+
+
+WORD_CLIMB_ENABLED = word_climb_enabled()
 
 # DISABLED (2026-11-20, defect 1530).  The stage-3.41 last-mile `-Cpp_exceptions on`
 # recompile on a size-equal >=99.99 % non-exact body is a full compile (avg 155.5 s) whose
@@ -6262,7 +6281,19 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
                            "src_sha1": best.get("src_sha1") if best else ""})
             # Equal-word gains that the objective did not accept must not be paid for again
             # on the next wave (auto118: 20 tries, 3,026 s, 0 accepted, same bodies repeated).
-            if _gain > 0 and not _improved:
+            # DEFECT #2243: a ZERO-gain climb wrote no memo at all, so a body whose search
+            # found nothing was re-climbed every pass under the same toolchain; only the
+            # `gain > 0` case was priced.  Priced now unless the climb ACTUALLY raised the
+            # equal-word count and still had tries left to spend (a budget cut is not
+            # evidence); the op1_climb probe (2026-12-01) spent 153.6 s / 21 tries on
+            # main:auto_fn_8004DB24_text for 385/462 -> 385/462 equal words and must not
+            # pay that again.
+            _wc_equal_before = int(_wc.get("equal_before") or 0)
+            _wc_equal_after = int(_wc.get("equal_after") or 0)
+            _climb_budget_hit = (float(_wc.get("elapsed_s") or 0.0)
+                                 >= 0.9 * max(1.0, float(_budget)))
+            _climb_reachable = _climb_budget_hit and _wc_equal_after > _wc_equal_before
+            if not _improved and not _climb_reachable:
                 word_climb_record_failure(unit, best, _wc_verdict)
         except Exception as exc:  # noqa: BLE001 - a broken climb must not lose the unit
             ledger.append({"stage": "word_climb", "strategy": "error", "built": False,

@@ -876,6 +876,72 @@ def check_zero_selection_exhaustion_excludes_solved_handoffs():
     assert exhaust[0]["installable_excluded"] == 1, exhaust[0]
 
 
+def check_uncapped_selection_reaches_the_informed_frontier():
+    """DEFECT #2241: `--limit 0` must not stop at one fresh cell.
+
+    auto247_131757 selected exactly one unit (`m9:fn_12_26A14`) and stopped dry after five
+    levers while four other units still owned measurement-backed lane findings newer than
+    their newest candidate row.  With a POSITIVE limit the cooled top-up refilled those
+    slots; with `--limit 0` the top-up guard was skipped and the cycle branch never ran
+    because `out` was non-empty.  An uncapped pass must spend the whole spendable
+    informed/unchained frontier, not just the fresh head.
+    """
+    import contextlib
+    import io
+    import json
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, "
+        "installable INT DEFAULT 0, asm_block INT DEFAULT 0, size_equal INT DEFAULT 0, "
+        "sha1 TEXT, built INT DEFAULT 0, path TEXT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL, topic TEXT, "
+        "author TEXT, source TEXT, wave TEXT)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT, "
+        "ts REAL, size_cand INT, size_retail INT, post TEXT, multiset_equal INT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    fresh = "main:__uncapped_fresh"
+    informed = "main:__uncapped_informed"
+    con.execute("INSERT INTO unit VALUES ('main','__uncapped_fresh','asm',100,1)")
+    con.execute("INSERT INTO unit VALUES ('main','__uncapped_informed','asm',120,1)")
+    # The informed cell was swept recently (so the freshness window excludes it) but a lane
+    # filed a measurement-backed finding AFTER that row: real new evidence, not age.
+    con.execute("INSERT INTO candidate(wave,unit,ts,stale) VALUES ('oldwave',?,?,0)",
+                (informed, now - 600))
+    con.execute("INSERT INTO finding_unit VALUES ('main','__uncapped_informed',?,?,?,?,?)",
+                (now - 60, "wall", "mcp:wave_findings", "mcp:wall_triage; scratch/work/probe.c",
+                 "wall-lane-2241"))
+    args = argparse.Namespace(status="all", class_=None, module=None, order="shuffled",
+                              wave="uncapped_wave", force=False, include_claimed=True,
+                              limit=0, no_reopen=True, _no_seed=True)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rows = CF.select_units(con, args)
+    names = {f"{r['module']}:{r['name']}" for r in rows}
+    assert fresh in names, names
+    assert informed in names, (
+        f"uncapped selection dropped the spendable informed cell: {sorted(names)}\n"
+        + buf.getvalue()[-1200:])
+    # A capped pass already reaches it through the cooled top-up; the fix must not change
+    # that contract.
+    capped = argparse.Namespace(**vars(args))
+    capped.limit = 50
+    with contextlib.redirect_stdout(io.StringIO()):
+        capped_rows = CF.select_units(con, capped)
+    capped_names = {f"{r['module']}:{r['name']}" for r in capped_rows}
+    assert informed in capped_names, capped_names
+
+
 def check_zero_selection_under_live_claims_is_claim_starved():
     """DEFECT #1855: 900 live claims over 929 cells is not information exhaustion.
 
@@ -2344,8 +2410,16 @@ def check_stagnant_close_cells_are_gated():
                      "insdel_word / base_mat", 10, 0))
     con.commit()
 
-    assert CF.stagnant_close_units(con) == {"main:__stagnant"}
-    gated = CF.gated_source_walls(con)
+    # #2242: the stagnation gate now reads the tool clock, and this fixture's timestamps
+    # are 1970-era.  Pin "no fixer known" so the fixture keeps testing the repetition
+    # predicate instead of the clock (the clock has its own reproducer).
+    saved = CF._fixer_mtimes
+    CF._fixer_mtimes = lambda: {}
+    try:
+        assert CF.stagnant_close_units(con) == {"main:__stagnant"}
+        gated = CF.gated_source_walls(con)
+    finally:
+        CF._fixer_mtimes = saved
     assert "main:__stagnant" in gated, gated
     assert "main:__moved" not in gated, gated
     # The generic no-new-information gate also defers this size-unequal cell:
@@ -2416,7 +2490,13 @@ def check_bag_source_lag_units_gate_before_handoff():
     assert "main:__bag_fresh" not in lag, lag
     assert "main:__bag_measured" in lag, lag
 
-    gated = CF.gated_source_walls(con)
+    # #2242: pin the tool clock - the fixture stamps 1970-era rows.
+    saved = CF._fixer_mtimes
+    CF._fixer_mtimes = lambda: {}
+    try:
+        gated = CF.gated_source_walls(con)
+    finally:
+        CF._fixer_mtimes = saved
     assert "main:__bag_near" in gated, gated
     assert "main:__bag_history" in gated, gated
     assert "main:__bag_reopen" not in gated, gated
@@ -2656,14 +2736,21 @@ def check_stagnant_tuple_units_defer_any_repeated_no_gain_cell():
                 ("main:__tuple_reopen", "ddd444", "int f(void) { return 1; }"))
     con.commit()
 
-    repeated = CF.stagnant_tuple_units(con)
+    # #2242: pin the tool clock - this fixture stamps 1970-era candidate rows, and the
+    # stagnation gate now reopens anything measured before the newest fixer.
+    saved = CF._fixer_mtimes
+    CF._fixer_mtimes = lambda: {}
+    try:
+        repeated = CF.stagnant_tuple_units(con)
+        gated = CF.gated_source_walls(con)
+    finally:
+        CF._fixer_mtimes = saved
     assert "main:__tuple_stuck" in repeated, repeated
     assert "main:__tuple_moved" not in repeated, repeated
     assert "main:__tuple_install" not in repeated, repeated
     assert "main:__tuple_onewave" not in repeated, repeated
     assert "main:__tuple_reopen" in repeated, repeated
 
-    gated = CF.gated_source_walls(con)
     assert "main:__tuple_stuck" in gated, gated
     assert "main:__tuple_moved" not in gated, gated
     assert "main:__tuple_onewave" not in gated, gated
@@ -4914,24 +5001,23 @@ def check_word_climb_accepts_with_the_scoring_chain():
 
 
 def check_word_climb_is_disabled_by_measured_yield():
-    """A lever with zero recent gains must not keep the budget from the working stages.
+    """SUPERSEDED by #2243 (2026-12-01): the climb is ON, at the measured >=95 floor.
 
-    Measured 2026-11-20: 138 climbs since auto56, 0 improved, 14,696 CPU-s; auto118
-    3,025.9 s/20/0 and auto119_112505 813.7 s/7/0. The last installable gain came from
-    close reverify (auto117_081509, 11.11 s). The body-class predicate is unchanged; the
-    dispatch and budget reservation are switched off together by one flag.
+    The 2026-11-20 disable was measured against the OLD 80 floor: "138 climbs since auto56,
+    0 improved" is the 85-95 band, which the band table in cand_search.py prices at 352
+    trials / 0 installs, while every one of the climb's 5 installs came from a >=95 body.
+    The kill switch still exists and must remove the lever from BOTH the post-stage budget
+    reservation and the dispatch - one flag, no half-disable.  The default policy and the
+    clock are covered by check_word_climb_is_on_by_default_and_priced_once.
     """
     import cand_search as CS
 
-    assert CS.WORD_CLIMB_ENABLED is False, \
-        "word_climb is a measured sink in the current regime; SFA_WORD_CLIMB_ENABLED=1 restores it"
+    assert CS.word_climb_enabled("0") is False
     src = (ROOT / "tools" / "cand_search.py").read_text()
     assert "wc_pending = (WORD_CLIMB_ENABLED and word_climb_eligible" in src, \
         "the post-stage budget reservation must respect the kill switch"
     assert "_climb_here = (WORD_CLIMB_ENABLED" in src, \
         "the climb dispatch must respect the same kill switch"
-    # The predicate's band logic is still valid and separately tested; the flag is the
-    # single point that removes the lever so it cannot be half-disabled.
 
 
 def check_recipe_ladder_skips_uninstalled_toolchains():
@@ -7475,3 +7561,158 @@ def check_source_wall_exhaustion_names_the_gate_that_owns_the_pool():
     assert payload["wall_gate_composition"] == {"stagnant_tuple": 4}, payload
     assert payload["wall_gate_owner"] == "stagnant_tuple", payload
     assert payload["source_walls_deferred"] == 4, payload
+
+
+def check_stagnant_gates_read_the_tool_clock():
+    """#2242: a repeated tuple is an EXPERIMENT statement under the tool clock.
+
+    Measured 2026-12-01 (operator probe op10_1): 723 open units were gated as
+    `stagnant_tuple` and 2 more as `stagnant_close`, which left 2 of 744 open units
+    selectable and dry-stopped every supervisor pass.  361 of those streaks ended before
+    the newest fixer (2026-11-28 20:32 UTC) and twelve factory commits had landed since,
+    so the tuple had never been measured under the current lever set.  `chronic_repeat_units`
+    has always reopened on that clock; the two stagnation predicates must read the same one
+    or the pool seals itself.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE candidate(unit TEXT, wave TEXT, ts REAL, seq_exact REAL,"
+                " size_equal INT, multiset_equal INT, sha1 TEXT, installable INT)")
+    old, new = "main:__clock_old_2242", "main:__clock_new_2242"
+    for unit, base in ((old, 1000.0), (new, now - 300.0)):
+        for i in range(CF.CHRONIC_REPEAT_WAVES):
+            con.execute("INSERT INTO candidate VALUES (?,?,?,95.0,1,1,'sha',0)",
+                        (unit, f"w{i}", base + i))
+
+    saved = CF._fixer_mtimes
+    try:
+        # A fixer NEWER than the whole old streak reopens it; the recent streak is still
+        # measured under the current tool set and stays gated.
+        CF._fixer_mtimes = lambda: {"fake": 5000.0}
+        assert old not in CF.stagnant_tuple_units(con)
+        assert old not in CF.stagnant_close_units(con)
+        assert new in CF.stagnant_tuple_units(con)
+        assert new in CF.stagnant_close_units(con)
+        # With no fixer known the clock holds for everything, exactly like chronic_repeat.
+        CF._fixer_mtimes = lambda: {}
+        assert old in CF.stagnant_tuple_units(con)
+        assert old in CF.stagnant_close_units(con)
+    finally:
+        CF._fixer_mtimes = saved
+        con.close()
+
+
+def check_forced_explicit_selection_is_not_retargeted_by_seeder_walls():
+    """#2242: --units/--force overrides the wall gate; the backfill must not shrink it.
+
+    op10_1 named ten units with --force and swept five: two already carried seeder
+    SOURCE-section memos, so `backfill_seeder_walls` dropped them and logged "replaced from
+    the gated pool" although every replacement had to come from the same explicit list.
+    A forced/explicit request already overrides this wall set at the gate above, so it must
+    override it here too and pay the re-derivation instead of silently halving the pass.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT)",
+        "CREATE TABLE seeder_failure_memo(key TEXT PRIMARY KEY, unit TEXT, seed TEXT,"
+        " sig TEXT, ts REAL, detail TEXT)",
+    ):
+        con.execute(ddl)
+
+    named = [f"__forced_explicit_{i}_2242" for i in range(6)]
+    for i, name in enumerate(named):
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        con.execute("INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,"
+                    "installable) VALUES (?,?,?,0,90.0,1,0)", ("w0", full, now - 7200))
+        con.execute("INSERT INTO best_candidate VALUES (?,?)", (full, f"sha{i}"))
+    # Two named cells already carry a proven SOURCE-section wall (auto239's memo shape).
+    for name in named[:2]:
+        con.execute(
+            "INSERT INTO seeder_failure_memo VALUES (?,?,?,?,?,?)",
+            (f"key-{name}", f"main:{name}", "seed", "sig", now,
+             ".sdata2: candidate 16 B, not in retail  [SOURCE: needs a source change "
+             "whatever .text does]"))
+    walls = CF.seeder_section_wall_units(con)
+    assert walls == {f"main:{n}" for n in named[:2]}, walls
+
+    want = {f"main:{n}" for n in named}
+    saved = (CF._units_with_unchained_bodies, CF._ladder_saturated_units,
+             CF.stored_cell_lever_seed, CF.piece_lever_seed)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._ladder_saturated_units = lambda con_: set()
+    CF.stored_cell_lever_seed = lambda *a, **k: []
+    CF.piece_lever_seed = lambda *a, **k: []
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="p", wave="forced_2242",
+            units=sorted(want), force=True, include_claimed=True, limit=len(named),
+            no_reopen=True, plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        log = buf.getvalue()
+    finally:
+        (CF._units_with_unchained_bodies, CF._ladder_saturated_units,
+         CF.stored_cell_lever_seed, CF.piece_lever_seed) = saved
+        con.close()
+
+    selected = {f"{r['module']}:{r['name']}" for r in rows}
+    assert selected == want, (selected, want)
+    assert "replaced from the gated pool" not in log, log[-400:]
+
+
+def check_word_climb_is_on_by_default_and_priced_once():
+    """#2243: the climb is the only stage that edits the SOURCE from the word diff.
+
+    It was switched off on 2026-11-20 against the OLD 80 floor ("zero gains in the 138
+    tries since auto56"), while the band table that produced the 95 floor shows every one
+    of its 5 installs came from a >=95 body.  With the floor raised, that population had
+    gone unclimbed: 744 open units, 0 of them under the 2026-11-28 fixer set, and the
+    op10_1 probe re-derived five >=93 bodies under the post chain for 1,463 CPU-s and zero
+    tuple movement.  Default must be ON; only an explicit operator 0 may switch it off, and
+    a zero-gain climb must write the failed-lever memo so the body is priced once per
+    toolchain generation.
+    """
+    import cand_search as CS
+
+    assert CS.word_climb_enabled("0") is False
+    assert CS.word_climb_enabled("off") is False
+    assert CS.word_climb_enabled("OFF") is False
+    assert CS.word_climb_enabled("1") is True
+    assert CS.word_climb_enabled("") is True
+    assert CS.word_climb_enabled(None) is True
+    # The shipped default (no env override in the factory command) leaves it on.
+    assert CS.WORD_CLIMB_ENABLED is True
+    # The bands the enable must respect: size-equal only, >= the measured 95 floor.
+    assert CS.word_climb_eligible({"size_equal": 1, "seq_exact": 95.0}) is True
+    assert CS.word_climb_eligible({"size_equal": 1, "seq_exact": 94.9}) is False
+    assert CS.word_climb_eligible({"size_equal": 0, "seq_exact": 97.0}) is False
+    src = (ROOT / "tools" / "cand_search.py").read_text()
+    assert "if not _improved and not _climb_reachable:" in src, \
+        "a zero-gain climb must be memoized (only a budget-cut word gain stays reachable)"

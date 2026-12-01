@@ -277,6 +277,23 @@ def _fixer_mtimes() -> dict[str, float]:
     return out
 
 
+def _newest_fixer_mtime() -> float:
+    """The TOOL CLOCK: mtime of the newest fixer script this tree implements.
+
+    MEASURED 2026-12-01 (operator probe op10_1).  `chronic_repeat_units` has always
+    reopened a repeated tuple when a fixer newer than the streak lands, but the two
+    stagnation gates that actually sealed the pool did not read the clock at all:
+    `stagnant_tuple_units` gated 723 open units and `stagnant_close_units` 2 more, so
+    `gated_source_walls()` left 2 of 744 open units selectable and every pass
+    dry-stopped.  Of those 723 streaks, 361 ended before the newest fixer
+    (insdel_word / extab_rename_adopt, 2026-11-28 20:32 UTC) and had therefore never
+    been measured under it; twelve factory commits had landed since.  A repeated tuple
+    is a statement about the EXPERIMENT under the current tool set, not about the unit.
+    Single-sourced so the three predicates cannot drift apart.
+    """
+    return max(_fixer_mtimes().values(), default=0.0)
+
+
 def reopened_by_new_information(con: sqlite3.Connection, done: set[str]) -> set[str]:
     """Units the freshness window should NOT exclude, because the knowledge changed.
 
@@ -1582,7 +1599,7 @@ def chronic_repeat_units(con: sqlite3.Connection,
                 "SELECT DISTINCT t.unit, t.wave FROM " + t_from
                 + " WHERE t.stage='post' AND t.strategy LIKE 'corpus-chain:%'"):
             chain_waves.setdefault(str(unit), set()).add(str(wave))
-        newest_fixer = max(_fixer_mtimes().values(), default=0.0)
+        newest_fixer = _newest_fixer_mtime()
         rows = con.execute(
             "SELECT unit, wave, ts, ROUND(COALESCE(seq_exact,-1),2), "
             "COALESCE(size_equal,0), COALESCE(sha1,'') FROM candidate "
@@ -1625,9 +1642,11 @@ def stagnant_close_units(con: sqlite3.Connection,
 
     Unlike `chronic_repeat_units`, this does not need a corpus-chain `post`
     row: the repeated candidate tuple itself is the evidence, and a changed
-    tuple reopens the cell.
+    tuple reopens the cell.  It DOES read the same tool clock: a fixer newer than
+    the whole streak is knowledge the streak was measured without (2026-12-01).
     """
     streak = CHRONIC_REPEAT_WAVES if streak is None else streak
+    newest_fixer = _newest_fixer_mtime()
     try:
         cols = _present_columns(con, "candidate")
         if not {"unit", "wave", "ts", "seq_exact", "size_equal",
@@ -1651,11 +1670,14 @@ def stagnant_close_units(con: sqlite3.Connection,
         if len(seen) >= streak:
             continue
         seen.append((str(wave), float(seq or 0.0), int(se or 0),
-                     int(me or 0), str(sha or ""), int(installed or 0)))
+                     int(me or 0), str(sha or ""), int(installed or 0),
+                     float(ts or 0.0)))
         if len(seen) == streak:
             tuples = {(s[1], s[2], s[3], s[4]) for s in seen}
+            oldest = min(s[6] for s in seen)
             if (len(tuples) == 1 and seen[0][2] == 1 and seen[0][3] == 1
                     and seen[0][1] >= float(min_seq)
+                    and newest_fixer <= oldest
                     and not any(s[5] for s in seen)):
                 out.add(unit)
     return out
@@ -1671,9 +1693,11 @@ def stagnant_tuple_units(con: sqlite3.Connection,
     in three distinct waves.  Re-sweeping them with unchanged source cannot
     produce a new tuple; they are source-level lane work until the body changes.
     `stagnant_close_units` is the high-value size/bag-equal subset; this is the
-    general no-new-information gate, reopened only by spendable evidence.
+    general no-new-information gate, reopened by spendable evidence OR by a fixer newer
+    than the whole streak (the tool clock, as in `chronic_repeat_units`).
     """
     streak = CHRONIC_REPEAT_WAVES if streak is None else streak
+    newest_fixer = _newest_fixer_mtime()
     need = {"unit", "wave", "ts", "seq_exact", "size_equal", "multiset_equal",
             "sha1", "installable"}
     if not need <= _present_columns(con, "candidate"):
@@ -1701,7 +1725,9 @@ def stagnant_tuple_units(con: sqlite3.Connection,
         if len(seen) == streak:
             tuples = {(s[1], s[2], s[3], s[4]) for s in seen}
             waves = {s[0] for s in seen}
+            oldest = min(s[6] for s in seen)
             if (len(tuples) == 1 and len(waves) >= streak
+                    and newest_fixer <= oldest
                     and not any(s[5] for s in seen)):
                 out[unit] = seen[0][6]
     return out
@@ -3179,6 +3205,40 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                               f"{len(out)} spendable unit(s) kept", flush=True)
         except Exception:  # noqa: BLE001 - a ranking guard must never stop a sweep
             pass
+    # DEFECT #2241 (auto247_131757): `--limit 0` means "no rolling cap", not "one cell".
+    # The cooled top-up below only ran for a POSITIVE limit, and the cycle branch below only
+    # runs when `out` is EMPTY.  A pass whose primary pool held a single fresh cell therefore
+    # never reached the informed/unchained frontier: auto247 selected 1 of the 5 units a
+    # wall lane had just reopened, worked it, and stopped dry while the other four still
+    # owned measurement-backed findings newer than their candidate row.  An uncapped pass
+    # must spend the whole spendable frontier, so union it in beside the fresh head.  Age
+    # is still not a lever: only spendable findings and unspent unchained bodies qualify,
+    # and `done` keeps a recently searched unit out unless a newer finding re-opened it.
+    if (out and not args.limit and not explicit and not windowed
+            and not getattr(args, "force", False)):
+        try:
+            _ext_last = {r[0]: r[1] for r in con.execute(
+                "SELECT unit, MAX(ts) FROM candidate GROUP BY unit")}
+            _ext_informed = spendable_information_frontier_units(con, _ext_last)
+        except Exception:  # noqa: BLE001 - an extension hint must never stop a sweep
+            _ext_informed = set()
+        _ext_unchained = (_uch_all - chronic) - done
+        _gated_pool = {f"{r['module']}:{r['name']}" for r in rows}
+        _ext_want = (((_ext_informed | _ext_unchained) & _gated_pool)
+                     - handed_off - live)
+        _ext_want = {u for u in _ext_want
+                     if u.partition(":")[2] not in blocked}
+        have = {f"{r['module']}:{r['name']}" for r in out}
+        _ext_want -= have
+        if _ext_want:
+            by_unit = {f"{r['module']}:{r['name']}": r for r in rows}
+            _ext_seed = str(getattr(args, "wave", "") or "")
+            extra = [by_unit[u] for u in sorted(
+                _ext_want, key=lambda u: _wave_shuffle_key(_ext_seed, u))]
+            out = extra + out
+            if getattr(args, "log_reopen", True):
+                print(f"selection: {len(extra)} unspent informed/unchained unit(s) "
+                      "added to the uncapped sweep", flush=True)
     if not out and done and not args.force and not explicit:
         # THE CYCLE. The freshness window exists so a pass does not re-spend on units it just
         # searched, but when it exhausts the fresh set the factory went idle at 33% matched
@@ -3681,7 +3741,14 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # those slots from the already-gated pool using the same skip rules as the fresh
     # selection (done / claims / handoffs / deferred levers / blacklist).  This sits at
     # the outer level: a seeder that publishes nothing still writes its verdict memo.
-    fresh_walls = seeder_section_wall_units(con)
+    # DEFECT #2242 (op10_1, 2026-12-01): an EXPLICIT/FORCED request is a decision, and it
+    # already overrides this same wall set at the gate above.  Honouring it only at the
+    # gate dropped 5 of the operator's 10 named cells (the pass ran 5, logged "replaced
+    # from the gated pool" although every replacement had to come from the same explicit
+    # list) and left the wave unattributable.  A forced request pays the re-derivation so
+    # the operator learns the wall still holds under the current tool clock.
+    fresh_walls = (set() if explicit or getattr(args, "force", False)
+                   else seeder_section_wall_units(con))
     # `done` and `no_gain` are freshness/cooldown hints, not hard gates: the cycle already
     # overrode both to fill `out`, so a replacement drawn from the same gated `rows` pool
     # must be allowed to use them too (otherwise a shuffled pass loses the freed slot).
