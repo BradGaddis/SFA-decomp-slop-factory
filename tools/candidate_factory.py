@@ -1381,8 +1381,12 @@ SATURATED_STREAK = 3
 CHRONIC_REPEAT_WAVES = max(2, int(os.environ.get("SFA_CHRONIC_REPEAT_WAVES") or "3"))
 
 
-def _units_with_unchained_bodies(con) -> set[str]:
+def _units_with_unchained_bodies(con, *, bag_ok: bool = False) -> set[str]:
     """Units that own a size-equal body which was MEASURED and never chained.
+
+    `bag_ok=True` narrows this to bodies whose opcode bag already matches retail.
+    DEFECT #2237: a terminal bag-source wall cannot be moved by a fixer chain, so its
+    wrong-bag bodies are not a spendable experiment even though they are unchained.
 
     This is the largest untried experiment the ledger owns: 101,392 size-equal bodies over
     2,030 units (2026-11-18), against 12,731 bodies that have ever had a fixer chain run on
@@ -1425,10 +1429,14 @@ def _units_with_unchained_bodies(con) -> set[str]:
                   "AND t.strategy LIKE 'corpus-chain:%' "
                   "AND substr(t.strategy,14)=substr(b.sha1,1,8))")
 
+        # #2237: bag_ok bodies are the only ones that can re-open a declared bag wall.
+        bag_clause = " AND COALESCE(b.multiset_equal,0)=1" if bag_ok else ""
+
         def _sql(w_from: str, c_from: str) -> str:
             return ("SELECT DISTINCT b.unit FROM body_measure b "
                     "WHERE b.size_cand=b.size_retail AND b.size_cand>0 "
                     "  AND (b.post IS NULL OR b.post='') "
+                    + bag_clause +
                     f"  AND (EXISTS (SELECT 1 FROM {w_from} "
                     "              WHERE w.unit=b.unit AND w.sha1=b.sha1 "
                     "                AND w.src IS NOT NULL AND w.src<>'') "
@@ -1448,6 +1456,15 @@ def _units_with_unchained_bodies(con) -> set[str]:
         return {r[0] for r in rows}
     except sqlite3.Error:
         return set()
+
+
+def _units_with_unchained_bag_ok_bodies(con) -> set[str]:
+    """#2237: units with an unchained body whose opcode bag can actually match retail.
+
+    Kept as a separate entry point so callers that intentionally price all unchained bodies
+    (including the seeders' diagnostic counts) do not have to change their signature.
+    """
+    return _units_with_unchained_bodies(con, bag_ok=True)
 
 
 def _ladder_saturated_units(con, streak: int = SATURATED_STREAK) -> set[str]:
@@ -2819,6 +2836,17 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         pool_names = pool_names_wall
         if wall_blocked:
             wall_exempted = (_uch_all - chronic) & wall_blocked & pool_names
+            # DEFECT #2237 (auto244_110302): all 41 selected units were terminal
+            # bag-source walls, and their 21,263 unchained bodies all had the wrong
+            # opcode bag.  A fixer chain cannot change a bag, so #1825's exemption
+            # must not admit a terminal bag wall on body COUNT alone.  Only a body
+            # whose bag already matches retail can re-open that particular wall.
+            bag_terminal = terminal_bag_source_walls(con, wall_blocked)
+            bag_rejected: set[str] = set()
+            if bag_terminal:
+                bag_ok = _units_with_unchained_bag_ok_bodies(con)
+                bag_rejected = (wall_exempted & bag_terminal) - bag_ok
+                wall_exempted = (wall_exempted - bag_terminal) | (wall_exempted & bag_ok)
             row_gate = wall_blocked - wall_exempted
             rows = [r for r in rows
                     if f"{r['module']}:{r['name']}" not in row_gate]
@@ -2828,6 +2856,9 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
                                if wall_exempted else "")
                 print(f"selection: {len(wall_blocked)} source-wall handoff unit(s) "
                       f"deferred to lane work{exempt_note}", flush=True)
+                if bag_rejected:
+                    print(f"selection: {len(bag_rejected)} terminal bag-source wall "
+                          "unit(s) kept deferred: no unchained bag-equal body", flush=True)
         # DEFECT #2230: the seeder memo already measured these cells as source-section
         # walls on the incumbent body.  Text donor lines and fixer chains cannot change a
         # .sdata2/.data/.rodata/.sbss mismatch, so spending a shuffled slot on one is a

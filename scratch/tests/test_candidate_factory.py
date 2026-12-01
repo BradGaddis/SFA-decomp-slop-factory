@@ -7236,6 +7236,66 @@ def check_source_wall_gate_exempts_units_that_own_an_unchained_body():
     assert returned == pool, returned
 
 
+def check_bag_source_walls_are_not_exempted_by_wrong_bag_bodies():
+    """#2237: a terminal bag wall needs a bag-equal body, not just an unchained one.
+
+    auto244_110302 selected 41 units; all 41 were terminal bag-source walls and all 21,263
+    of their unchained bodies had multiset_equal=0.  The #1825 exemption admitted them and
+    3,038.1 CPU-s of fixer chains produced zero installable bodies.  A bag wall is the one
+    wall a chain cannot move, so only a bag-equal body may re-open it.
+    """
+    import contextlib
+    import io
+
+    import candidate_factory as CF
+
+    names = [f"__bag_exempt_{i}" for i in range(3)]
+    pool = {f"main:{n}" for n in names}
+    bag_terminal = {f"main:{names[0]}", f"main:{names[1]}"}
+    bag_ok = {f"main:{names[1]}"}          # this one owns a body that can move the wall
+    want = {f"main:{names[1]}", f"main:{names[2]}"}
+    con = _wall_gate_fixture(names)
+
+    def fake_gate(con_, wall_ts=None, composition=None):
+        if composition is not None:
+            composition.clear()
+            composition.update({"stagnant_tuple": set(pool)})
+        return set(pool)
+
+    saved = (CF.gated_source_walls, CF.stagnant_tuple_units,
+             CF._units_with_unchained_bodies, CF._units_with_unchained_bag_ok_bodies,
+             CF.terminal_bag_source_walls, CF._ladder_saturated_units,
+             CF.spendable_information_frontier_units)
+    CF.gated_source_walls = fake_gate
+    CF.stagnant_tuple_units = lambda con_: {u: 1.0 for u in pool}
+    CF._units_with_unchained_bodies = lambda con_: set(pool)
+    CF._units_with_unchained_bag_ok_bodies = lambda con_: set(bag_ok)
+    CF.terminal_bag_source_walls = lambda con_, walled=None: set(bag_terminal)
+    CF._ladder_saturated_units = lambda con_: set()
+    CF.spendable_information_frontier_units = lambda *a, **k: set()
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled", wave="bag_exempt_w",
+            force=False, include_claimed=True, limit=10, no_reopen=True,
+            log_reopen=True, _no_seed=True)
+        report = io.StringIO()
+        with contextlib.redirect_stdout(report):
+            out = CF.select_units(con, args)
+    finally:
+        (CF.gated_source_walls, CF.stagnant_tuple_units,
+         CF._units_with_unchained_bodies, CF._units_with_unchained_bag_ok_bodies,
+         CF.terminal_bag_source_walls, CF._ladder_saturated_units,
+         CF.spendable_information_frontier_units) = saved
+        con.close()
+
+    got = {f"{r['module']}:{r['name']}" for r in out}
+    assert got == want, (got, want)
+    assert "1 terminal bag-source wall unit(s) kept deferred" in report.getvalue(), \
+        report.getvalue()
+    src = (ROOT / "tools" / "candidate_factory.py").read_text()
+    assert "bag_ok = _units_with_unchained_bag_ok_bodies(con)" in src
+
+
 def check_source_wall_exhaustion_names_the_gate_that_owns_the_pool():
     """A gate that owns the entire pool must say so, not just "cycle exhausted".
 
