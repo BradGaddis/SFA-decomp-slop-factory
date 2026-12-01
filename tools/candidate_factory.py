@@ -1133,6 +1133,34 @@ def backfill_seeder_walls(out: list[dict], rows: list[dict],
     return kept, doomed
 
 
+def reseed_backfilled_units(con: sqlite3.Connection, units: list[str], wave: str,
+                            bag_walls: set[str] | None = None,
+                            log: bool = True) -> list[str]:
+    """Give #2232 replacements the same dry-lever chance as the original selection.
+
+    DEFECT #2233 (auto240_082540): the two dry seeders run BEFORE `backfill_seeder_walls`
+    replaces cells that those same seeders proved to be source-section walls.  In that pass
+    only two of the final ten cells had been offered to the piece seeder; the other eight
+    were swept with no fresh body for 1,990.87 CPU-s and zero gains.  Re-run the same
+    stored-cell-then-piece ladder on the late replacements only.
+    """
+    if not units:
+        return []
+    try:
+        published = stored_cell_lever_seed(con, list(units), wave, log=log,
+                                           bag_walls=bag_walls)
+    except Exception:  # noqa: BLE001 - a seeder must never stop selection
+        published = []
+    if published:
+        return published
+    try:
+        # These cells are already in the final selected list.  Keep their selection order
+        # rather than letting corpus rank demote them (#2229).
+        return piece_lever_seed(con, list(units)[:PIECE_SEED_MAX_UNITS], wave, log=log)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def matched_frontier_units(con) -> list[str]:
     """Frontier units whose `unit` row is now matched, compared as strings.
 
@@ -3482,12 +3510,13 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # can publish the resulting body.  Seed only on a dry/starved pass, never on a
     # productive one, and never for an explicit/forced/plan request.
     seeded: list[str] = []
+    # #2233: hoisted out of the seed branch so the late backfill below can reuse them.
+    wave_name = str(getattr(args, "wave", "") or "")
+    bag_walls = terminal_bag_source_walls(con, wall_blocked)
     if ((withheld_tail or not out or need_lever_seed) and not explicit
             and not getattr(args, "force", False)
             and not getattr(args, "plan", False)
             and not getattr(args, "_no_seed", False)):
-        wave_name = str(getattr(args, "wave", "") or "")
-        bag_walls = terminal_bag_source_walls(con, wall_blocked)
         seed_units = _stored_cell_seed_order(con, wall_blocked, bag_walls)
         # DEFECT #1951: a starved tail is withheld because it has no spendable lever, but
         # the seed pool was built ONLY from wall/age cells - never from `selected_full`.
@@ -3590,11 +3619,24 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # must be allowed to use them too (otherwise a shuffled pass loses the freed slot).
     _wall_skip = (set(live) | set(handed_off) | set(age_deferred)
                   | set(chronic_deferred))
+    _before_backfill = {f"{r['module']}:{r['name']}" for r in out}
     out, fresh_wall_doomed = backfill_seeder_walls(
         out, rows, fresh_walls, _wall_skip, blocked)
     if fresh_wall_doomed and getattr(args, "log_reopen", True):
         print(f"selection: {len(fresh_wall_doomed)} cell(s) proved source-section "
               "walls by this pass's seeder replaced from the gated pool", flush=True)
+    # DEFECT #2233: a replacement that arrives after the seeders ran is an unseeded cell.
+    # auto240_082540 backfilled six cells and then swept eight of ten cells with no fresh
+    # body.  Offer the late cells the same stored-cell/seed ladder before returning.
+    _late = [f"{r['module']}:{r['name']}" for r in out
+             if f"{r['module']}:{r['name']}" not in _before_backfill]
+    if _late:
+        _late_published = reseed_backfilled_units(
+            con, _late, wave_name, bag_walls,
+            log=bool(getattr(args, "log_reopen", True)))
+        if _late_published and getattr(args, "log_reopen", True):
+            print(f"selection: {len(_late_published)} late backfill cell(s) "
+                  "received a fresh lever seeder body", flush=True)
     # DEFECT #2158: a source wall from cells the close stage ALREADY priced must not hide
     # cells it did not reach.  Both dry seeders only publish donor-line bodies; when they
     # publish nothing they used to leave a 0-unit wave while live 100% close cells were

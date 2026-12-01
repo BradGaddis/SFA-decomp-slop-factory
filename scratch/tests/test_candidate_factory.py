@@ -3587,6 +3587,130 @@ def check_fresh_seeder_wall_backfills_the_selected_cell():
     con.close()
 
 
+def check_backfilled_cells_get_a_late_seeder_pass():
+    """#2233: a cell replaced AFTER the dry seeders ran must still be seeded.
+
+    auto240_082540 backfilled six cells at the end of selection; only two of the final
+    ten cells had been offered to the piece seeder, and the sweep spent 1,990.87 CPU-s
+    for zero gains.  The replacement cells must be sent through the same stored-cell /
+    piece ladder before selection returns.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+        "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT)",
+        "CREATE TABLE seeder_failure_memo(key TEXT PRIMARY KEY, unit TEXT, seed TEXT,"
+        " sig TEXT, ts REAL, detail TEXT)",
+    ):
+        con.execute(ddl)
+
+    names = [f"__lateseed_{i}_2233_test" for i in range(12)]
+    dooming = "__lateseed_doom_2233_test"
+    for name in names + [dooming]:
+        full = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        for wave, ts in (("w0", now - 7200), ("w1", now)):
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES (?,?,?,0,90.0,1,0)", (wave, full, ts))
+        con.execute("INSERT INTO candidate_wave VALUES (?,1,0,?,?,1.0)",
+                    ("w1", now - 60, now))
+    doomed = f"main:{dooming}"
+    con.execute("INSERT INTO best_candidate VALUES (?,?)", (doomed, "doomsha"))
+    assert CF.seeder_section_wall_units(con) == set()
+
+    def _shuffle(wave, unit):
+        if unit == doomed:
+            return b"\x00\x00\x00\x00"
+        acc = 1
+        for ch in wave + unit:
+            acc = (acc * 131 + ord(ch)) & 0x7fffffff
+        return acc.to_bytes(4, "big")
+
+    stored_calls: list[list[str]] = []
+    piece_calls: list[list[str]] = []
+    backfilled: set[str] = set()
+
+    def _stored(connection, units, wave, log=True, bag_walls=None):
+        stored_calls.append(list(units))
+        return []
+
+    def _piece(connection, units, wave, log=True):
+        piece_calls.append(list(units))
+        if len(piece_calls) == 1:
+            # The first, pre-backfill seeder invocation proves the doomed cell dead.
+            key = CF._seeder_memo_key(doomed, "doomsha|piece:4:0")
+            CF._seeder_memo_put(connection, key, doomed, "doomsha|piece:4:0",
+                                ".sdata2: candidate 16 B, not in retail  [SOURCE: needs a "
+                                "source change whatever .text does]")
+        return []
+
+    _orig_backfill = CF.backfill_seeder_walls
+
+    def _spy_backfill(out, rows, walls, skip, blocked):
+        before = {f"{r['module']}:{r['name']}" for r in out}
+        kept, doomed_cells = _orig_backfill(out, rows, walls, skip, blocked)
+        backfilled.update(f"{r['module']}:{r['name']}" for r in kept
+                          if f"{r['module']}:{r['name']}" not in before)
+        return kept, doomed_cells
+
+    saved = (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+             CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+             CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes,
+             CF.backfill_seeder_walls)
+    CF._ladder_saturated_units = lambda con_: {f"main:{n}" for n in names} | {doomed}
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = _shuffle
+    CF.spendable_information_frontier_units = (
+        lambda con_, last, remeasured: {f"main:{n}" for n in names} | {doomed})
+    CF.stored_cell_lever_seed = _stored
+    CF.piece_lever_seed = _piece
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    CF.backfill_seeder_walls = _spy_backfill
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="shuffled",
+            wave="lateseed_2233", force=False, include_claimed=True, limit=10,
+            no_reopen=True, plan=False, log_reopen=True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rows = CF.select_units(con, args)
+        log = buf.getvalue()
+    finally:
+        (CF._ladder_saturated_units, CF._units_with_unchained_bodies,
+         CF._wave_shuffle_key, CF.spendable_information_frontier_units,
+         CF.stored_cell_lever_seed, CF.piece_lever_seed, CF._fixer_mtimes,
+         CF.backfill_seeder_walls) = saved
+
+    selected = {f"{r['module']}:{r['name']}" for r in rows}
+    assert len(selected) == 10 and doomed not in selected, selected
+    assert len(backfilled) == 1, backfilled
+    assert len(stored_calls) == 2 and len(piece_calls) == 2, (stored_calls, piece_calls)
+    assert backfilled <= set(stored_calls[1]), (backfilled, stored_calls[1])
+    assert backfilled <= set(piece_calls[1]), (backfilled, piece_calls[1])
+    assert "received a fresh lever seeder body" not in log  # neither seeder published
+    con.close()
+
+
 def check_cadence_front_status_reports_exhaustion_in_one_query():
     """The 600 s snapshot must expose the exhaustion signal without bespoke SQL (defect 1601).
 
