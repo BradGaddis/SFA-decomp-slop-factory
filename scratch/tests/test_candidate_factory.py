@@ -2041,22 +2041,25 @@ def check_tier2_piece_donor_is_priced_and_labelled():
     assert captured.get("flags") == ["-O4,p", "-Cpp_exceptions", "off"], captured
     assert captured.get("post") == "post-all", captured
     assert memo is not None, "a terminal tier-2 verdict must be memoized"
-    assert "|tier2:piece2:" in memo["sig"], memo["sig"]
+    # DEFECT #2245: the verdict belongs to the DONOR, not the four-label trial set.
+    assert "|donor:2:4:" in memo["sig"], memo["sig"]
     assert "terminal tier2 verdict" in memo["detail"], memo["detail"]
 
     src_text = (ROOT / "tools" / "candidate_factory.py").read_text()
-    assert "PIECE_TIER2_MAX_BODIES" in src_text and "PIECE_TIER2_MAX_TRIALS" in src_text
+    assert "PIECE_TIER2_MAX_BODIES" in src_text
+    assert "PIECE_TIER2_MAX_TRIALS" not in src_text, \
+        "the set-level tier caps died with the set-level memo"
 
 
 def check_corpus_donor_tier_escapes_memoized_terminal_piece_verdict():
-    """#2225: a memoized same-unit verdict must not hide a corpus donor lever.
+    """#2225/#2245: a memoized donor must not hide a corpus donor lever.
 
     auto214_120319 stopped dry with seven of eight piece slots on 'memo: terminal piece seed
-    verdict'.  Both existing piece tiers draw only from this unit's stored bodies, while
+    verdict'.  Both same-unit tiers draw only from this unit's stored bodies, while
     `body_piece` still knows cross-unit lines that emit retail's differing word.  The third
-    tier must carry its own label and memo signature: the old verdict stays memoized, a fresh
-    corpus donor is published under the incumbent recipe, and a cell whose third-tier verdict
-    is already memoized is still skipped.
+    tier must carry its own label and donor signature: a LEGACY set-level verdict (a sig that
+    names a label list) must not seal the unit, a donor whose own verdict is memoized is
+    still skipped, and the remaining fresh donor is published under the incumbent recipe.
     """
     import contextlib
     import io
@@ -2123,14 +2126,21 @@ def check_corpus_donor_tier_escapes_memoized_terminal_piece_verdict():
                         (unit, "bbb"))
         con.execute("INSERT INTO body_piece VALUES "
                     "('00000000','other:fn',9,'f = 3.0;','body','rd',1.0,'.c')")
-        old_sig = "aaa|piece:4:0"
-        new_sig = old_sig + "|corpus:piece3:4:0"
+        # DEFECT #2245: the donor signature is what the memo names.  Compute it through the
+        # ranking helper so the fixture cannot drift from the production key format.
+        slots = fake_btp.glob_plan(units[0], {})
+        ranking = CF._piece_trial_ranking(slots, base, {"a = 2;"}, set(), {"f = 3.0;"})
+        sigs = {c["label"]: c["sig"] for c in ranking}
+        assert set(sigs) == {"piece:4:0", "piece3:4:0"}, ranking
+        legacy_sig = "aaa|piece:4:0|corpus:piece3:4:0"
         con.execute("INSERT INTO seeder_failure_memo VALUES (?,?,?,?,?,?)",
-                    (CF._seeder_memo_key(units[0], old_sig), units[0], "seeder",
-                     old_sig, 1.0, "terminal same-unit verdict"))
-        con.execute("INSERT INTO seeder_failure_memo VALUES (?,?,?,?,?,?)",
-                    (CF._seeder_memo_key(units[1], new_sig), units[1], "seeder",
-                     new_sig, 1.0, "terminal corpus verdict"))
+                    (CF._seeder_memo_key(units[0], legacy_sig), units[0], "seeder",
+                     legacy_sig, 1.0, "terminal set verdict"))
+        for label in ("piece:4:0", "piece3:4:0"):
+            donor_sig = f"aaa|{sigs[label]}"
+            con.execute("INSERT INTO seeder_failure_memo VALUES (?,?,?,?,?,?)",
+                        (CF._seeder_memo_key(units[1], donor_sig), units[1], "seeder",
+                         donor_sig, 1.0, "terminal donor verdict"))
         buf = io.StringIO()
         try:
             with contextlib.redirect_stdout(buf):
@@ -2152,15 +2162,209 @@ def check_corpus_donor_tier_escapes_memoized_terminal_piece_verdict():
     assert captured[units[0]].get("post") == "post-all", captured
     assert captured[units[0]].get("suffix") is None, captured
     assert con.execute("SELECT 1 FROM seeder_failure_memo WHERE key=?",
-                       (CF._seeder_memo_key(units[0], old_sig),)).fetchone(), \
-        "the original terminal verdict must remain memoized"
+                       (CF._seeder_memo_key(units[0], legacy_sig),)).fetchone(), \
+        "the legacy terminal verdict must remain memoized"
     notices = [json.loads(line) for line in buf.getvalue().splitlines()
                if line.startswith("{")]
     attempts = {a["unit"]: a for n in notices
                 if n.get("kind") == "piece_lever_seed" for a in n.get("attempts", [])}
     assert attempts[units[0]].get("tier3") == 1, attempts
-    assert "memo" in attempts[units[1]].get("error", ""), attempts
+    assert attempts[units[0]].get("donors_left") == 0, attempts
+    assert "already priced" in attempts[units[1]].get("error", ""), attempts
     con.close()
+
+
+def check_piece_donor_memo_advances_to_next_ranked_donors():
+    """#2245: a terminal verdict seals ONE donor, not the unit's whole donor list.
+
+    mb10a:fn_18_28C0 owns 221 identifier-compatible corpus donors and
+    main:auto_03_8001EBF4_text owns 107, but the old selector built four trials, memoized
+    the LABEL LIST, and the next pass rebuilt the same four and hit its own memo.  Each
+    trial is an independent single-line edit, so the next pass must continue with the next
+    untried donors in rank order and stop only when the list is genuinely exhausted.
+    """
+    import contextlib
+    import io
+    import json
+    import sys
+    import tempfile
+    import types
+    from pathlib import Path
+
+    import candidate_factory as CF
+
+    base = ("void f(void) {\n"
+            "    int a;\n"
+            "    a = 1;\n"
+            "}\n")
+    donors = [f"a = {n};" for n in (2, 3, 4, 5, 6, 7)]
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "base.c"
+        src.write_text(base)
+        slots = [{"line": 3, "text": "a = 1;", "variants": donors,
+                  "words": [f"{0x10 + 4 * i:#x}" for i in range(len(donors))]}]
+        fake_btp = types.SimpleNamespace(
+            _suffix=lambda _text: ".c",
+            analyse=lambda unit: {"unit": unit, "base": str(src)},
+            glob_plan=lambda unit, plan: slots)
+        saved_btp = sys.modules.get("body_try_piece")
+        sys.modules["body_try_piece"] = fake_btp
+        import handlers.candidate as HC
+        saved_exp = HC.experiment
+        captured: list[list[str]] = []
+
+        def fake_exp(unit, **kwargs):
+            trials = kwargs.get("trials") or []
+            captured.append([t["replace"] for t in trials])
+            # A failed call's BEST row still published nothing.  Returning it as `best`
+            # must not exempt it from the memo, or the rank-0 donor is re-priced forever
+            # (the repeated `piece3:91:0` on main:auto_03_8001EBF4_text).
+            best = {"label": trials[0]["label"]} if trials else None
+            return {"published": {"published": False}, "best": best,
+                    "rows": [{"not_installable": ["terminal donor verdict"]}]}
+
+        HC.experiment = fake_exp
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        for ddl in (
+            "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, ts REAL, "
+            "seq_exact REAL, size_equal INT)",
+            "CREATE TABLE source_wall_handoff(unit TEXT, ts REAL)",
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, "
+            "post TEXT, suffix TEXT)",
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+            "CREATE TABLE body_piece(word TEXT, unit TEXT, line_no INT, text TEXT, "
+            "kind TEXT, class TEXT, ts REAL, lang TEXT)",
+        ):
+            con.execute(ddl)
+        con.execute("INSERT INTO best_candidate VALUES "
+                    "('main:x','aaa','GC/1.3','[]','',NULL)")
+        con.executemany("INSERT INTO body_piece VALUES (?,?,?,?,?,?,?,?)",
+                        [("00000000", "other:fn", 9, d, "body", "rd", 1.0, ".c")
+                         for d in donors])
+        ranking = CF._piece_trial_ranking(slots, base, set(), set(), set(donors))
+        expected = [[c["replace"] for c in ranking[i:i + 2]] for i in (0, 2, 4)]
+        saved_budget = CF.PIECE_SEED_MAX_TRIALS
+        CF.PIECE_SEED_MAX_TRIALS = 2
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                for _ in range(3):
+                    assert CF.piece_lever_seed(con, ["main:x"], "advance_wave",
+                                               log=True) == []
+                assert CF.piece_lever_seed(con, ["main:x"], "advance_wave",
+                                           log=True) == []
+            notices = [json.loads(line) for line in buf.getvalue().splitlines()
+                       if line.startswith("{")]
+            exhausted = notices[-1:]
+        finally:
+            CF.PIECE_SEED_MAX_TRIALS = saved_budget
+            HC.experiment = saved_exp
+            if saved_btp is None:
+                sys.modules.pop("body_try_piece", None)
+            else:
+                sys.modules["body_try_piece"] = saved_btp
+
+    assert captured == expected, (captured, expected)
+    assert sorted(sum(captured, [])) == sorted(donors), "every donor priced exactly once"
+    memos = con.execute("SELECT sig FROM seeder_failure_memo WHERE unit='main:x'").fetchall()
+    assert len(memos) == len(donors), memos
+    assert all("|donor:3:" in r["sig"] for r in memos), [r["sig"] for r in memos]
+    # The pass read must see the donor pool shrink: `donors_left` counts donors the unit has
+    # never priced, so 6 donors at 2 trials per call reports 4, 2, 0 - the old formula
+    # reported 4, 4, 4 and made an advancing seeder look stuck.
+    left = [a.get("donors_left") for n in notices
+            for a in n.get("attempts", []) if a.get("unit") == "main:x"]
+    assert left[:3] == [4, 2, 0], left
+    attempts = {a["unit"]: a for n in exhausted
+                if n.get("kind") == "piece_lever_seed" for a in n.get("attempts", [])}
+    assert "already priced" in attempts["main:x"].get("error", ""), attempts
+    con.close()
+
+
+def check_piece_trial_ranking_prefers_most_words_fixed():
+    """#2245: inside a tier, price the donor that answers the most residual words first.
+
+    The old builder sorted each slot's compatible variants and then appended them slot by
+    slot, truncating at the trial budget, so a high-value donor on a later slot was never
+    reached.  `glob_plan` stores ONE hex-offset string per variant, so the ranker must count
+    the DISTINCT offsets a donor line is recalled for - not the width of the address string
+    (the old `len(words[i])` bug).  Ranking is global: tier, then offsets answered, then
+    line/digest.
+    """
+    import candidate_factory as CF
+
+    base = ("void f(void) {\n"
+            "    a = 1;\n"
+            "    b = 2;\n"
+            "    c = 3;\n"
+            "}\n")
+    slots = [
+        {"line": 2, "text": "a = 1;", "variants": ["a = 9;"], "words": ["0x10"]},
+        {"line": 3, "text": "b = 2;", "variants": ["a = 9;", "b = 9;"],
+         "words": ["0x14", "0x18"]},
+        {"line": 4, "text": "c = 3;", "variants": ["a = 9;", "c = 9;"],
+         "words": ["0x1c", "0x20"]},
+    ]
+    rank = CF._piece_trial_ranking(slots, base,
+                                   {"a = 9;", "b = 9;", "c = 9;"}, set(), set())
+    assert [(c["replace"], c["line"]) for c in rank] == [
+        ("a = 9;", 2), ("a = 9;", 3), ("a = 9;", 4), ("b = 9;", 3), ("c = 9;", 4)], rank
+    assert [c["fixed"] for c in rank] == [3, 3, 3, 1, 1], rank
+    assert [c["tier"] for c in rank] == [1, 1, 1, 1, 1], rank
+    assert [c["label"] for c in rank] == [
+        "piece:2:0", "piece:3:1", "piece:4:2", "piece:3:3", "piece:4:4"], rank
+
+
+def check_piece_seed_preflight_drops_uncensus_and_demotes_tu():
+    """#2245: 46 best_candidate rows have no census row and 21 are tu_* joins.
+
+    `BTP.analyse` raises `ValueError: unknown unit` for a renamed/merged symbol after the
+    seeder has paid its bookkeeping, and a tu_* row measures one donor edit over every member
+    at once (four of eight slots in auto248_171143 went to TUs that published nothing).  Drop
+    the uncensus'd cell at preflight and sort TUs behind the per-function cells.
+    """
+    import sys
+    import types
+
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    fake_btp = types.SimpleNamespace(_suffix=lambda _text: ".c")
+    saved_btp = sys.modules.get("body_try_piece")
+    sys.modules["body_try_piece"] = fake_btp
+    try:
+        con.execute("CREATE TABLE unit(module TEXT, name TEXT)")
+        con.execute("CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, path TEXT, "
+                    "seq_exact REAL, built INT, asm_block INT)")
+        con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+        con.execute("CREATE TABLE body_piece(text TEXT, kind TEXT, lang TEXT, ts REAL)")
+        con.execute("INSERT INTO body_piece VALUES ('int a = 1;','body','.c',1.0)")
+        con.execute("INSERT INTO unit VALUES ('main','present')")
+        con.execute("INSERT INTO unit VALUES ('main','tu_9')")
+        con.execute("INSERT INTO unit VALUES ('main','nobody')")
+        for unit in ("main:present", "main:tu_9"):
+            con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?)",
+                        (unit, "aaa", "scratch/cand/x.c", 95.0, 1, 0))
+            con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                        (unit, "aaa", "void f(void) {\n int a = 1;\n}"))
+        # `main:missing` has a best_candidate row but no census row; `main:nobody` has a
+        # census row but no incumbent body.  Neither can be priced.
+        con.execute("INSERT INTO best_candidate VALUES "
+                    "('main:missing','aaa','scratch/cand/x.c',95.0,1,0)")
+        units = ["main:present", "main:missing", "main:tu_9", "main:nobody"]
+        assert CF._seedable_units(con, units) == ["main:present", "main:tu_9"]
+        ordered = CF._piece_corpus_seed_order(con, ["main:tu_9", "main:present"])
+        assert ordered == ["main:present", "main:tu_9"], ordered
+    finally:
+        con.close()
+        if saved_btp is None:
+            sys.modules.pop("body_try_piece", None)
+        else:
+            sys.modules["body_try_piece"] = saved_btp
 
 
 def check_corpus_ranked_seed_order_reaches_high_donor_cells():
@@ -3472,6 +3676,10 @@ def check_corpus_ranking_does_not_demote_selected_seed_cells():
         if i < 10:
             informed.append(full)
     wall = "main:__seedhead_wall_2229_test"
+    # #2245: the seed preflight drops units absent from the census.  A real wall cell always
+    # owns a `unit` row (it was selected from that population), so the fixture must too - but
+    # give it zero text so the pool query cannot select it instead of a seed-head cell.
+    con.execute("INSERT INTO unit VALUES ('main','__seedhead_wall_2229_test','asm',0,1)")
 
     captured = []
 

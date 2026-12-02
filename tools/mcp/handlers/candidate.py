@@ -19,6 +19,48 @@ def _connect():
     return con
 
 
+def _prior_best_row(con, unit: str, wave: str):
+    """The best PUBLISHED row before this experiment, not its in-call baseline.
+
+    DEFECT #2145.  A stored-cell seed prices a donor body under that cell's own recipe, so
+    `experiment` also measures the incumbent under the SAME recipe.  auto192_002952 measured
+    m4:fn_8_1AEA0 at 100/100 while its in-call baseline was also 100/100, but the ledger's
+    published best was still 89.86 under GC/1.3.  `improved` is false in that case and the
+    body was thrown away, leaving a starved tail with no lever and selected=0.  Return the
+    row, not just its objective: the publish finding must name the tuple it superseded.
+    """
+    try:
+        row = con.execute(
+            "SELECT * FROM ("
+            "  SELECT c.*, ROW_NUMBER() OVER ("
+            "      PARTITION BY c.unit ORDER BY COALESCE(c.asm_block,0) ASC,"
+            "      c.size_equal DESC, c.multiset_equal DESC,"
+            "      COALESCE(c.seq_exact,-1) DESC, COALESCE(c.folded_exact,-1) DESC,"
+            "      c.ts DESC) AS rn"
+            "  FROM candidate c WHERE c.unit=? AND c.wave<>?"
+            ") WHERE rn=1", (unit, wave)).fetchone()
+    except sqlite3.Error:
+        return None
+    return dict(row) if row is not None else None
+
+
+def publish_worthy(best: dict | None, base_obj, prior_obj) -> bool:
+    """Publish a built row only when it moves the ledger, a local baseline, or installs.
+
+    An equal tuple measured under a new recipe is NOT progress: both seeders would spend a
+    compile and the factory would re-derive the same body next wave.  The ledger comparison
+    is what makes a new recipe with a higher published tuple a real lever (#2145).
+    """
+    if not best or not best.get("built"):
+        return False
+    if best.get("installable"):
+        return True
+    import cand_search as CS  # noqa: PLC0415
+    obj = CS.objective(best)
+    return ((base_obj is not None and obj > base_obj)
+            or (prior_obj is not None and obj > prior_obj))
+
+
 def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dict:
     """Everything a repair agent needs about one factory candidate, in one call.
 
@@ -611,7 +653,13 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
         path = out_dir / f"{name}.{i}{_sfx}"
         path.write_text(text)
         try:
+            _t0 = __import__("time").perf_counter()
             row = body_sweep.one((full, str(path), compiler, flags, post or "", True))
+            # DEFECT #2245: `cost_s` was hardcoded to 0.0 for every `experiment` row, so the
+            # piece lever was the only factory lever with no measured price: 754 lifetime
+            # trials recorded zero CPU and no ranker could tell an 8 s trial from a 90 s
+            # one.  Price each trial where it is measured.
+            row["cost_s"] = max(0.0, __import__("time").perf_counter() - _t0)
         except Exception as exc:  # noqa: BLE001 - one bad trial is data
             errors.append({"label": label, "error": f"{type(exc).__name__}: {exc}"[:300]})
             continue
@@ -640,12 +688,28 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
         row["rank"] = list(obj)
     results.sort(key=lambda r: CS.objective(r), reverse=True)
 
+    prior_row = None
+    prior_obj = None
     if results:
         con = _connect()
         try:
+            # Read the ledger BEFORE inserting this call's rows.  A stored-cell seed can
+            # reproduce its in-call baseline under the donor recipe while still beating the
+            # published best (#2145); that gain is invisible if we only compare to base_obj.
+            prior_row = _prior_best_row(con, full, wave_eff)
+            prior_obj = CS.objective(prior_row) if prior_row is not None else None
             now = __import__("time").time()
             exact = sum(1 for row in results if row.get("installable"))
+            # A local tie can still be a real ledger lift (#2145).  Record that in the
+            # trial's `improved` bit so _wave_authored_gain can credit the seeder sub-wave
+            # instead of treating the published body as a self re-measurement.
+            trial_improved = []
             for row in results:
+                local = bool(row.get("delta") and any(v and v > 0 for v in row["delta"]))
+                ledger = bool(prior_obj is not None
+                              and tuple(row.get("objective") or ()) > prior_obj)
+                trial_improved.append(local or ledger)
+            for row, improved_flag in zip(results, trial_improved):
                 con.execute(
                     "INSERT OR REPLACE INTO candidate_try(wave, unit, stage, strategy, "
                     "src_sha1, built, objective, improved, installable, cost_s, verdict, ts) "
@@ -653,8 +717,9 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
                     (wave_eff, full, "experiment", row.get("label") or "",
                      row.get("sha1") or json.dumps(row.get("objective")),
                      1 if row.get("built") else 0, json.dumps(row.get("objective")),
-                     1 if (row.get("delta") and any(v and v > 0 for v in row["delta"])) else 0,
-                     1 if row.get("installable") else 0, 0.0,
+                     1 if improved_flag else 0,
+                     1 if row.get("installable") else 0,
+                     float(row.get("cost_s") or 0.0),
                      "; ".join((row.get("not_installable") or [])[:2])[:400], now))
             # A wave row keeps factory_ops/audit and db_prune from seeing an orphan wave.
             con.execute(
@@ -668,8 +733,13 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
 
     best = results[0] if results else None
     improved = bool(best and base_obj is not None and CS.objective(best) > base_obj)
+    ledger_gain = bool(best and prior_obj is not None and CS.objective(best) > prior_obj)
+    publishable = publish_worthy(best, base_obj, prior_obj)
+    # A ledger gain supersedes the published row; naming the local tie as `previous` would
+    # write a misleading "100 -> 100" finding for a real 89.86 -> 100 lift (#2145).
+    publish_previous = prior_row if ledger_gain else base_row
     published = None
-    if best and best.get("built") and (best.get("installable") or improved):
+    if publishable:
         # The experiment found a better body; the factory acquires from w_cand_src, so a
         # returned path alone is invisible to it.  Persist it before returning.
         try:
@@ -683,15 +753,17 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
                 post=best.get("post") or post or "",
                 suffix=body_path.suffix, path=str(best.get("path") or ""),
                 wave=wave_eff, label=best.get("label") or "experiment",
-                author="mcp:experiment", previous=base_row)
+                author="mcp:experiment", previous=publish_previous)
         except Exception as exc:  # noqa: BLE001 - a publish failure must not lose the result
             published = {"published": False,
                          "error": f"{type(exc).__name__}: {exc}"[:300]}
-    if published and not published.get("published") and improved:
+    if published and not published.get("published") and publishable:
         # Say it in the result: the score is real but the next wave will not acquire it.
         errors.append({"label": "publish", "error": published.get("error") or "not published"})
     return {"unit": full, "compiler": compiler, "flags": flags,
             "wave": wave_eff, "published": published,
+            "publishable": publishable, "ledger_gain": ledger_gain,
+            "prior": {"objective": list(prior_obj) if prior_obj is not None else None},
             "path_means": ("each row's `path` is the authoritative body; file names follow "
                            "TRIAL order, not the ranked order, so never reuse a name from the "
                            "ranked list as a src"),

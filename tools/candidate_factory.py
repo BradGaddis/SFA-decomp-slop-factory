@@ -1969,17 +1969,22 @@ def _stop_forkserver(wave: str | None = None) -> None:
 # units own size-equal donor bodies.  Raise the unit budget and interleave the two sources
 # below; the per-unit memo keeps a terminal verdict from being recompiled next pass.
 PIECE_SEED_MAX_UNITS = max(3, int(os.environ.get("SFA_PIECE_SEED_MAX_UNITS", "8")))
-PIECE_SEED_MAX_TRIALS = 4
+# DEFECT #2245: the seeder memoised the WHOLE trial SET, so a terminal verdict named four
+# donors and sealed the unit.  mb10a:fn_18_28C0 owns 221 identifier-compatible corpus donors
+# and main:auto_03_8001EBF4_text owns 107, but the old selector only ever built 4 trials and
+# never advanced: the next pass rebuilt the same four (same slot lines, same label indices)
+# and hit its own memo.  Every trial is an INDEPENDENT single-line edit, so the verdict
+# belongs to the donor, not to the set it travelled in.  Price donors one at a time and let
+# the next pass take the next untried donors in rank order.
+PIECE_SEED_MAX_TRIALS = max(1, int(os.environ.get("SFA_PIECE_SEED_MAX_TRIALS", "4")))
 # DEFECT #2165: tier 1 is the proven size-equal donor set.  On terminal bag/source walls it
-# is often empty while the same unit owns near-exact bodies with the same source shape.  Cap
-# that second tier so a wall gets a lever without turning a dry pass into a donor sweep.
+# is often empty while the same unit owns near-exact bodies with the same source shape.
+# `PIECE_TIER2_MAX_BODIES` bounds how many donor bodies that second tier is read from.
 PIECE_TIER2_MAX_BODIES = max(3, int(os.environ.get("SFA_PIECE_TIER2_MAX_BODIES", "12")))
-PIECE_TIER2_MAX_TRIALS = max(1, int(os.environ.get("SFA_PIECE_TIER2_MAX_TRIALS", "2")))
 # DEFECT #2225: tier 1/2 are both same-unit pools.  On a terminal bag/source wall those
 # pools are often entirely memoized while the cross-unit `body_piece` corpus still knows a
-# line that emits retail's differing word.  Price a small third tier under a distinct
-# label/memo key so a terminal verdict cannot hide a genuinely new donor.
-PIECE_CORPUS_MAX_TRIALS = max(1, int(os.environ.get("SFA_PIECE_CORPUS_MAX_TRIALS", "2")))
+# line that emits retail's differing word.  Tier 3 is priced under its own label and donor
+# signature, so a terminal verdict cannot hide a genuinely new donor.
 PIECE_CORPUS_MAX_LINES = max(2000, int(os.environ.get("SFA_PIECE_CORPUS_MAX_LINES", "12000")))
 
 
@@ -2206,7 +2211,7 @@ def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[
     seq_expr = "b.seq_exact" if "seq_exact" in cols else "0.0"
     suffix = getattr(BTP, "_suffix", None)
     corpus_cache: dict[str, set[str]] = {}
-    ranked: list[tuple[int, float, str]] = []
+    ranked: list[tuple[int, int, float, str]] = []
     try:
         for unit in units:
             row = con.execute(
@@ -2237,10 +2242,16 @@ def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[
                 stripped = line.strip()
                 if stripped and stripped in corpus:
                     score += 1
-            ranked.append((-score, seq, unit))
+            # DEFECT #2245: a `tu_*` row is a JOIN of many member functions, so its body is
+            # large and a single-line donor edit is measured over every member at once.  It
+            # also scores highest on raw line overlap, which is why four of eight piece slots
+            # in auto248_171143 went to TUs that published nothing.  They are legitimate
+            # cells, so demote rather than drop them: the small per-unit donors go first.
+            is_tu = 1 if str(unit).partition(":")[2].startswith("tu_") else 0
+            ranked.append((is_tu, -score, seq, unit))
     except Exception:  # noqa: BLE001 - ranking is advisory; keep the old order
         return list(units)
-    return [unit for _neg_score, _seq, unit in sorted(ranked)]
+    return [unit for _is_tu, _neg_score, _seq, unit in sorted(ranked)]
 
 
 # DEFECT #1954: `handlers.candidate.experiment()` has no memo.  Once #1953 admitted the
@@ -2276,7 +2287,109 @@ def _seeder_memo_put(con: sqlite3.Connection, key: str, unit: str,
                     (key, unit, SEEDER_MEMO_LEVER, sig, time.time(), str(detail)[:240]))
         con.commit()
     except sqlite3.Error:
-        pass  # a memo write must never fail a seeder pass
+        pass
+
+
+_PIECE_TIER_LABEL = {1: "piece", 2: "piece2", 3: "piece3"}
+
+
+def _piece_trial_ranking(slots: list[dict], base_text: str,
+                         size_lines: set[str], tier2_lines: set[str],
+                         corpus_lines: set[str]) -> list[dict]:
+    """Every compatible (slot line, donor line) edit, ranked by tier then words fixed.
+
+    DEFECT #2245 (auto248_171143, 2026-12-01): the old builder appended donors slot by
+    slot and stopped at `PIECE_SEED_MAX_TRIALS`, so only the FIRST one or two plan slots
+    were ever priced.  On mb10a:fn_18_28C0 that meant 4 of 221 compatible corpus donors;
+    the rest could not be reached by any later pass because the memo key was the label
+    list of those same four.  Rank the whole plan instead: tier 1 (proven size-equal
+    bodies) before tier 2 (near-exact, same source shape) before tier 3 (cross-unit
+    corpus), and inside a tier the donor that repairs the most differing words first.
+    """
+    out: list[dict] = []
+    # `glob_plan` records ONE hex-offset string per variant, so `len(slot["words"][i])` is
+    # the width of an address, not a count of repaired words.  A donor line's real strength
+    # is how many DISTINCT residual words it is recalled for across the plan: a line the
+    # corpus maps to three differing offsets is stronger evidence than one mapped to one.
+    answered: dict[str, set[str]] = {}
+    for slot in slots or []:
+        variants = slot.get("variants") or []
+        words = slot.get("words") or []
+        for i, variant in enumerate(variants):
+            rep = str(variant).strip()
+            if not rep:
+                continue
+            offset = str(words[i]).strip() if i < len(words) else str(i)
+            answered.setdefault(rep, set()).add(offset)
+    seen: set[tuple] = set()
+    for slot in slots or []:
+        base_line = str(slot.get("text") or "").strip()
+        if not base_line or base_text.count(base_line) != 1:
+            continue  # `experiment` requires the find text to occur exactly once
+        try:
+            line_no = int(slot.get("line") or 0)
+        except (TypeError, ValueError):
+            line_no = 0
+        for i, variant in enumerate(slot.get("variants") or []):
+            rep = str(variant).strip()
+            if not _compatible_piece_donor(base_text, base_line, rep):
+                continue
+            if rep in size_lines:
+                tier = 1
+            elif rep in tier2_lines:
+                tier = 2
+            elif rep in corpus_lines:
+                tier = 3
+            else:
+                continue
+            # A donor is identified by the EDIT it makes: the slot line it replaces, the
+            # replacement text, and which proven pool it came from.  The digest is what
+            # makes a refreshed corpus reopen a unit the old donor set sealed.
+            digest = hashlib.sha1(rep.encode()).hexdigest()[:16]
+            key = (tier, line_no, digest)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"tier": tier, "fixed": len(answered.get(rep) or (rep,)),
+                        "line": line_no, "find": base_line, "replace": rep,
+                        "sig": f"donor:{tier}:{line_no}:{digest}"})
+    out.sort(key=lambda c: (c["tier"], -c["fixed"], c["line"], c["sig"]))
+    counters = {1: 0, 2: 0, 3: 0}
+    for cand in out:
+        tier = cand["tier"]
+        cand["label"] = f"{_PIECE_TIER_LABEL[tier]}:{cand['line']}:{counters[tier]}"
+        counters[tier] += 1
+    return out
+
+
+def _piece_tried_donors(con: sqlite3.Connection, unit: str,
+                        base_sha: str) -> set[str]:
+    """Donor signatures already measured terminal on THIS incumbent body.
+
+    The key includes the base sha1, so a published or adopted body starts a fresh donor
+    set, and the signature includes the donor text digest, so a refreshed corpus reopens
+    the unit without any operator action.  Legacy set-level seeder memos (sig without
+    `donor:`) are intentionally NOT consulted: they name label lists, not donors, so they
+    cannot say which single-line edit was actually priced.  A bounded one-time re-price of
+    at most `PIECE_SEED_MAX_TRIALS` donors per unit is the price of moving to the right
+    granularity.
+    """
+    prefix = f"{base_sha}|"
+    try:
+        rows = con.execute(
+            "SELECT sig FROM seeder_failure_memo WHERE unit=? AND seed=?",
+            (unit, SEEDER_MEMO_LEVER)).fetchall()
+    except sqlite3.Error:
+        return set()
+    return {str(sig or "")[len(prefix):] for (sig,) in rows
+            if str(sig or "").startswith(prefix)}
+
+
+def _piece_donor_memo(con: sqlite3.Connection, unit: str, base_sha: str,
+                      donor_sig: str, detail: str) -> None:
+    sig = f"{base_sha}|{donor_sig}"
+    _seeder_memo_put(con, _seeder_memo_key(unit, sig), unit, sig, detail)
+  # a memo write must never fail a seeder pass
 
 
 def _seeder_verdict(result: dict) -> str:
@@ -2312,25 +2425,46 @@ def _seedable_units(con: sqlite3.Connection, units: list[str]) -> list[str]:
     if "seq_exact" in cols:
         exprs.append("seq_exact")
         names.append("se")
-    if not exprs:
+    if "path" in cols:
+        exprs.append("path")
+        names.append("p")
+    # DEFECT #2245: `BTP.analyse` only reads `best_candidate`, so a unit that is not in the
+    # census (a renamed/merged symbol, e.g. main:fn_801F2A4C) raises "unknown unit" after
+    # the seeder has already paid `experiment`'s bookkeeping.  Those rows are 46 of the
+    # `best_candidate` population; drop them at preflight instead of spending a slot.
+    have_census = bool(_present_columns(con, "unit"))
+    if not exprs and not have_census:
         return list(units)
-    sql = "SELECT " + ", ".join(exprs) + " FROM best_candidate WHERE unit=? LIMIT 1"
+    sql = ("SELECT " + (", ".join(exprs) or "NULL")
+           + " FROM best_candidate WHERE unit=? LIMIT 1")
     keep: list[str] = []
     for unit in units:
+        if have_census:
+            try:
+                if not con.execute(
+                        "SELECT 1 FROM unit WHERE module||':'||name=? LIMIT 1",
+                        (unit,)).fetchone():
+                    continue
+            except sqlite3.Error:
+                pass
+        if not exprs:
+            keep.append(unit)
+            continue
         try:
             row = con.execute(sql, (unit,)).fetchone()
         except sqlite3.Error:
             keep.append(unit)  # no ledger row: let the seeder report the reason
             continue
         if row is None:
-            keep.append(unit)
-            continue
+            continue  # no incumbent body: `BTP.analyse` has nothing to edit
         vals = dict(zip(names, row))
         if "b" in vals and not int(vals["b"] or 0):
             continue
         if "ab" in vals and int(vals["ab"] or 0):
             continue
         if "se" in vals and (vals["se"] is None or float(vals["se"]) <= 0):
+            continue
+        if "p" in vals and not str(vals["p"] or "").strip():
             continue
         keep.append(unit)
     return keep
@@ -2402,87 +2536,52 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
             _suffix = getattr(BTP, "_suffix", None)
             corpus_lang = str(_suffix(base_text) or "") if _suffix else ""
             corpus_lines = _corpus_donor_lines(con, corpus_lang)
-            seen1: set[str] = set()
-            seen2: set[str] = set()
-            seen3: set[str] = set()
-            tier1_trials: list[dict] = []
-            tier2_trials: list[dict] = []
-            tier3_trials: list[dict] = []
-            for slot in (BTP.glob_plan(unit, plan) or []):
-                base_line = str(slot.get("text") or "").strip()
-                if not base_line or base_text.count(base_line) != 1:
-                    continue  # `experiment` requires the find text to occur exactly once
-                words = slot.get("words") or []
-                compatible1: list[tuple[int, str]] = []
-                compatible2: list[tuple[int, str]] = []
-                compatible3: list[tuple[int, str]] = []
-                for i, variant in enumerate(slot.get("variants") or []):
-                    rep = str(variant).strip()
-                    if not _compatible_piece_donor(base_text, base_line, rep):
-                        continue
-                    if rep in size_lines and rep not in seen1:
-                        seen1.add(rep)
-                        compatible1.append((len(words[i]) if i < len(words) else 0, rep))
-                    elif rep in tier2_lines and rep not in seen2:
-                        seen2.add(rep)
-                        compatible2.append((len(words[i]) if i < len(words) else 0, rep))
-                    elif rep in corpus_lines and rep not in seen3:
-                        seen3.add(rep)
-                        compatible3.append((len(words[i]) if i < len(words) else 0, rep))
-                # Tier 1 stays first; only an empty/short tier 1 reaches tier 2.  Prefer the
-                # line that fixes the most differing words inside each tier (#2165).
-                for _fixed, rep in sorted(compatible1, key=lambda row: -row[0])[:2]:
-                    tier1_trials.append({
-                        "label": f"piece:{slot.get('line')}:{len(tier1_trials)}",
-                        "find": base_line, "replace": rep})
-                if len(tier1_trials) < PIECE_SEED_MAX_TRIALS:
-                    room = min(PIECE_TIER2_MAX_TRIALS,
-                               PIECE_SEED_MAX_TRIALS - len(tier1_trials))
-                    for _fixed, rep in sorted(compatible2, key=lambda row: -row[0])[:room]:
-                        tier2_trials.append({
-                            "label": f"piece2:{slot.get('line')}:{len(tier2_trials)}",
-                            "find": base_line, "replace": rep})
-                spent = len(tier1_trials) + len(tier2_trials) + len(tier3_trials)
-                if spent < PIECE_SEED_MAX_TRIALS:
-                    room = min(PIECE_CORPUS_MAX_TRIALS, PIECE_SEED_MAX_TRIALS - spent)
-                    for _fixed, rep in sorted(compatible3, key=lambda row: -row[0])[:room]:
-                        tier3_trials.append({
-                            "label": f"piece3:{slot.get('line')}:{len(tier3_trials)}",
-                            "find": base_line, "replace": rep})
-                if (len(tier1_trials) + len(tier2_trials) + len(tier3_trials)
-                        >= PIECE_SEED_MAX_TRIALS):
-                    break
-            trials = (tier1_trials + tier2_trials + tier3_trials)[:PIECE_SEED_MAX_TRIALS]
-            if not trials:
+            ranking = _piece_trial_ranking(BTP.glob_plan(unit, plan) or [], base_text,
+                                           size_lines, tier2_lines, corpus_lines)
+            if not ranking:
                 attempts.append({"unit": unit, "error": "no compatible donor line"})
                 continue
-            tier1_labels = "|".join(str(t.get("label") or "") for t in tier1_trials)
-            tier2_labels = "|".join(str(t.get("label") or "") for t in tier2_trials)
-            tier3_labels = "|".join(str(t.get("label") or "") for t in tier3_trials)
-            # Keep the tier-1-only memo key byte-identical so an already-priced terminal
-            # verdict is not recompiled.  Tier 2 and the new cross-unit corpus tier get
-            # explicit markers, so a terminal verdict is attributable and cannot hide a
-            # genuinely new donor.
-            seed_sig = f"{base_sha}|{tier1_labels}"
-            if tier2_labels:
-                seed_sig += f"|tier2:{tier2_labels}"
-            if tier3_labels:
-                seed_sig += f"|corpus:{tier3_labels}"
-            memo_key = _seeder_memo_key(unit, seed_sig)
-            if _seeder_memo_get(con, memo_key):
-                attempts.append({"unit": unit, "error": "memo: terminal piece seed verdict"})
+            tried = _piece_tried_donors(con, unit, base_sha)
+            untried = [c for c in ranking if c["sig"] not in tried]
+            chosen = untried[:PIECE_SEED_MAX_TRIALS]
+            if not chosen:
+                # Honest exhaustion: every compatible single-line donor this unit owns has
+                # been measured terminal on THIS incumbent body.  A new body (published,
+                # adopted or lifted) or a refreshed `body_piece` corpus changes the base
+                # sha1 or the donor digest and reopens it automatically.
+                attempts.append({"unit": unit,
+                                 "error": f"all {len(ranking)} compatible donor line(s) "
+                                          "already priced"})
                 continue
-            result = _experiment(unit, trials=trials[:PIECE_SEED_MAX_TRIALS],
+            trials = [{"label": c["label"], "find": c["find"], "replace": c["replace"]}
+                      for c in chosen]
+            result = _experiment(unit, trials=trials,
                                  base=plan.get("base"), compiler=base_compiler or None,
                                  flags=base_flags, post=base_post,
                                  suffix=base_suffix or None, wave=f"{wave}-piece")
             ok = bool((result.get("published") or {}).get("published"))
-            if not ok:
-                verdict = _seeder_verdict(result)
-                if verdict:
-                    _seeder_memo_put(con, memo_key, unit, seed_sig, verdict)
-            attempts.append({"unit": unit, "trials": len(trials[:PIECE_SEED_MAX_TRIALS]),
-                             "tier3": len(tier3_trials), "published": ok})
+            verdict = _seeder_verdict(result) or "no ledger gain"
+            winner = str((result.get("best") or {}).get("label") or "")
+            # Each trial is an independent single-line edit of the same base body, so an
+            # unwon donor's verdict belongs to that donor alone.  Memoise per donor (#2245)
+            # and let the next pass take the next untried donors in rank order.  A failed
+            # call memoises EVERY donor in it - including the best-scoring one: it still
+            # published nothing, and skipping it re-priced the rank-0 donor on every call
+            # (observed on main:auto_03_8001EBF4_text as a repeated `piece3:91:0`).
+            for cand in chosen:
+                if ok and cand["label"] == winner:
+                    continue
+                _piece_donor_memo(con, unit, base_sha, cand["sig"], verdict)
+            tier3 = sum(1 for c in chosen if c["tier"] == 3)
+            attempts.append({"unit": unit, "trials": len(trials),
+                             "tier3": tier3,
+                             # Count donors this unit has NEVER priced, not donors this
+                             # call happened to skip: reporting `len(ranking) -
+                             # len(chosen)` said "209 left" on every call of a unit whose
+                             # memo was growing by 4 each time, so a pass read could not
+                             # tell an advancing seeder from a stuck one (#2245).
+                             "donors_left": len(untried) - len(chosen),
+                             "published": ok})
             if ok:
                 published.append(unit)
             else:
