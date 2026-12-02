@@ -3623,6 +3623,111 @@ def check_exhausted_resweep_full_pass_seeds_its_own_cells():
     assert "wave-rotated-headroom" in log, log[:400]
 
 
+def check_uncapped_starved_pass_runs_the_lever_seeder():
+    """#2252: an uncapped pass with fewer cells than workers must CREATE a lever.
+
+    auto249_200211 deferred 748 units as source-wall handoffs, exempted NONE (no open unit
+    owned an UNSPENT unchained body), left 44 cells, and selected 2 while 692 of those wall
+    cells had a seedable incumbent body and `_stored_cell_seed_order` returned none.  The
+    piece seeder is the only lever that can create a body for them and it never ran,
+    because `out` was not empty and the order was not `shuffled`: the pass paid 100 trials /
+    590 s to re-derive the same two bodies.  `--limit 0` declares capacity for the whole
+    frontier, so `len(out) < workers` is starvation.  A pass with enough cells must NOT pay
+    for a seed.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0,"
+        " sha1 TEXT, path TEXT, built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    fresh, done = [], []
+    for i in range(12):
+        name = f"__starve_{i}_2252_test"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        full = f"main:{name}"
+        if i < 6:
+            fresh.append(full)          # never searched: the whole primary pool
+        else:
+            done.append(full)           # searched inside the freshness window
+            con.execute(
+                "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable) "
+                "VALUES ('w1',?,?,0,90.0,1,0)", (full, now))
+            con.execute("INSERT INTO candidate_wave VALUES ('w1',1,0,?,?,1.0)",
+                        (now - 60, now))
+    wall = "main:__starve_wall_2252_test"
+    con.execute("INSERT INTO unit VALUES ('main','__starve_wall_2252_test','asm',100,1)")
+
+    captured: list[list[str]] = []
+
+    def _piece(connection, units, wave, log=True):
+        captured.append(list(units))
+        return []
+
+    saved = (CF._units_with_unchained_bodies, CF._wave_shuffle_key,
+             CF.spendable_information_frontier_units, CF.stored_cell_lever_seed,
+             CF.piece_lever_seed, CF._piece_corpus_seed_order, CF._wall_seed_order,
+             CF._stored_cell_seed_order, CF.chronic_repeat_units, CF._fixer_mtimes,
+             CF.gated_source_walls, CF._ladder_saturated_units)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = lambda wave, unit: b"\0\0\0\0"
+    CF.spendable_information_frontier_units = lambda con_, last, remeasured=None: set()
+    CF.stored_cell_lever_seed = lambda *a, **k: []
+    CF._stored_cell_seed_order = lambda con_, walls, bag_walls=None: [wall]
+    CF._wall_seed_order = lambda con_, walls: [wall]
+    CF._piece_corpus_seed_order = lambda con_, units: list(units)
+    CF.piece_lever_seed = _piece
+    CF.chronic_repeat_units = lambda con_: set()
+    CF.gated_source_walls = lambda con_, composition=None: set()
+    CF._ladder_saturated_units = lambda con_: set()
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        def _run(workers):
+            args = argparse.Namespace(
+                status="all", class_=None, module=None, order="p",
+                wave="starve_2252", force=False, include_claimed=True, limit=0,
+                no_reopen=True, plan=False, log_reopen=False, workers=workers)
+            with contextlib.redirect_stdout(io.StringIO()):
+                return CF.select_units(con, args)
+
+        starved = _run(workers=12)
+        calls_after_starved = len(captured)
+        roomy = _run(workers=2)
+    finally:
+        (CF._units_with_unchained_bodies, CF._wave_shuffle_key,
+         CF.spendable_information_frontier_units, CF.stored_cell_lever_seed,
+         CF.piece_lever_seed, CF._piece_corpus_seed_order, CF._wall_seed_order,
+         CF._stored_cell_seed_order, CF.chronic_repeat_units, CF._fixer_mtimes,
+         CF.gated_source_walls, CF._ladder_saturated_units) = saved
+
+    assert calls_after_starved == 1, (calls_after_starved, captured)
+    assert set(captured[0]) == set(fresh) | {wall}, captured[0]
+    assert {f"{r['module']}:{r['name']}" for r in starved} >= set(fresh), starved
+    # Six cells for two workers is not starvation (the floor is max(4, workers)):
+    # no seed, no compile bought.
+    assert len(captured) == 1, captured
+    assert {f"{r['module']}:{r['name']}" for r in roomy} >= set(fresh), roomy
+    con.close()
+
+
 def check_corpus_ranking_does_not_demote_selected_seed_cells():
     """#2229: the corpus-ranked piece pool must keep the selected cells at its head.
 

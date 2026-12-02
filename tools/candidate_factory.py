@@ -3730,6 +3730,23 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # so it must create one before the budget is paid, exactly like a cooled fill.
     need_lever_seed = (getattr(args, "order", None) == "shuffled"
                        and (bool(cooled_fill) or _exhausted_resweep))
+    # DEFECT #2252 (auto249_200211, 2026-12-01): the signals above are both "the pass has
+    # nothing worth sweeping", but the wall gate can starve a pass that still has cells.
+    # Measured on the live DB that pass: 748 units deferred as source-wall handoffs,
+    # `wall_exempted` 0 (no OPEN unit owned an UNSPENT unchained body - 154 were chronic
+    # repeat-spend and every non-chronic unchained owner was already spent or handed off),
+    # 44 cells survived the gate, and the pass selected 2 while 692 of those wall cells had
+    # a seedable incumbent body and `_stored_cell_seed_order` returned none.  The piece
+    # seeder is the ONLY lever that can create a body for them, and it never ran: `out` was
+    # not empty and the order was not shuffled.  An UNCAPPED pass (`--limit 0`) declares
+    # capacity for the whole frontier, so a selection smaller than the worker pool is
+    # starvation - and starvation is when a lever must be CREATED, not when the pass is
+    # allowed to call itself exhausted.
+    if (not args.limit and not explicit and not getattr(args, "force", False)
+            and not windowed):
+        _starve_floor = max(4, int(getattr(args, "workers", 1) or 1))
+        if len(out) < _starve_floor:
+            need_lever_seed = True
     # DEFECT #1933: a dry pass is the moment to CREATE a lever, not to declare the pool
     # exhausted.  auto175 pass 2 selected 0 units while 209 wall-deferred units still
     # owned residual bodies; none of those levers was spendable by the ladder, but the
@@ -3755,8 +3772,11 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         if withheld_tail or need_lever_seed:
             # #1951: seed the withheld tail first.  #2166/#2228: seed the slots of a filled
             # shuffled pass with no fresh lever first - cooled top-ups and exhausted-resweep
-            # cells are the same thing from the ladder's point of view.
-            preferred = selected_full if (withheld_tail or _exhausted_resweep) else cooled_fill
+            # cells are the same thing from the ladder's point of view.  #2252: a starved
+            # UNCAPPED pass has the same claim - the two cells it did select are the cells
+            # it wants to work, so they take the first seed slots too.
+            preferred = (selected_full if (withheld_tail or _exhausted_resweep
+                                           or need_lever_seed) else cooled_fill)
             seed_units = [u for u in sorted(preferred) if u not in set(seed_units)] + seed_units
         have_seed = set(seed_units)
         # DEFECT #1949: the 48 leverless cells withheld above must not be stranded.  A wall
