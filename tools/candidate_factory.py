@@ -2038,6 +2038,22 @@ def _stop_forkserver(wave: str | None = None) -> None:
 # units own size-equal donor bodies.  Raise the unit budget and interleave the two sources
 # below; the per-unit memo keeps a terminal verdict from being recompiled next pass.
 PIECE_SEED_MAX_UNITS = max(3, int(os.environ.get("SFA_PIECE_SEED_MAX_UNITS", "8")))
+# DEFECT #2257 (auto249_113537): the forced whole-corpus pass is the only sweep that meets
+# the entire wall population at once, and its seed lever was still priced as an everyday
+# top-up.  Measured on the live DB: 763 gated source walls, 730 pass the buildable-incumbent
+# preflight and the piece corpus order, the stored seeder can price 1, and the piece seeder
+# attempts PIECE_SEED_MAX_UNITS=8 per forced pass - 1.1% of the pool.  The lever is real: the
+# 10 wall cells a piece seed ever published reached best seq 54.3-92.5 and four now own a
+# size-equal body, i.e. the published body is what lets the ladder climb at all; the whole
+# history is 13 published bodies / 150 seeder calls (8.7%).  A forced pass therefore buys
+# FORCED_PIECE_SEED_MAX_UNITS attempts (~3 new near-miss walls at ~7 CPU-s per trial).
+FORCED_PIECE_SEED_MAX_UNITS = max(
+    PIECE_SEED_MAX_UNITS, int(os.environ.get("SFA_FORCED_PIECE_SEED_MAX_UNITS", "32")))
+
+
+def _piece_seed_budget(force_seed: bool) -> int:
+    """Attempts the piece seeder may spend: the big budget only on a forced wall pass."""
+    return FORCED_PIECE_SEED_MAX_UNITS if force_seed else PIECE_SEED_MAX_UNITS
 # DEFECT #2245: the seeder memoised the WHOLE trial SET, so a terminal verdict named four
 # donors and sealed the unit.  mb10a:fn_18_28C0 owns 221 identifier-compatible corpus donors
 # and main:auto_03_8001EBF4_text owns 107, but the old selector only ever built 4 trials and
@@ -2548,6 +2564,11 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
     be importable in a minimal test schema.  A unit is reported only when `experiment`
     actually published a measured body, so a "seed" row is always a new spendable lever,
     never a re-measurement of the incumbent tuple.
+
+    The CALLER owns the budget: every unit in `units` is priced.  A forced whole-corpus
+    pass slices its pool to FORCED_PIECE_SEED_MAX_UNITS (#2257); every other pass slices to
+    PIECE_SEED_MAX_UNITS.  The old internal clamp to PIECE_SEED_MAX_UNITS made a raised
+    caller budget unspendable.
     """
     if not units:
         return []
@@ -2561,7 +2582,7 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
         return []
     published: list[str] = []
     attempts: list[dict] = []
-    for unit in units[:PIECE_SEED_MAX_UNITS]:
+    for unit in units:
         ok = False
         try:
             plan = BTP.analyse(unit)
@@ -3867,6 +3888,9 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             and (not getattr(args, "force", False) or force_seed)
             and not getattr(args, "plan", False)
             and not getattr(args, "_no_seed", False)):
+        # DEFECT #2257: a forced whole-corpus pass meets the whole wall population, so it
+        # buys the larger seed budget; every other pass keeps the everyday top-up.
+        piece_budget = _piece_seed_budget(force_seed)
         seed_units = _stored_cell_seed_order(con, seed_pool, bag_walls)
         # DEFECT #1951: a starved tail is withheld because it has no spendable lever, but
         # the seed pool was built ONLY from wall/age cells - never from `selected_full`.
@@ -3937,7 +3961,11 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             if piece_units != seed_units:
                 print(json.dumps({"kind": "piece_corpus_seed_order",
                                   "wave": wave_name,
-                                  "units": piece_units[:PIECE_SEED_MAX_UNITS]}), flush=True)
+                                  "budget": piece_budget,
+                                  "units": piece_units[:piece_budget]}), flush=True)
+            # DEFECT #2257: the slice IS the budget (`piece_lever_seed` prices what it is
+            # given), so a forced pass can buy 32 attempts instead of 8.
+            piece_units = piece_units[:piece_budget]
             seeded = piece_lever_seed(con, piece_units, wave_name)
     if seeded:
         seeded_set = set(seeded)

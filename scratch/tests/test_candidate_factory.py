@@ -3695,8 +3695,12 @@ def check_exhausted_resweep_full_pass_seeds_its_own_cells():
     assert len(selected) == 10 and set(selected) <= set(informed), (len(selected), selected)
     # Both seeders saw the selected cells; the published cell leads the new wave.
     assert [c[0] for c in calls] == ["stored", "piece"], calls
-    for _kind, _wave, units in calls:
-        assert units[:10] == sorted(selected), (units[:10], sorted(selected))
+    # #2257: the caller owns the piece budget, so the handoff is sliced to
+    # PIECE_SEED_MAX_UNITS and the first slots are still the selected cells in order.
+    stored_units, piece_units = calls[0][2], calls[1][2]
+    assert stored_units[:10] == sorted(selected), (stored_units[:10], sorted(selected))
+    assert len(piece_units) <= CF.PIECE_SEED_MAX_UNITS, piece_units
+    assert piece_units == sorted(selected)[:len(piece_units)], piece_units
     assert selected[0] == sorted(informed)[0], selected[:3]
     assert "wave-rotated-headroom" in log, log[:400]
 
@@ -4062,6 +4066,100 @@ def check_forced_pass_keeps_post_for_a_wall_cell_seeded_this_pass():
         con.close()
 
 
+def check_forced_pass_buys_the_wall_seed_budget_only_where_it_meets_the_pool():
+    """#2257: 763 gated walls, 730 seedable, and an everyday budget of 8 (1.1% per pass).
+
+    History: 13 published bodies / 150 piece seeder calls (8.7%); the ten cells ever
+    seeded reached seq 54.3-92.5 and four now own a size-equal body, i.e. the published
+    body is what lets the ladder climb at all.  A forced whole-corpus pass is the one
+    sweep that meets the pool, so it buys FORCED_PIECE_SEED_MAX_UNITS attempts and hands
+    the seeder a list sliced to that budget; any other pass keeps PIECE_SEED_MAX_UNITS.
+    """
+    import candidate_factory as CF
+
+    assert CF._piece_seed_budget(True) == CF.FORCED_PIECE_SEED_MAX_UNITS
+    assert CF._piece_seed_budget(False) == CF.PIECE_SEED_MAX_UNITS
+    assert CF.FORCED_PIECE_SEED_MAX_UNITS > CF.PIECE_SEED_MAX_UNITS
+    assert CF.FORCED_PIECE_SEED_MAX_UNITS >= 32, CF.FORCED_PIECE_SEED_MAX_UNITS
+    assert CF._piece_seed_budget(False) == 8, CF.PIECE_SEED_MAX_UNITS
+
+
+def check_forced_pass_hands_the_seeder_a_sliced_raised_budget():
+    """#2257: selection must slice the wall pool to the forced budget before seeding."""
+    import contextlib
+    import io
+
+    wall = "main:__forced_budget_wall_2257_test"
+    CF, con, live, wall = _forced_pass_fixture(wall)
+    saved, captured, _ = _forced_pass_stubs(CF, wall)
+    bulk = [f"main:__bulk_wall_{i}_2257" for i in range(40)]
+    try:
+        for unit in bulk:
+            con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)",
+                        (unit.split(":", 1)[1],))
+        walls = set(bulk) | {wall}
+        CF.gated_source_walls = lambda con_, composition=None: set(walls)
+        CF._wall_seed_order = lambda con_, pool: [u for u in sorted(walls) if u in pool]
+        CF._piece_corpus_seed_order = lambda con_, units: list(units)
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="p",
+            wave="forced_budget_2257", force=True, seed_wall=True,
+            include_claimed=True, limit=0, no_reopen=True, plan=False,
+            log_reopen=False, workers=12)
+        with contextlib.redirect_stdout(io.StringIO()):
+            CF.select_units(con, args)
+        assert captured, "piece seeder never ran on the forced pass"
+        handed = captured[-1]
+        assert len(handed) == CF.FORCED_PIECE_SEED_MAX_UNITS, (
+            len(handed), CF.FORCED_PIECE_SEED_MAX_UNITS, len(walls))
+        assert set(handed) <= walls, handed
+
+        # A non-forced pass never gets the forced budget: with no wall pool it seeds
+        # nothing, so the forced slice above is the only path to 32 attempts.
+        captured.clear()
+        args.force = False
+        args.seed_wall = False
+        with contextlib.redirect_stdout(io.StringIO()):
+            CF.select_units(con, args)
+        assert not captured or len(captured[-1]) <= CF.PIECE_SEED_MAX_UNITS, captured
+    finally:
+        _restore_stubs(CF, saved)
+        con.close()
+
+
+def check_piece_lever_seed_prices_every_unit_it_is_given():
+    """#2257: the seeder clamped to 8 internally, so a caller budget was unspendable.
+
+    `piece_lever_seed` now prices exactly the list it is handed; the caller owns the
+    budget (`select_units` slices to `_piece_seed_budget(force_seed)`).
+    """
+    import sys
+    import types
+
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    seen: list[str] = []
+
+    def _analyse(unit):
+        seen.append(unit)
+        return {"error": "test: no cell"}
+
+    fake = types.SimpleNamespace(analyse=_analyse)
+    saved_btp = sys.modules.get("body_try_piece")
+    sys.modules["body_try_piece"] = fake
+    try:
+        units = [f"main:__budget_seed_{i}_2257" for i in range(12)]
+        assert CF.piece_lever_seed(con, units, "w", log=False) == []
+        assert seen == units, seen
+    finally:
+        if saved_btp is not None:
+            sys.modules["body_try_piece"] = saved_btp
+        else:
+            sys.modules.pop("body_try_piece", None)
+        con.close()
+
+
 def check_worker_forwards_skip_stages_to_run_unit():
     """#2256: the stage skip only pays if the ProcessPool worker passes it through."""
     import candidate_factory as CF
@@ -4183,9 +4281,12 @@ def check_corpus_ranking_does_not_demote_selected_seed_cells():
          CF._piece_corpus_seed_order, CF._wall_seed_order, CF._fixer_mtimes) = saved
 
     selected = {f"{r['module']}:{r['name']}" for r in rows}
-    assert len(captured) == 1 and len(captured[0]) == 11, captured
-    assert set(captured[0][:10]) == selected, captured[0][:10]
-    assert captured[0][-1] == wall, captured[0]
+    # #2257: the caller slices the handoff to PIECE_SEED_MAX_UNITS.  With ten selected
+    # cells the budget is spent on the selected head and the wall tail is cut, but the
+    # corpus ranking may never jump a wall ahead of a selected cell.
+    assert len(captured) == 1 and len(captured[0]) == CF.PIECE_SEED_MAX_UNITS, captured
+    assert set(captured[0]) <= selected, captured[0]
+    assert set(captured[0]) == set(sorted(selected)[:len(captured[0])]), captured[0]
     con.close()
 
 
