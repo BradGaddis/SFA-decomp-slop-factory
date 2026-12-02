@@ -810,13 +810,76 @@ _ADDED_COLUMNS = {
 }
 
 
+# DEFECT #1908: partial covering indexes that keep the factory's per-pass source
+# reachability check index-only.  They must be part of the stamped generation: an
+# ensure_schema() that early-returns on an old stamp would leave a live project.db
+# without them and selection would keep fetching 449,201 src rows (140.607 s).
+HOT_PARTIAL_INDEXES = (
+    ("w_cand_src", "idx_src_unit_sha_nonempty",
+     "CREATE INDEX IF NOT EXISTS idx_src_unit_sha_nonempty "
+     "ON w_cand_src(unit, sha1) WHERE src IS NOT NULL AND src<>''"),
+    ("candidate", "idx_cand_unit_sha_path",
+     "CREATE INDEX IF NOT EXISTS idx_cand_unit_sha_path "
+     "ON candidate(unit, sha1) WHERE built=1 AND asm_block=0 "
+     "  AND path IS NOT NULL AND path<>''"),
+    # DEFECT #1912: selection must not rank an unchained body whose corpus chain has
+    # already been run.  candidate_try has 3.6M rows but only ~1k corpus-chain rows; the
+    # partial index keeps the NOT EXISTS probe indexed instead of scanning the unit's
+    # entire try history for every measured body.
+    ("candidate_try", "idx_ct_post_corpus",
+     "CREATE INDEX IF NOT EXISTS idx_ct_post_corpus "
+     "ON candidate_try(unit, strategy) WHERE stage='post'"),
+)
+
+# DEFECT #2259: the `best_candidate` view's window ORDER BY had no index behind it, so
+# SQLite paid `USE TEMP B-TREE FOR LAST 6 TERMS OF ORDER BY` on EVERY read - once per unit
+# in a selection loop.  The index expressions are the view's ORDER BY expressions, in
+# order, so the window can stream instead of sorting; the one-row lookup becomes an index
+# search and the whole-view scans (reports, probes) stop sorting 2,243 partitions.
+# MEASURED (auto249_161932): `_piece_corpus_seed_order` spent 20 of the pass's 22 selection
+# minutes in that loop (py-spy: candidate_factory.py:2302 -> the view query).  On a 40x250
+# synthetic replica the per-unit query went 4.0 ms -> 0.0 ms and the plan lost the temp
+# b-tree.  It is in the stamped generation for the #1908 reason: an `ensure_schema()` that
+# early-returns on an old stamp would leave the live DB sorting forever.
+HOT_RANK_INDEXES = (
+    ("candidate", "candidate_rank",
+     "CREATE INDEX IF NOT EXISTS candidate_rank ON candidate("
+     "unit, COALESCE(asm_block,0), size_equal DESC, multiset_equal DESC, "
+     "COALESCE(seq_exact,-1) DESC, COALESCE(folded_exact,-1) DESC, ts DESC)"),
+)
+
+
+def _schema_payload() -> str:
+    """Everything whose change must force a re-stamp of an existing project.db."""
+    return repr((_EXTRA_SCHEMA, _ADDED_COLUMNS, HOT_PARTIAL_INDEXES, HOT_RANK_INDEXES))
+
+
 def _schema_generation() -> str:
     import hashlib  # noqa: PLC0415
-    payload = repr((_EXTRA_SCHEMA, _ADDED_COLUMNS))
-    return hashlib.sha1(payload.encode()).hexdigest()[:16]
+    return hashlib.sha1(_schema_payload().encode()).hexdigest()[:16]
 
 
 _SCHEMA_GENERATION = _schema_generation()
+
+
+def _ensure_hot_partial_indexes(conn: sqlite3.Connection) -> None:
+    """DEFECT #1908: make the factory's source-reachability EXISTS probes index-only.
+
+    select_units() proves every ranked unchained body has source text via EXISTS on
+    (unit, sha1).  Without these partial covering indexes SQLite fetched src and path for
+    all 9,563 unchained bodies: 79.254 s on project.db under a live lane (140.607 s for a
+    full w_cand_src scan).  The predicates are spelled exactly as candidate_factory.py
+    uses them so SQLite can answer from the index alone.
+
+    DEFECT #2259: the same stamped DDL carries `HOT_RANK_INDEXES` - the index behind the
+    `best_candidate` window ORDER BY.  It is not partial, but it has the same contract:
+    a live DB that keeps an old stamp would keep sorting every unit's candidate rows.
+    """
+    for table, name, ddl in HOT_PARTIAL_INDEXES + HOT_RANK_INDEXES:
+        have = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                            (table,)).fetchone()
+        if have:
+            conn.execute(ddl)
 
 
 def ensure_schema(conn: sqlite3.Connection) -> None:
@@ -861,6 +924,12 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
     for table, name, cols in (
             ("body_measure", "body_measure_ts", "ts"),
             ("body_measure", "body_measure_unit_ts", "unit, ts"),
+            # DEFECT #1903: select_units ranks saturated units by the unchained measured
+            # bodies they own.  That predicate starts on `post` and used to walk the whole
+            # 41 GB body_measure table through body_measure_unit_ts (SIGKILL after 40 s under
+            # a concurrent lane's I/O).  This covering index turns it into two indexed
+            # searches on (post, size_cand) and leaves 300,606 rows to DISTINCT.
+            ("body_measure", "idx_bm_post_size", "post, size_cand, size_retail, unit"),
             ("candidate", "candidate_unit_ts", "unit, ts"),
             ("candidate", "candidate_unit_sha", "unit, sha1"),
             ("candidate_try", "candidate_try_unit_ts", "unit, ts"),
@@ -873,6 +942,7 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
                             (table,)).fetchone()
         if have:
             conn.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table}({cols})")
+    _ensure_hot_partial_indexes(conn)
     conn.commit()
     _stamp_schema(conn)
 
@@ -990,8 +1060,17 @@ def sync(conn: sqlite3.Connection) -> None:
     if not BUILD_CONFIG.is_file():
         sys.exit(f"missing {BUILD_CONFIG}; run dtk dol split first")
     data = json.loads(BUILD_CONFIG.read_text())
-    conn.execute("DELETE FROM function")
     seen: set[tuple[str, str]] = set()
+    # Every row is built in memory FIRST and the write is one short transaction at the end.
+    # The old shape opened a write transaction with `DELETE FROM function` before the parse
+    # loops, so this sync held the write lock for its whole duration (parsing, on 7,276 units
+    # and 33k functions, is tens of seconds). With the factory, five lanes and the MCP server
+    # writing the same database, that made every concurrent writer wait behind it - and the
+    # drain's own sync then failed after 120 s with "database is locked" (measured: 18:09 on
+    # factory_land_14, leaving the just-installed unit marked `asm` and its manifest pending,
+    # so a successful install reported ok:false).
+    fn_rows: list[tuple] = []
+    unit_rows: list[tuple] = []
 
     symbols = {"main": parse_symbols("main")}
     modules = [("main", data)] + [(m["name"], m) for m in data["modules"]]
@@ -1018,9 +1097,7 @@ def sync(conn: sqlite3.Connection) -> None:
                 info = symbols[module_name].get(fname)
                 size = info["size"] if info else 0
                 text_size += size
-                conn.execute(
-                    "INSERT OR REPLACE INTO function(module, unit, name, address, size, kind) "
-                    "VALUES (?,?,?,?,?,?)",
+                fn_rows.append(
                     (module_name, unit["name"], fname,
                      info["address"] if info else 0, size,
                      info["kind"] if info else "Function"),
@@ -1053,19 +1130,34 @@ def sync(conn: sqlite3.Connection) -> None:
                 except Exception:  # noqa: BLE001 - never mis-count on a check failure
                     src = None
             matched = 1 if src else 0
-            conn.execute(
-                UNIT_UPSERT,
+            unit_rows.append(
                 (unit["name"], module_name, "code" if unit["code_size"] else "data",
                  text_size, unit["data_size"], len(funcs),
                  "matched" if matched else "asm", 100.0 if matched else 0.0,
                  str(src.relative_to(ROOT)) if matched else None),
             )
-    stale = [(r["module"], r["name"]) for r in conn.execute("SELECT module,name FROM unit")]
-    for module, name in stale:
-        if (module, name) not in seen:
-            conn.execute("DELETE FROM unit WHERE module=? AND name=?", (module, name))
-    install_unit_key_views(conn)
-    conn.commit()
+    # One short write transaction. BEGIN IMMEDIATE takes the write lock up front, so the wait
+    # happens here (with the connection's 120 s busy timeout) instead of mid-way through a
+    # half-written table, and a rollback leaves the previous sync intact rather than an empty
+    # `function` table.
+    if conn.in_transaction:
+        conn.commit()
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute("DELETE FROM function")
+        conn.executemany(
+            "INSERT OR REPLACE INTO function(module, unit, name, address, size, kind) "
+            "VALUES (?,?,?,?,?,?)", fn_rows)
+        conn.executemany(UNIT_UPSERT, unit_rows)
+        stale = [(r["module"], r["name"]) for r in conn.execute("SELECT module,name FROM unit")]
+        for module, name in stale:
+            if (module, name) not in seen:
+                conn.execute("DELETE FROM unit WHERE module=? AND name=?", (module, name))
+        install_unit_key_views(conn)
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
     units = conn.execute("SELECT COUNT(*) FROM unit").fetchone()[0]
     funcs = conn.execute("SELECT COUNT(*) FROM function").fetchone()[0]
     print(f"synced {units} units, {funcs} functions")

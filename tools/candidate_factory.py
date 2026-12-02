@@ -2299,21 +2299,32 @@ def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[
     ranked: list[tuple[int, int, float, str]] = []
     try:
         for unit in units:
+            # DEFECT #2259: rank from the body compiled into `path`, not from the 40 KB
+            # `w_cand_src` blob.  The blob is the durable copy (a scratch path can be
+            # rewritten or deleted) so it stays as the fallback, but reading it for every
+            # unit in the pool cost ~0.15 s/unit on top of the view's sort - and this loop
+            # ranks the WHOLE pool to spend 32 seed slots.
             row = con.execute(
-                "SELECT b.path," + seq_expr + ",w.src FROM best_candidate b "
-                "LEFT JOIN w_cand_src w ON w.unit=b.unit AND w.sha1=b.sha1 "
+                "SELECT b.path," + seq_expr + ",b.sha1 FROM best_candidate b "
                 "WHERE b.unit=? LIMIT 1", (unit,)).fetchone()
             text = ""
             seq = 0.0
             if row is not None:
-                text = str(row[2] or "")
                 path = str(row[0] or "")
-                if not text and path:
+                if path:
                     body = Path(path)
                     if not body.is_absolute():
                         body = ROOT / body
                     if body.is_file():
-                        text = body.read_text(errors="replace")
+                        try:
+                            text = body.read_text(errors="replace")
+                        except OSError:
+                            text = ""
+                if not text and row[2]:
+                    blob = con.execute(
+                        "SELECT src FROM w_cand_src WHERE unit=? AND sha1=? LIMIT 1",
+                        (unit, str(row[2]))).fetchone()
+                    text = str(blob[0] or "") if blob is not None else ""
                 try:
                     seq = float(row[1] or 0.0)
                 except (TypeError, ValueError):
