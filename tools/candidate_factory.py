@@ -818,7 +818,41 @@ def selection_exhaustion_payload(
     }
 
 
-def source_wall_units(con: sqlite3.Connection) -> dict[str, float]:
+def built_body_units(con: sqlite3.Connection) -> set[str]:
+    """Units that own at least one body that COMPILED.
+
+    DEFECT #2253 (auto249, 2026-12-01): `wall_atlas.classify_unit` labels every diffuse or
+    >12 B size residual `no-compiling-body`, then `record_source_walls` copies that label
+    into the handoff.  The name lies: the body compiles, it just does not reproduce
+    retail's .text length.  Measured on the live DB that day, the gate deferred 443 open
+    nc handoffs, 617 atlas nc rows and 631 latest candidate nc rows; EVERY one of those
+    units owned a built body (443/443, 603/617 newer-built + 12 unbuilt + 2 missing,
+    631/631).  The gated pass selected 2 units while the forced sweep improved 831 of 744.
+    An nc verdict is terminal only while it is TRUE: no body compiles.
+
+    `best_candidate` is one row per unit (2,243 rows on the measured DB), so the built
+    set is cheap and reflects the body the factory would actually start from.  Fall back
+    to the candidate ledger only when that table/column is absent (older DB or a minimal
+    test schema); with neither, no unit is declared built and the gate keeps its old
+    behaviour.
+    """
+    try:
+        if "built" in _present_columns(con, "best_candidate"):
+            return {str(r[0]) for r in con.execute(
+                "SELECT unit FROM best_candidate WHERE COALESCE(built,0)=1")}
+    except sqlite3.Error:
+        pass
+    try:
+        if "built" in _present_columns(con, "candidate"):
+            return {str(r[0]) for r in con.execute(
+                "SELECT DISTINCT unit FROM candidate WHERE COALESCE(built,0)=1")}
+    except sqlite3.Error:
+        pass
+    return set()
+
+
+def source_wall_units(con: sqlite3.Connection,
+                      built_units: set[str] | None = None) -> dict[str, float]:
     """Units published as terminal SOURCE-wall lane work, with the wall row's ts.
 
     DEFECT #1825 (auto153_224322): 50 of 115 close trials went to two units that were
@@ -827,12 +861,33 @@ def source_wall_units(con: sqlite3.Connection) -> dict[str, float]:
     that no fixer chain can move the body, so selecting it again is a second, more expensive
     way of doing nothing.  A missing table (older DB or a minimal unit-test schema) simply
     means there is no gate.
+
+    DEFECT #2253 (auto249, 2026-12-01): a `no-compiling-body` handoff is only terminal
+    while no body compiles.  All 443 open nc handoffs on the measured DB owned a built
+    best body, so the label was a size-mismatch note wearing a terminal name and the gate
+    deferred them from the size-changing levers that are their only close path.  Built
+    bodies now re-open that class; `bag-source` and `source-section` are untouched.
     """
+    cols = _present_columns(con, "source_wall_handoff")
+    if not {"unit", "ts"} <= cols:
+        return {}
+    select = "unit, ts" + (", wall_class" if "wall_class" in cols else "")
     try:
-        return {r[0]: float(r[1] or 0.0) for r in con.execute(
-            "SELECT unit, ts FROM source_wall_handoff")}
+        rows = con.execute(f"SELECT {select} FROM source_wall_handoff").fetchall()
     except sqlite3.Error:
         return {}
+    built = built_body_units(con) if built_units is None else built_units
+    out: dict[str, float] = {}
+    for row in rows:
+        unit, ts = row[0], row[1]
+        wall_class = row[2] if len(row) > 2 else ""
+        u = str(unit or "")
+        if not u:
+            continue
+        if str(wall_class or "") == "no-compiling-body" and u in built:
+            continue
+        out[u] = float(ts or 0.0)
+    return out
 
 
 def bag_source_lag_units(con: sqlite3.Connection) -> dict[str, float]:
@@ -937,19 +992,28 @@ def gated_source_walls(con: sqlite3.Connection,
     """
     if composition is not None:
         composition.clear()
-    wall_ts = dict(source_wall_units(con) if wall_ts is None else wall_ts)
+    built_units = built_body_units(con)
+    wall_ts = dict(source_wall_units(con, built_units) if wall_ts is None else wall_ts)
+    candidate_cols = _present_columns(con, "candidate")
+    built_expr = "c.built" if "built" in candidate_cols else "0"
     # One-pass-lag guard: gate latest candidate rows already classified as nc wall.
+    # DEFECT #2253: the nc label is written for any diffuse/>12 B size residual, so a row
+    # that BUILT still carries it.  Adding `built` and skipping those keeps this guard
+    # literal: only a row whose own compile failed can be a no-compiling-body wall.
     try:
         rows = con.execute(
-            "SELECT c.unit, c.ts, c.next_lever, c.size_equal, c.installable, c.asm_block "
+            "SELECT c.unit, c.ts, c.next_lever, c.size_equal, c.installable, c.asm_block, "
+            + built_expr + " "
             "FROM candidate c "
             "JOIN (SELECT unit, MAX(ts) mts FROM candidate GROUP BY unit) m "
             "ON c.unit=m.unit AND c.ts=m.mts "
             "WHERE COALESCE(c.installable,0)=0 AND COALESCE(c.asm_block,0)=0 "
             "AND COALESCE(c.size_equal,0)=0 "
             "AND c.next_lever LIKE '%no-compiling-body%'").fetchall()
-        for unit, ts, next_lever, _se, _inst, _asm in rows:
+        for unit, ts, next_lever, _se, _inst, _asm, built in rows:
             if 'wall no-compiling-body' in str(next_lever or ''):
+                if int(built or 0):
+                    continue   # #2253: this row built; the nc label is a size note
                 wall_ts.setdefault(str(unit), float(ts or 0.0))
     except sqlite3.Error:
         pass
@@ -968,9 +1032,10 @@ def gated_source_walls(con: sqlite3.Connection,
         }
         latest = {
             str(unit): (float(ts or 0.0), int(size_equal or 0),
-                        int(installable or 0), int(asm_block or 0))
-            for unit, ts, size_equal, installable, asm_block in con.execute(
-                "SELECT c.unit, c.ts, c.size_equal, c.installable, c.asm_block "
+                        int(installable or 0), int(asm_block or 0), int(built or 0))
+            for unit, ts, size_equal, installable, asm_block, built in con.execute(
+                "SELECT c.unit, c.ts, c.size_equal, c.installable, c.asm_block, "
+                + built_expr + " "
                 "FROM candidate c "
                 "JOIN (SELECT unit, MAX(ts) mts FROM candidate GROUP BY unit) m "
                 "ON c.unit=m.unit AND c.ts=m.mts")
@@ -978,10 +1043,14 @@ def gated_source_walls(con: sqlite3.Connection,
         for unit, ats in atlas.items():
             row = latest.get(unit)
             if row is None:
+                if unit in built_units:
+                    continue   # #2253: a built best body disproves the atlas label
                 atlas_blocked.add(unit)
                 wall_ts.setdefault(unit, ats)
             else:
-                cts, size_equal, installable, asm_block = row
+                cts, size_equal, installable, asm_block, built = row
+                if built or unit in built_units:
+                    continue   # #2253: the body compiles; size levers own this cell
                 if not installable and not asm_block and not size_equal:
                     atlas_blocked.add(unit)
                     wall_ts.setdefault(unit, cts or ats)

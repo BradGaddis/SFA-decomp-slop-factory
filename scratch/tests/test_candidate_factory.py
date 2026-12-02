@@ -2568,6 +2568,84 @@ def check_wall_atlas_nc_gates_before_first_candidate():
     assert "main:__atlas_size1" not in gated, gated
 
 
+def check_built_body_reopens_a_no_compiling_body_wall():
+    """#2253: `no-compiling-body` is a size verdict, not a compile verdict.
+
+    wall_atlas labels every diffuse or >12 B size residual `no-compiling-body`; on the
+    measured DB the gate then deferred 443 open nc handoffs, 617 atlas nc rows and 631
+    latest candidate nc rows, and every one of those units owned a built body.  The gated
+    pass selected 2 units; the forced sweep improved 831 of 744.  A built body must
+    therefore re-open the nc class, while a handoff whose body never built stays terminal
+    and a bag-source handoff keeps its measured protection.
+    """
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT, ts REAL,"
+        " seq_exact REAL, residual_blocks INT, built_sha1 TEXT, compiler TEXT, flags TEXT,"
+        " lever TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, wall TEXT, size_match INT, ts REAL)",
+        "CREATE TABLE candidate(unit TEXT, ts REAL, size_equal INT, installable INT,"
+        " asm_block INT, next_lever TEXT, seq_exact REAL, residual_blocks INT, wave TEXT,"
+        " built INT DEFAULT 0)",
+        "CREATE TABLE best_candidate(unit TEXT, built INT, seq_exact REAL, ts REAL,"
+        " size_equal INT)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, ts REAL)",
+    ):
+        con.execute(ddl)
+
+    # nc handoff: a built best body re-opens it; no built body keeps it terminal.
+    for unit, wall_class, seq in (("main:__nc_built", "no-compiling-body", 70.0),
+                                  ("main:__nc_unbuilt", "no-compiling-body", 0.0),
+                                  ("main:__bag_built", "bag-source", 90.0)):
+        con.execute("INSERT INTO source_wall_handoff VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (unit, wall_class, "w1", now - 100, seq, 9, "", "", "", ""))
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?)",
+                ("main:__nc_built", 1, 70.0, now - 50, 0))
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?)",
+                ("main:__nc_unbuilt", 0, 0.0, now - 50, 0))
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?)",
+                ("main:__bag_built", 1, 90.0, now - 50, 1))
+
+    # atlas nc: latest candidate built -> re-opened; unbuilt -> gated; an atlas-only
+    # wall with a built best body is re-opened too.
+    for name in ("__atlas_built", "__atlas_unbuilt", "__atlas_best_only"):
+        con.execute("INSERT INTO wall_atlas_unit VALUES ('main', ?, 'no-compiling-body', 0, ?)",
+                    (name, now - 100))
+    for unit, built in (("main:__atlas_built", 1), ("main:__atlas_unbuilt", 0)):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (unit, now - 10, 0, 0, 0, "insdel | wall no-compiling-body",
+                     70.0, 9, "w1", built))
+    con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?)",
+                ("main:__atlas_best_only", 1, 70.0, now - 50, 0))
+
+    # the one-pass-lag guard sees the latest candidate row itself: built -> re-opened.
+    for unit, built in (("main:__lag_built", 1), ("main:__lag_unbuilt", 0)):
+        con.execute("INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (unit, now - 10, 0, 0, 0, "insdel | wall no-compiling-body",
+                     70.0, 9, "w1", built))
+        con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?)",
+                    (unit, built, 70.0 if built else 0.0, now - 50, 0))
+    con.commit()
+
+    gated = CF.gated_source_walls(con)
+    assert "main:__nc_built" not in gated, gated
+    assert "main:__nc_unbuilt" in gated, gated
+    assert "main:__bag_built" in gated, gated
+    assert "main:__atlas_built" not in gated, gated
+    assert "main:__atlas_unbuilt" in gated, gated
+    assert "main:__atlas_best_only" not in gated, gated
+    assert "main:__lag_built" not in gated, gated
+    assert "main:__lag_unbuilt" in gated, gated
+    con.close()
+
+
 def check_stale_nc_wall_label_is_dropped_on_size_equal_body():
     """#2210: size_equal=1 + multiset_equal=1 disproves a nc-wall prior."""
     import cand_search as CS
