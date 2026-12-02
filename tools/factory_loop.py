@@ -374,14 +374,14 @@ def _prune_due(hours: float) -> bool:
     return time.time() - last >= hours * 3600
 
 
-def _prune_mark() -> None:
+def _prune_mark(reset: bool = False) -> None:
     try:
         st = {}
         try:
             st = json.loads(STATE.read_text())
         except (OSError, ValueError):
             st = {}
-        st["last_prune"] = time.time()
+        st["last_prune"] = 0 if reset else time.time()
         STATE.write_text(json.dumps(st, indent=1) + "\n")
     except OSError:
         pass
@@ -447,7 +447,14 @@ _PRUNE_PROC: subprocess.Popen | None = None
 
 
 def _prune_reap() -> None:
-    """Collect a finished prune without ever waiting for one still running."""
+    """Collect a finished prune without ever waiting for one still running.
+
+    DEFECT #2260: a prune that could not finish used to be reported as rc 0 and the mark
+    stood, so the 6 h window restarted with a 60 GB database that had never been pruned
+    (`factory_prune.log`: a page of "prune skipped: wall budget 120s exhausted").  A
+    non-zero exit now prints `prune_incomplete` with the child's own last line and CLEARS
+    the mark, so the next pass retries instead of waiting out the window.
+    """
     global _PRUNE_PROC
     proc = _PRUNE_PROC
     if proc is None:
@@ -456,7 +463,18 @@ def _prune_reap() -> None:
     if rc is None:
         return
     _PRUNE_PROC = None
-    print(json.dumps({"prune_done": True, "rc": rc}), flush=True)
+    if rc == 0:
+        print(json.dumps({"prune_done": True, "rc": 0}), flush=True)
+        return
+    reason = ""
+    try:
+        lines = [ln.strip() for ln in (ROOT / "scratch" / "logs" / "factory_prune.log")
+                 .read_text(errors="replace").splitlines() if ln.strip()]
+        reason = lines[-1][:200] if lines else ""
+    except OSError:
+        pass
+    print(json.dumps({"prune_incomplete": True, "rc": rc, "reason": reason}), flush=True)
+    _prune_mark(reset=True)
 
 
 def _prune_start(a, index: int) -> bool:
@@ -1393,9 +1411,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--keep-src-days", type=float, default=30.0,
                     help="source-body retention passed to db_prune; close-frontier bodies "
                          "are protected regardless of this window (defect #1555)")
-    ap.add_argument("--prune-wall-seconds", type=float, default=120.0,
-                    help="wall-clock budget passed to db_prune so a prune cannot outlive a "
-                         "factory pass (defect #1549)")
+    ap.add_argument("--prune-wall-seconds", type=float, default=900.0,
+                    help="wall-clock budget passed to db_prune.  It is a background child "
+                         "now, so it does not delay the next pass (defect #1549); 120 s was "
+                         "small enough that a 60 GB database never finished the keep-set "
+                         "scan and never deleted a row (defect #2260)")
     ap.add_argument("--adopt-wait", type=float, default=1800.0,
                     help="seconds to wait for an orphaned candidate_factory on the same "
                          "wave before starting a second one (never kills it)")
