@@ -3047,6 +3047,20 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     wall_blocked: set[str] = set()
     wall_exempted: set[str] = set()
     wall_gate_composition: dict[str, set[str]] = {}
+    # DEFECT #2254 (auto249_075250, 2026-12-02): `--force` deliberately drops the wall
+    # gate so a whole-corpus sweep can re-derive every unit, but it also dropped BOTH
+    # lever seeders.  The returned pass selected 737 open units, spent 59,397.9 CPU-s /
+    # 28,360 compiles, and produced 0 installs; 492 units were published source walls and
+    # 458 still owned a seedable incumbent body.  The seeders are the only mechanism that
+    # can CREATE the new body a walled cell needs, so a forced whole-corpus pass may ask
+    # for them explicitly.  The gate itself stays off: this set only feeds the seeders.
+    force_seed = bool(getattr(args, "seed_wall", False) and getattr(args, "force", False))
+    seed_wall_pool: set[str] = set()
+    if force_seed:
+        try:
+            seed_wall_pool = gated_source_walls(con)
+        except Exception:  # noqa: BLE001 - a seed hint must never stop a forced sweep
+            seed_wall_pool = set()
     pool_before_wall_gate = len(rows)
     pool_after_wall_gate = len(rows)
     pool_names_wall = {f"{r['module']}:{r['name']}" for r in rows}
@@ -3816,6 +3830,12 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         _starve_floor = max(4, int(getattr(args, "workers", 1) or 1))
         if len(out) < _starve_floor:
             need_lever_seed = True
+    # The forced whole-corpus pass is never "starved" by cell count (it selects every
+    # open unit), but it is starved of LEVERS: the wall gate that would have deferred a
+    # terminal cell is off, so the sweep re-derives the same tuple.  Seed the wall cells
+    # explicitly before that budget is paid.
+    if force_seed and seed_wall_pool:
+        need_lever_seed = True
     # DEFECT #1933: a dry pass is the moment to CREATE a lever, not to declare the pool
     # exhausted.  auto175 pass 2 selected 0 units while 209 wall-deferred units still
     # owned residual bodies; none of those levers was spendable by the ladder, but the
@@ -3825,12 +3845,16 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     seeded: list[str] = []
     # #2233: hoisted out of the seed branch so the late backfill below can reuse them.
     wave_name = str(getattr(args, "wave", "") or "")
-    bag_walls = terminal_bag_source_walls(con, wall_blocked)
+    # A forced whole-corpus pass keeps `wall_blocked` empty (the gate is deliberately
+    # off), so the seeders must use the separately computed wall pool.  A normal pass
+    # keeps the exact same set the selection gate withheld.
+    seed_pool = seed_wall_pool if force_seed else wall_blocked
+    bag_walls = terminal_bag_source_walls(con, seed_pool)
     if ((withheld_tail or not out or need_lever_seed) and not explicit
-            and not getattr(args, "force", False)
+            and (not getattr(args, "force", False) or force_seed)
             and not getattr(args, "plan", False)
             and not getattr(args, "_no_seed", False)):
-        seed_units = _stored_cell_seed_order(con, wall_blocked, bag_walls)
+        seed_units = _stored_cell_seed_order(con, seed_pool, bag_walls)
         # DEFECT #1951: a starved tail is withheld because it has no spendable lever, but
         # the seed pool was built ONLY from wall/age cells - never from `selected_full`.
         # auto183_063717 withheld 3 unchained-body units, then spent its seed budget on 3
@@ -3838,14 +3862,17 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # Seed the withheld units FIRST: they are the cells this pass wants to work, and a
         # published donor-line body is the lever that lets the next pass spend them.  They
         # also get the first PIECE_SEED_MAX_UNITS slots, which is the whole piece budget.
-        if withheld_tail or need_lever_seed:
+        if withheld_tail or (need_lever_seed and not force_seed) or _exhausted_resweep:
             # #1951: seed the withheld tail first.  #2166/#2228: seed the slots of a filled
             # shuffled pass with no fresh lever first - cooled top-ups and exhausted-resweep
             # cells are the same thing from the ladder's point of view.  #2252: a starved
             # UNCAPPED pass has the same claim - the two cells it did select are the cells
-            # it wants to work, so they take the first seed slots too.
+            # it wants to work, so they take the first seed slots too.  A forced whole-corpus
+            # pass does not come through here: its selected set is the entire corpus and
+            # would swamp the wall ranking built below.
             preferred = (selected_full if (withheld_tail or _exhausted_resweep
-                                           or need_lever_seed) else cooled_fill)
+                                           or (need_lever_seed and not force_seed))
+                         else cooled_fill)
             seed_units = [u for u in sorted(preferred) if u not in set(seed_units)] + seed_units
         have_seed = set(seed_units)
         # DEFECT #1949: the 48 leverless cells withheld above must not be stranded.  A wall
@@ -3857,7 +3884,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # source-wall tail owned 161 units with size-equal donor bodies.  Interleave
         # the two sources so the raised PIECE_SEED_MAX_UNITS budget reaches both.
         _age_seed = [u for u in sorted(age_deferred) if u not in have_seed]
-        _wall_seed = [u for u in _wall_seed_order(con, wall_blocked)
+        _wall_seed = [u for u in _wall_seed_order(con, seed_pool)
                       if u not in have_seed]
         seed_units.extend(_interleave_seed_units(_age_seed, _wall_seed))
         have_seed = set(seed_units)
@@ -3887,7 +3914,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             # selected cells were swept with no new lever at all (637 compiles, dry).  A
             # stable partition keeps the selected/cooled head ahead of the corpus-ranked
             # tail; the corpus order inside the tail is unchanged.
-            if withheld_tail or need_lever_seed:
+            if (withheld_tail or need_lever_seed) and not force_seed:
                 _seed_head = [u for u in seed_units
                               if u in selected_full or u in cooled_fill]
                 if _seed_head:
@@ -4936,6 +4963,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--rounds", type=int, default=2,
                     help="shape-ladder rounds on the winner (default 2; 1 = old behaviour)")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--seed-wall", action="store_true", dest="seed_wall",
+                    help="with --force, still spend the wall-lever seeders before the "
+                         "whole-corpus sweep: the gate stays off, but terminal wall cells "
+                         "get a chance to publish a new measured body")
     ap.add_argument("--resume", action="store_true",
                     help="continue an existing wave: only units it has not written are "
                          "selected, and the freshness window is not applied")

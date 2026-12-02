@@ -38,8 +38,11 @@ It never installs and never runs a tree build: the factory only searches and han
 from __future__ import annotations
 
 import argparse
+import copy
+import hashlib
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -57,6 +60,14 @@ _SCHEMA = (
     "ts REAL, phase TEXT, pass INTEGER, wave TEXT, pid INTEGER, note TEXT)",
     "CREATE TABLE IF NOT EXISTS factory_reported ("
     "unit TEXT PRIMARY KEY, wave TEXT, ts REAL)",
+    # DEFECT #1808: a terminal SOURCE wall is lane work, not another factory sweep.  A wave's
+    # next_lever TEXT is not claimable: lanes cannot query it, and a unit the selection never
+    # picked has no current-wave row at all.  One current row per (unit, wall_class) carries the
+    # exact census lever and the body/recipe that proved the wall.
+    "CREATE TABLE IF NOT EXISTS source_wall_handoff ("
+    "unit TEXT, wall_class TEXT, wave TEXT, ts REAL, seq_exact REAL, residual_blocks INTEGER, "
+    "built_sha1 TEXT, compiler TEXT, flags TEXT, lever TEXT, "
+    "PRIMARY KEY (unit, wall_class))",
 )
 
 
@@ -164,6 +175,11 @@ def child_cmd(a, wave: str, resumed: bool) -> list[str]:
         # Live lane claims are still honoured (candidate_factory filters `_claimed` unless
         # --include-claimed), so this widens the sweep without touching a lane's units.
         cmd.append("--force")
+        # DEFECT #2254: `--force` also suppressed the wall-lever seeders.  A whole-corpus
+        # pass then re-derived 737 open units (59,397.9 CPU-s, 28,360 compiles, 0 installs)
+        # while 458 published wall cells still owned a seedable incumbent body.  Keep the
+        # gate off, but ask the child to create levers for those walls before the sweep.
+        cmd.append("--seed-wall")
     if a.include_claimed:
         cmd.append("--include-claimed")
     if resumed:
@@ -371,6 +387,54 @@ def _prune_mark() -> None:
         pass
 
 
+# `--order p` in candidate_factory._order_by_probability reads smart_loop_unit_state's
+# p_install ranking, and falls back to the live body tuple as soon as its newest `updated`
+# is more than 2 h old.  MEASURED (audit_smart_loop, 30 days, 2-day holdout): the P(install)
+# order reaches 4 KB of fresh installable bytes in 6,338 CPU-s against 29,801 for
+# size-ascending - the largest single lever in the factory's own sweep.  auto133/134/135
+# all ran with a 4-6 day stale snapshot because nothing in the supervisor rebuilt it, so
+# `--order p` silently meant the fallback in every one of those campaigns.  Rebuild it
+# in-process at pass start when stale; best-effort, so a failure never stops the sweep.
+SNAPSHOT_MAX_AGE_S = 2 * 3600  # must match candidate_factory._order_by_probability
+
+
+def _snapshot_refresh_if_stale(index: int) -> bool:
+    """Rebuild the P(install) snapshot if it is missing or older than the ordering gate.
+
+    Returns True only when a rebuild actually ran.  One cheap read decides staleness, so a
+    fresh snapshot costs a single query per pass; the 30-day history scan only happens when
+    the ordering would have degraded anyway.
+    """
+    try:
+        probe = _con()
+        try:
+            row = probe.execute(
+                "SELECT MAX(updated) AS newest, COUNT(*) AS n FROM smart_loop_unit_state"
+            ).fetchone()
+            newest = float(row["newest"] or 0.0)
+            if int(row["n"]) and time.time() - newest <= SNAPSHOT_MAX_AGE_S:
+                return False
+        finally:
+            probe.close()
+        sys.path.insert(0, str(ROOT / "tools"))
+        import loop_state  # noqa: PLC0415 - imported lazily; the sweep must not depend on it
+        con = _con()
+        try:
+            loop_state.ensure(con)
+            result = loop_state.snapshot(con)
+        finally:
+            con.close()
+        print(json.dumps({"snapshot_refreshed": True, "pass": index, **result}),
+              flush=True)
+        beat("snapshot", index, "",
+             f"refreshed P(install) snapshot: {result.get('units')} units")
+        return True
+    except Exception as exc:  # noqa: BLE001 - a stale snapshot is not fatal
+        print(json.dumps({"snapshot_error": f"{type(exc).__name__}: {exc}"}),
+              flush=True)
+        return False
+
+
 # The prune is chunked and commits between batches specifically so it can coexist with a
 # sweep, but it used to be launched with subprocess.run(timeout=3600): the supervisor sat
 # idle until it finished.  MEASURED 2026-11-20 (auto123): pass 1 finished 13:46:31, pass 2
@@ -409,6 +473,8 @@ def _prune_start(a, index: int) -> bool:
         _PRUNE_PROC = subprocess.Popen(
             [PY, str(ROOT / "tools" / "db_prune.py"), "--apply",
              "--keep-days", str(a.keep_days),
+             "--keep-src-days", str(a.keep_src_days),
+             "--wall-seconds", str(a.prune_wall_seconds),
              "--max-rows", str(a.max_rows), "--checkpoint"],
             cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, text=True)
         log.close()
@@ -469,6 +535,27 @@ def _claimed_units(limit: int = 8) -> list[str]:
             con.close()
     except sqlite3.Error:
         return []
+
+
+def _live_claim_count() -> int:
+    """Distinct units with an unexpired lease, for claim-starved diagnostics only.
+
+    auto161 pass 2 had 900 such leases over a 929-unit pool; MCP `lane_claims` reported
+    `expired=0`, so reaping was not a repair.  This is a READ: a claim is authoritative
+    until its holder stops beating or its lease expires, and the lane-scoped repair below
+    serves those units with `--include-claimed` instead of touching their rows.
+    """
+    try:
+        con = _con()
+        try:
+            row = con.execute(
+                "SELECT COUNT(DISTINCT unit) FROM lane_claim WHERE expires_at > ?",
+                (time.time(),)).fetchone()
+            return int((row[0] if row else 0) or 0)
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return 0
 
 
 def lane_scope_enabled(a) -> bool:
@@ -605,9 +692,10 @@ def one_pass(a, index: int) -> dict:
             if found:
                 beat("running", index, wave, f"installable: {', '.join(found[:4])}")
     try:
-        tail = pass_log.read_text(errors="replace")[-1200:]
+        log_text = pass_log.read_text(errors="replace")
     except OSError:
-        tail = ""
+        log_text = ""
+    tail = log_text[-1200:]
     notify_installable(index, wave)
     after = watermark()
     changed = {k: (before.get(k), after.get(k)) for k in after if before.get(k) != after.get(k)}
@@ -635,15 +723,595 @@ def one_pass(a, index: int) -> dict:
     improved = {"seq": int((imp or (0, 0, 0))[0] or 0),
                 "folded": int((imp or (0, 0, 0))[1] or 0),
                 "size": int((imp or (0, 0, 0))[2] or 0)}
+    summary = child_summary_from_log(log_text) or {}
     row = {"pass": index, "wave": wave, "rc": proc.returncode, "started": started,
            "seconds": round(time.time() - started, 1), "units": int(n or 0),
            "installable": int(exact or 0), "improved": improved,
-           "changed": changed, "log_tail": tail}
+           "changed": changed, "log_tail": tail,
+           "selected": int(summary.get("selected") or 0),
+           "skipped_claimed": int(summary.get("skipped_claimed") or 0)}
+    # DEFECT #1855: a 23-selected/23-skipped pass produced no child notice because the
+    # child never reached its zero-selection branch.  Synthesize the same structured row
+    # so the supervisor can serve live lanes instead of blindly rotating the order.
+    row["selection_exhaustion"] = (selection_exhaustion_from_log(log_text)
+                                   or claim_starved_notice(row))
+    # DEFECT #1921: chronic deferral is a standalone child row, not a field that only
+    # exists on a zero-selection pass.  A productive pass must publish the handoff too.
+    row["chronic_repeat_deferred"] = chronic_repeat_from_log(log_text)
     try:
         STATE.write_text(json.dumps({"last": row, "watermark": after}, indent=1) + "\n")
     except OSError:
         pass
     return row
+
+
+# A rounding-level seq lift costs a whole wave without moving a unit toward an install.
+# MEASURED auto147_122021 (2026-11-24): +0.08 seq_exact over 2677.73 CPU-s set
+# progress=true, so no order rotation fired, while the two genuinely dry passes cost
+# 3266.4 and 3341.7 CPU-s and did rotate.  Keep every gain in the report for diagnostics,
+# but count only material ones toward --while-progress.  Set the env var to 0 for A/B.
+MIN_PROGRESS_SEQ_DELTA = float(os.environ.get("SFA_MIN_PROGRESS_SEQ_DELTA", "0.5"))
+BLOCK_SENTINEL = 10 ** 6  # must match cand_search.objective's no-block-count sentinel
+
+
+def _objective_regressed(before: tuple, after: tuple) -> bool:
+    """Did any install-distance field move backwards by a material amount?
+
+    The objective tuple is lexicographic, so the admissibility/size/bag fields can make a
+    body with a much worse sequence score look like a gain.  DEFECT #1851 (auto158): that
+    false progress kept --while-progress running on two bodies whose residual distance
+    grew by 2 and 12 blocks while seq_exact fell 36.18 and 51.62 points.  A dominant flip
+    is only material when no distance field regresses; seq/folded use the same 0.5-point
+    threshold as a plain seq gain, while an extra residual block or section gap is exact.
+    """
+    return (
+        float(after[2]) < float(before[2]) - MIN_PROGRESS_SEQ_DELTA
+        or float(after[3]) < float(before[3]) - MIN_PROGRESS_SEQ_DELTA
+        or float(after[4]) < float(before[4])
+        or float(after[5]) < float(before[5])
+    )
+
+
+def _material_gain(before: tuple, after: tuple) -> bool:
+    """Did a recorded gain actually move a body toward an install?
+
+    `before`/`after` are the (admissible, objective) pairs pass_progress compares.  An
+    admissibility/size/bag flip or a -1000000 -> real residual recovery is material only
+    when no distance field regresses.  Otherwise the seq_exact lift must clear the
+    threshold.  Folded-only and regressed-dominant gains stay in `gains` for diagnostics
+    but do not suppress order rotation (defect #1851).
+    """
+    bo, ao = before[1], after[1]
+    dominant_flip = (after[0] > before[0] or ao[0] > bo[0] or ao[1] > bo[1])
+    sentinel_recovery = (float(bo[4]) <= -BLOCK_SENTINEL
+                         and float(ao[4]) > float(bo[4]))
+    if dominant_flip or sentinel_recovery:
+        return not _objective_regressed(bo, ao)
+    return float(ao[2]) - float(bo[2]) >= MIN_PROGRESS_SEQ_DELTA
+
+
+def selection_exhaustion_from_log(log_text: str) -> dict | None:
+    """Read candidate_factory's single structured zero-selection notice."""
+    for line in reversed((log_text or "").splitlines()):
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("kind") == "selection_exhaustion":
+            return row
+    return None
+
+
+def chronic_repeat_from_log(log_text: str) -> list[str]:
+    """Read candidate_factory's standalone chronic-deferral row (defect #1921).
+
+    `selection_exhaustion_from_log` only fires when a pass selects nothing.  The same
+    deferral happens on productive passes, where an exhaustion notice would be wrong:
+    auto167 pass 1 made seven material gains and still deferred main:fn_801BA460.
+    Decode whole JSON objects like `child_summary_from_log` so a pretty-printed row
+    cannot be missed, and keep the last occurrence of each unit.
+    """
+    text = log_text or ""
+    decoder = json.JSONDecoder()
+    out: list[str] = []
+    for match in re.finditer(r"(?m)^\{", text):
+        try:
+            row, _ = decoder.raw_decode(text[match.start():])
+        except ValueError:
+            continue
+        if not isinstance(row, dict) or row.get("kind") != "chronic_repeat_deferred":
+            continue
+        for unit in row.get("units") or ():
+            if isinstance(unit, str) and unit and unit not in out:
+                out.append(unit)
+    return out
+
+
+def child_summary_from_log(log_text: str) -> dict | None:
+    """Read candidate_factory's final per-wave summary, which owns `skipped_claimed`.
+
+    DEFECT #1910: candidate_factory prints that summary with `indent=1`, so the key sits
+    on a line of its own.  The old line-at-a-time scan required `{` and `skipped_claimed`
+    on the SAME line and silently returned no summary: auto166 reported selected=0 for
+    two passes whose child logs both said selected=6.  Decode whole objects starting at
+    each line's `{`; that accepts pretty and compact JSON and still ignores prose lines.
+    """
+    text = log_text or ""
+    decoder = json.JSONDecoder()
+    found: dict | None = None
+    for match in re.finditer(r"(?m)^\{", text):
+        try:
+            row, _ = decoder.raw_decode(text[match.start():])
+        except ValueError:
+            continue
+        if isinstance(row, dict) and "skipped_claimed" in row:
+            found = row
+    return found
+
+
+def claim_starved_notice(row: dict) -> dict | None:
+    """Synthesize the notice auto161 pass 1 failed to emit.
+
+    It SELECTED 23 units, all 23 were `skipped_claimed`, and candidate rows numbered 0.
+    The child therefore had no zero-selection branch to print a notice, while the parent
+    could only see a dry pass and rotated the order.  A pass that produced no candidate
+    row and whose child summary shows skipped claims is claim-starved by construction.
+    """
+    if row.get("selection_exhaustion") or int(row.get("units") or 0) != 0:
+        return None
+    skipped = int(row.get("skipped_claimed") or 0)
+    if skipped <= 0:
+        return None
+    return {
+        "kind": "selection_exhaustion",
+        "reason": "live lane claims consumed the selected units",
+        "close_frontier_reopened": 0,
+        "close_frontier_dropped": {},
+        "source_walls_deferred": 0,
+        "installable_excluded": 0,
+        "live_claims": int(row.get("live_claims") or _live_claim_count()),
+        "fresh_set": 0,
+        "informed": 0,
+        "unchained": 0,
+        "unchained_pool": 0,
+        "cycle_gated": False,
+        "selected": int(row.get("selected") or 0),
+        "selected_units": [],
+        "skipped_claimed": skipped,
+        "effective_exhaustion": False,
+        "claim_starved": True,
+    }
+
+
+def dry_stop_for_exhaustion(row: dict) -> dict | None:
+    """An exhausted selection must stop, even when the pass has a tiny populated tail.
+
+    auto157 burned three `--revive-on-dry` passes after the child had already proved that
+    every remaining cell was closed (handoff/source wall/lane claim) or had no new
+    experiment; #1849 handles that ZERO-unit case.  auto159 passes 2-4 selected only
+    3/1/1 timestamp-informed re-sweeps with zero unchained stored bodies, so the notice
+    was absent and the supervisor rotated close/worst/best again.  The child now marks
+    that case `effective_exhaustion`, and the supervisor stops before a revive only on a
+    dry pass (pass_progress is checked by the caller first).
+    auto161 instead had 900 live claims over a 929-unit pool: that is claim starvation,
+    not information exhaustion. Under --while-progress the stop row is still emitted so the
+    operator can repair the gate before restarting (defect #1885).
+    """
+    notice = row.get("selection_exhaustion")
+    if not notice:
+        return None
+    if notice.get("claim_starved"):
+        return None
+    units = int(row.get("units") or 0)
+    if units == 0 or (units > 0 and notice.get("effective_exhaustion")):
+        return notice
+    return None
+
+
+def claim_starved_retry(a, notice: dict | None):
+    """A dry pass caused by lane claims must retry over the claimed units.
+
+    DEFECT #1959 (auto186_095325 pass 4): a `--while-progress --no-lane-scope` pass
+    selected 0/780 fresh units because 800 lane claims dominated the fresh set.  Those
+    claims are LIVE (their holders beat them), so reaping is not a repair, and
+    `dry_stop_for_exhaustion` deliberately ignores claim starvation.  The factory can
+    still work every unit: `candidate_factory` excludes `_claimed` only when
+    `--include-claimed` is absent, and the lanes themselves run with that flag.  Before
+    the generic no-progress gate stops the supervisor, re-run the next pass with the flag
+    set.  `--no-lane-scope` does NOT set it (it only skips the small lane-scoped pass), so
+    without this the factory stops while other lanes own the whole open pool.
+
+    A notice that is not claim-starved, or an args object that already has the flag,
+    returns None: a genuinely dry include-claimed pass then stops instead of looping.
+    """
+    if not isinstance(notice, dict) or not notice.get("claim_starved"):
+        return None
+    if getattr(a, "include_claimed", False):
+        return None
+    retry = copy.copy(a)
+    retry.include_claimed = True
+    return retry
+
+
+def invalidate_stale_body_paths(con: sqlite3.Connection, units: list[str]) -> list[str]:
+    """Drop candidate rows whose mutable scratch path no longer matches its sha1.
+
+    A candidate row records the source digest at measurement time but stores a path under
+    `scratch/` that later waves overwrite.  auto157_081145 compared against a size-equal
+    main:auto_03_80067984_text row whose path had been rewritten: the recorded sha was
+    a3192537a5b8, the file now hashes 04437ac54c29, and recompiling it failed.  The stale
+    tuple made the real seq-body result look like an objective regression.  Only rows
+    belonging to THIS wave are inspected, so the cost is bounded by the wave size.
+    """
+    if not units:
+        return []
+    try:
+        cols = {r[1] for r in con.execute("PRAGMA table_info(candidate)")}
+        if "stale" not in cols:
+            return []
+        rows = con.execute(
+            "SELECT rowid, path, sha1 FROM candidate "
+            "WHERE unit IN (%s) AND path IS NOT NULL AND sha1<>'' "
+            "AND COALESCE(stale,0)=0" % ",".join("?" * len(units)), units).fetchall()
+    except (sqlite3.Error, TypeError):
+        return []
+    changed: list[str] = []
+    for rowid, path, sha in rows:
+        p = Path(str(path))
+        if not p.is_absolute():
+            p = ROOT / p
+        try:
+            digest = hashlib.sha1(p.read_bytes()).hexdigest()
+        except OSError:
+            # A pruned path is not proof that the recorded tuple is wrong; only a REWRITTEN
+            # file with a different digest is.  Missing paths are left for the retention
+            # policy to handle so an old wave is not mass-invalidated on every pass.
+            continue
+        if digest != str(sha):
+            try:
+                con.execute("UPDATE candidate SET stale=1 WHERE rowid=?", (rowid,))
+                changed.append(str(path))
+            except sqlite3.Error:
+                continue
+    if changed:
+        try:
+            con.commit()
+        except sqlite3.Error:
+            pass
+    return changed
+
+
+def _wave_authored_gain(con: sqlite3.Connection, wave: str, unit: str) -> bool:
+    """Did THIS wave author the improvement, or only re-measure a stored body?
+
+    MEASURED 2026-11-25 (defect #1898, auto163 passes 1 and 2): the only `improved=1`
+    trials were `stage=prior`, `strategy=prior-best` re-adoptions of bodies already held
+    in auto162/auto156 -- main:auto_fn_80059348_text 77.54/283 (auto162_125939,
+    ts=1795629961), main:auto_03_80067984_text 25.68/61.2 and
+    main:auto_fn_80046ABC_text 57.68/57.68.  All had installable=0 and zero improved
+    non-prior trials, yet `--while-progress` kept running on them.  A prior-best row
+    reports `improved=1` by construction: it is the wave's first measurement, not new
+    work.  Waves with no provenance rows at all fall back to the legacy counting so an
+    adopted/adopted-child wave is not silently declared dry.
+    """
+    try:
+        # The gain may be authored by a seeder sub-wave (#2145), so provenance must follow
+        # the same parent+sub-wave scope as the candidate rows above.
+        rows = con.execute(
+            "SELECT stage, strategy, improved FROM candidate_try "
+            "WHERE (wave=? OR wave LIKE ?||'-%') AND unit=?",
+            (wave, wave, unit)).fetchall()
+    except sqlite3.OperationalError:
+        return True
+    if not rows:
+        return True
+    return any(int(imp or 0) and str(stage) != "prior" and str(strategy) != "prior-best"
+               for stage, strategy, imp in rows)
+
+
+def pass_progress(wave: str, started: float) -> dict:
+    """Did this pass improve or close units?  The `--while-progress` gate.
+
+    Operator requirement (auto187_175150, 2026-11-28): 50 shuffled units per pass, and a dry
+    pass breaks so the operator can repair what prevented an improvement or close.  A pass
+    is dry unless it produced a wave-authored objective gain, a new installable handoff, or a
+    body for a unit with no prior body.  `lever_spend` stays in the report as diagnostics.
+
+    A lever spend is a `candidate_try` row with a real verdict - `post` corpus chains, `lift`
+    m2c passes, `recipe` compiles, `shape`/`spell` edits, `close` reverifies.  A prior-best
+    re-measurement, a `memo:` skip and a `skipped-*` strategy are NOT lever spends: they are
+    ledger replays that cost seconds and generate no new knowledge (defect #1898).  Rows are
+    still compared with the BEST admissible objective the unit held before the wave started
+    (not merely the newest row, which can have regressed) so a genuine gain cannot be hidden
+    by an earlier better body; a close counts only when the unit had no earlier installable.
+    """
+    sys.path.insert(0, str(ROOT / "tools"))
+    import cand_search as CS  # noqa: PLC0415 - the loop must not import this at startup
+    con = _con()
+    try:
+        cols = ("unit, seq_exact, folded_exact, installable, built, size_equal, "
+                "multiset_equal, residual_blocks, asm_block")
+        # DEFECT #2145: a starved tail's publishable gain is authored in a seeder sub-wave
+        # (`<wave>-stored` / `<wave>-piece`) and then re-run under the parent wave. Counting
+        # only the parent row made the gain look like a self re-measurement and stopped the
+        # supervisor on a dry pass. Include the sub-waves, collapsing to the best row per
+        # unit, so the pass is credited for the body it actually authored.
+        rows = [dict(r) for r in con.execute(
+            f"SELECT {cols} FROM candidate WHERE wave=? OR wave LIKE ?||'-%'", (wave, wave))]
+        best_rows: dict[str, tuple[tuple, dict]] = {}
+        for r in rows:
+            key = (1 if CS._admissible(r) else 0, CS.objective(r))
+            if r["unit"] not in best_rows or key > best_rows[r["unit"]][0]:
+                best_rows[r["unit"]] = (key, r)
+        rows = [v[1] for v in best_rows.values()]
+        units = sorted(best_rows)
+        invalidate_stale_body_paths(con, units)
+        prior_best: dict[str, tuple] = {}
+        prior_installable: set[str] = set()
+        if units:
+            marks = ",".join("?" * len(units))
+            colset = {r[1] for r in con.execute("PRAGMA table_info(candidate)")}
+            stale_sql = "COALESCE(stale,0)=0 AND " if "stale" in colset else ""
+            # Exclude this wave by NAME, not just by ts<started: a resumed wave's rows were
+            # written by the orphaned child BEFORE the adopting supervisor stamped `started`,
+            # so a ts-only filter lets the wave compare against its own closes and report a
+            # false "nothing improved or closed" (measured on auto147_101020, 2026-11-24).
+            # A row whose source path was rewritten is no longer an admissible baseline
+            # (defect #1850), so it cannot turn a real result into a false loss.
+            for p in con.execute(
+                    f"SELECT {cols} FROM candidate WHERE {stale_sql}unit IN ({marks}) "
+                    f"AND ts<? AND wave<>? AND wave NOT LIKE ?||'-%'",
+                    [*units, started, wave, wave]):
+                d = dict(p)
+                key = (1 if CS._admissible(d) else 0, CS.objective(d))
+                if d["unit"] not in prior_best or key > prior_best[d["unit"]]:
+                    prior_best[d["unit"]] = key
+                if d["installable"]:
+                    prior_installable.add(d["unit"])
+        gains, losses, new, same, new_installable = [], [], [], 0, []
+        material_gains = 0
+        remeasurements = 0
+        for r in rows:
+            admissible, obj = (1 if CS._admissible(r) else 0), CS.objective(r)
+            key = (admissible, tuple(obj))
+            pb = prior_best.get(r["unit"])
+            if pb is None:
+                new.append(r["unit"])
+            elif key > pb:
+                gains.append([r["unit"], list(pb[1]), list(obj)])
+                if _material_gain(pb, key):
+                    if _wave_authored_gain(con, wave, r["unit"]):
+                        material_gains += 1
+                    else:
+                        remeasurements += 1
+            elif key < pb:
+                losses.append([r["unit"], list(pb[1]), list(obj)])
+            else:
+                same += 1
+            if r["installable"] and r["unit"] not in prior_installable:
+                new_installable.append(r["unit"])
+        # Lever spend is diagnostic only (operator requirement 2026-11-28): a pass that
+        # spent levers without improving or closing a unit is dry and must break.  Count
+        # only REAL trials - not prior-best replays, memo skips or skipped strategies - so
+        # the diagnostic cannot be inflated by ledger replays.
+        # Fixtures that predate the `verdict` column have no lever signal.
+        lever_spend = 0
+        if "verdict" in {c[1] for c in con.execute("PRAGMA table_info(candidate_try)")}:
+            # DEFECT #1954: the dry-pass seeders price cells under `<wave>-stored` and
+            # `<wave>-piece` (candidate_factory.stored_cell_lever_seed / piece_lever_seed).
+            # An exact wave=? filter reported lever_spend=0 for auto185_072950 although
+            # ten real compiles had been spent, so --while-progress stopped on a pass that
+            # had worked ten units.  Include only this wave's direct sub-waves - the
+            # literal hyphen after the full wave name cannot match a longer sibling wave.
+            lever_spend = con.execute(
+                "SELECT count(*) FROM candidate_try WHERE (wave=? OR wave LIKE ?||'-%') "
+                "AND coalesce(strategy,'') <> 'prior-best' "
+                "AND coalesce(strategy,'') NOT LIKE 'skipped-%' "
+                "AND coalesce(verdict,'') <> '' "
+                "AND coalesce(verdict,'') NOT LIKE 'memo:%' "
+                "AND coalesce(verdict,'') NOT LIKE 'skipped%' "
+                "AND coalesce(verdict,'') NOT LIKE 'not an installed MWCC%'",
+                (wave, wave)).fetchone()[0]
+    finally:
+        con.close()
+    return {
+        "wave": wave,
+        "gains": sorted(gains), "losses": sorted(losses),
+        "new": sorted(new), "same": same,
+        "new_installable": sorted(new_installable),
+        "material_gains": material_gains,
+        "remeasurements": remeasurements,
+        "micro_gains": len(gains) - material_gains - remeasurements,
+        "lever_spend": lever_spend,
+        "progress": bool(material_gains or new_installable or new),
+    }
+
+
+def _prune_stale_source_walls(con: sqlite3.Connection) -> list[str]:
+    """Drop handoff rows whose unit has already closed (defect #1816).
+
+    A wall recorded in wave N can be closed in wave N+k: a different stored body/recipe
+    supplied the right opcode bag.  INSERT OR REPLACE alone never removes the old row, so a
+    lane reading the handoff could be sent to already-solved work (measured:
+    main:auto_fn_8002731C_text, bag-source at 91.3 in auto152_190656, installable at 100.0
+    in auto152_191415).  Both an installable candidate and a matched unit mean "closed".
+    """
+    stale = [r[0] for r in con.execute(
+        "SELECT DISTINCT h.unit FROM source_wall_handoff h "
+        "WHERE EXISTS (SELECT 1 FROM candidate c "
+        "WHERE c.unit=h.unit AND COALESCE(c.installable,0)=1)")]
+    try:
+        stale += [r[0] for r in con.execute(
+            "SELECT h.unit FROM source_wall_handoff h "
+            "WHERE EXISTS (SELECT 1 FROM unit u "
+            "WHERE u.status='matched' AND u.module||':'||u.name=h.unit)")]
+    except sqlite3.OperationalError:
+        pass  # a minimal schema (unit tests) has no unit table / status column
+    stale = sorted(set(stale))
+    if stale:
+        con.executemany("DELETE FROM source_wall_handoff WHERE unit=?",
+                        [(u,) for u in stale])
+    return stale
+
+
+def record_source_walls(wave: str,
+                        chronic: list[str] | None = None) -> dict:
+    """Publish a wave's terminal SOURCE walls as claimable lane work (defect #1808).
+
+    Uses cand_search's own predicates so the record cannot drift from the lever the factory
+    just reported.  A bag wall needs an opcode census and a source edit; an extra-section wall
+    at 100/100 needs a section edit; neither is reachable by another fixer sweep.  The record is
+    one current row per (unit, wall_class), so re-running a wave never duplicates work.  Closed
+    units are pruned on every pass (defect #1816), including productive passes with no walls.
+
+    DEFECT #1921: `chronic` carries candidate_factory's `chronic_repeat_deferred` list -
+    units whose last three chained waves reproduced the identical best tuple.  cand_search's
+    wall predicates do not tag those bodies, but an opcode multiset that cannot move under
+    another post chain needs the same lane source edit, so publish one row for each unit
+    that does not already have a wall.  A later lane finding still reopens it through
+    `gated_source_walls()`.
+    """
+    sys.path.insert(0, str(ROOT / "tools"))
+    import cand_search as CS  # noqa: PLC0415 - keep the predicate single-sourced
+    import candidate_factory as CF  # noqa: PLC0415 - share the stagnation gate
+
+    con = _con()
+    try:
+        rows = [dict(r) for r in con.execute(
+            "SELECT * FROM candidate WHERE wave=? AND built=1 "
+            "AND COALESCE(asm_block,0)=0 AND COALESCE(installable,0)=0", (wave,))]
+        # #2218: a near-close size/bag-equal cell that reproduced the same
+        # tuple for three waves is source-level lane work, not another sweep.
+        try:
+            extra_chronic = sorted(CF.stagnant_close_units(con))
+        except Exception:  # noqa: BLE001 - publication must never stop a pass
+            extra_chronic = []
+        # A wall's ts is its DECLARATION time, not the candidate row's ts.  Evidence
+        # written inside the same pass (body measures, findings) is what produced the wall;
+        # treating it as "newer" reopens every wall just published.  Measured auto153:
+        # re-recording the final wave left 11/30 walls looking informed, including both
+        # section walls and main:__init_data, so the gate could not defer the exact units
+        # that burned the close budget.  New evidence arriving AFTER this record still
+        # reopens a wall (auto152's main:auto_fn_8002731C_text), as intended.
+        evidence: dict[str, float] = {}
+        bag_history: dict[str, tuple[int, int]] = {}
+        for sql in (
+            "SELECT module||':'||unit, MAX(ts) FROM finding_unit "
+            "WHERE ts IS NOT NULL GROUP BY 1",
+            "SELECT unit, MAX(ts) FROM body_measure WHERE ts IS NOT NULL GROUP BY 1",
+            "SELECT unit, MAX(ts) FROM wall_atlas_unit WHERE ts IS NOT NULL GROUP BY 1",
+        ):
+            try:
+                for unit, ts in con.execute(sql):
+                    evidence[unit] = max(evidence.get(unit, 0.0), float(ts or 0.0))
+            except sqlite3.Error:
+                pass  # a minimal unit-test schema does not carry every ledger table
+        # DEFECT #1839: a bag that has NEVER matched retail's opcode multiset over a long
+        # history is source-determined even below the 90% seq proxy.  auto155_035048 had 39
+        # such cells (16.51..87.84, 53..212 rows, zero equal bags and zero installs) and the
+        # seq-only predicate recorded ZERO walls.  Annotate the rows with their unit history
+        # so bag_source_wall() can use the invariant itself, not its seq approximation.
+        units = sorted({r["unit"] for r in rows})
+        for i in range(0, len(units), 400):
+            chunk = units[i:i + 400]
+            try:
+                for unit, n, ever in con.execute(
+                    "SELECT unit, COUNT(*), MAX(CASE WHEN COALESCE(multiset_equal,0)=1 "
+                    "THEN 1 ELSE 0 END) FROM candidate WHERE unit IN (%s) "
+                    "GROUP BY unit" % ",".join("?" * len(chunk)), chunk):
+                    bag_history[unit] = (int(n or 0), int(ever or 0))
+            except sqlite3.Error:
+                pass  # a minimal unit-test schema may lack multiset_equal
+    finally:
+        con.close()
+
+    walls = []
+    for row in rows:
+        ni = row.get("not_installable")
+        if isinstance(ni, str):
+            try:
+                ni = json.loads(ni)
+            except ValueError:
+                ni = [ni]
+        row["not_installable"] = ni or []
+        row["bag_attempts"], row["bag_ever_equal"] = bag_history.get(
+            row["unit"], (0, 0))
+        wall_class = None
+        if CS.bag_source_wall(row):
+            wall_class = "bag-source"
+            lever = CS.bag_source_wall_lever(row)
+        elif CS.terminal_section_wall(row):
+            wall_class = "section-source"
+            lever = str(row.get("next_lever") or "")
+        elif CS.source_only_packaging_block(row):
+            # DEFECT #1825: unit_sections tags a SOURCE reason only when .text is not
+            # byte-exact.  main:__init_data's '.init: candidate 168 B, retail 192 B
+            # [SOURCE: needs a source change whatever .text does]' is terminal but untagged
+            # by terminal_section_wall(), so it was consuming close trials with no handoff.
+            wall_class = "source-section"
+            lever = str(row.get("next_lever") or "")
+        elif CS.no_compiling_body_wall(row):
+            # DEFECT #2201 (auto203_202651): wall-atlas no-compiling-body (no
+            # candidate reproduces retail .text length) on size-unequal bodies.
+            # Record as terminal handoff so gated_source_walls() defers it until
+            # new evidence reopens the wall.
+            wall_class = "no-compiling-body"
+            lever = CS.no_compiling_body_wall_lever(row)
+        if wall_class is None:
+            continue
+        wall_ts = max(float(row["ts"] or 0.0), evidence.get(row["unit"], 0.0))
+        walls.append((row["unit"], wall_class, wave, wall_ts, row["seq_exact"],
+                      row["residual_blocks"], row.get("sha1"), row.get("compiler"),
+                      row.get("flags"), lever))
+
+    con = _con()
+    try:
+        if walls:
+            con.executemany(
+                "INSERT OR REPLACE INTO source_wall_handoff("
+                "unit, wall_class, wave, ts, seq_exact, residual_blocks, "
+                "built_sha1, compiler, flags, lever) VALUES (?,?,?,?,?,?,?,?,?,?)", walls)
+        # DEFECT #1921: one-shot handoff for units whose unchained-body lever was
+        # spent to a fixpoint.  Never replace a wall already published by a real
+        # predicate: that one names the more specific source edit.  ts is the
+        # declaration time, so evidence already in the ledger cannot reopen it;
+        # a NEW lane finding can, through gated_source_walls().
+        chronic_rows = []
+        try:
+            already = {r[0] for r in con.execute(
+                "SELECT unit FROM source_wall_handoff")}
+            for unit in sorted((set(chronic or ()) | set(extra_chronic)) - already):
+                try:
+                    c = con.execute(
+                        "SELECT seq_exact, sha1 FROM candidate WHERE unit=? "
+                        "ORDER BY ts DESC LIMIT 1", (unit,)).fetchone()
+                except sqlite3.Error:
+                    c = None
+                chronic_rows.append((
+                    unit, "repeat-unchained", wave, time.time(),
+                    float(c[0] or 0.0) if c else 0.0, 0,
+                    str(c[1] or "") if c else "", "", "",
+                    "unchained-body lever spent to a fixpoint at the same best "
+                    "tuple; needs a source rewrite"))
+        except sqlite3.Error:
+            chronic_rows = []  # a minimal unit-test schema has no handoff table
+        if chronic_rows:
+            con.executemany(
+                "INSERT OR REPLACE INTO source_wall_handoff("
+                "unit, wall_class, wave, ts, seq_exact, residual_blocks, "
+                "built_sha1, compiler, flags, lever) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                chronic_rows)
+        pruned = _prune_stale_source_walls(con)
+        con.commit()
+    finally:
+        con.close()
+    return {"wave": wave, "recorded": len(walls),
+            "chronic_deferred": len(chronic_rows), "pruned": pruned,
+            "walls": [(w[0], w[1]) for w in walls]
+             + [(w[0], w[1]) for w in chronic_rows]}
 
 
 def main(argv: list[str]) -> int:
@@ -682,9 +1350,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--window-clear", action="store_true",
                     help="release the locked window and return to the whole frontier")
     ap.add_argument("--order", default="size-asc",
-                    choices=["size-asc", "size-desc", "value", "sample", "model", "p",
-                             "best", "worst"],
-                    help="forwarded to the factory; `p` ranks by P(install)")
+                    choices=["size-asc", "size-desc", "value", "sample", "shuffled",
+                             "model", "p", "close", "best", "worst"],
+                    help="forwarded to the factory; `p` ranks by P(install); `close` ranks "
+                         "by live close-cell count with P(install) tiebreak; `shuffled` "
+                         "takes a fresh wave-seeded permutation each pass")
     ap.add_argument("--no-lane-scope", action="store_true", dest="no_lane_scope",
                     help="skip the small lane-scoped pass that runs before every global pass, "
                          "so each pass is exactly the requested --limit sweep")
@@ -703,12 +1373,29 @@ def main(argv: list[str]) -> int:
                     help="report coverage, heartbeat, and whether the running pass is stale")
     ap.add_argument("--forever", action="store_true",
                     help="ignore the matched-bytes stopping condition")
+    ap.add_argument("--while-progress", action="store_true",
+                    help="run pass after pass while each pass improves an objective tuple or "
+                         "closes a new unit; on the FIRST pass that does neither, print a "
+                         "'nothing improved or closed' report and exit")
+    ap.add_argument("--revive-on-dry", action="store_true",
+                    help="IGNORED under --while-progress, kept only for command compatibility; "
+                         "the first dry pass stops so the operator can diagnose, repair, and "
+                         "restart instead of spending more budget inside the same campaign")
+    ap.add_argument("--max-dry-revives", type=int, default=3,
+                    help="IGNORED under --while-progress; retained only so existing command "
+                         "lines keep parsing")
     ap.add_argument("--prune-hours", type=float, default=6.0,
                     help="how often the supervisor bounds the raw-evidence tables")
     ap.add_argument("--keep-days", type=float, default=0.5,
                     help="age window passed to db_prune when it runs (permute tables)")
     ap.add_argument("--max-rows", type=int, default=8000000,
                     help="hard row cap passed to db_prune for permute_word (0 = age-only)")
+    ap.add_argument("--keep-src-days", type=float, default=30.0,
+                    help="source-body retention passed to db_prune; close-frontier bodies "
+                         "are protected regardless of this window (defect #1555)")
+    ap.add_argument("--prune-wall-seconds", type=float, default=120.0,
+                    help="wall-clock budget passed to db_prune so a prune cannot outlive a "
+                         "factory pass (defect #1549)")
     ap.add_argument("--adopt-wait", type=float, default=1800.0,
                     help="seconds to wait for an orphaned candidate_factory on the same "
                          "wave before starting a second one (never kills it)")
@@ -789,12 +1476,15 @@ def main(argv: list[str]) -> int:
         index = 0
         while True:
             cov = coverage()
-            if not a.forever and cov["complete"]:
+            if not (a.forever or a.while_progress) and cov["complete"]:
                 print(json.dumps({"stop": "every byte of code is matched", **cov}, indent=1),
                       flush=True)
                 return 0
             index += 1
             beat("starting", index, "", "pass starting")
+            # Refresh the P(install) ordering snapshot before the pass reads it, so
+            # `--order p` means the measured-best order rather than the body fallback.
+            _snapshot_refresh_if_stale(index)
             # Bound the raw per-trial tables on a timer (see _prune_start): a prune now
             # runs alongside the pass it used to delay, never instead of it.
             _prune_start(a, index)
@@ -808,6 +1498,65 @@ def main(argv: list[str]) -> int:
             print(json.dumps(row, indent=1), flush=True)
             if a.once or (a.max_passes and index >= a.max_passes):
                 return 0
+            if a.while_progress:
+                prog = pass_progress(row["wave"], row["started"])
+                print(json.dumps({"pass_progress": prog}, indent=1), flush=True)
+                notice = row.get("selection_exhaustion") or {}
+                chronic = list(row.get("chronic_repeat_deferred") or ())
+                for unit in notice.get("chronic_repeat_deferred") or ():
+                    if unit not in chronic:
+                        chronic.append(unit)
+                walls = record_source_walls(row["wave"], chronic=chronic)
+                print(json.dumps({"source_walls": walls}, indent=1), flush=True)
+                try:
+                    st = json.loads(STATE.read_text())
+                except (OSError, ValueError):
+                    st = {}
+                st["last_progress"] = prog
+                try:
+                    STATE.write_text(json.dumps(st, indent=1) + "\n")
+                except OSError:
+                    pass
+                # DEFECT #1885: --while-progress is authoritative.  The first pass that
+                # improves/closes nothing returns control to the operator; repairing the gate
+                # inside the same campaign hid the point at which diagnosis was required.
+                # One stop row carries every gate signal so the next repair does not need log
+                # archaeology.  Lever spend is diagnostic only (2026-11-28 requirement).
+                if not prog["progress"]:
+                    gate = dry_stop_for_exhaustion(row) or notice
+                    skipped = row.get("skipped_claimed")
+                    if skipped is None and isinstance(gate, dict):
+                        skipped = gate.get("skipped_claimed", 0)
+                    # DEFECT #1959: claim starvation is not information exhaustion.  The
+                    # lanes hold the whole open pool, so a default sweep selects nothing
+                    # even though the factory can work those units with --include-claimed.
+                    # Retry the NEXT pass with the flag rather than stopping here; an
+                    # already-flagged dry pass still stops (claim_starved_retry -> None).
+                    retry = claim_starved_retry(a, gate)
+                    if retry is not None:
+                        live = gate.get("live_claims") if isinstance(gate, dict) else None
+                        print(json.dumps({"claim_starved_retry": True, "pass": index,
+                                          "wave": row["wave"], "live_claims": live,
+                                          "reason": "claim-starved dry pass; retrying "
+                                                    "with --include-claimed"}, indent=1),
+                              flush=True)
+                        beat("retrying", index, row["wave"],
+                             "claim-starved dry pass; retrying with --include-claimed")
+                        a = retry
+                        continue
+                    reason = (f"nothing improved or closed in pass {index} "
+                              f"(wave {row['wave']}): material_gains=0, "
+                              f"new_installable=0, new_units=0, lever_spend="
+                              f"{prog['lever_spend']}, unchanged={prog['same']}, "
+                              f"losses={len(prog['losses'])}")
+                    print(reason, flush=True)
+                    print(json.dumps({"stop": "no progress", "pass": index,
+                                      "wave": row["wave"], "reason": reason,
+                                      **prog, "selection_exhaustion": gate,
+                                      "skipped_claimed": skipped}, indent=1), flush=True)
+                    beat("stopped", index, row["wave"], reason[:200])
+                    return 0
+                continue
             if row["changed"]:
                 continue          # the database moved: another pass is worth it at once
             # Nothing new yet. Sleep `--interval` (default 60 s) and then run ANOTHER pass

@@ -3806,6 +3806,103 @@ def check_uncapped_starved_pass_runs_the_lever_seeder():
     con.close()
 
 
+def check_forced_whole_corpus_pass_still_seeds_walled_cells():
+    """#2254: `--force` must not suppress the only lever that can move a wall.
+
+    auto249_075250 (2026-12-02) ran the supervisor's `--no-window` command, which forwards
+    `--force`: 737 open units, 59,397.9 CPU-s, 28,360 compiles, 0 installs.  The wall gate
+    was off by design, but the same flag also disabled both seeders while 492 units were
+    published walls and 458 still owned a seedable incumbent body.  A forced whole-corpus
+    pass must still be allowed to ask for a wall seed; an ordinary forced request without
+    `--seed-wall` keeps the old no-seed contract.
+    """
+    import contextlib
+    import io
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0, sha1 TEXT, path TEXT,"
+        " built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    for i in range(6):
+        name = f"__forced_seed_{i}_2254_test"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        con.execute(
+            "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable,built) "
+            "VALUES ('w1',?,?,0,90.0,1,0,1)", (f"main:{name}", now))
+        con.execute("INSERT INTO candidate_wave VALUES ('w1',1,0,?,?,1.0)",
+                    (now - 60, now))
+    wall = "main:__forced_seed_wall_2254_test"
+    con.execute("INSERT INTO unit VALUES ('main','__forced_seed_wall_2254_test','asm',100,1)")
+
+    captured: list[list[str]] = []
+
+    def _piece(connection, units, wave, log=True):
+        captured.append(list(units))
+        return []
+
+    saved = (CF._units_with_unchained_bodies, CF._wave_shuffle_key,
+             CF.spendable_information_frontier_units, CF.stored_cell_lever_seed,
+             CF.piece_lever_seed, CF._piece_corpus_seed_order, CF._wall_seed_order,
+             CF._stored_cell_seed_order, CF.chronic_repeat_units, CF._fixer_mtimes,
+             CF.gated_source_walls, CF.terminal_bag_source_walls,
+             CF._ladder_saturated_units)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = lambda wave, unit: b"\0\0\0\0"
+    CF.spendable_information_frontier_units = lambda con_, last, remeasured=None: set()
+    CF.stored_cell_lever_seed = lambda *a, **k: []
+    CF._stored_cell_seed_order = lambda con_, walls, bag_walls=None: []
+    CF._wall_seed_order = lambda con_, walls: [wall] if wall in walls else []
+    CF._piece_corpus_seed_order = lambda con_, units: list(units)
+    CF.piece_lever_seed = _piece
+    CF.chronic_repeat_units = lambda con_: set()
+    CF.gated_source_walls = lambda con_, composition=None: {wall}
+    CF.terminal_bag_source_walls = lambda con_, walls=None: set()
+    CF._ladder_saturated_units = lambda con_: set()
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    try:
+        def _run(seed_wall: bool):
+            args = argparse.Namespace(
+                status="all", class_=None, module=None, order="p",
+                wave=f"forced_seed_2254_{int(seed_wall)}", force=True,
+                seed_wall=seed_wall, include_claimed=True, limit=0,
+                no_reopen=True, plan=False, log_reopen=False, workers=12)
+            with contextlib.redirect_stdout(io.StringIO()):
+                return CF.select_units(con, args)
+
+        selected = _run(True)
+        assert captured, "a forced whole-corpus pass must run the wall seeder"
+        assert wall in captured[0], captured[0]
+        assert wall in {f"{r['module']}:{r['name']}" for r in selected}, selected
+        captured.clear()
+        _run(False)
+        assert not captured, "plain --force keeps the old no-seed contract"
+    finally:
+        (CF._units_with_unchained_bodies, CF._wave_shuffle_key,
+         CF.spendable_information_frontier_units, CF.stored_cell_lever_seed,
+         CF.piece_lever_seed, CF._piece_corpus_seed_order, CF._wall_seed_order,
+         CF._stored_cell_seed_order, CF.chronic_repeat_units, CF._fixer_mtimes,
+         CF.gated_source_walls, CF.terminal_bag_source_walls,
+         CF._ladder_saturated_units) = saved
+    con.close()
+
+
 def check_corpus_ranking_does_not_demote_selected_seed_cells():
     """#2229: the corpus-ranked piece pool must keep the selected cells at its head.
 
