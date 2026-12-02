@@ -843,6 +843,8 @@ HOT_PARTIAL_INDEXES = (
 # early-returns on an old stamp would leave the live DB sorting forever.
 HOT_RANK_INDEXES = (
     ("candidate", "candidate_rank",
+     ("unit", "asm_block", "size_equal", "multiset_equal", "seq_exact",
+      "folded_exact", "ts"),
      "CREATE INDEX IF NOT EXISTS candidate_rank ON candidate("
      "unit, COALESCE(asm_block,0), size_equal DESC, multiset_equal DESC, "
      "COALESCE(seq_exact,-1) DESC, COALESCE(folded_exact,-1) DESC, ts DESC)"),
@@ -874,11 +876,22 @@ def _ensure_hot_partial_indexes(conn: sqlite3.Connection) -> None:
     DEFECT #2259: the same stamped DDL carries `HOT_RANK_INDEXES` - the index behind the
     `best_candidate` window ORDER BY.  It is not partial, but it has the same contract:
     a live DB that keeps an old stamp would keep sorting every unit's candidate rows.
+    Unlike a partial index it names columns a reduced test fixture may not declare, so it
+    is built only when the table exposes all of them; `test_best_candidate_rank_index`
+    builds the real `candidate` shape and proves the live schema gets the index.
     """
-    for table, name, ddl in HOT_PARTIAL_INDEXES + HOT_RANK_INDEXES:
+    for table, name, ddl in HOT_PARTIAL_INDEXES:
         have = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
                             (table,)).fetchone()
         if have:
+            conn.execute(ddl)
+    for table, name, columns, ddl in HOT_RANK_INDEXES:
+        have = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                            (table,)).fetchone()
+        if not have:
+            continue
+        present = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if set(columns) <= present:
             conn.execute(ddl)
 
 
