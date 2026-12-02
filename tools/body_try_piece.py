@@ -16,10 +16,14 @@ body of the same unit.
 This tool globs out exactly that:
 
   1. compile the BASE body with -g and map every source line to the word range it owns;
-  2. for every word where the base differs from retail, look at each DONOR body (an
-     already-measured body of the same unit, nearest first) at the SAME offset;
-  3. a donor word that equals retail's word names a donor LINE that reproduces it;
-  4. offer those lines as replacements for the base line that owns the offset, and let
+  2. align the base's words to retail's and keep only the retail words no base word covers -
+     a positional compare calls every word after an inserted instruction wrong, which is
+     how a 99 %-sequence body was reported as 167 residual words;
+  3. for each of those words look at each DONOR body (an already-measured body of the same
+     unit, nearest first), aligned to retail, so a donor that is right at a different offset
+     still counts;
+  4. a donor word that equals retail's word names a donor LINE that reproduces it;
+  5. offer those lines as replacements for the base line that owns the word, and let
      `piece_edit`'s variant mode compile and rank them.
 
 `-g` is measurement-neutral (CodeWarrior emits the same .text with and without it), and the
@@ -75,13 +79,19 @@ def _connect():
 
 
 def _pmap(text: str, unit: str, compiler: str | None, flags: list[str] | None,
-          suffix: str, tag: str):
-    """Compile with -g and return (line -> (start, end), words, retail words, pieces)."""
+          suffix: str, tag: str, post: str = ""):
+    """Compile with -g and return (line -> (start, end), words, retail words, pieces).
+
+    `post` is not optional decoration: a gated wall's stored tuple belongs to the
+    POST-CHAINED object.  Mapping the raw compile asks "which line owns this wrong word"
+    about a word the post chain already fixed, so the plan spends the seed budget on lines
+    that are not the defect (`main:auto_fn_8003F224_text`: raw 77.34 %, stored 99.15 %).
+    """
     from handlers import piece as P  # noqa: PLC0415
     import match as M  # noqa: PLC0415
 
     module, name = unit.split(":", 1)
-    out, _stage = P._build(unit, module, name, text, compiler, flags, "", tag, suffix)
+    out, _stage = P._build(unit, module, name, text, compiler, flags, post or "", tag, suffix)
     if not out.get("built"):
         return None, (out.get("error") or "compile failed")[:300]
     obj = Path(out["obj"])
@@ -103,7 +113,7 @@ def _donors(unit: str, base_sha: str, limit: int) -> list[dict]:
     try:
         rows = con.execute(
             """SELECT w.sha1, w.src, MAX(m.seq_exact) seq, MAX(m.compiler) compiler,
-                      MAX(m.flags) flags
+                      MAX(m.flags) flags, MAX(m.post) post
                  FROM w_cand_src w
                  JOIN body_measure m ON m.unit=w.unit AND m.sha1=w.sha1
                 WHERE w.unit=? AND w.sha1<>?
@@ -117,6 +127,71 @@ def _donors(unit: str, base_sha: str, limit: int) -> list[dict]:
 
 def _suffix(text: str) -> str:
     return ".cp" if ('extern "C"' in text or "\nclass " in text) else ".c"
+
+
+def _line_at(spans: dict[int, tuple[int, int]], offset: int) -> int | None:
+    """The source line that owns `offset`, tolerating a gap before the first record."""
+    best = None
+    for line, (start, end) in spans.items():
+        if start <= offset < end:
+            return line
+        if start <= offset and (best is None or start > spans[best][0]):
+            best = line
+    return best
+
+
+def _alignment_gaps(bw: bytes, rw: bytes, spans: dict[int, tuple[int, int]]
+                    ) -> list[tuple[int, int | None]]:
+    """[(retail index, base line)] for every retail word the base body does not match.
+
+    The old plan walked offsets in lockstep (`bw[off:off+4] != rw[off:off+4]`) and so, on a
+    body that is 99 % sequence-exact but has one word inserted, named 167 wrong words where
+    retail is missing 8: every later word is compared against the wrong neighbour.  The plan
+    then spent its donor budget replacing lines that already matched retail.  Align first,
+    and ask only about retail words no candidate word covers -- the words the tuple itself
+    still counts as wrong.
+    """
+    from handlers import piece as P  # noqa: PLC0415
+
+    ca, cb, blocks, _ma, mb = P._aligned_words(bw, rw)
+    if not cb:
+        return []
+    same_size = len(ca) == len(cb)
+    gaps: list[tuple[int, int | None]] = []
+    for j in range(len(cb)):
+        if j in mb:
+            continue
+        if j < len(ca) and ca[j] == cb[j]:
+            continue  # the body already emits retail's word here; the LCS matched it elsewhere
+        if same_size:
+            index = min(j, len(ca) - 1)
+        else:
+            # Where retail's word belongs in the body: the next matching block's candidate
+            # start is the first instruction AFTER the hole, so its line has to emit it.
+            index = len(ca) - 1
+            for i2, j2, _n in blocks:
+                if j2 > j:
+                    index = i2 if i2 < len(ca) else len(ca) - 1
+                    break
+        gaps.append((j, _line_at(spans, max(0, index) * 4)))
+    return gaps
+
+
+def _retail_to_donor(dw: bytes, rw: bytes) -> dict[int, int]:
+    """retail word index -> donor word index, from the donor's own alignment to retail.
+
+    A donor that is right at a different offset is still a donor.  The old code required the
+    donor word at the SAME offset, which is why a near body that merely shifted by one
+    instruction contributed nothing.
+    """
+    from handlers import piece as P  # noqa: PLC0415
+
+    _dca, _dcb, blocks, _dma, _dmb = P._aligned_words(dw, rw)
+    r2d: dict[int, int] = {}
+    for i2, j2, n2 in blocks:
+        for k in range(n2):
+            r2d[j2 + k] = i2 + k
+    return r2d
 
 
 def analyse(unit: str, best_path: str | None = None, donors: int = 4) -> dict:
@@ -139,54 +214,50 @@ def analyse(unit: str, best_path: str | None = None, donors: int = 4) -> dict:
         flags = json.loads(flags) if isinstance(flags, str) and flags.startswith("[") else flags
     except Exception:  # noqa: BLE001
         flags = None
-    bmap, err = _pmap(text, unit, compiler, flags, _suffix(text), "basetry")
+    post = str(base.get("post") or "")
+    bmap, err = _pmap(text, unit, compiler, flags, _suffix(text), "basetry", post)
     if bmap is None:
         return {"unit": unit, "error": f"base does not compile: {err}"}
     bw, rw = bmap["words"], bmap["retail"]
     lines = text.splitlines()
     base_sha = base.get("sha1") or ""
-    diffs = [off for off in range(0, min(len(bw), len(rw)), 4)
-             if bw[off:off + 4] != rw[off:off + 4]]
+    gaps = _alignment_gaps(bw, rw, bmap["spans"])
     plan: dict[int, dict] = {}
     for d in _donors(unit, base_sha, donors):
         if not (d.get("src") or "").strip():
             continue
         dmap, _e = _pmap(d["src"], unit, d.get("compiler"), None,
-                         _suffix(d["src"]), "donortry")
+                         _suffix(d["src"]), "donortry", str(d.get("post") or ""))
         if dmap is None:
             continue
         dtext = d["src"].splitlines()
         dw = dmap["words"]
-        for off in diffs:
-            if off + 4 > len(dw):
-                continue
-            if dw[off:off + 4] != rw[off:off + 4]:
-                continue        # this donor is not right here either
-            owner = None
-            for ln, (s, e) in dmap["spans"].items():
-                if s <= off < e:
-                    owner = ln
-                    break
+        r2d = _retail_to_donor(dw, rw)
+        for j, bln in gaps:
+            di = r2d.get(j)
+            if di is None or di * 4 + 4 > len(dw):
+                continue        # this donor does not have retail's word at all
+            owner = _line_at(dmap["spans"], di * 4)
             if not owner or not (0 < owner <= len(dtext)):
                 continue
             dline = dtext[owner - 1].strip()
             if not dline:
                 continue
-            for bln, (s, e) in bmap["spans"].items():
-                if s <= off < e:
-                    if not (0 < bln <= len(lines)) or lines[bln - 1].strip() == dline:
-                        break
-                    slot = plan.setdefault(bln, {"line": bln,
-                                                 "text": lines[bln - 1].strip(),
-                                                 "variants": [],
-                                                 "words": []})
-                    if dline not in slot["variants"]:
-                        slot["variants"].append(dline)
-                        slot["words"].append(f"{off:#x}")
-                    break
+            if not bln or not (0 < bln <= len(lines)):
+                continue
+            if lines[bln - 1].strip() == dline:
+                continue
+            slot = plan.setdefault(bln, {"line": bln,
+                                         "text": lines[bln - 1].strip(),
+                                         "variants": [],
+                                         "words": []})
+            if dline not in slot["variants"]:
+                slot["variants"].append(dline)
+                slot["words"].append(f"{j * 4:#x}")
     return {"unit": unit, "base": src, "words": len(rw) // 4,
-            "residual_words": len(diffs), "plan": sorted(plan.values(),
-                                                         key=lambda p: -len(p["variants"]))}
+            "compiler": compiler, "flags": flags, "post": post,
+            "residual_words": len(gaps), "plan": sorted(plan.values(),
+                                                        key=lambda p: -len(p["variants"]))}
 
 
 def index(unit: str, best_path: str | None = None) -> dict:
@@ -201,7 +272,8 @@ def index(unit: str, best_path: str | None = None) -> dict:
         return {"unit": unit, "error": f"body missing: {src}"}
     text = (ROOT / src).read_text(errors="replace")
     m, err = _pmap(text, unit, (row["compiler"] if row else None),
-                   None, _suffix(text), "indextry")
+                   None, _suffix(text), "indextry",
+                   str((row["post"] if row else "") or ""))
     if m is None:
         return {"unit": unit, "error": err}
     lines = text.splitlines()
@@ -291,40 +363,42 @@ def glob_plan(unit: str, base: dict, limit: int = 6) -> list[dict]:
     text = (ROOT / base["base"]).read_text(errors="replace")
     lines = text.splitlines()
     m, err = _pmap(text, unit, base.get("compiler"), base.get("flags"),
-                   _suffix(text), "globtry")
+                   _suffix(text), "globtry", str(base.get("post") or ""))
     if m is None:
         return []
     bw, rw = m["words"], m["retail"]
     plan: dict[int, dict] = {}
-    for off in range(0, min(len(bw), len(rw)), 4):
-        if bw[off:off + 4] == rw[off:off + 4]:
+    for j, bln in _alignment_gaps(bw, rw, m["spans"]):
+        if j * 4 + 4 > len(rw):
             continue
-        word = rw[off:off + 4].hex()
+        word = rw[j * 4:j * 4 + 4].hex()
         hits = glob_word(word, limit, _suffix(text))
-        if not hits:
+        if not hits or not bln or not (0 < bln <= len(lines)):
             continue
-        for bln, (s, e) in m["spans"].items():
-            if not (s <= off < e):
+        slot = plan.setdefault(bln, {"line": bln, "text": lines[bln - 1].strip(),
+                                     "variants": [], "words": []})
+        for h in hits:
+            t = (h.get("text") or "").strip()
+            if not t or t == lines[bln - 1].strip() or t in slot["variants"]:
                 continue
-            if not (0 < bln <= len(lines)):
-                break
-            slot = plan.setdefault(bln, {"line": bln, "text": lines[bln - 1].strip(),
-                                         "variants": [], "words": []})
-            for h in hits:
-                t = (h.get("text") or "").strip()
-                if not t or t == lines[bln - 1].strip() or t in slot["variants"]:
-                    continue
-                # Only a STATEMENT can replace a statement: a declaration or control
-                # keyword borrowed from another unit would not compile here.
-                if t.endswith((";", "}", "{")) or "(" in t:
-                    slot["variants"].append(t)
-                    slot["words"].append(f"{off:#x}")
-            break
+            # Only a STATEMENT can replace a statement: a declaration or control
+            # keyword borrowed from another unit would not compile here.
+            if t.endswith((";", "}", "{")) or "(" in t:
+                slot["variants"].append(t)
+                slot["words"].append(f"{j * 4:#x}")
     return sorted(plan.values(), key=lambda p: -len(p["variants"]))
 
 
-def try_plan(unit: str, plan: list[dict], limit: int = 8) -> dict:
-    """Compile the planned replacements with piece_edit and keep what improves."""
+def try_plan(unit: str, plan: list[dict], limit: int = 8,
+             compiler: str | None = None, flags: list[str] | None = None,
+             post: str = "") -> dict:
+    """Compile the planned replacements with piece_edit and keep what improves.
+
+    The recipe is the INCUMBENT's, not the unit default: a wall's tuple belongs to its
+    compiler/flags/post chain, so measuring a donor edit raw answers a question nobody
+    asked (DEFECT #1944, measured again here: a post-chained 99.15 % body re-measures at
+    77 % raw, which makes every donor look like a regression).
+    """
     from handlers import piece as P  # noqa: PLC0415
     out = []
     for slot in plan[:limit]:
@@ -333,6 +407,7 @@ def try_plan(unit: str, plan: list[dict], limit: int = 8) -> dict:
             continue
         try:
             res = P.piece_edit(unit, line=slot["line"], variants=variants,
+                               compiler=compiler, flags=flags, post=post,
                                limit=len(variants))
         except Exception as exc:  # noqa: BLE001
             out.append({"line": slot["line"], "error": f"{type(exc).__name__}: {exc}"})
@@ -379,9 +454,13 @@ def main(argv: list[str]) -> int:
     if a.glob_plan:
         plan["glob"] = glob_plan(a.unit, plan)
         if a.tries and not a.dry_run:
-            plan["attempt"] = try_plan(a.unit, plan["glob"], a.tries)
+            plan["attempt"] = try_plan(a.unit, plan["glob"], a.tries,
+                                       plan.get("compiler"), plan.get("flags"),
+                                       str(plan.get("post") or ""))
     elif a.tries and not a.dry_run:
-        plan["attempt"] = try_plan(a.unit, plan["plan"], a.tries)
+        plan["attempt"] = try_plan(a.unit, plan["plan"], a.tries,
+                                   plan.get("compiler"), plan.get("flags"),
+                                   str(plan.get("post") or ""))
     print(json.dumps(plan, indent=1)[:20000])
     return 0
 

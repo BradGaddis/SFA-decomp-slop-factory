@@ -34,6 +34,7 @@ unit is compiled through prepare_candidate.  No build_tree/configure/ninja/link/
 """
 from __future__ import annotations
 
+import difflib
 import re
 import struct
 from pathlib import Path
@@ -233,6 +234,133 @@ def _registers(text: str) -> list[int]:
     return sorted({int(m.group(1)) for m in _REGISTER.finditer(text or "")})
 
 
+def _aligned_words(a: bytes, b: bytes):
+    """(cand_words, retail_words, blocks, matched_cand, matched_retail) by sequence align.
+
+    `body_report._exact` -- the measure every lane quotes as "sequence-exact" -- is the
+    fraction of words that sit in a `difflib` matching block.  The map must use the SAME
+    alignment or the two numbers contradict each other: measured on
+    `main:auto_fn_8003F224_text`, a post-chained body stored at 99.15 % seq reported 77
+    positional residual words, so 2 of every 3 lines the map called hot were already right
+    and the lane rewrote them for nothing.
+
+    `autojunk=False` is not optional: at 200+ words difflib treats every element that recurs
+    in >1 % of the sequence as junk, and on PowerPC that is `blr`, `nop` and every shared
+    load/store, so the LCS would drop real matches.  `_exact` disables it for this reason.
+    """
+    ca = [a[i:i + 4] for i in range(0, len(a) - 3, 4)]
+    cb = [b[i:i + 4] for i in range(0, len(b) - 3, 4)]
+    sm = difflib.SequenceMatcher(None, ca, cb, autojunk=False)
+    blocks = sm.get_matching_blocks()
+    matched_a: set[int] = set()
+    matched_b: set[int] = set()
+    for i, j, n in blocks:
+        matched_a.update(range(i, i + n))
+        matched_b.update(range(j, j + n))
+    return ca, cb, blocks, matched_a, matched_b
+
+
+def _aligned_attribution(a: bytes, b: bytes, records: list[dict],
+                         texts: list[str] | None = None) -> dict:
+    """Per source line: the words that are wrong, extra, or missing under alignment.
+
+    A positional compare (word i of the candidate against word i of retail) is only valid
+    while the two streams are in step.  The moment one word is inserted or deleted every
+    later word is reported as wrong -- exactly the failure `word i` diffing has, one level
+    down.  This aligns first (`difflib.get_opcodes`) and then charges each unmatched word to
+    the source line that owns it, so `residual` agrees with
+    `body_report.metrics()["seq_exact"]` instead of overstating it by an order of magnitude.
+
+    Returns `{"classes": {line: {class: n}}, "extra": ..., "missing": ..., "matched",
+    "words", "shifted"}`.  `classes` are wrong words whose line exists; `extra` are
+    candidate words retail does not have; `missing` are retail words no candidate word
+    matches (charged to the line at the alignment hole -- the line that has to emit it);
+    `shifted` are equal words the LCS matched elsewhere, which are not a defect.
+    """
+    ca, cb, _blocks, matched_a, _matched_b = _aligned_words(a, b)
+    if not ca:
+        return {"classes": {}, "extra": {}, "missing": {}, "matched": 0, "words": 0,
+                "shifted": 0}
+    texts = texts or []
+
+    def line_at(index: int) -> int | None:
+        if not records:
+            return None
+        index = max(0, min(index, len(ca) - 1))
+        return _line_for(records, index * 4)
+
+    def _add(bucket: dict, line, cls: str) -> None:
+        per = bucket.setdefault(line, {})
+        per[cls] = per.get(cls, 0) + 1
+
+    classes: dict = {}
+    extra: dict = {}
+    missing: dict = {}
+    registers: dict = {}
+    shifted = 0
+    # `get_opcodes` is the part of the alignment a positional compare cannot express.
+    # difflib tags are relative to the FIRST sequence: 'delete' means `a` (the candidate)
+    # has words `b` (retail) does not; 'insert' means retail has words the body lacks.
+    sm = difflib.SequenceMatcher(None, ca, cb, autojunk=False)
+    opcodes = sm.get_opcodes()
+    unmatched_c = [i for tag, i1, i2, _j1, _j2 in opcodes if tag != "equal"
+                   for i in range(i1, i2)]
+    unmatched_r = [j for tag, _i1, _i2, j1, j2 in opcodes if tag != "equal"
+                   for j in range(j1, j2)]
+    if len(unmatched_c) == len(unmatched_r) and unmatched_c:
+        # Same number of words on both sides: a pure substitution set, so pair them in
+        # order.  Walking the opcodes instead would report a moved word as one wrong word
+        # PLUS one extra and one hole, which triples a residual that is one instruction
+        # wide.
+        for i, j in zip(unmatched_c, unmatched_r):
+            if ca[i] == cb[j]:
+                shifted += 1
+                continue
+            line = line_at(i)
+            _add(classes, line,
+                 word_class(int.from_bytes(ca[i], "big"), int.from_bytes(cb[j], "big")))
+            if line is not None:
+                registers[line] = sorted(set(registers.get(line, [])) | set(
+                    _registers(texts[i] if i < len(texts) else "")))
+        return {"classes": classes, "extra": extra, "missing": missing,
+                "registers": registers, "matched": len(matched_a), "words": len(ca),
+                "shifted": shifted}
+    for tag, i1, i2, j1, j2 in opcodes:
+        if tag == "equal":
+            continue
+        if tag == "delete":
+            for i in range(i1, i2):
+                _add(extra, line_at(i), "extra")
+            continue
+        if tag == "insert":
+            for _j in range(j1, j2):
+                _add(missing, line_at(i1), "missing")
+            continue
+        paired = min(i2 - i1, j2 - j1)
+        for k in range(paired):
+            i, j = i1 + k, j1 + k
+            if ca[i] == cb[j]:
+                # Same word, matched to a different retail copy: a moved instruction, not a
+                # wrong one.  Counting it as residual sent the lane after a line that
+                # already reproduces retail's word.
+                shifted += 1
+                continue
+            cls = word_class(int.from_bytes(ca[i], "big"), int.from_bytes(cb[j], "big"))
+            line = line_at(i)
+            _add(classes, line, cls)
+            if line is not None:
+                registers[line] = sorted(set(registers.get(line, [])) | set(
+                    _registers(texts[i] if i < len(texts) else "")))
+        for i in range(i1 + paired, i2):
+            _add(extra, line_at(i), "extra")
+        for _j in range(j1 + paired, j2):
+            _add(missing, line_at(min(i2, len(ca) - 1)), "missing")
+    return {"classes": classes, "extra": extra, "missing": missing,
+            "registers": registers, "matched": len(matched_a), "words": len(ca),
+            "shifted": shifted}
+
+
+
 def _instructions(obj) -> list[str]:
     try:
         import insn_diff  # noqa: PLC0415
@@ -315,9 +443,16 @@ def _line_for(records: list[dict], offset: int) -> int | None:
 
 
 def _pieces(obj, retail, records: list[dict], source_lines: list[str],
-            limit: int = 200, focus: str | None = None) -> tuple[list[dict], dict]:
+            limit: int = 200, focus: str | None = None,
+            align: bool = True) -> tuple[list[dict], dict]:
     a, b = _words(obj), _words(retail)
     texts = _instructions(obj)
+    # THE MAP IS ALIGNED, NOT POSITIONAL.  A word-at-offset compare is only meaningful while
+    # the two streams are in step; one inserted instruction shifts every later word and the
+    # map then calls 77 of 175 lines hot on a body that is 99.15 % sequence-exact.  Lanes
+    # rewrote those lines for nothing.  `_aligned_attribution` charges the unmatched words
+    # to the line that owns them, which is the same alignment `body_report._exact` scores.
+    aligned = _aligned_attribution(a, b, records, texts) if align and records else None
     # The MAP is about the candidate body: a body can be longer than retail and those words
     # still belong to a line. Comparing only the shared prefix silently dropped the tail.
     n = len(a) // 4
@@ -331,7 +466,8 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
         key = line if line is not None else -1
         piece = by_line.setdefault(key, {"line": key, "start": off, "end": off + 4,
                                          "words": 0, "classes": {}, "registers": [],
-                                         "extra": 0, "instructions": []})
+                                         "extra": 0, "pos_classes": {},
+                                         "pos_extra": 0, "instructions": []})
         piece["end"] = off + 4
         piece["words"] += 1
         if index < len(texts):
@@ -339,12 +475,30 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
         if wb is None:
             # Past retail's end: an extra word, not a different one. Counting it as residual
             # made the map disagree with every diff tool that compares the shared prefix.
-            piece["extra"] += 1
+            piece["pos_extra"] += 1
         elif wa != wb:
             cls = word_class(wa, wb)
-            piece["classes"][cls] = piece["classes"].get(cls, 0) + 1
+            piece["pos_classes"][cls] = piece["pos_classes"].get(cls, 0) + 1
             piece["registers"] = sorted(set(piece["registers"]) | set(
                 _registers(texts[index] if index < len(texts) else "")))
+    if aligned is not None:
+        for piece in by_line.values():
+            piece["classes"] = {}
+            piece["extra"] = 0
+            piece["missing"] = 0
+        for line, per in aligned["classes"].items():
+            piece = by_line.get(line if line is not None else -1)
+            if piece is not None:
+                piece["classes"] = dict(per)
+                piece["registers"] = aligned["registers"].get(line, [])
+        for line, per in aligned["extra"].items():
+            piece = by_line.get(line if line is not None else -1)
+            if piece is not None:
+                piece["extra"] = sum(per.values())
+        for line, per in aligned["missing"].items():
+            piece = by_line.get(line if line is not None else -1)
+            if piece is not None:
+                piece["missing"] = sum(per.values())
     out = []
     text_size = len(a)
     wanted = _FOCUS.get(focus or "", set())
@@ -354,6 +508,8 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
         if line and 0 < line <= len(source_lines):
             text = source_lines[line - 1].strip()
         residual = sum(piece["classes"].values())
+        positional = sum(piece["pos_classes"].values())
+        defect = residual + piece.get("missing", 0)
         body = " ".join(piece["instructions"]).lower()
         if piece["start"] == 0 and re.search(r"\b(stwu|mflr|stmw)\b", body):
             role = "prologue"
@@ -364,7 +520,7 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
         span = ((line, statement_span(source_lines, line)[1])
                 if line and 0 < line <= len(source_lines) else None)
         focus_residual = sum(count for cls, count in piece["classes"].items()
-                             if cls in wanted) if wanted else residual
+                             if cls in wanted) if wanted else defect
         out.append({
             "line": line if line and line > 0 else None,
             "span": span,
@@ -373,7 +529,9 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
                               for cls in piece["classes"] if cls in wanted or not wanted}),
             "source": text[:200], "role": role,
             "start": piece["start"], "end": piece["end"],
-            "words": piece["words"], "residual": residual, "extra": piece["extra"],
+            "words": piece["words"], "residual": residual, "defect": defect,
+            "missing": piece.get("missing", 0), "extra": piece.get("extra", 0),
+            "positional_residual": positional + piece["pos_extra"],
             "classes": piece["classes"], "registers": piece["registers"],
             "instructions": piece["instructions"][:6],
         })
@@ -392,13 +550,20 @@ def _pieces(obj, retail, records: list[dict], source_lines: list[str],
     # rank body lines first so the hottest line is usually the one worth rewriting.
     # `focus=register` is the question "which line chooses this register": it ranks lines by
     # the register-class residual only, instead of by every differing word.
-    key = "residual" if not _FOCUS.get(focus or "") else "focus_residual"
+    key = "defect" if not _FOCUS.get(focus or "") else "focus_residual"
     hot = sorted([p for p in out if p.get(key, 0) > 0],
                  key=lambda p: (p["role"] != "body", -p[key]))
     return out[:max(1, min(int(limit), 2000))], {
         "pieces": len(out), "hot": len(hot),
-        "residual_words": sum(p["residual"] for p in out),
+        "residual_words": sum(p["defect"] for p in out),
+        "missing_words": sum(p["missing"] for p in out),
         "extra_words": sum(p["extra"] for p in out),
+        "positional_residual_words": sum(p["positional_residual"] for p in out),
+        "aligned": aligned is not None,
+        "shifted_words": (aligned or {}).get("shifted", 0),
+        "seq_exact": (round(100.0 * (aligned or {}).get("matched", 0)
+                            / max((aligned or {}).get("words", 0), 1), 2)
+                      if aligned is not None else None),
         "focus": focus or "any",
         "hot_lines": [p["line"] for p in hot[:12] if p["line"]],
     }
