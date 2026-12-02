@@ -3055,12 +3055,25 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # can CREATE the new body a walled cell needs, so a forced whole-corpus pass may ask
     # for them explicitly.  The gate itself stays off: this set only feeds the seeders.
     force_seed = bool(getattr(args, "seed_wall", False) and getattr(args, "force", False))
-    seed_wall_pool: set[str] = set()
-    if force_seed:
+    # DEFECT #2256 (auto249_075250): the forced whole-corpus pass drops the wall gate for
+    # every stage, so the per-unit ladder still reaches the expensive last mile on cells the
+    # gate already proved terminal.  Measured: `post` ran 1,339 trials on gated wall cells
+    # for 17,231.3 CPU-s and 0 installs, the whole pass was 19,600 CPU-s of wall work for 0
+    # installs, and across auto249_201643/214241/075250 post spent ~47,000 CPU-s on wall
+    # cells for 0 installs while `prior` cost ~2,200 CPU-s and produced the only 2 installs.
+    # Keep the gate OFF (the operator asked for the sweep) but carry its verdict to the
+    # worker as a stage skip: a wall cell still pays prior/acquire/recipe/flags, which can
+    # produce a new body, and it does not pay the post chain or the shape/permute ladder
+    # unless a seeder published a body for it in THIS pass.  Explicit units and locked
+    # windows are decisions, not sweeps, and never get the skip.
+    forced_pass = bool(getattr(args, "force", False)) and not explicit and not windowed
+    wall_cells: set[str] = set()
+    if forced_pass:
         try:
-            seed_wall_pool = gated_source_walls(con)
-        except Exception:  # noqa: BLE001 - a seed hint must never stop a forced sweep
-            seed_wall_pool = set()
+            wall_cells = gated_source_walls(con)
+        except Exception:  # noqa: BLE001 - a skip hint must never stop a forced sweep
+            wall_cells = set()
+    seed_wall_pool: set[str] = wall_cells if force_seed else set()
     pool_before_wall_gate = len(rows)
     pool_after_wall_gate = len(rows)
     pool_names_wall = {f"{r['module']}:{r['name']}" for r in rows}
@@ -3980,6 +3993,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # body.  Offer the late cells the same stored-cell/seed ladder before returning.
     _late = [f"{r['module']}:{r['name']}" for r in out
              if f"{r['module']}:{r['name']}" not in _before_backfill]
+    _late_published: list[str] = []
     if _late:
         _late_published = reseed_backfilled_units(
             con, _late, wave_name, bag_walls,
@@ -4058,6 +4072,24 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         print(json.dumps({"kind": "chronic_repeat_deferred",
                           "units": sorted(chronic_deferred),
                           "wave": str(getattr(args, "wave", "") or "")}), flush=True)
+    # DEFECT #2256: hand the gate's wall verdict to the worker as a stage skip for the
+    # cells it proved terminal.  The seeder is the only mechanism that can CREATE the body
+    # a wall needs, so a cell whose body was published this pass (early, late backfill, or
+    # the seeded rows prepended above) keeps the full ladder and its last mile.
+    if forced_pass and wall_cells:
+        _fresh_bodies = set(seeded or ()) | set(_late_published or ())
+        _skip_stages = ["post", "shape"]
+        _skipped_units: list[str] = []
+        for row in out:
+            full = f"{row['module']}:{row['name']}"
+            if full in wall_cells and full not in _fresh_bodies:
+                row["skip_stages"] = list(_skip_stages)
+                _skipped_units.append(full)
+        if _skipped_units and getattr(args, "log_reopen", True):
+            print(json.dumps({"kind": "forced_pass_wall_stage_skip",
+                              "wave": wave_name,
+                              "units": len(_skipped_units),
+                              "stages": _skip_stages}), flush=True)
     return out
 
 
@@ -4403,6 +4435,7 @@ def worker(job: dict) -> dict:
             flag_budget=job.get("flag_budget", 5),
             compiler_budget=job.get("compiler_budget", 4),
             deep=job["deep"], jobs=job["jobs"], rounds=job.get("rounds", 2),
+            skip_stages=job.get("skip_stages") or None,
             priors=job.get("priors") or {},
             allow_claimed=bool(job.get("allow_claimed")))
     except Exception as exc:  # noqa: BLE001 - one bad unit must not kill the wave
@@ -5087,6 +5120,11 @@ def main(argv: list[str]) -> int:
     # selected lazily by ClaimReserveQueue when a worker actually reports a claim race, so
     # a no-race pass never doubles its queue.
     queued_full = full
+    # DEFECT #2256: the selection tags the gate-verified wall cells it wants swept WITHOUT
+    # the last-mile chain (see select_units).  The tag has to survive the trip through the
+    # ProcessPoolExecutor, so carry it on the job rather than on the row.
+    _skip_by_unit = {f"{u['module']}:{u['name']}": list(u.get("skip_stages") or [])
+                     for u in units if u.get("skip_stages")}
     now = time.time()
     con.execute(
         "INSERT INTO candidate_wave(wave, started, units, params_json) VALUES (?,?,?,?) "
@@ -5106,6 +5144,7 @@ def main(argv: list[str]) -> int:
                      # lane-scoped pass (which WANTS claimed units) from a default sweep.
                      "include_claimed": bool(getattr(a, "include_claimed", False)),
                      "reserve_units": 0, "reserve_mode": "reactive",
+                     "skip_stages_units": len(_skip_by_unit),
                      "queued_units": len(queued_full)})))
     con.commit()
 
@@ -5125,6 +5164,10 @@ def main(argv: list[str]) -> int:
                 # this the worker answered "claimed by lane X" and a 4-unit scoped pass
                 # did nothing.
                 "allow_claimed": bool(a.include_claimed),
+                # DEFECT #2256: gate-verified wall cells on a forced pass skip the
+                # last-mile stages (and the shape/permute ladder) unless a seeder
+                # published a new body for them in this pass.
+                "skip_stages": list(_skip_by_unit.get(unit) or []),
                 "priors": {"by_unit": {unit: (p.get("by_unit") or {}).get(unit, {})},
                            "yield": p.get("yield") or {}}}
 

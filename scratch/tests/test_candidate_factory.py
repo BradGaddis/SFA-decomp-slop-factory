@@ -3903,6 +3903,190 @@ def check_forced_whole_corpus_pass_still_seeds_walled_cells():
     con.close()
 
 
+def _forced_pass_fixture(wall: str = "main:__forced_skip_wall_2256_test"):
+    """In-memory selection fixture shared by the #2256 regressions."""
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    for ddl in (
+        "CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT, functions INT)",
+        "CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT, seq_exact REAL,"
+        " size_equal INT, installable INT, asm_block INT DEFAULT 0, sha1 TEXT, path TEXT,"
+        " built INT DEFAULT 0)",
+        "CREATE TABLE candidate_wave(wave TEXT, units INT, installable INT, started REAL,"
+        " finished REAL, cpu_s REAL)",
+        "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, seq_exact REAL, size_equal INT,"
+        " ts REAL, size_cand INT, size_retail INT, post TEXT)",
+        "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+        "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+        "CREATE TABLE installable_handoff(unit TEXT)",
+    ):
+        con.execute(ddl)
+    live: list[str] = []
+    for i in range(3):
+        name = f"__forced_skip_live_{i}_2256_test"
+        con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)", (name,))
+        con.execute(
+            "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable,built) "
+            "VALUES ('w1',?,?,0,90.0,1,0,1)", (f"main:{name}", now))
+        con.execute("INSERT INTO candidate_wave VALUES ('w1',1,0,?,?,1.0)",
+                    (now - 60, now))
+        live.append(f"main:{name}")
+    con.execute("INSERT INTO unit VALUES ('main',?,'asm',100,1)",
+                (wall.split(":", 1)[1],))
+    return CF, con, live, wall
+
+
+def _forced_pass_stubs(CF, wall: str, published: list[str] | None = None):
+    """Stub the probes a forced selection reads, and the two wall seeders.
+
+    `published` is what the piece seeder publishes: [] keeps the wall unseeded, a list
+    containing `wall` models the one case that must keep its last mile.
+    """
+    captured: list[list[str]] = []
+    published = list(published or [])
+
+    def _piece(connection, units, wave, log=True):
+        captured.append(list(units))
+        return list(published)
+
+    saved = (CF._units_with_unchained_bodies, CF._wave_shuffle_key,
+             CF.spendable_information_frontier_units, CF.stored_cell_lever_seed,
+             CF.piece_lever_seed, CF._piece_corpus_seed_order, CF._wall_seed_order,
+             CF._stored_cell_seed_order, CF.chronic_repeat_units, CF._fixer_mtimes,
+             CF.gated_source_walls, CF.terminal_bag_source_walls,
+             CF._ladder_saturated_units)
+    CF._units_with_unchained_bodies = lambda con_: set()
+    CF._wave_shuffle_key = lambda wave, unit: b"\0\0\0\0"
+    CF.spendable_information_frontier_units = lambda con_, last, remeasured=None: set()
+    CF.stored_cell_lever_seed = lambda *a, **k: []
+    CF._stored_cell_seed_order = lambda con_, walls, bag_walls=None: []
+    CF._wall_seed_order = lambda con_, walls: [wall] if wall in walls else []
+    CF._piece_corpus_seed_order = lambda con_, units: list(units)
+    CF.piece_lever_seed = _piece
+    CF.chronic_repeat_units = lambda con_: set()
+    CF.gated_source_walls = lambda con_, composition=None: {wall}
+    CF.terminal_bag_source_walls = lambda con_, walls=None: set()
+    CF._ladder_saturated_units = lambda con_: set()
+    CF._fixer_mtimes = lambda: {"fake": 0.0}
+    return saved, captured, _piece
+
+
+def _restore_stubs(CF, saved) -> None:
+    (CF._units_with_unchained_bodies, CF._wave_shuffle_key,
+     CF.spendable_information_frontier_units, CF.stored_cell_lever_seed,
+     CF.piece_lever_seed, CF._piece_corpus_seed_order, CF._wall_seed_order,
+     CF._stored_cell_seed_order, CF.chronic_repeat_units, CF._fixer_mtimes,
+     CF.gated_source_walls, CF.terminal_bag_source_walls,
+     CF._ladder_saturated_units) = saved
+
+
+def check_forced_pass_skips_last_mile_on_gated_wall_cells():
+    """#2256: a forced sweep must not pay the last mile on a gate-proved wall cell.
+
+    auto249_075250 spent 17,231.3 CPU-s of `post` on 1,339 wall-cell trials for 0 installs
+    (47,000 CPU-s across three passes) while `prior` cost 849.1 CPU-s for 715 adopts.  The
+    wall gate stays off on a forced pass, but the verdict travels with the job: the wall
+    cell skips `post` and `shape` (which also owns spell/walllever) and keeps
+    prior/acquire/recipe/flags.  A live cell and an explicit unit keep the full ladder.
+    """
+    import contextlib
+    import io
+
+    wall = "main:__forced_skip_wall_2256_test"
+    CF, con, live, wall = _forced_pass_fixture(wall)
+    saved, _, _ = _forced_pass_stubs(CF, wall)
+
+    def _run(**kw):
+        base = dict(
+            status="all", class_=None, module=None, order="p",
+            wave="forced_skip_2256", force=True, seed_wall=True,
+            include_claimed=True, limit=0, no_reopen=True, plan=False,
+            log_reopen=False, workers=12)
+        base.update(kw)
+        args = argparse.Namespace(**base)
+        with contextlib.redirect_stdout(io.StringIO()):
+            return CF.select_units(con, args)
+
+    try:
+        rows = {f"{r['module']}:{r['name']}": r for r in _run()}
+        assert wall in rows, rows
+        assert list(rows[wall].get("skip_stages") or []) == ["post", "shape"], rows[wall]
+        assert live[0] in rows, rows
+        assert not rows[live[0]].get("skip_stages"), rows[live[0]]
+        # Plain --force (no --seed-wall) is still a forced whole-corpus sweep: the gate
+        # verdict applies, only the seeder request is absent.
+        rows = {f"{r['module']}:{r['name']}": r for r in _run(seed_wall=False)}
+        assert list(rows[wall].get("skip_stages") or []) == ["post", "shape"], rows[wall]
+        # An explicit request is a decision, not a sweep: no skip.
+        rows = {f"{r['module']}:{r['name']}": r for r in _run(units=[wall, live[0]])}
+        assert wall in rows and not rows[wall].get("skip_stages"), rows.get(wall)
+    finally:
+        _restore_stubs(CF, saved)
+        con.close()
+
+
+def check_forced_pass_keeps_post_for_a_wall_cell_seeded_this_pass():
+    """#2256: a seeder-published body is the one lever a wall cell needs, so keep its post.
+
+    The skip is priced against the INCUMBENT body.  When `piece_lever_seed` publishes a new
+    measured body for the cell in the same pass, the post chain has something new to work
+    on and must run; skipping it would throw away the seeder's whole payload.
+    """
+    import contextlib
+    import io
+
+    wall = "main:__forced_skip_seeded_wall_2256_test"
+    CF, con, live, wall = _forced_pass_fixture(wall)
+    saved, captured, _ = _forced_pass_stubs(CF, wall, published=[wall])
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="p",
+            wave="forced_skip_seeded_2256", force=True, seed_wall=True,
+            include_claimed=True, limit=0, no_reopen=True, plan=False,
+            log_reopen=False, workers=12)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = {f"{r['module']}:{r['name']}": r
+                    for r in CF.select_units(con, args)}
+        assert captured and wall in captured[0], captured
+        assert wall in rows, rows
+        assert not rows[wall].get("skip_stages"), rows[wall]
+        assert not rows[live[0]].get("skip_stages"), rows[live[0]]
+    finally:
+        _restore_stubs(CF, saved)
+        con.close()
+
+
+def check_worker_forwards_skip_stages_to_run_unit():
+    """#2256: the stage skip only pays if the ProcessPool worker passes it through."""
+    import candidate_factory as CF
+
+    seen: dict = {}
+
+    def _fake_run_unit(unit, **kw):
+        seen.update(kw)
+        return {"unit": unit, "module": unit.split(":")[0],
+                "name": unit.split(":", 1)[1], "built": False, "best": None,
+                "ledger": [], "cost_s": 0.0}
+
+    saved = CF.cand_search.run_unit
+    CF.cand_search.run_unit = _fake_run_unit
+    try:
+        base = {"unit": "main:x", "wave": "w", "budget_s": 60.0, "shape_budget": 8,
+                "spell_budget": 4, "deep": True, "jobs": 1, "rounds": 1}
+        CF.worker({**base, "skip_stages": ["post", "shape"]})
+        assert seen.get("skip_stages") == ["post", "shape"], seen.get("skip_stages")
+        CF.worker(base)
+        assert seen.get("skip_stages") is None, seen.get("skip_stages")
+    finally:
+        CF.cand_search.run_unit = saved
+
+
 def check_corpus_ranking_does_not_demote_selected_seed_cells():
     """#2229: the corpus-ranked piece pool must keep the selected cells at its head.
 
