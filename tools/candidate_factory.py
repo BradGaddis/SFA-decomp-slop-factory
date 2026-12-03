@@ -2071,6 +2071,16 @@ PIECE_TIER2_MAX_BODIES = max(3, int(os.environ.get("SFA_PIECE_TIER2_MAX_BODIES",
 # line that emits retail's differing word.  Tier 3 is priced under its own label and donor
 # signature, so a terminal verdict cannot hide a genuinely new donor.
 PIECE_CORPUS_MAX_LINES = max(2000, int(os.environ.get("SFA_PIECE_CORPUS_MAX_LINES", "12000")))
+# DEFECT #2262 (auto249_161932): the piece seeder's ranking is corpus-overlap first and
+# sequence only as a tiebreak, so a 14.74 % / 51-residual-block body with familiar lines
+# outranked bodies at 92 % that one donor line can actually close.  A single-line donor edit
+# moves a handful of instructions; below this band the plan cannot approach the close gate
+# no matter which line it replaces.  These units are DEMOTED, never dropped - a pass whose
+# whole pool is below the band still prices them (the lever must stay reachable), but a pass
+# with any closer unit spends its budget there first.
+PIECE_SEED_MIN_SEQ = float(os.environ.get("SFA_PIECE_SEED_MIN_SEQ", "45"))
+PIECE_SEED_HOPELESS_BLOCKS = max(
+    1, int(os.environ.get("SFA_PIECE_SEED_HOPELESS_BLOCKS", "40")))
 
 
 def _interleave_seed_units(*sequences: list[str]) -> list[str]:
@@ -2294,9 +2304,11 @@ def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[
     if "path" not in cols:
         return list(units)
     seq_expr = "b.seq_exact" if "seq_exact" in cols else "0.0"
+    blocks_expr = "b.residual_blocks" if "residual_blocks" in cols else "NULL"
+    size_expr = "b.size_equal" if "size_equal" in cols else "0"
     suffix = getattr(BTP, "_suffix", None)
     corpus_cache: dict[str, set[str]] = {}
-    ranked: list[tuple[int, int, float, str]] = []
+    ranked: list[tuple[int, int, int, float, str]] = []
     try:
         for unit in units:
             # DEFECT #2259: rank from the body compiled into `path`, not from the 40 KB
@@ -2305,10 +2317,12 @@ def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[
             # unit in the pool cost ~0.15 s/unit on top of the view's sort - and this loop
             # ranks the WHOLE pool to spend 32 seed slots.
             row = con.execute(
-                "SELECT b.path," + seq_expr + ",b.sha1 FROM best_candidate b "
-                "WHERE b.unit=? LIMIT 1", (unit,)).fetchone()
+                "SELECT b.path," + seq_expr + ",b.sha1," + blocks_expr + "," + size_expr +
+                " FROM best_candidate b WHERE b.unit=? LIMIT 1", (unit,)).fetchone()
             text = ""
             seq = 0.0
+            blocks = None
+            size_equal = 0
             if row is not None:
                 path = str(row[0] or "")
                 if path:
@@ -2329,6 +2343,8 @@ def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[
                     seq = float(row[1] or 0.0)
                 except (TypeError, ValueError):
                     seq = 0.0
+                blocks = row[3]
+                size_equal = int(row[4] or 0)
             lang = str(suffix(text) or "") if suffix else ""
             if lang not in corpus_cache:
                 corpus_cache[lang] = _corpus_donor_lines(con, lang)
@@ -2344,10 +2360,16 @@ def _piece_corpus_seed_order(con: sqlite3.Connection, units: list[str]) -> list[
             # in auto248_171143 went to TUs that published nothing.  They are legitimate
             # cells, so demote rather than drop them: the small per-unit donors go first.
             is_tu = 1 if str(unit).partition(":")[2].startswith("tu_") else 0
-            ranked.append((is_tu, -score, seq, unit))
+            # #2262: a one-line donor edit cannot carry a body this far from close.  Demote,
+            # never drop, so a pool made only of these still seeds something.
+            hopeless = 0
+            if not size_equal and seq < PIECE_SEED_MIN_SEQ:
+                if blocks is None or int(blocks or 0) >= PIECE_SEED_HOPELESS_BLOCKS:
+                    hopeless = 1
+            ranked.append((is_tu, hopeless, -score, seq, unit))
     except Exception:  # noqa: BLE001 - ranking is advisory; keep the old order
         return list(units)
-    return [unit for _is_tu, _neg_score, _seq, unit in sorted(ranked)]
+    return [unit for _is_tu, _hopeless, _neg_score, _seq, unit in sorted(ranked)]
 
 
 # DEFECT #1954: `handlers.candidate.experiment()` has no memo.  Once #1953 admitted the

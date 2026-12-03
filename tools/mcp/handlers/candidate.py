@@ -50,6 +50,14 @@ def publish_worthy(best: dict | None, base_obj, prior_obj) -> bool:
     An equal tuple measured under a new recipe is NOT progress: both seeders would spend a
     compile and the factory would re-derive the same body next wave.  The ledger comparison
     is what makes a new recipe with a higher published tuple a real lever (#2145).
+
+    DEFECT #2261 (auto249_161932): when the ledger already owns a row, the LEDGER is the
+    baseline.  The base-body branch was still accepted alongside it, so the piece seeder
+    "published" m3:fn_7_3CF8 five times in 24 h: BTP.analyse chose a base body worse than the
+    published one, a donor edit rebuilt the already-published body, that body beat the bad
+    local base, and every pass wrote sha1 1264e15 unchanged.  A success also skips the
+    winning donor's memo entry, so the same donor was re-priced forever.  A body that only
+    ties the ledger is now a failure, which memoises the donor and advances the seed.
     """
     if not best or not best.get("built"):
         return False
@@ -57,8 +65,9 @@ def publish_worthy(best: dict | None, base_obj, prior_obj) -> bool:
         return True
     import cand_search as CS  # noqa: PLC0415
     obj = CS.objective(best)
-    return ((base_obj is not None and obj > base_obj)
-            or (prior_obj is not None and obj > prior_obj))
+    if prior_obj is not None:
+        return obj > prior_obj
+    return base_obj is not None and obj > base_obj
 
 
 def candidate_brief(unit: str, wave: str | None = None, trails: int = 20) -> dict:

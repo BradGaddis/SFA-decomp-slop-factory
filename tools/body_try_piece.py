@@ -41,6 +41,7 @@ history.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import sys
@@ -68,12 +69,32 @@ CREATE TABLE IF NOT EXISTS body_piece (
     PRIMARY KEY (word, unit, line_no)
 );
 CREATE INDEX IF NOT EXISTS body_piece_word ON body_piece(word);
+CREATE TABLE IF NOT EXISTS piece_plan_memo (
+    key       TEXT PRIMARY KEY,
+    unit      TEXT NOT NULL,
+    ts        REAL NOT NULL,
+    base_sha  TEXT NOT NULL DEFAULT '',
+    donors    TEXT NOT NULL DEFAULT '',
+    plan_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS piece_plan_memo_unit_ts ON piece_plan_memo(unit, ts DESC);
 """
 
 
-def _connect():
+def _db():
+    """A plain connection: no DDL, no schema script.
+
+    `_connect()` runs the schema script, which takes a write lock.  `analyse()` is called
+    once per seeded unit inside a live pass, so it must not take that lock just to read the
+    incumbent row and its plan memo.
+    """
     con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=120)
     con.row_factory = sqlite3.Row
+    return con
+
+
+def _connect():
+    con = _db()
     con.executescript(SCHEMA)
     return con
 
@@ -108,21 +129,120 @@ def _pmap(text: str, unit: str, compiler: str | None, flags: list[str] | None,
 
 def _donors(unit: str, base_sha: str, limit: int) -> list[dict]:
     """Nearest already-measured bodies of this unit, from the DB's own source store."""
-    con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=120)
-    con.row_factory = sqlite3.Row
+    con = _connect()
     try:
-        rows = con.execute(
-            """SELECT w.sha1, w.src, MAX(m.seq_exact) seq, MAX(m.compiler) compiler,
-                      MAX(m.flags) flags, MAX(m.post) post
-                 FROM w_cand_src w
-                 JOIN body_measure m ON m.unit=w.unit AND m.sha1=w.sha1
-                WHERE w.unit=? AND w.sha1<>?
-                  AND COALESCE(m.seq_exact,0)>=60
-                GROUP BY w.sha1
-                ORDER BY seq DESC LIMIT ?""", (unit, base_sha, limit)).fetchall()
+        return _donors_on(con, unit, base_sha, limit)
     finally:
         con.close()
+
+
+def _donors_on(con: sqlite3.Connection, unit: str, base_sha: str, limit: int) -> list[dict]:
+    rows = con.execute(
+        """SELECT w.sha1, w.src, MAX(m.seq_exact) seq, MAX(m.compiler) compiler,
+                  MAX(m.flags) flags, MAX(m.post) post
+             FROM w_cand_src w
+             JOIN body_measure m ON m.unit=w.unit AND m.sha1=w.sha1
+            WHERE w.unit=? AND w.sha1<>?
+              AND COALESCE(m.seq_exact,0)>=60
+            GROUP BY w.sha1
+            ORDER BY seq DESC LIMIT ?""", (unit, base_sha, limit)).fetchall()
     return [dict(r) for r in rows]
+
+
+# DEFECT #2262 (auto249_161932): the selection phase cost 15,330 CPU-s that no stage row
+# recorded - 31 piece-seeded units x (base + 4 donors) builds, each through the full post
+# chain - and the plan it rebuilt was byte-identical to the previous pass's (the same body was
+# re-published five times).  The plan is a pure function of the base text, the donor set, the
+# recipe/post chain and retail: compile the base once with -g per unit, map each donor once,
+# and remember the answer.  A new body, a new donor, a recipe or retail change changes the
+# key; nothing else does.  Without this every pass re-derives the same plan forever.
+PLAN_MEMO_MAX_UNITS = 4000
+_RETAIL_DIGEST: dict[str, str] = {}
+
+
+def _retail_digest(unit: str) -> str:
+    """A stable digest of this unit's retail object, so a retail change reopens the plan."""
+    if unit in _RETAIL_DIGEST:
+        return _RETAIL_DIGEST[unit]
+    digest = ""
+    try:
+        import hashlib  # noqa: PLC0415
+        import match as M  # noqa: PLC0415
+        module, name = unit.split(":", 1)
+        digest = hashlib.sha1(Path(M.retail_obj(name, module)).read_bytes()).hexdigest()
+    except Exception:  # noqa: BLE001 - a missing digest only disables the memo
+        digest = ""
+    if digest:
+        _RETAIL_DIGEST[unit] = digest
+    return digest
+
+
+def _plan_key(unit: str, base_text_digest: str, compiler, flags, post: str,
+              donor_shas: list[str], retail_digest: str) -> str:
+    import hashlib  # noqa: PLC0415
+    payload = json.dumps([unit, base_text_digest, compiler or "", list(flags or []),
+                          post or "", list(donor_shas), retail_digest], sort_keys=True)
+    return hashlib.sha1(payload.encode()).hexdigest()
+
+
+_PLAN_MEMO_READY: set[str] = set()
+
+
+def _ensure_plan_memo(con: sqlite3.Connection) -> None:
+    """Create the memo table once per process, without taking a lock on the hot path.
+
+    `analyse()` uses the lean `_db()` connection, so nothing else guarantees this table
+    exists.  A DB that refuses the DDL (read-only, locked) simply disables the memo; the
+    plan is still correct, it is just re-derived.
+    """
+    path = str(con.execute("PRAGMA database_list").fetchone()[2] or "")
+    if path in _PLAN_MEMO_READY:
+        return
+    try:
+        con.executescript(SCHEMA)
+    except sqlite3.Error:
+        return
+    _PLAN_MEMO_READY.add(path)
+
+
+def _plan_memo_get(con: sqlite3.Connection, key: str) -> dict | None:
+    try:
+        row = con.execute("SELECT plan_json FROM piece_plan_memo WHERE key=?",
+                          (key,)).fetchone()
+    except sqlite3.Error:
+        return None
+    if row is None:
+        return None
+    try:
+        plan = json.loads(str(row[0]))
+    except (TypeError, ValueError):
+        return None
+    return plan if isinstance(plan, dict) else None
+
+
+def _plan_memo_put(con: sqlite3.Connection, key: str, unit: str, base_sha: str,
+                   donor_shas: list[str], plan: dict) -> None:
+    try:
+        con.execute(
+            "INSERT OR REPLACE INTO piece_plan_memo(key, unit, ts, base_sha, donors, "
+            "plan_json) VALUES (?,?,?,?,?,?)",
+            (key, unit, time.time(), base_sha, ",".join(donor_shas), json.dumps(plan)))
+        # A memo table with no lid is the next 60 GB surprise.  One plan per unit is enough:
+        # a unit whose body changed re-derives one, and the oldest rows are re-creatable.
+        con.execute(
+            "DELETE FROM piece_plan_memo WHERE unit=? AND key<>? AND ts < ("
+            "  SELECT ts FROM piece_plan_memo WHERE key=?)", (unit, key, key))
+        con.execute(
+            "DELETE FROM piece_plan_memo WHERE key IN ("
+            "  SELECT key FROM piece_plan_memo ORDER BY ts DESC LIMIT -1 OFFSET ?)",
+            (PLAN_MEMO_MAX_UNITS,))
+        con.commit()
+    except sqlite3.Error:
+        try:
+            con.rollback()
+        except sqlite3.Error:
+            pass
+
 
 
 def _suffix(text: str) -> str:
@@ -196,68 +316,89 @@ def _retail_to_donor(dw: bytes, rw: bytes) -> dict[int, int]:
 
 def analyse(unit: str, best_path: str | None = None, donors: int = 4) -> dict:
     """The piece plan: per base line, the donor lines that would fix a differing word."""
-    con = sqlite3.connect(str(ROOT / "scratch" / "data" / "project.db"), timeout=120)
-    con.row_factory = sqlite3.Row
+    con = _db()
     try:
+        _ensure_plan_memo(con)
         row = con.execute("SELECT * FROM best_candidate WHERE unit=?", (unit,)).fetchone()
+        if not row and not best_path:
+            return {"unit": unit, "error": "no best candidate and no --source"}
+        base = dict(row) if row else {}
+        src = best_path or base.get("path")
+        if not src or not Path(ROOT / src).is_file():
+            return {"unit": unit, "error": f"base body missing: {src}"}
+        text = (ROOT / src).read_text(errors="replace")
+        compiler, flags = base.get("compiler"), base.get("flags")
+        try:
+            flags = (json.loads(flags) if isinstance(flags, str) and flags.startswith("[")
+                     else flags)
+        except Exception:  # noqa: BLE001
+            flags = None
+        post = str(base.get("post") or "")
+        # The donor set is a DB query, not a compile: read it BEFORE any build so the memo
+        # key can be computed for the whole plan (see #2262 below).
+        donor_rows = _donors_on(con, unit, base.get("sha1") or "", donors)
+        text_sha = hashlib.sha1(text.encode()).hexdigest()
+        key = _plan_key(unit, text_sha, compiler, flags, post,
+                        [str(d.get("sha1") or "") for d in donor_rows],
+                        _retail_digest(unit))
+        cached = _plan_memo_get(con, key)
+        if cached and cached.get("base") and Path(ROOT / cached["base"]).is_file():
+            cached["memo"] = True
+            return cached
+        bmap, err = _pmap(text, unit, compiler, flags, _suffix(text), "basetry", post)
+        if bmap is None:
+            return {"unit": unit, "error": f"base does not compile: {err}"}
+        bw, rw = bmap["words"], bmap["retail"]
+        lines = text.splitlines()
+        base_sha = base.get("sha1") or ""
+        gaps = _alignment_gaps(bw, rw, bmap["spans"])
+        plan: dict[int, dict] = {}
+        used: list[str] = []
+        for d in donor_rows:
+            if not (d.get("src") or "").strip():
+                continue
+            dmap, _e = _pmap(d["src"], unit, d.get("compiler"), None,
+                             _suffix(d["src"]), "donortry", str(d.get("post") or ""))
+            if dmap is None:
+                continue
+            used.append(str(d.get("sha1") or ""))
+            dtext = d["src"].splitlines()
+            dw = dmap["words"]
+            r2d = _retail_to_donor(dw, rw)
+            for j, bln in gaps:
+                di = r2d.get(j)
+                if di is None or di * 4 + 4 > len(dw):
+                    continue        # this donor does not have retail's word at all
+                owner = _line_at(dmap["spans"], di * 4)
+                if not owner or not (0 < owner <= len(dtext)):
+                    continue
+                dline = dtext[owner - 1].strip()
+                if not dline:
+                    continue
+                if not bln or not (0 < bln <= len(lines)):
+                    continue
+                if lines[bln - 1].strip() == dline:
+                    continue
+                slot = plan.setdefault(bln, {"line": bln,
+                                             "text": lines[bln - 1].strip(),
+                                             "variants": [],
+                                             "words": []})
+                if dline not in slot["variants"]:
+                    slot["variants"].append(dline)
+                    slot["words"].append(f"{j * 4:#x}")
+        result = {"unit": unit, "base": src, "words": len(rw) // 4,
+                  "compiler": compiler, "flags": flags, "post": post,
+                  "residual_words": len(gaps),
+                  "plan": sorted(plan.values(), key=lambda p: -len(p["variants"]))}
+        # Memoise ONLY the donors that actually mapped: a donor that failed to compile is not
+        # part of this plan's provenance, so a transient build failure cannot pin a plan that
+        # silently ignores it.  The key is the same one that was probed above, minus any
+        # donor that dropped out; that keeps a hit honest.
+        key = _plan_key(unit, text_sha, compiler, flags, post, used, _retail_digest(unit))
+        _plan_memo_put(con, key, unit, base_sha, used, result)
+        return result
     finally:
         con.close()
-    if not row and not best_path:
-        return {"unit": unit, "error": "no best candidate and no --source"}
-    base = dict(row) if row else {}
-    src = best_path or base.get("path")
-    if not src or not Path(ROOT / src).is_file():
-        return {"unit": unit, "error": f"base body missing: {src}"}
-    text = (ROOT / src).read_text(errors="replace")
-    compiler, flags = base.get("compiler"), base.get("flags")
-    try:
-        flags = json.loads(flags) if isinstance(flags, str) and flags.startswith("[") else flags
-    except Exception:  # noqa: BLE001
-        flags = None
-    post = str(base.get("post") or "")
-    bmap, err = _pmap(text, unit, compiler, flags, _suffix(text), "basetry", post)
-    if bmap is None:
-        return {"unit": unit, "error": f"base does not compile: {err}"}
-    bw, rw = bmap["words"], bmap["retail"]
-    lines = text.splitlines()
-    base_sha = base.get("sha1") or ""
-    gaps = _alignment_gaps(bw, rw, bmap["spans"])
-    plan: dict[int, dict] = {}
-    for d in _donors(unit, base_sha, donors):
-        if not (d.get("src") or "").strip():
-            continue
-        dmap, _e = _pmap(d["src"], unit, d.get("compiler"), None,
-                         _suffix(d["src"]), "donortry", str(d.get("post") or ""))
-        if dmap is None:
-            continue
-        dtext = d["src"].splitlines()
-        dw = dmap["words"]
-        r2d = _retail_to_donor(dw, rw)
-        for j, bln in gaps:
-            di = r2d.get(j)
-            if di is None or di * 4 + 4 > len(dw):
-                continue        # this donor does not have retail's word at all
-            owner = _line_at(dmap["spans"], di * 4)
-            if not owner or not (0 < owner <= len(dtext)):
-                continue
-            dline = dtext[owner - 1].strip()
-            if not dline:
-                continue
-            if not bln or not (0 < bln <= len(lines)):
-                continue
-            if lines[bln - 1].strip() == dline:
-                continue
-            slot = plan.setdefault(bln, {"line": bln,
-                                         "text": lines[bln - 1].strip(),
-                                         "variants": [],
-                                         "words": []})
-            if dline not in slot["variants"]:
-                slot["variants"].append(dline)
-                slot["words"].append(f"{j * 4:#x}")
-    return {"unit": unit, "base": src, "words": len(rw) // 4,
-            "compiler": compiler, "flags": flags, "post": post,
-            "residual_words": len(gaps), "plan": sorted(plan.values(),
-                                                        key=lambda p: -len(p["variants"]))}
 
 
 def index(unit: str, best_path: str | None = None) -> dict:

@@ -2435,6 +2435,64 @@ def check_corpus_ranked_seed_order_reaches_high_donor_cells():
     assert '"kind": "piece_corpus_seed_order"' in src
 
 
+def check_piece_seed_order_demotes_unreachable_bodies():
+    """#2262: a 14 % / 51-residual body must not outrank a 92 % body one line can close.
+
+    auto249_161932 ranked the whole seed pool by corpus-line overlap with sequence only as
+    a tiebreak, so `m3:fn_7_3CF8` (seq 14.74, 51 residual blocks, no size-equal body) took a
+    slot on every pass while the published body never changed.  A single-line donor edit
+    moves a handful of instructions: below the close band with a large residual it is
+    demoted, not removed, so a pool made only of these still seeds.
+    """
+    import sqlite3
+    import sys
+    import types
+
+    import candidate_factory as CF
+
+    fake_btp = types.SimpleNamespace(_suffix=lambda _text: ".c")
+    saved_btp = sys.modules.get("body_try_piece")
+    sys.modules["body_try_piece"] = fake_btp
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    try:
+        con.execute("CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, path TEXT, "
+                    "seq_exact REAL, residual_blocks INT, size_equal INT)")
+        con.execute("CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)")
+        con.execute("CREATE TABLE body_piece(text TEXT, kind TEXT, lang TEXT, ts REAL)")
+        con.executemany("INSERT INTO body_piece VALUES (?,?,?,?)", [
+            ("int a = 1;", "body", ".c", 1.0),
+            ("int b = 2;", "body", ".c", 1.0),
+            ("int c = 3;", "body", ".c", 1.0),
+        ])
+        units = ["main:deep", "main:near", "main:low_blocks"]
+        bodies = {
+            # The best corpus overlap of the three, and the least closeable body.
+            "main:deep": "int a = 1;\nint b = 2;\nint c = 3;",
+            "main:near": "int a = 1;\nint b = 2;",
+            "main:low_blocks": "int c = 3;",
+        }
+        stats = {"main:deep": (14.74, 51, 0), "main:near": (92.0, 3, 1),
+                 "main:low_blocks": (30.0, 4, 0)}
+        for unit in units:
+            con.execute("INSERT INTO best_candidate VALUES (?,?,?,?,?,?)",
+                        (unit, "aaa", None) + stats[unit])
+            con.execute("INSERT INTO w_cand_src VALUES (?,?,?)",
+                        (unit, "aaa", bodies[unit]))
+        ordered = CF._piece_corpus_seed_order(con, units)
+        assert ordered == ["main:near", "main:low_blocks", "main:deep"], ordered
+
+        # Fail-open: when every cell is below the band the seeder still gets all of them.
+        only_deep = CF._piece_corpus_seed_order(con, ["main:deep"])
+        assert only_deep == ["main:deep"], only_deep
+    finally:
+        con.close()
+        if saved_btp is None:
+            sys.modules.pop("body_try_piece", None)
+        else:
+            sys.modules["body_try_piece"] = saved_btp
+
+
 def check_analysis_measurement_does_not_reopen_a_sealed_wall():
     """#1933: the -g analysis compile measures the incumbent body, not a new lever."""
     import time
@@ -8126,6 +8184,13 @@ def check_publish_gate_refuses_an_equal_ledger_tuple():
     assert publish_worthy(row, tie, worse) is True
     assert publish_worthy(dict(row, installable=1), tie, tie) is True
     assert publish_worthy(dict(row, built=0), tie, worse) is False
+    # DEFECT #2261: the ledger is the baseline once it owns the unit.  A body that ties the
+    # published best is not a lever even when it beats a worse local base - that let the
+    # piece seeder re-publish one 14.74 % body five times in 24 h.
+    assert publish_worthy(row, worse, tie) is False
+    # The local base decides only while the unit has no ledger row at all.
+    assert publish_worthy(row, worse, None) is True
+    assert publish_worthy(row, tie, None) is False
 
 
 def _wall_gate_fixture(names):
