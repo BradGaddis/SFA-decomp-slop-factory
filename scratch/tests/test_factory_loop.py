@@ -241,6 +241,72 @@ def check_stale_snapshot_is_refreshed_before_each_pass():
         "the pass loop must refresh the snapshot before reading --order p"
 
 
+def check_dry_pass_feeds_the_piece_donor_corpus_before_stopping():
+    """DEFECT #2263: an un-indexed matched body is a lever a dry pass has not spent.
+
+    The piece seeder's cross-unit donor source is `body_piece`.  It held 200 of 5 170
+    indexable matched bodies on 2026-12-03 because the indexer could not resolve overlay
+    sources, so the seeder answered "no compatible donor line" on the near-close units whose
+    only remaining lift is a corpus donor.  A dry pass that still owns un-indexed bodies must
+    buy donor material and retry instead of stopping; a dry pass on a complete corpus still
+    stops exactly as before.
+    """
+    import factory_loop as FL
+
+    assert FL.corpus_feed_decision({"new_units": 3, "before": {"gap": 3}}) is True
+    assert FL.corpus_feed_decision({"new_units": 0}) is False
+    assert FL.corpus_feed_decision({"before": {"gap": 0}}) is False
+    assert FL.corpus_feed_decision({}) is False
+    assert FL.corpus_feed_decision(None) is False
+
+    src = (ROOT / "tools" / "factory_loop.py").read_text()
+    start = src.index("if a.while_progress:")
+    end = src.index('if row["changed"]:', start)
+    block = src[start:end]
+    stop_at = block.index('"stop": "no progress"')
+    assert "corpus_feed(index, a)" in block
+    assert "corpus_feed_decision(feed)" in block
+    # The feed is the LAST repair tried, and it precedes the stop.
+    assert block.index("corpus_feed(index, a)") < stop_at
+    assert block.index("corpus_feed_decision(feed)") < stop_at
+    # A dry pass that grew the corpus must retry, not fall through to the stop row.
+    feed_block = block[block.index("corpus_feed_decision(feed)"):stop_at]
+    assert "continue" in feed_block, feed_block
+    # Defaults are on, and the old behaviour is one flag away.
+    assert '"--no-corpus-feed"' in src and 'default=True' in src
+
+
+def check_corpus_gap_counts_only_unlearned_matched_bodies():
+    """Coverage is measured from the tables, so a child crash cannot fake growth."""
+    import sqlite3
+
+    import factory_loop as FL
+
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INTEGER)")
+    con.execute("CREATE TABLE body_piece(unit TEXT, word TEXT, text TEXT)")
+    con.executemany("INSERT INTO unit VALUES (?,?,?,?)", [
+        ("main", "a", "matched", 400),
+        ("main", "b", "matched", 1000),
+        ("main", "c", "matched", 20),        # below the indexer's 40 B floor
+        ("main", "d", "matched", 5000),      # above the indexer's 4 000 B ceiling
+        ("main", "e", "asm", 800),           # open unit: not a teacher
+    ])
+    con.execute("INSERT INTO body_piece VALUES ('main:a', '12345678', 'x')")
+    con.execute("INSERT INTO body_piece VALUES ('main:a', '87654321', 'x')")
+    assert FL.corpus_gap(con) == {"matched": 2, "indexed": 1, "gap": 1}, FL.corpus_gap(con)
+    con.execute("INSERT INTO body_piece VALUES ('main:b', '9abcdef0', 'y')")
+    # `indexed` counts distinct units; a second word from a learned body is not new coverage.
+    assert FL.corpus_gap(con) == {"matched": 2, "indexed": 2, "gap": 0}
+    con.execute("DELETE FROM body_piece WHERE unit='main:b'")
+    assert FL.corpus_gap(con) == {"matched": 2, "indexed": 1, "gap": 1}
+    con.close()
+    # A schema without the tables is "nothing to feed", never an exception.
+    bare = sqlite3.connect(":memory:")
+    assert FL.corpus_gap(bare) == {"matched": 0, "indexed": 0, "gap": 0}
+    bare.close()
+
+
 def check_zero_selection_notice_is_reported_in_the_dry_stop():
     """auto157 burned three dry revives after the child had proved exhaustion.
 

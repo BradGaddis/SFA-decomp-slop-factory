@@ -44,6 +44,51 @@ def _prior_best_row(con, unit: str, wave: str):
     return dict(row) if row is not None else None
 
 
+def trial_sha1(row: dict) -> str:
+    """The source-text sha1 of a measured body, never a stand-in for one.
+
+    DEFECT #2264 (auto249_234343): `experiment` fell back to the objective JSON when a
+    sweep row carried no sha, so every piece trial stored its score ("[0, 0, 54.17, ...]")
+    in `candidate_try.src_sha1`.  A hash column that can hold a score is worse than an
+    empty one: no downstream join can tell a replay from a new body.  Derive it the same
+    way `cand_store`/`body_sweep` do, from the body's bytes.
+    """
+    sha = str(row.get("sha1") or "")
+    if sha:
+        return sha
+    path = row.get("path")
+    if not path:
+        return ""
+    try:
+        import hashlib  # noqa: PLC0415
+        return hashlib.sha1((paths.ROOT / str(path)).read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def trial_improved(row: dict, base_obj, prior_obj) -> bool:
+    """A trial is improved only when it beats the baseline the publish rule uses.
+
+    DEFECT #2264: the old test was `any(d > 0 for d in delta)` against the in-call base.
+    `objective` leads with size/bag, then seq, then `-blocks`, so a body that drops
+    54.65 -> 53.76 but loses one residual block gained on the last column and was recorded
+    improved=1.  `factory_pass_read._seeders` then listed six unchanged replay bodies as
+    "published" in pass 7.  When the ledger owns a row it is the baseline (#2261): a body
+    that merely ties it is not progress and must not keep `--while-progress` alive.
+    """
+    if not row.get("built"):
+        return False
+    if row.get("installable"):
+        return True
+    import cand_search as CS  # noqa: PLC0415
+    obj = CS.objective(row)
+    if prior_obj is not None:
+        return obj > prior_obj
+    if base_obj is not None:
+        return obj > base_obj
+    return False
+
+
 def publish_worthy(best: dict | None, base_obj, prior_obj) -> bool:
     """Publish a built row only when it moves the ledger, a local baseline, or installs.
 
@@ -711,20 +756,17 @@ def experiment(unit: str, trials: list[dict] | None = None, base: str | None = N
             exact = sum(1 for row in results if row.get("installable"))
             # A local tie can still be a real ledger lift (#2145).  Record that in the
             # trial's `improved` bit so _wave_authored_gain can credit the seeder sub-wave
-            # instead of treating the published body as a self re-measurement.
-            trial_improved = []
-            for row in results:
-                local = bool(row.get("delta") and any(v and v > 0 for v in row["delta"]))
-                ledger = bool(prior_obj is not None
-                              and tuple(row.get("objective") or ()) > prior_obj)
-                trial_improved.append(local or ledger)
-            for row, improved_flag in zip(results, trial_improved):
+            # instead of treating the published body as a self re-measurement.  The test
+            # is the publish rule's own lexicographic ordering, not a columnwise OR (#2264).
+            trial_improved_flags = [trial_improved(row, base_obj, prior_obj)
+                                    for row in results]
+            for row, improved_flag in zip(results, trial_improved_flags):
                 con.execute(
                     "INSERT OR REPLACE INTO candidate_try(wave, unit, stage, strategy, "
                     "src_sha1, built, objective, improved, installable, cost_s, verdict, ts) "
                     "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                     (wave_eff, full, "experiment", row.get("label") or "",
-                     row.get("sha1") or json.dumps(row.get("objective")),
+                     trial_sha1(row),
                      1 if row.get("built") else 0, json.dumps(row.get("objective")),
                      1 if improved_flag else 0,
                      1 if row.get("installable") else 0,

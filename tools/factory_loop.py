@@ -233,7 +233,7 @@ WATCH = ("tools/candidate_factory.py", "tools/cand_search.py", "tools/reuse.py",
          "tools/permute.py", "tools/body_sweep.py", "tools/db.py",
          "tools/mcp/handlers/protofast.py", "tools/mcp/handlers/permute.py",
          "tools/mcp/handlers/lanes.py", "tools/mcp/handlers/memo.py",
-         "tools/lift_matrix.py")
+         "tools/body_piece_index.py", "tools/lift_matrix.py")
 
 
 def coverage() -> dict:
@@ -444,6 +444,96 @@ def _snapshot_refresh_if_stale(index: int) -> bool:
 # in the background instead; the mark goes down at LAUNCH so a second pass cannot spawn a
 # second prune, and Popen's stdout goes to a log file so a full pipe cannot stall the child.
 _PRUNE_PROC: subprocess.Popen | None = None
+
+
+# ---- donor-corpus feeding (defect #2263) ----
+# The piece seeder's only inexhaustible donor source is `body_piece`, the cross-unit
+# word -> source-line corpus.  Measured 2026-12-03: it held 200 of the 5 170 indexable
+# matched bodies, so `piece_lever_seed` answered "no compatible donor line" or "all N
+# compatible donor lines already priced" on the open units whose only remaining lever is a
+# donor line.  Indexing a matched body is a one-off compile that teaches every future piece
+# plan, so a dry pass is the right time to buy more of it: the pass that cannot spend a
+# lever should spend its idle CPU creating one, and only stop once the corpus is complete.
+CORPUS_FEED_LOG = ROOT / "scratch" / "logs" / "body_piece_index.log"
+
+
+def corpus_gap(con: sqlite3.Connection) -> dict:
+    """How many matched bodies the piece-donor corpus has never learned.
+
+    Same population `tools/body_piece_index.py` indexes: matched units with a text body
+    between 40 and 4 000 bytes.  `indexed` counts distinct `body_piece` units, which is the
+    table's own coverage, so an interrupted or failing index run can never report growth it
+    did not produce.
+    """
+    try:
+        matched = int(con.execute(
+            "SELECT COUNT(*) FROM unit WHERE status='matched' "
+            "AND text_size BETWEEN 40 AND 4000").fetchone()[0] or 0)
+        indexed = int(con.execute(
+            "SELECT COUNT(DISTINCT unit) FROM body_piece").fetchone()[0] or 0)
+    except sqlite3.Error:
+        return {"matched": 0, "indexed": 0, "gap": 0}
+    return {"matched": matched, "indexed": indexed, "gap": max(0, matched - indexed)}
+
+
+def corpus_feed_decision(feed: dict | None) -> bool:
+    """A dry pass that bought donor material is not the end of the campaign.
+
+    Growth is measured from `body_piece` before and after the child, not from its exit
+    code: an indexer that dies halfway still taught the corpus whatever it committed, and
+    that is a real lever for the next pass.  A dry pass on a complete corpus returns False
+    and the loop stops exactly as before.
+    """
+    return bool(feed and int(feed.get("new_units") or 0) > 0)
+
+
+def corpus_feed(index: int, a) -> dict | None:
+    """Index matched bodies into the donor corpus before a dry stop.  Returns the delta.
+
+    Bounded by `--corpus-feed-units` and `--corpus-feed-seconds` so a dry stop can never
+    become an unbounded maintenance job; resumable because the indexer skips every unit
+    already in `body_piece`.  Runs with the pass finished, so it owns the box and does not
+    compete with a sweep (unlike a feed at pass start).
+    """
+    if not getattr(a, "corpus_feed", True):
+        return None
+    con = _con()
+    try:
+        before = corpus_gap(con)
+    finally:
+        con.close()
+    if before["gap"] <= 0:
+        return {"before": before, "after": before, "new_units": 0, "rc": 0}
+    units = max(0, int(getattr(a, "corpus_feed_units", 512) or 0))
+    budget = float(getattr(a, "corpus_feed_seconds", 900.0) or 0.0)
+    workers = max(1, int(getattr(a, "corpus_feed_workers", 8) or 8))
+    CORPUS_FEED_LOG.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [PY, str(ROOT / "tools" / "body_piece_index.py"),
+           "--limit", str(units), "--workers", str(workers)]
+    beat("corpus", index, "", f"indexing up to {units} matched bodies into body_piece "
+                              f"(corpus {before['indexed']}/{before['matched']})")
+    rc = None
+    timed_out = False
+    try:
+        with CORPUS_FEED_LOG.open("a") as sink:
+            try:
+                rc = subprocess.run(cmd, cwd=str(ROOT), stdout=sink,
+                                    stderr=subprocess.STDOUT,
+                                    timeout=budget or None).returncode
+            except subprocess.TimeoutExpired:
+                timed_out = True
+    except Exception as exc:  # noqa: BLE001 - a feed must never stop the loop
+        print(json.dumps({"corpus_feed_error": f"{type(exc).__name__}: {exc}"}),
+              flush=True)
+        return None
+    con = _con()
+    try:
+        after = corpus_gap(con)
+    finally:
+        con.close()
+    return {"before": before, "after": after,
+            "new_units": max(0, after["indexed"] - before["indexed"]),
+            "rc": rc, "timeout": timed_out}
 
 
 def _prune_reap() -> None:
@@ -1419,6 +1509,20 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--adopt-wait", type=float, default=1800.0,
                     help="seconds to wait for an orphaned candidate_factory on the same "
                          "wave before starting a second one (never kills it)")
+    ap.add_argument("--corpus-feed", dest="corpus_feed", action="store_true", default=True,
+                    help="on a dry `--while-progress` pass, index more matched bodies into "
+                         "the piece-donor corpus (`body_piece`) and retry while it grows "
+                         "(defect #2263).  The feed runs with the pass finished, so it does "
+                         "not compete with a sweep; `--no-corpus-feed` restores the old "
+                         "stop-at-once behaviour")
+    ap.add_argument("--no-corpus-feed", dest="corpus_feed", action="store_false")
+    ap.add_argument("--corpus-feed-units", type=int, default=512,
+                    help="matched bodies to index per dry pass (0 = every remaining one; "
+                         "the child is still bounded by --corpus-feed-seconds)")
+    ap.add_argument("--corpus-feed-seconds", type=float, default=900.0,
+                    help="wall budget for one corpus feed; committed units persist, so a "
+                         "timeout resumes next dry pass instead of wasting the work")
+    ap.add_argument("--corpus-feed-workers", type=int, default=8)
     a = ap.parse_args(argv)
     if a.land:
         print(json.dumps({"error": "landing removed from the factory; call land_manifest "
@@ -1563,6 +1667,21 @@ def main(argv: list[str]) -> int:
                         beat("retrying", index, row["wave"],
                              "claim-starved dry pass; retrying with --include-claimed")
                         a = retry
+                        continue
+                    # DEFECT #2263: the piece seeder can only lift a unit whose residual
+                    # word some other body already produced. A dry pass that still owns
+                    # un-indexed matched bodies is not information-exhausted: index them
+                    # (idle CPU, one-off compiles) and retry, because the next pass has a
+                    # richer donor corpus to spend. Stop only when the corpus is complete.
+                    feed = corpus_feed(index, a)
+                    if corpus_feed_decision(feed):
+                        print(json.dumps({"corpus_feed": feed, "retry": True,
+                                          "pass": index, "wave": row["wave"],
+                                          "reason": "dry pass grew the piece-donor corpus; "
+                                                    "the next pass can spend it"}, indent=1),
+                              flush=True)
+                        beat("retrying", index, row["wave"],
+                             f"donor corpus +{feed['new_units']} units; retrying")
                         continue
                     reason = (f"nothing improved or closed in pass {index} "
                               f"(wave {row['wave']}): material_gains=0, "

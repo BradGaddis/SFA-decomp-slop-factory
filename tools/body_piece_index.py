@@ -40,10 +40,41 @@ import os  # noqa: E402
 os.environ.setdefault("MWCC_TMP", str(ROOT / "build" / "scratch" / "cand" / "tmp"))
 
 
-def _source(unit: str) -> Path | None:
-    name = unit.split(":", 1)[1]
-    for suffix in (".c", ".cp"):
-        p = ROOT / "src" / "GF7E01" / f"{name}{suffix}"
+def _source(unit: str, root: Path | None = None,
+            db: Path | None = None) -> Path | None:
+    """The installed source file for a unit, from the census, not from a name guess.
+
+    DEFECT #2263 (measured 2026-12-03): this looked only at `src/GF7E01/<name>.c`.  Every
+    overlay body lives under `src/GF7E01/<module>/`, so the corpus never learned a single
+    overlay word: it held 200 of the 5 170 indexable matched units, and the piece seeder
+    answered "no compatible donor line" on exactly the open units whose only remaining
+    lever is a cross-unit corpus donor.  `unit.c_path` is the census's own answer and is
+    populated for all 6 532 matched units.
+
+    `root`/`db` are injectable so a reproducer can use a fixture census and tree.
+    """
+    root = Path(root) if root is not None else ROOT
+    db = Path(db) if db is not None else DB
+    module, name = (unit.split(":", 1) if ":" in unit else ("main", unit))
+    c_path = ""
+    try:
+        con = sqlite3.connect(str(db))
+        try:
+            row = con.execute("SELECT c_path FROM unit WHERE module=? AND name=?",
+                              (module, name)).fetchone()
+        finally:
+            con.close()
+        c_path = str(row[0] or "") if row else ""
+    except sqlite3.Error:
+        c_path = ""
+    candidates: list[Path] = [Path(c_path)] if c_path else []
+    candidates += [Path("src") / "GF7E01" / f"{name}{suffix}"
+                   for suffix in (".c", ".cp")]
+    if module != "main":
+        candidates += [Path("src") / "GF7E01" / module / f"{name}{suffix}"
+                       for suffix in (".c", ".cp")]
+    for path in candidates:
+        p = path if path.is_absolute() else root / path
         if p.is_file():
             return p
     return None
@@ -55,7 +86,11 @@ def index_one(unit: str) -> dict:
     if src is None:
         return {"unit": unit, "skipped": "no source"}
     try:
-        return BTP.index(unit, str(src.relative_to(ROOT)))
+        try:
+            rel = str(src.relative_to(ROOT))
+        except ValueError:
+            rel = str(src)
+        return BTP.index(unit, rel)
     except Exception as exc:  # noqa: BLE001 - one bad unit is data
         return {"unit": unit, "error": f"{type(exc).__name__}: {exc}"[:200]}
 
