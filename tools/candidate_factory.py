@@ -1479,6 +1479,13 @@ def units_worked_in_run(con: sqlite3.Connection, wave: str) -> set[str]:
     return worked
 
 
+# Orders that promise a covering walk over the RUN's unworked units (#2269/#2271).
+# `shuffled` draws a uniformly random sample of the unworked pool; `fresh` spends the same
+# pool in install-predicate order (live close cells, then body score).  Both report
+# `run_fresh_pool`, which is the only signal that a dry pass is mid-sweep.
+RUN_FRESH_ORDERS = ("shuffled", "fresh")
+
+
 def fresh_shuffled_rows(con, rows: list[dict], wave: str) -> tuple[list[dict], int]:
     """`--order shuffled` is a RUN-FRESH sweep: 50 units this run has not touched yet.
 
@@ -3192,9 +3199,11 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             _cc.close()
         except Exception:  # noqa: BLE001
             pass
-    if getattr(args, "order", None) == "shuffled":
-        # #2269: a shuffled pass is a run-fresh sweep.  Apply it before the order tiers and
-        # before `--limit` so the 50 selected units are all ones this run has not measured.
+    if getattr(args, "order", None) in RUN_FRESH_ORDERS:
+        # #2269: a run-fresh order is a covering sweep.  Apply the exclusion before the
+        # order tiers and before `--limit` so the selected units are all ones this run has
+        # not measured.
+        _order = str(getattr(args, "order"))
         rows, _run_worked = fresh_shuffled_rows(con, rows, str(getattr(args, "wave", "") or ""))
         try:
             args._run_fresh_skipped = _run_worked
@@ -3206,9 +3215,27 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         except Exception:  # noqa: BLE001 - a Namespace always accepts attributes
             pass
         if _run_worked and getattr(args, "log_reopen", True):
-            print(f"selection: --order shuffled is run-fresh: {_run_worked} unit(s) already "
+            print(f"selection: --order {_order} is run-fresh: {_run_worked} unit(s) already "
                   f"worked in this run excluded, {len(rows)} fresh remain", flush=True)
-        rows = _order_by_shuffle(con, rows, str(getattr(args, "wave", "") or ""))
+        if _order == "fresh":
+            # DEFECT #2271 (auto256, 2026-12-04): a random 50-unit sample of the unworked
+            # pool reached 250 units over five passes and improved none of them, while the
+            # corpus held 224 size-equal units, 29 of them at seq>=90 and 8 at seq>=99.
+            # Uniform sampling spends a pass's ~900 compiles on units whose levers are
+            # already at their fixed point.  The fresh pool is finite and will be covered;
+            # the only decision is WHICH units go first.  Spend the pass where the install
+            # predicate is already nearly satisfied: live close cells first, then the
+            # body-score order the monkey queue uses (size tier, bag, seq, folded).
+            rows = _order_by_close_from(con, rows, _order_by_body_score(con, rows, "best"))
+        else:
+            rows = _order_by_shuffle(con, rows, str(getattr(args, "wave", "") or ""))
+    # #2271: both run-fresh orders are ONE sweep contract (a covering walk of the units this
+    # run has not measured), so every later branch that behaves differently for a sweep -
+    # the cycle's headroom rotation, the lever-first tiers and the cooled top-up - must see
+    # `fresh` exactly as it sees `shuffled`.  Without this `--order fresh` hit the cycle's
+    # informed tail (which is gated for non-sweep orders) and selected NOTHING while the
+    # run-fresh pool still held units.
+    run_fresh_order = bool(getattr(args, "order", None) in RUN_FRESH_ORDERS)
     # DEFECT #1825: a terminal SOURCE wall is claimable lane work, not another factory
     # sweep.  Filter the whole pool (not just `done`) so neither the fresh set nor the cycle
     # fallback can re-derive a body a fixer chain cannot change.  Explicit units, --force
@@ -3733,7 +3760,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # non-cooled pool is large enough to skip the exhausted-resweep path.  Without this,
         # `shuffled` fell through to oldest-first/name order and every pass re-derived the
         # same lowest-name slice.
-        if _exhausted_resweep or getattr(args, "order", None) == "shuffled":
+        if _exhausted_resweep or run_fresh_order:
             _wseed = getattr(args, "wave", "") or ""
             _best_seq = {}
             try:
@@ -3779,7 +3806,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         # saturated tiers; the wave key still decides order inside that first tier.
         def _lever_tier(row):
             full = f"{row['module']}:{row['name']}"
-            if args.order == "shuffled" and full in shuffle_levers:
+            if run_fresh_order and full in shuffle_levers:
                 return 0
             if full in saturated:
                 return 0 if full in unchained else 2
@@ -3845,7 +3872,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # starved tail it must CREATE a lever before spending the sweep, not stop dry after it.
     cooled_fill: set[str] = set()
     if (args.limit and len(out) < args.limit and not explicit and not windowed
-            and (getattr(args, "order", None) == "shuffled" or not cycle_gated)):
+            and (run_fresh_order or not cycle_gated)):
         # A pass with very few eligible units (e.g. 1 after installable/fresh filtering)
         # wastes supervisor cycles and triggers stop/restart churn on 0-net tiny passes.
         # Top up from the ordered pool, preferring units not in the freshness/no-net
@@ -3891,7 +3918,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             # caller's static order, only the cooled fallback rotates by wave (defect 1600).
             # SHUFFLED uses the tiered, wave-keyed order for both passes so a dry wave cannot
             # refill itself with insertion-order saturated units (defect #2131).
-            for row in (cooled_rows if (allow_cooled or args.order == "shuffled") else rows):
+            for row in (cooled_rows if (allow_cooled or run_fresh_order) else rows):
                 if len(out) >= args.limit:
                     return
                 full = f"{row['module']}:{row['name']}"
@@ -3920,12 +3947,14 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         reason = ("live lane claims dominate" if claim_starved else
                   ("new-info cycle exhausted" if cycle_gated
                    else "no eligible unit in fresh or cycle pool"))
-        # #2269: an exhausted `--order shuffled` pool means the run has covered every open
-        # unit.  Name it so the supervisor stops cleanly instead of retrying a lever seed
-        # against work this run already did.
+        # #2269: an exhausted run-fresh pool means the run has covered every open unit.
+        # Name it so the supervisor stops cleanly instead of retrying a lever seed against
+        # work this run already did.  Name the ORDER too: both `shuffled` and `fresh` are
+        # covering walks, and the operator reads this line to pick the next prefix.
         run_fresh_empty = bool(getattr(args, "_run_fresh_empty", False))
         if run_fresh_empty:
-            reason = (f"run sweep complete (--order shuffled): all {int(getattr(args, '_run_fresh_skipped', 0) or 0)} "
+            reason = (f"run sweep complete (--order {getattr(args, 'order', 'fresh')}): "
+                      f"all {int(getattr(args, '_run_fresh_skipped', 0) or 0)} "
                       "eligible unit(s) were already worked in this run; "
                       "start a new --prefix to sweep them again")
         print(json.dumps(selection_exhaustion_payload(
@@ -4013,7 +4042,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # and stopped dry; the seeders existed but were never called because `out` was full
     # and `cooled_fill` was empty.  An exhausted resweep has no fresh experiment to spend,
     # so it must create one before the budget is paid, exactly like a cooled fill.
-    need_lever_seed = (getattr(args, "order", None) == "shuffled"
+    need_lever_seed = (run_fresh_order
                        and (bool(cooled_fill) or _exhausted_resweep))
     # DEFECT #2252 (auto249_200211, 2026-12-01): the signals above are both "the pass has
     # nothing worth sweeping", but the wall gate can starve a pass that still has cells.
@@ -5208,12 +5237,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--window-clear", action="store_true")
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample", "shuffled",
-                             "model", "p", "close", "best", "worst"],
+                             "fresh", "model", "p", "close", "best", "worst"],
                     help="p = rank by the smart loop's P(install) (measured 4.7x better "
                          "per fresh byte than size-asc); close = live close-cell count with "
                          "P(install) tiebreak (auto136: 366 live cells unspent); "
                          "model = stat_ranker; shuffled = wave-seeded permutation of the "
-                         "whole pool (50 fresh shuffled units per pass)")
+                         "whole pool (50 fresh shuffled units per pass); fresh = the same "
+                         "run-fresh pool spent in install-predicate order (live close "
+                         "cells first, then size/bag/seq/folded)")
     ap.add_argument("--report", metavar="WAVE", help="print a wave report and exit")
     ap.add_argument("--plan", action="store_true",
                     help="print the selection (counts by status/module) and exit")
@@ -5545,9 +5576,9 @@ def main(argv: list[str]) -> int:
     summary = {"wave": a.wave, "selected": len(units), **counts,
                "elapsed_s": round(time.time() - t0, 1),
                "report": report(a.wave)}
-    # #2270: run-fresh coverage.  `None` for every non-shuffled pass, so the supervisor's
-    # sweep continuation cannot fire on an order that does not promise a covering walk.
-    if getattr(a, "order", None) == "shuffled":
+    # #2270: run-fresh coverage.  `None` for every other pass, so the supervisor's sweep
+    # continuation cannot fire on an order that does not promise a covering walk.
+    if getattr(a, "order", None) in ("shuffled", "fresh"):
         summary["run_fresh_pool"] = getattr(a, "_run_fresh_pool", None)
         summary["run_fresh_skipped"] = getattr(a, "_run_fresh_skipped", 0)
     global LAST_SUMMARY

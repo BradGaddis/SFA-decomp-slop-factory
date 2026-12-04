@@ -8754,3 +8754,122 @@ def check_shuffled_selection_reports_the_run_fresh_pool():
     assert CF.select_units(con, args) == []
     assert getattr(args, "_run_fresh_pool", None) == 0, vars(args)
     con.close()
+
+
+def check_fresh_order_spends_the_run_fresh_pool_closest_first():
+    """DEFECT #2271: the run-fresh pool is finite, so the only question is the order.
+
+    auto256 swept 579 units in a uniformly random order: 250 unit-passes, ~4,700 compiles,
+    zero tuple improvements, while the corpus held 224 size-equal units (29 at seq>=90, 8 at
+    seq>=99).  A covering walk still has to decide which units go first; spend the pass where
+    the install predicate is already nearly satisfied.  `--order fresh` = run-fresh exclusion,
+    then live close cells, then the body-score order (size tier, bag, seq, folded).  A later
+    pass cannot re-select what this run already measured, and an exhausted pool selects
+    nothing so the supervisor can stop.
+    """
+    import argparse
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    con.execute("CREATE TABLE candidate_try(wave TEXT, unit TEXT, ts REAL)")
+    con.execute("CREATE TABLE best_candidate(module TEXT, name TEXT, unit TEXT,"
+                " size_equal INT, multiset_equal INT, seq_exact REAL, folded_exact REAL)")
+    tuples = {"__fresh_order_a": (1, 1, 100.0, 100.0),
+              "__fresh_order_b": (1, 0, 99.0, 99.0),
+              "__fresh_order_c": (1, 0, 90.0, 90.0),
+              "__fresh_order_d": (0, 0, 95.0, 95.0),
+              "__fresh_order_e": (0, 0, 10.0, 10.0)}
+    for name, tup in tuples.items():
+        unit = f"main:{name}"
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('old', ?, ?, 0)", (unit, now - 7200))
+        con.execute("INSERT INTO best_candidate VALUES ('main', ?, ?, ?, ?, ?, ?)",
+                    (name, unit, *tup))
+    con.commit()
+
+    def _args(wave):
+        # Force matches the operator's working sweep (`--no-window` forwards --force +
+        # --seed-wall): the run-fresh exclusion, not the six-hour window, is what keeps
+        # this run out of its own work.
+        return argparse.Namespace(status="all", class_=None, module=None, order="fresh",
+                                  wave=wave, force=True, include_claimed=True, limit=2,
+                                  no_reopen=True, log_reopen=False, _no_seed=True)
+
+    args = _args("auto9_200000")
+    names = [r["name"] for r in CF.select_units(con, args)]
+    assert names == ["__fresh_order_a", "__fresh_order_b"], names
+    assert getattr(args, "_run_fresh_pool", None) == 5, vars(args)
+
+    # The run keeps its own work out of the next draw, closest first.
+    con.execute("INSERT INTO candidate VALUES ('auto9_200000', 'main:__fresh_order_a', ?, 0)",
+                (now,))
+    con.execute("INSERT INTO candidate VALUES ('auto9_200000', 'main:__fresh_order_b', ?, 0)",
+                (now,))
+    con.commit()
+    args = _args("auto9_200001")
+    names = [r["name"] for r in CF.select_units(con, args)]
+    assert names == ["__fresh_order_c", "__fresh_order_d"], names
+    assert getattr(args, "_run_fresh_pool", None) == 3, vars(args)
+
+    # An exhausted pool selects nothing; the supervisor's short-selection stop owns it.
+    for name in ("__fresh_order_c", "__fresh_order_d", "__fresh_order_e"):
+        con.execute("INSERT INTO candidate VALUES ('auto9_200001', ?, ?, 0)",
+                    (f"main:{name}", now))
+    con.commit()
+    args = _args("auto9_200002")
+    assert CF.select_units(con, args) == []
+    assert getattr(args, "_run_fresh_pool", None) == 0, vars(args)
+    con.close()
+
+
+def check_fresh_order_is_a_sweep_and_still_fills_a_cooled_pool():
+    """DEFECT #2272: `--order fresh` must be the SAME sweep contract as `shuffled`.
+
+    A non-forced fresh pass whose run-fresh units are all inside the six-hour window has an
+    empty primary `out` (the window excludes them), so it reaches the new-info cycle.  The
+    cycle is gated for non-sweep orders and the cooled top-up used to be reserved to
+    `shuffled`, so such a pass selected ZERO units while its run-fresh pool still held
+    units: the supervisor would read that as a completed sweep.  Both run-fresh orders must
+    share the top-up, and the top-up must keep the run's own work out of the draw.
+    """
+    import argparse
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    con.execute("CREATE TABLE candidate_try(wave TEXT, unit TEXT, ts REAL)")
+    con.execute("CREATE TABLE best_candidate(module TEXT, name TEXT, unit TEXT,"
+                " size_equal INT, multiset_equal INT, seq_exact REAL, folded_exact REAL)")
+    for name in "abcde":
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        # Inside SEARCH_FRESH_HOURS (6h): the freshness window excludes every one of them.
+        con.execute("INSERT INTO candidate VALUES ('old', ?, ?, 0)",
+                    (f"main:{name}", now - 7200))
+        con.execute("INSERT INTO best_candidate VALUES ('main', ?, ?, 1, 0, 50.0, 50.0)",
+                    (name, f"main:{name}"))
+    # This run already worked `a`; the sweep owns that exclusion, not the time window.
+    con.execute("INSERT INTO candidate VALUES ('auto9_300000', 'main:a', ?, 0)", (now - 60,))
+    con.commit()
+
+    args = argparse.Namespace(status="all", class_=None, module=None, order="fresh",
+                              wave="auto9_300001", force=False, include_claimed=True,
+                              limit=2, no_reopen=True, log_reopen=False, _no_seed=True)
+    rows = CF.select_units(con, args)
+    names = [r["name"] for r in rows]
+    assert len(rows) == 2, names
+    assert "a" not in names, names
+    assert getattr(args, "_run_fresh_pool", None) == 4, vars(args)
+    con.close()

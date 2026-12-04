@@ -832,6 +832,13 @@ def check_dry_pass_mid_sweep_continues_to_the_next_fresh_units():
     shuffled = argparse.Namespace(order="shuffled", limit=50)
     assert FL.run_sweep_continues(
         {"selected": 50, "skipped_claimed": 0, "run_fresh_pool": 240}, shuffled) is True
+    # `fresh` is the same covering walk, only the order inside the pool differs (#2271),
+    # so the supervisor must continue it on the same evidence the shuffled sweep reports.
+    fresh = argparse.Namespace(order="fresh", limit=50)
+    assert FL.run_sweep_continues(
+        {"selected": 50, "skipped_claimed": 0, "run_fresh_pool": 240}, fresh) is True
+    assert FL.run_sweep_continues(
+        {"selected": 12, "skipped_claimed": 0, "run_fresh_pool": 12}, fresh) is False
     # A short selection means the run has no more drawable units; stop for the operator.
     assert FL.run_sweep_continues(
         {"selected": 12, "skipped_claimed": 0, "run_fresh_pool": 12}, shuffled) is False

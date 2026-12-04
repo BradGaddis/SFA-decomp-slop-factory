@@ -1053,7 +1053,7 @@ def run_sweep_continues(row: dict, a) -> bool:
     Claim-skipped slots are excluded: they wrote no work, so the claim retry path owns
     them and the sweep must not loop over a set of leases that never move.
     """
-    if getattr(a, "order", None) != "shuffled":
+    if getattr(a, "order", None) not in ("shuffled", "fresh"):
         return False
     limit = int(getattr(a, "limit", 0) or 0)
     if limit <= 0:
@@ -1576,10 +1576,11 @@ def main(argv: list[str]) -> int:
                     help="release the locked window and return to the whole frontier")
     ap.add_argument("--order", default="size-asc",
                     choices=["size-asc", "size-desc", "value", "sample", "shuffled",
-                             "model", "p", "close", "best", "worst"],
+                             "fresh", "model", "p", "close", "best", "worst"],
                     help="forwarded to the factory; `p` ranks by P(install); `close` ranks "
                          "by live close-cell count with P(install) tiebreak; `shuffled` "
-                         "takes a fresh wave-seeded permutation each pass")
+                         "takes a fresh wave-seeded permutation each pass; `fresh` spends "
+                         "the same run-fresh pool in install-predicate order")
     ap.add_argument("--no-lane-scope", action="store_true", dest="no_lane_scope",
                     help="skip the small lane-scoped pass that runs before every global pass, "
                          "so each pass is exactly the requested --limit sweep")
