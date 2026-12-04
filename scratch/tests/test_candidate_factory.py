@@ -8666,3 +8666,42 @@ def check_repeated_section_source_verdict_seals_piece_seed_unit():
                 sys.modules.pop("body_try_piece", None)
             else:
                 sys.modules["body_try_piece"] = saved_btp
+
+
+def check_shuffled_sweep_is_run_fresh():
+    """DEFECT #2269: `--order shuffled` must spend its 50 slots on units the run has not
+    worked yet.
+
+    Measured 2026-12-04 (auto254): 229 passes selected only 100 distinct units, so the same
+    clique was re-measured ~114 times each while 644 open units were never reached.  A
+    wave-seeded permutation of the whole pool stops being a covering walk as soon as the
+    gated pool collapses to the units the factory keeps reopening.
+    """
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE candidate (wave TEXT, unit TEXT)")
+    con.execute("CREATE TABLE candidate_try (wave TEXT, unit TEXT)")
+    # Two units worked earlier in run `auto9`; one tried but unmeasured; one from another run.
+    con.executemany("INSERT INTO candidate VALUES (?,?)",
+                    [("auto9_100000", "main:a"), ("auto9_100100", "main:b"),
+                     ("other_run_090000", "main:c")])
+    con.execute("INSERT INTO candidate_try VALUES ('auto9_100100', 'main:d')")
+    rows = [{"module": "main", "name": n} for n in "abcde"]
+
+    fresh, skipped = CF.fresh_shuffled_rows(con, rows, "auto9_100200")
+    assert skipped == 3, skipped
+    assert [r["name"] for r in fresh] == ["c", "e"], fresh
+    assert CF.run_prefix("auto254_161441-piece") == "auto254"
+    assert CF.run_prefix("cf08") == ""
+
+    # A resumed wave must not exclude its own units: they are the work it is resuming.
+    fresh_resume, skipped_resume = CF.fresh_shuffled_rows(con, rows, "auto9_100000")
+    assert skipped_resume == 2, skipped_resume
+    assert [r["name"] for r in fresh_resume] == ["a", "c", "e"], fresh_resume
+
+    # No run prefix (a lane wave) keeps the old behaviour: nothing is excluded.
+    fresh_plain, skipped_plain = CF.fresh_shuffled_rows(con, rows, "cf08")
+    assert skipped_plain == 0 and len(fresh_plain) == 5
+    con.close()

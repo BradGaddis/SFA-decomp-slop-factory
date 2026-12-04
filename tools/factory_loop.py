@@ -1178,8 +1178,14 @@ def pass_progress(wave: str, started: float) -> dict:
     import cand_search as CS  # noqa: PLC0415 - the loop must not import this at startup
     con = _con()
     try:
+        colset = {r[1] for r in con.execute("PRAGMA table_info(candidate)")}
+        # NOTE #2269: `sha1` is the body identity.  It is optional only so the legacy
+        # fixtures that predate it still exercise the gate; a DB without it cannot tell a
+        # new body from a stored one, so it keeps the pre-#2269 behaviour.
+        has_sha = "sha1" in colset
         cols = ("unit, seq_exact, folded_exact, installable, built, size_equal, "
-                "multiset_equal, residual_blocks, asm_block")
+                "multiset_equal, residual_blocks, asm_block"
+                + (", sha1" if has_sha else ""))
         # DEFECT #2145: a starved tail's publishable gain is authored in a seeder sub-wave
         # (`<wave>-stored` / `<wave>-piece`) and then re-run under the parent wave. Counting
         # only the parent row made the gain look like a self re-measurement and stopped the
@@ -1197,21 +1203,30 @@ def pass_progress(wave: str, started: float) -> dict:
         invalidate_stale_body_paths(con, units)
         prior_best: dict[str, tuple] = {}
         prior_installable: set[str] = set()
+        prior_shas: dict[str, set[str]] = {}
         if units:
             marks = ",".join("?" * len(units))
-            colset = {r[1] for r in con.execute("PRAGMA table_info(candidate)")}
-            stale_sql = "COALESCE(stale,0)=0 AND " if "stale" in colset else ""
-            # Exclude this wave by NAME, not just by ts<started: a resumed wave's rows were
-            # written by the orphaned child BEFORE the adopting supervisor stamped `started`,
-            # so a ts-only filter lets the wave compare against its own closes and report a
-            # false "nothing improved or closed" (measured on auto147_101020, 2026-11-24).
-            # A row whose source path was rewritten is no longer an admissible baseline
-            # (defect #1850), so it cannot turn a real result into a false loss.
+            # The run is compared by NAME, not just ts<started: a resumed wave's rows were
+            # written by the orphaned child BEFORE the adopting supervisor stamped
+            # `started`, so a ts-only filter lets the wave compare against its own closes
+            # (measured on auto147_101020, 2026-11-24).
+            #
+            # DEFECT #2269 (auto254, 2026-12-04): a stale row is a body whose scratch FILE
+            # was overwritten, not a body that was never measured.  Excluding it from the
+            # baseline made the unit's true best body invisible: the pass re-derived that
+            # same body, compared against the next-best row, and reported a gain.  All 229
+            # passes of auto254 reported progress this way while 11,401 measurements
+            # produced 101 distinct bodies -- 99 of them already in the ledger before the
+            # run.  The recorded tuple is still the measurement; staleness belongs to the
+            # lever (re-derive the body), not to the truth of what was measured.
             for p in con.execute(
-                    f"SELECT {cols} FROM candidate WHERE {stale_sql}unit IN ({marks}) "
+                    f"SELECT {cols} FROM candidate WHERE unit IN ({marks}) "
                     f"AND ts<? AND wave<>? AND wave NOT LIKE ?||'-%'",
                     [*units, started, wave, wave]):
                 d = dict(p)
+                sha = str(d.get("sha1") or "") if has_sha else ""
+                if sha:
+                    prior_shas.setdefault(d["unit"], set()).add(sha)
                 key = (1 if CS._admissible(d) else 0, CS.objective(d))
                 if d["unit"] not in prior_best or key > prior_best[d["unit"]]:
                     prior_best[d["unit"]] = key
@@ -1225,18 +1240,25 @@ def pass_progress(wave: str, started: float) -> dict:
             admissible, obj = (1 if CS._admissible(r) else 0), CS.objective(r)
             key = (admissible, tuple(obj))
             pb = prior_best.get(r["unit"])
+            sha = str(r.get("sha1") or "") if has_sha else ""
+            # A body the ledger already holds is not new information, even when this pass
+            # measured it at a slightly better tuple (residual counts are re-derived per
+            # measurement).  Only a body the unit never had is a lever the next pass can
+            # spend differently.
+            fresh = (not has_sha) or (bool(sha) and sha not in prior_shas.get(r["unit"], ()))
             if pb is None:
                 new.append(r["unit"])
             elif key > pb:
                 gains.append([r["unit"], list(pb[1]), list(obj)])
                 if _material_gain(pb, key):
-                    if _wave_authored_gain(con, wave, r["unit"]):
+                    if fresh and _wave_authored_gain(con, wave, r["unit"]):
                         material_gains += 1
                     else:
                         remeasurements += 1
-                elif _wave_authored_trial(con, wave, r["unit"]):
-                    # #2268: a small step still authored a new body; the next pass can
-                    # spend that base.  Prior-best replays and no-ledger fixtures do not.
+                elif fresh and _wave_authored_trial(con, wave, r["unit"]):
+                    # #2268: a small step on a NEW body is still authorship, so the next
+                    # pass can spend the base.  #2269: a stored body re-measured is not,
+                    # which is what fed every auto254 pass an authored gain.
                     authored_gains += 1
             elif key < pb:
                 losses.append([r["unit"], list(pb[1]), list(obj)])
@@ -1420,18 +1442,15 @@ def record_source_walls(wave: str,
                       row.get("flags"), lever))
 
     con = _con()
+    walls = list(walls)
+    chronic_rows: list[tuple] = []
+    pruned: list[str] = []
     try:
-        if walls:
-            con.executemany(
-                "INSERT OR REPLACE INTO source_wall_handoff("
-                "unit, wall_class, wave, ts, seq_exact, residual_blocks, "
-                "built_sha1, compiler, flags, lever) VALUES (?,?,?,?,?,?,?,?,?,?)", walls)
         # DEFECT #1921: one-shot handoff for units whose unchained-body lever was
         # spent to a fixpoint.  Never replace a wall already published by a real
         # predicate: that one names the more specific source edit.  ts is the
         # declaration time, so evidence already in the ledger cannot reopen it;
         # a NEW lane finding can, through gated_source_walls().
-        chronic_rows = []
         try:
             already = {r[0] for r in con.execute(
                 "SELECT unit FROM source_wall_handoff")}
@@ -1450,14 +1469,38 @@ def record_source_walls(wave: str,
                     "tuple; needs a source rewrite"))
         except sqlite3.Error:
             chronic_rows = []  # a minimal unit-test schema has no handoff table
-        if chronic_rows:
-            con.executemany(
-                "INSERT OR REPLACE INTO source_wall_handoff("
-                "unit, wall_class, wave, ts, seq_exact, residual_blocks, "
-                "built_sha1, compiler, flags, lever) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                chronic_rows)
-        pruned = _prune_stale_source_walls(con)
-        con.commit()
+
+        def _write() -> list[str]:
+            # Rebuilt from `walls`/`chronic_rows` on every attempt: `write_with_retry`
+            # restarts the transaction after a lock, so no cursor may be reused.
+            if walls:
+                con.executemany(
+                    "INSERT OR REPLACE INTO source_wall_handoff("
+                    "unit, wall_class, wave, ts, seq_exact, residual_blocks, "
+                    "built_sha1, compiler, flags, lever) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    walls)
+            if chronic_rows:
+                con.executemany(
+                    "INSERT OR REPLACE INTO source_wall_handoff("
+                    "unit, wall_class, wave, ts, seq_exact, residual_blocks, "
+                    "built_sha1, compiler, flags, lever) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    chronic_rows)
+            gone = _prune_stale_source_walls(con)
+            con.commit()
+            return gone
+
+        # DEFECT #2269 (auto254, 2026-12-04): the pass result was already written when this
+        # publication hit `database is locked` and killed the supervisor after 229 passes.
+        # A wall row is a side table; it must be retried, and if the lock outlasts the
+        # budget the pass must continue rather than take the campaign down with it.
+        try:
+            from db_retry import write_with_retry  # noqa: PLC0415 - tools/ is on sys.path
+            pruned = write_with_retry(con, _write)
+        except sqlite3.OperationalError as exc:
+            print(json.dumps({"source_walls_error": f"{type(exc).__name__}: {exc}"}),
+                  flush=True)
+            walls, chronic_rows = [], []
+            pruned = []
     finally:
         con.close()
     return {"wave": wave, "recorded": len(walls),

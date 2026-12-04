@@ -1451,6 +1451,53 @@ def _order_by_shuffle(con, rows: list[dict], wave: str) -> list[dict]:
         f"{r['module']}:{r['name']}"))
 
 
+def run_prefix(wave: str) -> str:
+    """`auto254_161441` and `auto254_161441-piece` both belong to run `auto254`."""
+    match = re.match(r"^(.*)_\d{6}(?:-.*)?$", str(wave or ""))
+    return match.group(1) if match else ""
+
+
+def units_worked_in_run(con: sqlite3.Connection, wave: str) -> set[str]:
+    """Units this RUN already spent a pass on, excluding the wave being resumed.
+
+    `candidate` is the measured body; `candidate_try` is the spend.  A unit that was tried
+    but produced no row was still worked, so both tables count.
+    """
+    prefix = run_prefix(wave)
+    if not prefix:
+        return set()
+    pattern = prefix + "_[0-9][0-9][0-9][0-9][0-9][0-9]"
+    worked: set[str] = set()
+    for sql in ("SELECT DISTINCT unit FROM candidate WHERE wave GLOB ? "
+                "AND wave<>? AND wave NOT LIKE ?||'-%'",
+                "SELECT DISTINCT unit FROM candidate_try WHERE wave GLOB ? "
+                "AND wave<>? AND wave NOT LIKE ?||'-%'"):
+        try:
+            worked |= {r[0] for r in con.execute(sql, (pattern, wave, wave)) if r[0]}
+        except sqlite3.Error:
+            continue
+    return worked
+
+
+def fresh_shuffled_rows(con, rows: list[dict], wave: str) -> tuple[list[dict], int]:
+    """`--order shuffled` is a RUN-FRESH sweep: 50 units this run has not touched yet.
+
+    MEASURED 2026-12-04 (auto254): 229 passes selected only 100 distinct units, so the same
+    clique was re-measured 114 times each while 644 open units were never reached.  A
+    wave-seeded permutation of the whole pool draws a different 50 only while the pool is
+    larger than one pass; once the gated pool collapses to the units the factory keeps
+    reopening, the permutation redefines itself around that clique every pass.  Excluding
+    the run's own work makes the sweep a covering walk: every open unit is measured once,
+    then the pass has nothing fresh and goes dry, which is exactly the point at which
+    `--while-progress` should hand control back to the operator.
+    """
+    worked = units_worked_in_run(con, wave)
+    if not worked:
+        return rows, 0
+    fresh = [r for r in rows if f"{r['module']}:{r['name']}" not in worked]
+    return fresh, len(rows) - len(fresh)
+
+
 def _order_by_body_score(con, rows: list[dict], direction: str = "worst") -> list[dict]:
     """Order by the same body score the monkey queue uses.
 
@@ -3146,6 +3193,17 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         except Exception:  # noqa: BLE001
             pass
     if getattr(args, "order", None) == "shuffled":
+        # #2269: a shuffled pass is a run-fresh sweep.  Apply it before the order tiers and
+        # before `--limit` so the 50 selected units are all ones this run has not measured.
+        rows, _run_worked = fresh_shuffled_rows(con, rows, str(getattr(args, "wave", "") or ""))
+        try:
+            args._run_fresh_skipped = _run_worked
+            args._run_fresh_empty = bool(_run_worked and not rows)
+        except Exception:  # noqa: BLE001 - a Namespace always accepts attributes
+            pass
+        if _run_worked and getattr(args, "log_reopen", True):
+            print(f"selection: --order shuffled is run-fresh: {_run_worked} unit(s) already "
+                  f"worked in this run excluded, {len(rows)} fresh remain", flush=True)
         rows = _order_by_shuffle(con, rows, str(getattr(args, "wave", "") or ""))
     # DEFECT #1825: a terminal SOURCE wall is claimable lane work, not another factory
     # sweep.  Filter the whole pool (not just `done`) so neither the fresh set nor the cycle
@@ -3858,6 +3916,14 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         reason = ("live lane claims dominate" if claim_starved else
                   ("new-info cycle exhausted" if cycle_gated
                    else "no eligible unit in fresh or cycle pool"))
+        # #2269: an exhausted `--order shuffled` pool means the run has covered every open
+        # unit.  Name it so the supervisor stops cleanly instead of retrying a lever seed
+        # against work this run already did.
+        run_fresh_empty = bool(getattr(args, "_run_fresh_empty", False))
+        if run_fresh_empty:
+            reason = (f"run sweep complete (--order shuffled): all {int(getattr(args, '_run_fresh_skipped', 0) or 0)} "
+                      "eligible unit(s) were already worked in this run; "
+                      "start a new --prefix to sweep them again")
         print(json.dumps(selection_exhaustion_payload(
             reason=reason,
             close_frontier=close_frontier,
@@ -3872,6 +3938,7 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             cycle_gated=cycle_gated,
             selected=set(),
             claim_starved=claim_starved,
+            effective_exhaustion=run_fresh_empty,
             chronic_repeat_deferred=chronic_deferred,
             pool_before_wall_gate=pool_before_wall_gate,
             wall_exempted=len(wall_exempted),

@@ -767,3 +767,53 @@ def check_child_summary_parses_pretty_printed_json():
     compact = json.dumps({"wave": "compact", "selected": 1, "skipped_claimed": 0})
     assert FL.child_summary_from_log(compact)["selected"] == 1
     assert FL.child_summary_from_log("plain prose with { braces }") is None
+
+
+def check_source_wall_publication_survives_a_locked_database():
+    """DEFECT #2269: a locked wall write must not kill the supervisor.
+
+    auto254 (2026-12-04) printed pass 229's result, then died with
+    `sqlite3.OperationalError: database is locked` inside record_source_walls.  The pass was
+    already durable at that point; the side-table publication took the campaign down with it.
+    The write is retried, and a lock that outlasts the budget is reported, not raised.
+    """
+    import db_retry
+    import factory_loop as FL
+
+    with tempfile.TemporaryDirectory() as td:
+        db = Path(td) / "p.db"
+        con = sqlite3.connect(db)
+        try:
+            con.executescript("""
+                CREATE TABLE candidate (
+                    wave TEXT, unit TEXT, ts REAL, seq_exact REAL, folded_exact REAL,
+                    installable INTEGER DEFAULT 0, built INTEGER DEFAULT 0,
+                    size_equal INTEGER DEFAULT 0, multiset_equal INTEGER DEFAULT 0,
+                    residual_blocks INTEGER, asm_block INTEGER DEFAULT 0,
+                    sha1 TEXT, compiler TEXT, flags TEXT, next_lever TEXT);
+                CREATE TABLE source_wall_handoff (
+                    unit TEXT, wall_class TEXT, wave TEXT, ts REAL, seq_exact REAL,
+                    residual_blocks INTEGER, built_sha1 TEXT, compiler TEXT, flags TEXT,
+                    lever TEXT, PRIMARY KEY (unit, wall_class));
+            """)
+            con.commit()
+        finally:
+            con.close()
+
+        saved_db, saved_prune = FL.DB, FL._prune_stale_source_walls
+        saved_budget = db_retry.WRITE_BUDGET_S
+        FL.DB = db
+
+        def _locked(_con):
+            raise sqlite3.OperationalError("database is locked")
+
+        # The write inside the retried closure is the part that can lose the race; simuate
+        # it and remove the backoff so the test is fast.
+        FL._prune_stale_source_walls = _locked
+        db_retry.WRITE_BUDGET_S = 0.0
+        try:
+            got = FL.record_source_walls("w", chronic=[])
+        finally:
+            FL.DB, FL._prune_stale_source_walls = saved_db, saved_prune
+            db_retry.WRITE_BUDGET_S = saved_budget
+    assert got["recorded"] == 0 and got["pruned"] == [], got

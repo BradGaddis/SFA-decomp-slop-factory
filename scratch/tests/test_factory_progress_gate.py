@@ -529,20 +529,20 @@ def check_source_wall_handoff_records_chronic_bag_below_90() -> None:
 
 
 def check_stale_prior_rows_do_not_hide_a_new_close() -> None:
-    """DEFECT #1850: a rewritten source path must not be the progress baseline.
+    """DEFECT #1850 + #2269: a stale body is still the best thing the unit measured.
 
     auto157_081145's stale size-equal main:auto_03_80067984_text tuple made a genuine body
-    look like an objective regression.  pass_progress must exclude candidate rows already
-    marked stale by the digest gate when it computes the best admissible prior objective.
+    look like an objective regression, so #1850 dropped stale rows from the baseline.  That
+    made the unit look BRAND NEW on every later pass: auto254 (2026-12-04) reported progress
+    for 229 consecutive passes while re-deriving 101 distinct bodies, 99 of them already in
+    the ledger.  A stale row means the scratch FILE was overwritten, not that the tuple was
+    never measured, so it stays the baseline.  The digest gate keeps its real job: the row
+    is marked stale so the factory re-derives it instead of spending a lever on the dead
+    path.  Re-deriving a worse body is a loss, not a new unit and not a close.
     """
-    import hashlib
-
     import factory_loop as FL
 
     with tempfile.TemporaryDirectory() as td:
-        source = Path(td) / "body.c"
-        source.write_text('#include "types.h"\nint body;\n')
-        digest = hashlib.sha1(source.read_bytes()).hexdigest()
         db = Path(td) / "p.db"
         con = sqlite3.connect(db)
         try:
@@ -558,14 +558,15 @@ def check_stale_prior_rows_do_not_hide_a_new_close() -> None:
             con.executemany(
                 "INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 [
+                    # Stale best bodies: the file was rewritten, the measurement stands.
                     ("old", "main:gain", 50.0, 100.0, 100.0, 0, 1, 1, 0, 5, 0,
-                     str(source), digest, 1),
+                     "scratch/old/gain.c", "aaaaaaaaaaaa", 1),
                     ("fresh", "main:gain", 150.0, 80.0, 80.0, 0, 1, 0, 0, 20, 0,
-                     None, "", 0),
+                     None, "bbbbbbbbbbbb", 0),
                     ("old", "main:closed", 50.0, 100.0, 100.0, 1, 1, 1, 1, 0, 0,
-                     str(source), digest, 1),
+                     "scratch/old/closed.c", "cccccccccccc", 1),
                     ("fresh", "main:closed", 150.0, 90.0, 90.0, 1, 1, 1, 1, 0, 0,
-                     None, "", 0),
+                     None, "dddddddddddd", 0),
                 ])
             con.commit()
         finally:
@@ -576,10 +577,144 @@ def check_stale_prior_rows_do_not_hide_a_new_close() -> None:
             p = FL.pass_progress("fresh", 100.0)
         finally:
             FL.DB = old
+    assert p["progress"] is False, p
+    assert p["new"] == [], p
+    assert p["new_installable"] == [], p
+    assert [g[0] for g in p["gains"]] == [], p
+    assert sorted(x[0] for x in p["losses"]) == ["main:closed", "main:gain"], p
+
+
+def check_better_body_than_a_stale_best_is_progress() -> None:
+    """The corrected baseline must still count a genuine improvement over a stale best."""
+    import factory_loop as FL
+
+    with tempfile.TemporaryDirectory() as td:
+        db = Path(td) / "p.db"
+        con = sqlite3.connect(db)
+        try:
+            con.executescript("""
+                CREATE TABLE candidate (
+                    wave TEXT, unit TEXT, ts REAL, seq_exact REAL, folded_exact REAL,
+                    installable INTEGER DEFAULT 0, built INTEGER DEFAULT 0,
+                    size_equal INTEGER DEFAULT 0, multiset_equal INTEGER DEFAULT 0,
+                    residual_blocks INTEGER, asm_block INTEGER DEFAULT 0,
+                    path TEXT, sha1 TEXT, stale INTEGER DEFAULT 0,
+                    PRIMARY KEY (wave, unit));
+            """)
+            con.executemany(
+                "INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                [("old", "main:u", 50.0, 60.0, 60.0, 0, 1, 0, 0, 40, 0,
+                  "scratch/old/u.c", "aaaaaaaaaaaa", 1),
+                 ("fresh", "main:u", 150.0, 70.0, 70.0, 0, 1, 0, 0, 30, 0,
+                  "scratch/fresh/u.c", "bbbbbbbbbbbb", 0)])
+            con.commit()
+        finally:
+            con.close()
+        old = FL.DB
+        FL.DB = db
+        try:
+            p = FL.pass_progress("fresh", 100.0)
+        finally:
+            FL.DB = old
     assert p["progress"] is True, p
-    assert p["new"] == ["main:closed", "main:gain"], p
-    assert p["new_installable"] == ["main:closed"], p
-    assert p["losses"] == [] and p["gains"] == [], p
+    assert [g[0] for g in p["gains"]] == ["main:u"], p
+
+
+def check_stored_body_rederivation_is_not_progress() -> None:
+    """DEFECT #2269: the auto254 shape, pinned.
+
+    main:fn_8018F520's best body (66.05/80.47, 26 blocks, sha 36e9309ca9) was in the ledger
+    before the run but marked stale; every pass re-measured that same sha and reported
+    65.62/65.62 -> 66.05/80.47 as a gain.  All 229 passes stayed green that way.  A body the
+    unit already had is a re-measurement, whatever the pass measured it at.
+    """
+    import factory_loop as FL
+
+    with tempfile.TemporaryDirectory() as td:
+        db = Path(td) / "p.db"
+        con = sqlite3.connect(db)
+        try:
+            con.executescript("""
+                CREATE TABLE candidate (
+                    wave TEXT, unit TEXT, ts REAL, seq_exact REAL, folded_exact REAL,
+                    installable INTEGER DEFAULT 0, built INTEGER DEFAULT 0,
+                    size_equal INTEGER DEFAULT 0, multiset_equal INTEGER DEFAULT 0,
+                    residual_blocks INTEGER, asm_block INTEGER DEFAULT 0,
+                    sha1 TEXT, stale INTEGER DEFAULT 0,
+                    PRIMARY KEY (wave, unit));
+                CREATE TABLE candidate_try (
+                    wave TEXT, unit TEXT, stage TEXT, strategy TEXT, improved INTEGER,
+                    ts REAL);
+            """)
+            con.executemany(
+                "INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                [
+                    # The unit's true best, already measured long before this run.
+                    ("auto128_200417", "main:fn_8018F520", 40.0, 66.05, 80.47, 0, 1, 0, 0, 26, 0,
+                     "36e9309ca9", 1),
+                    # A worse non-stale row from the same history.
+                    ("auto88_105501", "main:fn_8018F520", 20.0, 65.62, 65.62, 0, 1, 0, 0, 51, 0,
+                     "d461934157", 0),
+                    # This pass re-derives the best body: same sha, same tuple.
+                    ("auto254_100604", "main:fn_8018F520", 150.0, 66.05, 80.47, 0, 1, 0, 0, 26, 0,
+                     "36e9309ca9", 0),
+                ])
+            con.execute("INSERT INTO candidate_try VALUES "
+                        "('auto254_100604','main:fn_8018F520','post','stored',1,150.0)")
+            con.commit()
+        finally:
+            con.close()
+        old = FL.DB
+        FL.DB = db
+        try:
+            p = FL.pass_progress("auto254_100604", 100.0)
+        finally:
+            FL.DB = old
+    assert p["progress"] is False, p
+    assert p["gains"] == [] and p["same"] == 1, p
+    assert p["material_gains"] == 0 and p["authored_gains"] == 0, p
+
+
+def check_new_body_below_material_floor_is_progress() -> None:
+    """#2268 survives #2269: a body the unit never had is authorship even below the floor."""
+    import factory_loop as FL
+
+    with tempfile.TemporaryDirectory() as td:
+        db = Path(td) / "p.db"
+        con = sqlite3.connect(db)
+        try:
+            con.executescript("""
+                CREATE TABLE candidate (
+                    wave TEXT, unit TEXT, ts REAL, seq_exact REAL, folded_exact REAL,
+                    installable INTEGER DEFAULT 0, built INTEGER DEFAULT 0,
+                    size_equal INTEGER DEFAULT 0, multiset_equal INTEGER DEFAULT 0,
+                    residual_blocks INTEGER, asm_block INTEGER DEFAULT 0,
+                    sha1 TEXT, stale INTEGER DEFAULT 0,
+                    PRIMARY KEY (wave, unit));
+                CREATE TABLE candidate_try (
+                    wave TEXT, unit TEXT, stage TEXT, strategy TEXT, improved INTEGER,
+                    ts REAL);
+            """)
+            # +0.14 seq, a new sha: the auto253_085630 piece-seeder shape.
+            con.executemany(
+                "INSERT INTO candidate VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                [("old", "main:u", 50.0, 58.14, 58.14, 0, 1, 0, 0, 30, 0,
+                  "aaaaaaaaaaaa", 0),
+                 ("piece", "main:u", 150.0, 58.28, 58.28, 0, 1, 0, 0, 30, 0,
+                  "bbbbbbbbbbbb", 0)])
+            con.execute("INSERT INTO candidate_try VALUES ('piece','main:u',"
+                        "'experiment','piece3:1:0',1,150.0)")
+            con.commit()
+        finally:
+            con.close()
+        old = FL.DB
+        FL.DB = db
+        try:
+            p = FL.pass_progress("piece", 100.0)
+        finally:
+            FL.DB = old
+    assert p["progress"] is True, p
+    assert p["authored_gains"] == 1 and p["material_gains"] == 0, p
 
 
 def _progress_for_pair(before: tuple, after: tuple) -> dict:
