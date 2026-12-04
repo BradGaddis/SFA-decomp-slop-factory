@@ -2519,6 +2519,52 @@ def _seeder_verdict(result: dict) -> str:
     return ""
 
 
+# DEFECT #2267 (auto252_075814, 2026-12-04): a per-DONOR memo is not enough when the
+# blocker is a section/source fact that no single-line donor can change.  main:fn_800ACF04
+# paid 80 tier-3 donor trials across 19 waves (5,935.1 CPU-s); 61 of them returned the
+# byte-identical verdict `.data: candidate 84 B, not in retail [SOURCE: needs a source
+# change whatever .text does]`.  Because each wave marked only its four donors terminal,
+# the next wave advanced to the next four donors and paid ~150-250 CPU-s each again.  The
+# wave in question spent 641.5 of its 1,154.3 CPU-s (55.6%) on that one unit and published
+# nothing.  A section/source blocker repeated on the SAME base body is unit-level: seal the
+# base until a published/adopted body changes its sha1.  A donor-dependent verdict (e.g.
+# `.text: candidate 3716 B` vs `3712 B`) must NOT seal, because another donor can move it.
+_PIECE_SECTION_SOURCE = re.compile(r"^\.([A-Za-z0-9_]+):.*\[SOURCE:", re.I)
+
+
+def _piece_terminal_detail(con: sqlite3.Connection, unit: str, base_sha: str,
+                           minimum: int = 2) -> str:
+    """A section/source blocker repeated on this exact base body, or "".
+
+    The donor memo already keys on `base sha1|donor sig`; grouping its rows by their
+    FIRST blocker makes the donor-independent ones visible without another compile.  Two
+    identical observations are required so one donor's unique side effect cannot seal the
+    unit.  The text must name a section and a `[SOURCE:` fix, which is precisely the class
+    a one-line .text donor cannot repair.
+    """
+    if not base_sha:
+        return ""
+    prefix = f"{base_sha}|"
+    try:
+        rows = con.execute(
+            "SELECT sig, detail FROM seeder_failure_memo WHERE unit=? AND seed=?",
+            (unit, SEEDER_MEMO_LEVER)).fetchall()
+    except sqlite3.Error:
+        return ""
+    counts: dict[str, int] = {}
+    for sig, detail in rows:
+        if not str(sig or "").startswith(prefix):
+            continue
+        first = str(detail or "").split(";", 1)[0].strip()
+        if not _PIECE_SECTION_SOURCE.match(first):
+            continue
+        counts[first] = counts.get(first, 0) + 1
+    for detail, seen in counts.items():
+        if seen >= minimum:
+            return detail
+    return ""
+
+
 def _seedable_units(con: sqlite3.Connection, units: list[str]) -> list[str]:
     """Drop seed candidates whose incumbent best body was never built.
 
@@ -2618,20 +2664,15 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
     for unit in units:
         ok = False
         try:
-            plan = BTP.analyse(unit)
-            if plan.get("error"):
-                attempts.append({"unit": unit, "error": str(plan["error"])[:160]})
-                continue
-            trials: list[dict] = []
-            base_path = str(plan.get("base") or "")
-            base_text = (Path(base_path).read_text(errors="replace")
-                         if base_path and Path(base_path).is_file() else "")
             # DEFECT #1944.  auto177_031107 spent 8 seeder trials / 6 builds measuring donor
             # edits under the UNIT DEFAULT recipe while the incumbent was measured under its
             # own tuple.  m8:fn_11_3EDB4 owns a size-equal 92.5 % GC/1.3 body, but the seeder
             # reported 1520/1452/1596 B against retail's 1600 B and 60-69.5 % sequence.  Size
             # equality belongs to the recipe, so price every trial with the exact incumbent
             # compiler/flags/post/suffix before deciding that a donor line regressed.
+            #
+            # Read the incumbent recipe BEFORE `analyse()`: the #2267 section/source seal is
+            # keyed on this body, and a sealed unit must not pay `analyse()`'s compile either.
             try:
                 brow = con.execute(
                     "SELECT sha1, compiler, flags, post, suffix FROM best_candidate "
@@ -2653,6 +2694,18 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
                 base_flags = []
                 base_post = ""
                 base_suffix = ""
+            sealed = _piece_terminal_detail(con, unit, base_sha)
+            if sealed:
+                attempts.append({"unit": unit, "sealed": sealed[:160]})
+                continue
+            plan = BTP.analyse(unit)
+            if plan.get("error"):
+                attempts.append({"unit": unit, "error": str(plan["error"])[:160]})
+                continue
+            trials: list[dict] = []
+            base_path = str(plan.get("base") or "")
+            base_text = (Path(base_path).read_text(errors="replace")
+                         if base_path and Path(base_path).is_file() else "")
             size_lines = _size_equal_donor_lines(con, unit, base_sha)
             tier2_lines = _tier2_donor_lines(
                 con, unit, base_sha, _piece_line_count(base_text))
@@ -2685,6 +2738,16 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
             ok = bool((result.get("published") or {}).get("published"))
             verdict = _seeder_verdict(result) or "no ledger gain"
             winner = str((result.get("best") or {}).get("label") or "")
+            # DEFECT #2267: a call's rows are per donor, and storing the FIRST row's verdict
+            # on every donor hid donor-independent blockers behind donor-dependent ones (and
+            # vice versa).  Map by trial label so the #2267 section/source seal only fires
+            # when two DIFFERENT donors produced the byte-identical blocker.
+            row_verdicts: dict[str, str] = {}
+            for row in (result.get("rows") or []):
+                label = str(row.get("label") or "")
+                text = "; ".join(str(x) for x in (row.get("not_installable") or [])[:2]).strip()
+                if label and text:
+                    row_verdicts[label] = text
             # Each trial is an independent single-line edit of the same base body, so an
             # unwon donor's verdict belongs to that donor alone.  Memoise per donor (#2245)
             # and let the next pass take the next untried donors in rank order.  A failed
@@ -2694,7 +2757,8 @@ def piece_lever_seed(con: sqlite3.Connection, units: list[str], wave: str,
             for cand in chosen:
                 if ok and cand["label"] == winner:
                     continue
-                _piece_donor_memo(con, unit, base_sha, cand["sig"], verdict)
+                _piece_donor_memo(con, unit, base_sha, cand["sig"],
+                                  row_verdicts.get(cand["label"], verdict))
             tier3 = sum(1 for c in chosen if c["tier"] == 3)
             attempts.append({"unit": unit, "trials": len(trials),
                              "tier3": tier3,

@@ -8554,3 +8554,115 @@ def check_word_climb_is_on_by_default_and_priced_once():
     src = (ROOT / "tools" / "cand_search.py").read_text()
     assert "if not _improved and not _climb_reachable:" in src, \
         "a zero-gain climb must be memoized (only a budget-cut word gain stays reachable)"
+
+
+def check_repeated_section_source_verdict_seals_piece_seed_unit():
+    """#2267: a donor-independent section/source blocker seals the BASE body.
+
+    auto252_075814 spent 641.5 of 1,154.3 CPU-s (55.6%) on main:fn_800ACF04 after 80
+    tier-3 donor trials across 19 waves (5,935.1 CPU-s total); 61 returned the identical
+    `.data: candidate 84 B, not in retail [SOURCE: ...]` verdict.  The per-donor memo only
+    retired four donors per wave, so the next wave advanced to four more and paid again.
+    Two identical section/source verdicts from different donors must seal the unit until its
+    base sha1 changes; a donor-dependent `.text` size verdict must not seal.
+    """
+    import sys
+    import tempfile
+    import types
+    from pathlib import Path
+
+    import candidate_factory as CF
+
+    base = ("void f(void) {\n"
+            "    int a;\n"
+            "    float f;\n"
+            "    a = 1;\n"
+            "}\n")
+    section = (".data: candidate 84 B, not in retail  [SOURCE: needs a source change "
+               "whatever .text does]; .sdata2: candidate 24 B, not in retail  "
+               "[SOURCE: needs a source change]")
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "base.c"
+        src.write_text(base)
+        fake_btp = types.SimpleNamespace(
+            analyse=lambda unit: {"unit": unit, "base": str(src)},
+            glob_plan=lambda unit, plan: [{
+                "line": 4, "text": "a = 1;",
+                "variants": [f"a = {i};" for i in range(2, 10)],
+                "words": [f"0x{i}" for i in range(8)]}])
+        saved_btp = sys.modules.get("body_try_piece")
+        sys.modules["body_try_piece"] = fake_btp
+        import handlers.candidate as HC
+        saved_exp = HC.experiment
+        calls: list[tuple[str, list[str]]] = []
+
+        def fake_exp(unit, **kwargs):
+            trials = kwargs.get("trials") or []
+            calls.append((unit, [str(t.get("replace") or "") for t in trials]))
+            rows = []
+            for i, trial in enumerate(trials):
+                if unit == "main:y":
+                    # Donor-dependent: the candidate .text size moves with the donor, so no
+                    # two donors can produce an identical blocker.
+                    text = (f".text: candidate {3716 - 4 * i} B, retail 3728 B  "
+                            "[DOWNSTREAM: resolves once .text is byte-exact]")
+                else:
+                    text = section
+                rows.append({"label": trial.get("label"), "not_installable": [text]})
+            return {"published": {"published": False}, "rows": rows}
+
+        HC.experiment = fake_exp
+        con = sqlite3.connect(":memory:")
+        con.row_factory = sqlite3.Row
+        for ddl in (
+            "CREATE TABLE body_measure(unit TEXT, sha1 TEXT, ts REAL, "
+            "seq_exact REAL, size_equal INT)",
+            "CREATE TABLE source_wall_handoff(unit TEXT, ts REAL)",
+            "CREATE TABLE finding_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE wall_atlas_unit(module TEXT, unit TEXT, ts REAL)",
+            "CREATE TABLE best_candidate(unit TEXT, sha1 TEXT, compiler TEXT, flags TEXT, "
+            "post TEXT, suffix TEXT)",
+            "CREATE TABLE w_cand_src(unit TEXT, sha1 TEXT, src TEXT)",
+            "CREATE TABLE seeder_failure_memo(key TEXT PRIMARY KEY, unit TEXT, seed TEXT, "
+            "sig TEXT, ts REAL, detail TEXT)",
+        ):
+            con.execute(ddl)
+        con.execute("INSERT INTO best_candidate VALUES "
+                    "('main:x','aaa','GC/1.3',?, 'post-all', NULL)",
+                    ('["-O4,p", "-Cpp_exceptions", "off"]',))
+        con.execute("INSERT INTO best_candidate VALUES "
+                    "('main:y','ccc','GC/1.3',?, 'post-all', NULL)",
+                    ('["-O4,p", "-Cpp_exceptions", "off"]',))
+        for i in range(8):
+            body = ("void f(void) {\n int a;\n float f;\n"
+                    f" a = {i + 2};\n}}\n")
+            donor_sha = f"d{i}"
+            con.execute("INSERT INTO w_cand_src VALUES ('main:x',?,?)", (donor_sha, body))
+            con.execute("INSERT INTO body_measure VALUES ('main:x',?,0,95.0,0)", (donor_sha,))
+            con.execute("INSERT INTO w_cand_src VALUES ('main:y',?,?)", (donor_sha, body))
+            con.execute("INSERT INTO body_measure VALUES ('main:y',?,0,95.0,0)", (donor_sha,))
+        try:
+            assert CF.piece_lever_seed(con, ["main:x"], "seal_wave1", log=False) == []
+            assert len(calls) == 1, calls
+            first_trials = len(calls[0][1])
+            assert first_trials == CF.PIECE_SEED_MAX_TRIALS, calls
+            # Four donors are now memoized with the identical section/source blocker.
+            assert CF.piece_lever_seed(con, ["main:x"], "seal_wave2", log=False) == []
+            assert len(calls) == 1, "a sealed section/source unit must not spend again"
+
+            # A new base body is a new chance: the seal is keyed on the base sha1.
+            con.execute("UPDATE best_candidate SET sha1='bbb' WHERE unit='main:x'")
+            assert CF.piece_lever_seed(con, ["main:x"], "seal_wave3", log=False) == []
+            assert len(calls) == 2, calls
+
+            # A donor-dependent .text size verdict must NOT seal: another donor can move it.
+            assert CF.piece_lever_seed(con, ["main:y"], "seal_wave1", log=False) == []
+            assert len(calls) == 3, calls
+            assert CF.piece_lever_seed(con, ["main:y"], "seal_wave2", log=False) == []
+            assert len(calls) == 4, "a donor-dependent blocker must keep pricing donors"
+        finally:
+            HC.experiment = saved_exp
+            if saved_btp is None:
+                sys.modules.pop("body_try_piece", None)
+            else:
+                sys.modules["body_try_piece"] = saved_btp

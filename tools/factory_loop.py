@@ -861,6 +861,16 @@ def one_pass(a, index: int) -> dict:
 MIN_PROGRESS_SEQ_DELTA = float(os.environ.get("SFA_MIN_PROGRESS_SEQ_DELTA", "0.5"))
 BLOCK_SENTINEL = 10 ** 6  # must match cand_search.objective's no-block-count sentinel
 
+# DEFECT #2266 (auto251_225409, 2026-12-04): a body that removed 25 residual blocks and
+# gained 14.85 folded points was counted as a `micro_gain` because its alignment-based seq
+# moved only 0.43 (< the 0.5 rounding guard).  The pass therefore stopped with
+# `material_gains=0` and swept nothing further, although the objective tuple
+# [0,0,65.62,65.62,-51,0] -> [0,0,66.05,80.47,-26,0] is much closer to an install.
+# A large folded/block improvement is material distance, not rounding noise; keep both the
+# seq threshold for small moves and the #1851 regression guard for dominant flips.
+MATERIAL_FOLDED_DELTA = float(os.environ.get("SFA_MATERIAL_FOLDED_DELTA", "5.0"))
+MATERIAL_BLOCK_DELTA = int(os.environ.get("SFA_MATERIAL_BLOCK_DELTA", "5"))
+
 
 def _objective_regressed(before: tuple, after: tuple) -> bool:
     """Did any install-distance field move backwards by a material amount?
@@ -893,9 +903,16 @@ def _material_gain(before: tuple, after: tuple) -> bool:
     dominant_flip = (after[0] > before[0] or ao[0] > bo[0] or ao[1] > bo[1])
     sentinel_recovery = (float(bo[4]) <= -BLOCK_SENTINEL
                          and float(ao[4]) > float(bo[4]))
+    if _objective_regressed(bo, ao):
+        return False
     if dominant_flip or sentinel_recovery:
-        return not _objective_regressed(bo, ao)
-    return float(ao[2]) - float(bo[2]) >= MIN_PROGRESS_SEQ_DELTA
+        return True
+    if float(ao[2]) - float(bo[2]) >= MIN_PROGRESS_SEQ_DELTA:
+        return True
+    # Both fields move TOWARD the install (objective is -blocks), so the #1851 guard
+    # above has already rejected any competing seq/folded/block/section regression.
+    return (float(ao[3]) - float(bo[3]) >= MATERIAL_FOLDED_DELTA
+            or float(ao[4]) - float(bo[4]) >= MATERIAL_BLOCK_DELTA)
 
 
 def selection_exhaustion_from_log(log_text: str) -> dict | None:

@@ -851,9 +851,27 @@ HOT_RANK_INDEXES = (
 )
 
 
+# DEFECT #2265 (auto250_191035): the five stagnation/repeat gates each read the LAST
+# `streak` rows of EVERY unit with `FROM candidate WHERE ts IS NOT NULL ORDER BY unit,
+# ts DESC`.  At 135,940 rows over a 20 GB table the planner picked `candidate_unit` and then
+# fetched each row, so one selection read 21 GB from disk and a `--limit 50` pass spent
+# 42 minutes in `stagnant_close_units` before touching a unit.  Those gates need only nine
+# narrow columns; this covering index answers them in index order, so the scan never visits
+# a row page and never sorts.  The wave/score fields after `ts` are payload, not order.
+HOT_SCAN_INDEXES = (
+    ("candidate", "candidate_streak_scan",
+     ("unit", "ts", "wave", "seq_exact", "size_equal", "multiset_equal",
+      "folded_exact", "sha1", "installable"),
+     "CREATE INDEX IF NOT EXISTS candidate_streak_scan ON candidate("
+     "unit, ts DESC, wave, seq_exact, size_equal, multiset_equal, folded_exact, "
+     "sha1, installable)"),
+)
+
+
 def _schema_payload() -> str:
     """Everything whose change must force a re-stamp of an existing project.db."""
-    return repr((_EXTRA_SCHEMA, _ADDED_COLUMNS, HOT_PARTIAL_INDEXES, HOT_RANK_INDEXES))
+    return repr((_EXTRA_SCHEMA, _ADDED_COLUMNS, HOT_PARTIAL_INDEXES, HOT_RANK_INDEXES,
+                 HOT_SCAN_INDEXES))
 
 
 def _schema_generation() -> str:
@@ -879,13 +897,17 @@ def _ensure_hot_partial_indexes(conn: sqlite3.Connection) -> None:
     Unlike a partial index it names columns a reduced test fixture may not declare, so it
     is built only when the table exposes all of them; `test_best_candidate_rank_index`
     builds the real `candidate` shape and proves the live schema gets the index.
+
+    DEFECT #2265: `HOT_SCAN_INDEXES` is the same contract for the full-table streak scans
+    (`stagnant_close_units` and the three gates beside it).  Without it a selection pays a
+    row-page fetch for every candidate row and re-reads tens of GB per pass.
     """
     for table, name, ddl in HOT_PARTIAL_INDEXES:
         have = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
                             (table,)).fetchone()
         if have:
             conn.execute(ddl)
-    for table, name, columns, ddl in HOT_RANK_INDEXES:
+    for table, name, columns, ddl in HOT_RANK_INDEXES + HOT_SCAN_INDEXES:
         have = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
                             (table,)).fetchone()
         if not have:

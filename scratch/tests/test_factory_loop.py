@@ -28,6 +28,39 @@ def check_close_order_is_forwarded_by_the_supervisor():
     assert '"close"' in src[start:end], "factory_loop --order choices must include 'close'"
 
 
+def check_material_gain_counts_large_folded_and_block_moves():
+    """#2266: a 25-block / 14.85-folded win is material even at seq +0.43.
+
+    auto251_225409 stopped after one pass because `main:fn_8018F520` went
+    [0,0,65.62,65.62,-51,0] -> [0,0,66.05,80.47,-26,0] and the 0.5 seq guard called it a
+    micro gain.  The objective tuple moved toward the install on three fields, so the
+    supervisor must keep sweeping.  The #1851 regression guard still wins: a folded/block
+    win paired with a seq loss is NOT progress.
+    """
+    import factory_loop as FL
+
+    before = (1, (0, 0, 65.62, 65.62, -51, 0))
+    after = (1, (0, 0, 66.05, 80.47, -26, 0))
+    assert FL._material_gain(before, after), "25 fewer blocks is not rounding noise"
+
+    # Below every material threshold: this really is a micro gain.
+    micro = (1, (0, 0, 66.05, 65.72, -50, 0))
+    assert not FL._material_gain(before, micro)
+
+    # Folded/block gains cannot mask a regression on any other distance field (#1851).
+    regressed_seq = (1, (0, 0, 63.00, 80.47, -26, 0))
+    assert not FL._material_gain(before, regressed_seq)
+    regressed_blocks = (1, (0, 0, 66.05, 80.47, -60, 0))
+    assert not FL._material_gain(before, regressed_blocks)
+    regressed_section = (1, (0, 0, 66.05, 80.47, -26, -2))
+    assert not FL._material_gain(before, regressed_section)
+
+    # A dominant flip keeps its own rule: admissible when no distance field regresses.
+    flip = (2, (0, 0, 65.62, 65.62, -51, 0))
+    assert FL._material_gain(before, flip)
+    assert not FL._material_gain(before, (2, (0, 0, 65.62, 65.62, -60, 0)))
+
+
 def check_sample_order_is_forwarded_by_the_supervisor():
     """Fresh randomized passes require `--order sample` to reach the child.
 
