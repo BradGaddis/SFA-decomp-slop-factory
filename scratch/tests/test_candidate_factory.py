@@ -8705,3 +8705,52 @@ def check_shuffled_sweep_is_run_fresh():
     fresh_plain, skipped_plain = CF.fresh_shuffled_rows(con, rows, "cf08")
     assert skipped_plain == 0 and len(fresh_plain) == 5
     con.close()
+
+
+def check_shuffled_selection_reports_the_run_fresh_pool():
+    """DEFECT #2270: the child must report how many unworked units the sweep had.
+
+    Without this the supervisor cannot tell a dry 50-unit sample from an exhausted run, so
+    auto255 stopped after one pass with 694 open units untouched.  The pool is measured
+    BEFORE the `--limit` slice; a later pass that cannot fill the limit selects nothing.
+    """
+    import argparse
+    import time
+
+    import candidate_factory as CF
+
+    now = time.time()
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, text_size INT,"
+                " functions INT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, ts REAL, stale INT)")
+    con.execute("CREATE TABLE candidate_try(wave TEXT, unit TEXT, ts REAL)")
+    for name in "abcdef":
+        con.execute("INSERT INTO unit VALUES ('main', ?, 'asm', 100, 1)", (name,))
+        con.execute("INSERT INTO candidate VALUES ('old', ?, ?, 0)",
+                    (f"main:{name}", now - 7200))
+    # One unit measured and one only tried earlier in this run: both are spent.
+    con.execute("INSERT INTO candidate VALUES ('auto9_000001', 'main:a', ?, 0)", (now - 60,))
+    con.execute("INSERT INTO candidate_try VALUES ('auto9_000001', 'main:b', ?)", (now - 60,))
+    con.commit()
+
+    def _args(wave):
+        return argparse.Namespace(status="all", class_=None, module=None, order="shuffled",
+                                  wave=wave, force=False, include_claimed=True, limit=2,
+                                  no_reopen=True, log_reopen=False, _no_seed=True)
+
+    args = _args("auto9_100200")
+    names = {r["name"] for r in CF.select_units(con, args)}
+    assert names == {"d", "f"} or names == {"c", "e"}, names
+    assert getattr(args, "_run_fresh_pool", None) == 4, vars(args)
+    assert getattr(args, "_run_fresh_skipped", None) == 2, vars(args)
+
+    for name in "cdef":
+        con.execute("INSERT INTO candidate VALUES ('auto9_000002', ?, ?, 0)",
+                    (f"main:{name}", now - 30))
+    con.commit()
+    args = _args("auto9_100300")
+    assert CF.select_units(con, args) == []
+    assert getattr(args, "_run_fresh_pool", None) == 0, vars(args)
+    con.close()

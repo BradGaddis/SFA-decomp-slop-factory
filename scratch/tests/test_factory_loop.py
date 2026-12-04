@@ -817,3 +817,31 @@ def check_source_wall_publication_survives_a_locked_database():
             FL.DB, FL._prune_stale_source_walls = saved_db, saved_prune
             db_retry.WRITE_BUDGET_S = saved_budget
     assert got["recorded"] == 0 and got["pruned"] == [], got
+
+
+def check_dry_pass_mid_sweep_continues_to_the_next_fresh_units():
+    """DEFECT #2270: the first 50 fresh units improving nothing must not end the run.
+
+    auto255 (2026-12-04) was the first campaign after the run-fresh `--order shuffled` fix:
+    pass 1 drew 50 units the run had never measured, spent 796 compiles, improved nothing,
+    and `--while-progress` stopped - while 694 open units had not been swept yet.  A
+    run-fresh sweep is only exhausted when a pass cannot fill `--limit` from unworked units.
+    """
+    import factory_loop as FL
+
+    shuffled = argparse.Namespace(order="shuffled", limit=50)
+    assert FL.run_sweep_continues(
+        {"selected": 50, "skipped_claimed": 0, "run_fresh_pool": 240}, shuffled) is True
+    # A short selection means the run has no more drawable units; stop for the operator.
+    assert FL.run_sweep_continues(
+        {"selected": 12, "skipped_claimed": 0, "run_fresh_pool": 12}, shuffled) is False
+    # A claimed pass wrote no work; the claim retry owns it, the sweep must not loop.
+    assert FL.run_sweep_continues(
+        {"selected": 50, "skipped_claimed": 50, "run_fresh_pool": 240}, shuffled) is False
+    # A child that does not report the pool keeps the old one-pass-per-campaign verdict.
+    assert FL.run_sweep_continues(
+        {"selected": 50, "skipped_claimed": 0}, shuffled) is False
+    # Another order makes no covering-walk promise.
+    assert FL.run_sweep_continues(
+        {"selected": 50, "skipped_claimed": 0, "run_fresh_pool": 240},
+        argparse.Namespace(order="p", limit=50)) is False

@@ -3199,6 +3199,10 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
         try:
             args._run_fresh_skipped = _run_worked
             args._run_fresh_empty = bool(_run_worked and not rows)
+            # #2270: the pool size BEFORE the limit slice is what tells the supervisor a
+            # dry pass is one sample mid-sweep rather than the end of the run.  A child that
+            # cannot fill `--limit` from this pool has covered every selectable unit.
+            args._run_fresh_pool = len(rows)
         except Exception:  # noqa: BLE001 - a Namespace always accepts attributes
             pass
         if _run_worked and getattr(args, "log_reopen", True):
@@ -5541,6 +5545,11 @@ def main(argv: list[str]) -> int:
     summary = {"wave": a.wave, "selected": len(units), **counts,
                "elapsed_s": round(time.time() - t0, 1),
                "report": report(a.wave)}
+    # #2270: run-fresh coverage.  `None` for every non-shuffled pass, so the supervisor's
+    # sweep continuation cannot fire on an order that does not promise a covering walk.
+    if getattr(a, "order", None) == "shuffled":
+        summary["run_fresh_pool"] = getattr(a, "_run_fresh_pool", None)
+        summary["run_fresh_skipped"] = getattr(a, "_run_fresh_skipped", 0)
     global LAST_SUMMARY
     LAST_SUMMARY = summary
     print(json.dumps(summary, indent=1, default=str))

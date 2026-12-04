@@ -838,6 +838,9 @@ def one_pass(a, index: int) -> dict:
            "changed": changed, "log_tail": tail,
            "selected": int(summary.get("selected") or 0),
            "skipped_claimed": int(summary.get("skipped_claimed") or 0)}
+    # #2270: the run-fresh pool size is what distinguishes a dry sample from a dry RUN.
+    if "run_fresh_pool" in summary:
+        row["run_fresh_pool"] = summary.get("run_fresh_pool")
     # DEFECT #1855: a 23-selected/23-skipped pass produced no child notice because the
     # child never reached its zero-selection branch.  Synthesize the same structured row
     # so the supervisor can serve live lanes instead of blindly rotating the order.
@@ -1034,6 +1037,33 @@ def dry_stop_for_exhaustion(row: dict) -> dict | None:
     if units == 0 or (units > 0 and notice.get("effective_exhaustion")):
         return notice
     return None
+
+
+def run_sweep_continues(row: dict, a) -> bool:
+    """A dry pass in the middle of a run-fresh sweep is not a dry RUN.
+
+    auto255 (2026-12-04) was the first campaign after the run-fresh `--order shuffled` fix.
+    Pass 1 drew 50 units the run had never measured, spent 796 real compiles on them, and
+    improved nothing - so `--while-progress` stopped after one pass.  That verdict is
+    correct for those 50 units and wrong for the campaign: 694 more open units had not been
+    swept yet, and the next 50 are a different sample.  A run-fresh sweep only proves
+    exhaustion when a pass selects FEWER units than `--limit`, i.e. there are no unworked
+    units left to draw.  Until then, a dry pass means "advance the sweep".
+
+    Claim-skipped slots are excluded: they wrote no work, so the claim retry path owns
+    them and the sweep must not loop over a set of leases that never move.
+    """
+    if getattr(a, "order", None) != "shuffled":
+        return False
+    limit = int(getattr(a, "limit", 0) or 0)
+    if limit <= 0:
+        return False
+    pool = row.get("run_fresh_pool")
+    if pool is None:
+        return False          # a child that predates the run-fresh report
+    selected = int(row.get("selected") or 0)
+    skipped = int(row.get("skipped_claimed") or 0)
+    return selected >= limit and skipped < selected
 
 
 def claim_starved_retry(a, notice: dict | None):
@@ -1769,6 +1799,22 @@ def main(argv: list[str]) -> int:
                               flush=True)
                         beat("retrying", index, row["wave"],
                              f"donor corpus +{feed['new_units']} units; retrying")
+                        continue
+                    # DEFECT #2270 (auto255, 2026-12-04): a run-fresh sweep covers the
+                    # corpus in `--limit`-sized passes.  The first 50 of 744 open units
+                    # improved nothing, which says nothing about the other 694.  Continue
+                    # drawing until a pass cannot fill `--limit` from unworked units; only
+                    # then is the sweep itself exhausted.
+                    if run_sweep_continues(row, a):
+                        print(json.dumps({"run_sweep_retry": True, "pass": index,
+                                          "wave": row["wave"],
+                                          "fresh_pool": int(row.get("run_fresh_pool") or 0),
+                                          "selected": int(row.get("selected") or 0),
+                                          "reason": "dry sample mid-sweep; the run-fresh "
+                                                    "pool still has units this run has not "
+                                                    "worked"}, indent=1), flush=True)
+                        beat("sweeping", index, row["wave"],
+                             "dry sample mid-sweep; drawing the next fresh units")
                         continue
                     reason = (f"nothing improved or closed in pass {index} "
                               f"(wave {row['wave']}): material_gains=0, "
