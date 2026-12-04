@@ -1990,6 +1990,20 @@ def inputs_epoch(budgets: tuple | None = None) -> str:
     # shape libraries, budgets). SFA_EPOCH_STRICT=1 restores the file hashing when a consumer
     # wants a paranoid answer.
     h.update(f"generator:{GENERATOR_VERSION}".encode())
+    # THE SCORER AND THE CHAIN ARE INPUTS TOO, and GENERATOR_VERSION alone never covered
+    # them: the repeat guard served verdicts measured by an older scorer as if they were
+    # current.  Measured auto257_183614: main:fn_801A7764's body a253b11b, compiler GC/2.6,
+    # flags `-opt nopropagation,nocse` and the same post chain scored seq 58.28 on
+    # 2026-12-03 and 59.48 on 2026-12-04 (blocks 107 -> 102).  The pass found it only
+    # because `lever_failure_memo`/`post_chain_memo` key on `post_chain_sig()`, which
+    # stamps the scorer modules and every `w_*.py` fixer; the dispatch guard did not, and
+    # 38,912 `lift` dispatches (1,014 units) plus 86k other stage dispatches were being
+    # skipped as "generation is deterministic" under a scorer that had changed.  Defect
+    # #2268.  Keep the two caches agreeing on what "the inputs changed" means: this one
+    # signature is the fingerprint the chain already trusts.  It costs one epoch move now
+    # (the settled verdicts were measured by older tools, so re-deriving them is the
+    # point) and reopens automatically on the next real fixer/scorer change.
+    h.update(post_chain_sig().encode())
     if (os.environ.get("SFA_EPOCH_STRICT") or "0") != "0":
         for rel in EPOCH_FILES:
             h.update(rel.encode())

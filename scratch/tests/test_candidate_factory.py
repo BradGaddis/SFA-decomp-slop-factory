@@ -8873,3 +8873,56 @@ def check_fresh_order_is_a_sweep_and_still_fills_a_cooled_pool():
     assert "a" not in names, names
     assert getattr(args, "_run_fresh_pool", None) == 4, vars(args)
     con.close()
+
+
+def check_inputs_epoch_tracks_the_scorer_and_the_fixers():
+    """DEFECT #2268: the repeat guard must reopen when the SCORER changes, not only when a
+    maintainer remembers to bump GENERATOR_VERSION.
+
+    auto257_183614 found the run's only gain by re-pricing a cell the ledger already held:
+    main:fn_801A7764's body a253b11b, compiler GC/2.6, flags `-opt nopropagation,nocse`
+    and the same post chain scored seq 58.28 / 107 blocks on 2026-12-03 and 59.48 / 102
+    blocks on 2026-12-04 once the scorer had changed.  `lever_failure_memo` and
+    `post_chain_memo` reopened because their keys carry `post_chain_sig()`; the dispatch
+    guard kept serving the old verdicts, so 38,912 `lift` dispatches (1,014 units) and
+    ~86k other stage dispatches stayed skipped as "generation is deterministic" under a
+    scorer that had moved.  The epoch now includes the same fingerprint the chain trusts.
+    """
+    import cand_search as CS
+
+    saved_post, saved_record = CS.post_chain_sig, CS._record_epoch
+    saved_cache = dict(CS._EPOCH_CACHE)
+    try:
+        # `_record_epoch` writes the live project DB; a test must not publish a fake epoch
+        # to `inputs_epoch`/`candidate_freshness`.
+        CS._record_epoch = lambda _epoch: None
+        CS._EPOCH_CACHE.clear()
+        CS.post_chain_sig = lambda: "scorer-A"
+        a = CS.inputs_epoch(("b1", "b2"))
+        assert CS.inputs_epoch(("b1", "b2")) == a, "a cached epoch must be stable"
+        assert CS.inputs_epoch(("b1", "b2")) == CS.inputs_epoch(("b1", "b2"))
+        # A new process recomputes the epoch; model that with a cache clear.  The scorer
+        # moved, so every dispatch settled under `a` is a verdict from a different tool.
+        CS._EPOCH_CACHE.clear()
+        CS.post_chain_sig = lambda: "scorer-B"
+        b = CS.inputs_epoch(("b1", "b2"))
+        assert b != a, ("a changed scorer kept the old epoch; every settled dispatch is "
+                        f"stale: {a} == {b}")
+        # Deterministic: the same inputs give the same epoch back.
+        CS._EPOCH_CACHE.clear()
+        CS.post_chain_sig = lambda: "scorer-A"
+        assert CS.inputs_epoch(("b1", "b2")) == a
+        # The budget tuple is still an input: a bigger budget is a different experiment.
+        assert CS.inputs_epoch(("b1", "b2", "bigger")) != a
+        # And the generator version must still answer for generator-only changes.
+        CS._EPOCH_CACHE.clear()
+        saved_version = CS.GENERATOR_VERSION
+        try:
+            CS.GENERATOR_VERSION = saved_version + "-next"
+            assert CS.inputs_epoch(("b1", "b2")) != a
+        finally:
+            CS.GENERATOR_VERSION = saved_version
+    finally:
+        CS.post_chain_sig, CS._record_epoch = saved_post, saved_record
+        CS._EPOCH_CACHE.clear()
+        CS._EPOCH_CACHE.update(saved_cache)
