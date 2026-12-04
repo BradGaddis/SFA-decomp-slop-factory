@@ -1109,6 +1109,27 @@ def invalidate_stale_body_paths(con: sqlite3.Connection, units: list[str]) -> li
     return changed
 
 
+def _wave_authored_trial(con: sqlite3.Connection, wave: str, unit: str) -> bool:
+    """Strict provenance for a NON-material authored gain: a real improved trial exists.
+
+    DEFECT #2268 (auto253_085630): the piece seeder published two new bodies
+    (main:fn_801A7764 58.14->58.28, mb01a:fn_14_1F38 61.88->62.08) but both moved less than
+    the material thresholds, so `material_gains=0` stopped the supervisor before the new
+    bases could be spent again.  A wave-authored body is a new lever even when the step is
+    small; unlike `_wave_authored_gain`, the legacy no-ledger fallback must NOT apply here,
+    or an old fixture/imported wave with no `candidate_try` rows would count as authored.
+    """
+    try:
+        row = con.execute(
+            "SELECT 1 FROM candidate_try WHERE (wave=? OR wave LIKE ?||'-%') AND unit=? "
+            "AND COALESCE(improved,0)=1 AND COALESCE(stage,'')<>'prior' "
+            "AND COALESCE(strategy,'')<>'prior-best' LIMIT 1",
+            (wave, wave, unit)).fetchone()
+    except sqlite3.OperationalError:
+        return False
+    return row is not None
+
+
 def _wave_authored_gain(con: sqlite3.Connection, wave: str, unit: str) -> bool:
     """Did THIS wave author the improvement, or only re-measure a stored body?
 
@@ -1199,6 +1220,7 @@ def pass_progress(wave: str, started: float) -> dict:
         gains, losses, new, same, new_installable = [], [], [], 0, []
         material_gains = 0
         remeasurements = 0
+        authored_gains = 0
         for r in rows:
             admissible, obj = (1 if CS._admissible(r) else 0), CS.objective(r)
             key = (admissible, tuple(obj))
@@ -1212,6 +1234,10 @@ def pass_progress(wave: str, started: float) -> dict:
                         material_gains += 1
                     else:
                         remeasurements += 1
+                elif _wave_authored_trial(con, wave, r["unit"]):
+                    # #2268: a small step still authored a new body; the next pass can
+                    # spend that base.  Prior-best replays and no-ledger fixtures do not.
+                    authored_gains += 1
             elif key < pb:
                 losses.append([r["unit"], list(pb[1]), list(obj)])
             else:
@@ -1249,9 +1275,10 @@ def pass_progress(wave: str, started: float) -> dict:
         "new_installable": sorted(new_installable),
         "material_gains": material_gains,
         "remeasurements": remeasurements,
-        "micro_gains": len(gains) - material_gains - remeasurements,
+        "authored_gains": authored_gains,
+        "micro_gains": len(gains) - material_gains - remeasurements - authored_gains,
         "lever_spend": lever_spend,
-        "progress": bool(material_gains or new_installable or new),
+        "progress": bool(material_gains or authored_gains or new_installable or new),
     }
 
 
