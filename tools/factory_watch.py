@@ -16,6 +16,7 @@ KEYS
     PgUp/PgDn wheel   scroll (the wheel never moves the selection)
                                                  Esc      close details / unpin
     d diff   s score   c 100%   n near   a accept   e events   m smart block
+                                                     u        run summary on/off
                                                      r        refresh now
 
     python3 tools/factory_watch.py
@@ -143,6 +144,14 @@ def _fmt_tuple(value) -> str:
     seq = "?" if t[2] is None else f"{float(t[2]):.1f}"
     fold = "?" if t[3] is None else f"{float(t[3]):.1f}"
     return f"s{int(t[0] or 0)} m{int(t[1] or 0)} seq {seq} fold {fold}"
+
+
+def _pair_tuple(value) -> str:
+    """Compact size/bag plus the two percentages, for width-constrained tables."""
+    t = _tuple(value)
+    seq = "?" if t[2] is None else f"{float(t[2]):.1f}"
+    fold = "?" if t[3] is None else f"{float(t[3]):.1f}"
+    return f"s{int(t[0] or 0)} m{int(t[1] or 0)} {seq}/{fold}"
 
 
 def _tuple_delta(cur, prev) -> str:
@@ -608,6 +617,243 @@ def _sweep_line(sw: dict) -> str:
             f"{sw.get('pct') or 0.0:5.1f}%  {sw.get('rate_per_min') or 0.0:5.1f} u/min  "
             f"ETA {eta_txt}  workers {sw.get('workers') or '-'}  order {sw.get('order') or '-'}"
             f"  last row {('?' if last is None else f'{last:.0f}s')} ago")
+
+
+RUN_SPARK = "▁▂▃▄▅▆▇█"
+
+
+def _dur(seconds) -> str:
+    try:
+        seconds = max(0.0, float(seconds))
+    except (TypeError, ValueError):
+        return "--"
+    if seconds >= 86400:
+        return f"{int(seconds // 86400)}d{int(seconds % 86400 // 3600):02d}h"
+    if seconds >= 3600:
+        return f"{int(seconds // 3600)}h{int(seconds % 3600 // 60):02d}m"
+    return f"{int(seconds // 60)}m{int(seconds % 60):02d}s"
+
+
+def _spark(values, width: int = 72) -> str:
+    """One-line density strip; down-sample by MAX so a one-pass spike survives."""
+    vals = [max(0.0, _f(v)) for v in (values or [])]
+    if not vals:
+        return ""
+    if len(vals) > width:
+        step = len(vals) / float(width)
+        vals = [max(vals[int(i * step):max(int((i + 1) * step), int(i * step) + 1)])
+                for i in range(width)]
+    hi = max(vals) or 1.0
+    top = len(RUN_SPARK) - 1
+    return "".join(RUN_SPARK[min(top, int(round(v / hi * top)))] for v in vals)
+
+
+def _wave_prefix(wave: str) -> str:
+    """`auto254_153346` / `auto254_153346-stored` -> `auto254`."""
+    match = re.match(r"^(.*)_\d{6}(?:-.*)?$", str(wave or ""))
+    return match.group(1) if match else ""
+
+
+def _wave_parent(wave: str) -> str:
+    """`auto254_153346-piece` -> `auto254_153346` (the pass a sub-wave belongs to)."""
+    return str(wave or "").split("-", 1)[0]
+
+
+def _current_run_prefix(con) -> str:
+    """The prefix of the newest pass, i.e. the run the operator is watching now."""
+    for sql in ("SELECT wave FROM candidate_wave ORDER BY started DESC LIMIT 1",
+                "SELECT wave FROM wave_plan ORDER BY ts DESC LIMIT 1",
+                "SELECT wave FROM candidate ORDER BY ts DESC LIMIT 1",
+                "SELECT wave FROM factory_heartbeat WHERE wave<>'' ORDER BY ts DESC LIMIT 1"):
+        row = _one(con, sql)
+        prefix = _wave_prefix((row or {}).get("wave"))
+        if prefix:
+            return prefix
+    return ""
+
+
+def _run_key(row) -> tuple:
+    """Run-level comparison key: admissibility, size, bag, seq, folded.
+
+    Blocks are deliberately excluded.  A row written before the residual-block counter
+    existed carries 0, and reading that as "fewer blocks" makes every later body look
+    like a regression; the block count is shown separately when it is meaningful.
+    """
+    return (0 if row.get("asm_block") else 1,
+            1 if row.get("size_equal") else 0,
+            1 if row.get("multiset_equal") else 0,
+            round(_f(row.get("seq_exact"), -1.0), 4),
+            round(_f(row.get("folded_exact"), -1.0), 4))
+
+
+def _run_summary(con, now: float) -> dict:
+    """What the WHOLE current run has moved, not what the newest pass claims.
+
+    A pass can report a "gain" against a prior body whose path was invalidated, or by
+    cycling several stored bodies through one unit; neither is progress for the run.
+    This compares every run body against the best body the same unit held BEFORE the
+    run's first pass, then reports:
+
+      improved   units whose best run body beats their run-start baseline
+      gain event one per pass on which a unit set a new run-wide best
+      churn      units re-measured many times without ever beating the baseline
+      first      units with no pre-run body at all
+      regressed  units whose best run body is below the baseline
+
+    It also returns per-pass gain and measurement series for the sparkline.  The
+    comparison key omits `residual_blocks` (see `_run_key`), so a pre-run row from
+    before the block counter existed cannot invent a regression.
+    """
+    prefix = _current_run_prefix(con)
+    if not prefix:
+        return {}
+    # Main passes only for the denominator; sub-waves (`-stored`, `-piece`) are spend
+    # inside a pass, not extra passes.
+    pattern = prefix + "_[0-9][0-9][0-9][0-9][0-9][0-9]"
+    waves = _rows(con, "SELECT wave, started, finished, units, exact, installable, "
+                       "new_installable, cpu_s FROM candidate_wave "
+                       "WHERE wave GLOB ? ORDER BY started", (pattern,))
+    if not waves:
+        waves = _rows(con, "SELECT wave, MIN(ts) started, NULL finished, "
+                           "COUNT(DISTINCT unit) units, 0 exact, 0 installable, "
+                           "0 new_installable, 0 cpu_s FROM candidate "
+                           "WHERE wave GLOB ? GROUP BY wave ORDER BY started", (pattern,))
+    if not waves:
+        return {}
+    starts = [float(w["started"]) for w in waves if w.get("started")]
+    started = min(starts) if starts else now
+    # A resumable wave is stamped `started` when the supervisor adopts it, which can be
+    # after its first child row.  Sub-wave rows carry the true start of that pass.
+    first_start = (_one(con, "SELECT MIN(started) ts FROM candidate_wave "
+                             "WHERE wave GLOB ?", (pattern + "*",)) or {}).get("ts")
+    if first_start:
+        started = min(started, float(first_start))
+    wave_names = [w["wave"] for w in waves]
+    # Include this run's sub-waves but not a lane's unrelated rows that happen to be
+    # written while the factory is live.
+    run = _rows(con, """
+        SELECT unit, wave, ts, size_equal, multiset_equal, seq_exact, folded_exact,
+               residual_blocks, asm_block, installable, built, next_lever
+        FROM candidate
+        WHERE ts>=? AND wave GLOB ?
+        ORDER BY ts""", (started, pattern + "*"))
+    units = sorted({r["unit"] for r in run if r.get("unit")})
+    prior_rows: list[dict] = []
+    if units:
+        prior_rows = _rows(con, """
+            SELECT c.unit, c.size_equal, c.multiset_equal, c.seq_exact, c.folded_exact,
+                   c.residual_blocks, c.asm_block, c.installable
+            FROM candidate c
+            JOIN (SELECT DISTINCT unit FROM candidate WHERE ts>=?) u ON u.unit=c.unit
+            WHERE c.ts<?""",
+            (started, started))
+    before: dict[str, tuple] = {}
+    before_row: dict[str, dict] = {}
+    for row in prior_rows:
+        unit = row.get("unit")
+        if not unit:
+            continue
+        key = _run_key(row)
+        if unit not in before or key > before[unit]:
+            before[unit] = key
+            before_row[unit] = row
+    # Walk the run in time order, so a "gain" is a new run-wide best and cannot be
+    # manufactured by bouncing between two stored bodies.
+    best: dict[str, tuple] = {}
+    best_row: dict[str, dict] = {}
+    max_run: dict[str, tuple] = {}
+    max_run_row: dict[str, dict] = {}
+    attempts: dict[str, int] = {}
+    passes_per_unit: dict[str, set] = {}
+    run_installable: set[str] = set()
+    latest: dict[str, dict] = {}
+    gains: dict[str, int] = {}
+    wave_rows: dict[str, int] = {}
+    for row in run:
+        unit = row.get("unit")
+        if not unit:
+            continue
+        parent = _wave_parent(row.get("wave"))
+        wave_rows[parent] = wave_rows.get(parent, 0) + 1
+        attempts[unit] = attempts.get(unit, 0) + 1
+        passes_per_unit.setdefault(unit, set()).add(parent)
+        latest[unit] = row
+        if row.get("installable"):
+            run_installable.add(unit)
+        key = _run_key(row)
+        if unit not in max_run or key > max_run[unit]:
+            max_run[unit] = key
+            max_run_row[unit] = row
+        floor = best.get(unit, before.get(unit))
+        if floor is None or key > floor:
+            best[unit] = key
+            best_row[unit] = row
+            if unit in before:  # a first-ever body is `first`, not `improved`
+                gains[parent] = gains.get(parent, 0) + 1
+    improved = sorted(u for u in before if u in best and best[u] > before[u])
+    regressed = sorted(u for u in before if u in best and best[u] < before[u])
+    first_units = sorted(u for u in units if u not in before)
+    before_installable = {r.get("unit") for r in prior_rows if r.get("installable")}
+    new_installable = sorted(run_installable - before_installable)
+    movers = []
+    for unit in improved:
+        a, b = before_row[unit], best_row.get(unit) or {}
+        movers.append({
+            "unit": unit,
+            "before": [a.get("size_equal"), a.get("multiset_equal"),
+                       a.get("seq_exact"), a.get("folded_exact")],
+            "best": [b.get("size_equal"), b.get("multiset_equal"),
+                     b.get("seq_exact"), b.get("folded_exact")],
+            "dsize": int(b.get("size_equal") or 0) - int(a.get("size_equal") or 0),
+            "dmulti": int(b.get("multiset_equal") or 0) - int(a.get("multiset_equal") or 0),
+            "dseq": _f(b.get("seq_exact"), -1.0) - _f(a.get("seq_exact"), -1.0),
+            "dfold": _f(b.get("folded_exact"), -1.0) - _f(a.get("folded_exact"), -1.0),
+            "attempts": attempts.get(unit, 0),
+            "passes": len(passes_per_unit.get(unit, ())),
+        })
+    movers.sort(key=lambda m: (m["dsize"], m["dmulti"], m["dseq"], m["dfold"]),
+                reverse=True)
+    churn = []
+    for unit in sorted(attempts, key=lambda u: (-attempts[u], u)):
+        if attempts[unit] < 2 or unit in improved or unit not in before:
+            continue
+        base = before_row.get(unit) or {}
+        top = max_run_row.get(unit) or {}
+        churn.append({
+            "unit": unit,
+            "attempts": attempts[unit],
+            "passes": len(passes_per_unit.get(unit, ())),
+            "best_seq": top.get("seq_exact"),
+            "best_fold": top.get("folded_exact"),
+            "net": _f(top.get("seq_exact"), -1.0) - _f(base.get("seq_exact"), -1.0),
+            "last_lever": (latest.get(unit) or {}).get("next_lever") or "",
+        })
+    completed = sum(1 for w in waves if w.get("finished"))
+    closed = 0
+    if units:
+        closed = int((_one(con, """
+            SELECT COUNT(*) n FROM unit
+            WHERE status='matched'
+              AND (module||':'||name) IN (SELECT DISTINCT unit FROM candidate
+                                          WHERE ts>=? AND wave GLOB ?)""",
+            (started, pattern + "*")) or {}).get("n") or 0)
+    return {
+        "prefix": prefix, "started": started, "elapsed_s": max(0.0, now - started),
+        "passes": len(waves), "completed": completed, "in_flight": len(waves) - completed,
+        "wave": wave_names[-1] if wave_names else "",
+        "cpu_s": sum(_f(w.get("cpu_s")) for w in waves),
+        "measurements": len(run), "units": len(units),
+        "first_units": len(first_units),
+        "improved_units": len(improved), "gain_events": sum(gains.values()),
+        "regressed_units": len(regressed),
+        "installable_units": len(run_installable),
+        "new_installable": len(new_installable),
+        "closed": closed,
+        "attempts_per_pass": (len(run) / len(waves)) if waves else 0.0,
+        "gain_series": [gains.get(w, 0) for w in wave_names],
+        "attempt_series": [wave_rows.get(w, 0) for w in wave_names],
+        "movers": movers, "churn": churn,
+    }
 
 
 def _correctness(con, units: list[str]) -> dict[str, float | None]:
@@ -1108,6 +1354,14 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
         wal = DB.with_name(DB.name + "-wal")
         # One probe per refresh: the plan row, the finished count and this wave's impact.
         _sweep_now = _sweep(con, now)
+        if not _pid_alive(fpid):
+            # NO PROCESS, NO SWEEP.  `live` used to be a pure age test on the latest wave's
+            # rows, so an abandoned wave (cf06, selected 1,023) read as live long after the
+            # factory died - the watchdog displayed a running pass while no python process
+            # existed.  Measured 2026-11-18: heartbeat pid dead, age 5,002 s, sweep live=True
+            # with last_age_s=440 from unrelated rows.  A sweep is only live if the factory
+            # that runs it exists.
+            _sweep_now["live"] = False
         if _sweep_now.get("wave"):
             _sweep_now["impact"] = _sweep_impact(con, _sweep_now["wave"])
         return {
@@ -1142,6 +1396,7 @@ def read_snapshot(factory_unit: str | None = None, monkey_unit: str | None = Non
             "near_misses": _near_misses(con, now),
             "scoreboard": _scoreboard(con, now),
             "sweep": _sweep_now,
+            "run": _run_summary(con, now),
             "events": _events(con, now, event_limit),
             "smart": smart_state,
             "queue": queue, "claims": claims,
@@ -1334,6 +1589,7 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
         "smart": bool(show.get("smart_work", legacy_active)),
     }
     show_smart = bool(show.get("smart", True))
+    show_run = bool(show.get("run", True))
     show_complete = bool(show.get("complete", True))
     show_near = bool(show.get("near", True))
     f, m = snap["factory"], snap["monkey"]
@@ -1351,6 +1607,71 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                       SWEEP_WIDTHS, inner_w,
                       ["ok" if sw.get("live") else "warn"],
                       empty="(no wave recorded yet)")
+    run = snap.get("run") or {}
+    if run:
+        gains = run.get("gain_series") or []
+        measures = run.get("attempt_series") or []
+        if not show_run:
+            out += _panel("RUN PROGRESS [collapsed]",
+                          [(f"{run.get('prefix')}  {run.get('passes')} passes  "
+                            f"{run.get('measurements', 0):,} measurements  "
+                            f"{run.get('improved_units', 0)} improved / "
+                            f"{run.get('units', 0)} units  ({_dur(run.get('elapsed_s'))}); "
+                            f"press u to show", "dim")], inner_w)
+        else:
+            since = time.strftime("%m-%d %H:%M", time.localtime(run.get("started") or now))
+            summary = (
+                f"improved {run.get('improved_units', 0)}/{run.get('units', 0)} "
+                f"(+{run.get('gain_events', 0)} gain)   "
+                f"first {run.get('first_units', 0)}   "
+                f"installable {run.get('new_installable', 0)}   "
+                f"closed {run.get('closed', 0)}   "
+                f"regressed {run.get('regressed_units', 0)}")
+            out += _panel(f"RUN {run.get('prefix')}  since {since} "
+                          f"({_dur(run.get('elapsed_s'))})", [
+                (f"{run.get('passes', 0)} passes ({run.get('completed', 0)} done, "
+                 f"{run.get('in_flight', 0)} in flight)   "
+                 f"{run.get('measurements', 0):,} measurements   "
+                 f"{run.get('units', 0)} distinct units   "
+                 f"{run.get('cpu_s', 0):,.0f} cpu-s", "normal"),
+                (summary, "ok" if run.get("improved_units") else "warn"),
+                (f"gains/pass   {_spark(gains, max(16, inner_w - 42))}  "
+                 f"max {max(gains) if gains else 0}", "normal"),
+                (f"units/pass   {_spark(measures, max(16, inner_w - 42))}  "
+                 f"avg {run.get('attempts_per_pass', 0):.1f}", "dim"),
+            ], inner_w)
+            mrows = []
+            for item in (run.get("movers") or [])[:8]:
+                change = f"{item['dsize']:+d}" if item["dsize"] else "0"
+                if item["dmulti"]:
+                    change += f"/m{item['dmulti']:+d}"
+                mrows.append([
+                    item["unit"], _pair_tuple(item["before"]), _pair_tuple(item["best"]),
+                    f"{item['dseq']:+.1f}", f"{item['dfold']:+.1f}", change,
+                    str(item["passes"]),
+                ])
+            out += _table(
+                f"RUN MOVERS  net gain since run start  ({run.get('improved_units', 0)})",
+                ["UNIT", "BEFORE", "BEST IN RUN", "ΔSEQ", "ΔFOLD",
+                 "ΔSIZE", "PASSES"], mrows, [32, 20, 20, 7, 7, 8, 6], inner_w,
+                ["ok"] * len(mrows),
+                "no unit has beaten its run-start baseline yet")
+            crows = []
+            for item in (run.get("churn") or [])[:8]:
+                pair = ("?" if item.get("best_seq") is None else f"{item['best_seq']:.1f}")
+                pair += "/" + ("?" if item.get("best_fold") is None
+                               else f"{item['best_fold']:.1f}")
+                crows.append([
+                    item["unit"], str(item["passes"]), str(item["attempts"]), pair,
+                    f"{item['net']:+.1f}", (item.get("last_lever") or "")[:44],
+                ])
+            out += _table(
+                f"RUN CHURN  re-measured, no net gain  "
+                f"(top {min(8, len(run.get('churn') or []))} of "
+                f"{len(run.get('churn') or [])})",
+                ["UNIT", "PASSES", "TRIES", "BEST seq/fold", "NET", "LAST LEVER"],
+                crows, [34, 7, 7, 14, 7, 44], inner_w, ["warn"] * len(crows),
+                "no repeated re-measurement without a gain")
     # A direct `candidate_factory --wave ...` sweep has no supervisor heartbeat (that is
     # factory_loop's table), so the row said DEAD while a sweep was running. Say SWEEP.
     sweep_live = bool((snap.get("sweep") or {}).get("live"))
@@ -1580,8 +1901,8 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
                         "dim")], inner_w)
     out.append(("q quit  p pause  Tab/1-2-3 focus  ↑/↓ j/k select  Enter details  "
                 "PgUp/PgDn scroll  w work(focus)  W work(all)  d diff  s score  "
-                "c 100%  n near  a accept  e events  m smart  r refresh  "
-                "y copy screen  p pause/select  Esc close/unpin",
+                "c 100%  n near  a accept  e events  m smart  u run  r refresh  "
+                "y copy screen  Esc close/unpin",
                 "dim"))
     return out
 
@@ -1678,7 +1999,7 @@ def _curses_main(stdscr, args) -> int:
     expanded: str | None = None
     shown = {"score": True, "factory_work": True, "monkey_work": True,
              "smart_work": True, "accept": True, "events": True,
-             "complete": True, "near": True, "smart": True}
+             "complete": True, "near": True, "smart": True, "run": True}
     snap = None
     last = 0.0
     scroll = 0
@@ -1822,6 +2143,8 @@ def _curses_main(stdscr, args) -> int:
             shown["near"] = not shown["near"]
         elif key in (ord("m"), ord("M")):
             shown["smart"] = not shown["smart"]
+        elif key in (ord("u"), ord("U")):
+            shown["run"] = not shown["run"]
         elif key in (curses.KEY_ENTER, 10, 13):
             if focus in ("factory", "monkey"):
                 shown[f"{focus}_work"] = True
@@ -1871,7 +2194,7 @@ def self_test() -> int:
     try:
         snap = read_snapshot(event_limit=5, pending_limit=3)
         for key in ("factory", "monkey", "smart", "active", "selected", "acceptance",
-                    "scoreboard", "events", "queue", "claims", "db"):
+                    "scoreboard", "events", "queue", "claims", "db", "run"):
             if key not in snap:
                 failures.append(f"snapshot missing {key}")
         lines = render(snap, 180, 40, no_color=True)
@@ -1881,6 +2204,12 @@ def self_test() -> int:
             failures.append("render has no FACTORIES header")
         if not any("SMART LOOP" in text for text, _ in lines):
             failures.append("render has no SMART LOOP header")
+        if snap.get("run") and not any("RUN " in text for text, _ in lines):
+            failures.append("render has no RUN header")
+        for key in ("passes", "improved_units", "gain_events", "movers", "churn",
+                    "gain_series", "attempt_series"):
+            if snap.get("run") and key not in snap["run"]:
+                failures.append(f"run summary missing {key}")
         if not isinstance(snap["acceptance"].get("pending"), int):
             failures.append("acceptance pending is not an integer")
         if not isinstance(snap["events"], list):
