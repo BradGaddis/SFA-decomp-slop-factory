@@ -7323,5 +7323,7 @@
  "m4:fn_8_1FCD0": "GC/1.3",
  "fn_8_1FCD0": "GC/1.3",
  "main:fn_801ED8AC": "GC/3.0a3",
- "fn_801ED8AC": "GC/3.0a3"
+ "fn_801ED8AC": "GC/3.0a3",
+ "main:auto_fn_8008A384_text": "GC/1.3",
+ "auto_fn_8008A384_text": "GC/1.3"
 }
