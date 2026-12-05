@@ -43399,5 +43399,11 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801DDAC8": [
+  "-O4,p"
+ ],
+ "fn_801DDAC8": [
+  "-O4,p"
  ]
 }
