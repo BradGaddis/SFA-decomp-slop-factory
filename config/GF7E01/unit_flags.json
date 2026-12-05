@@ -42074,5 +42074,15 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8015F4EC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8015F4EC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
