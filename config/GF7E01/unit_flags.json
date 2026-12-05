@@ -4756,6 +4756,7 @@
   "on"
  ],
  "auto_fn_8006E2A8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -43221,6 +43222,11 @@
   "-O4,p",
   "-opt",
   "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8006E2A8_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ]
