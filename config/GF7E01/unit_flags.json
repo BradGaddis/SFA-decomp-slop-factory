@@ -9305,6 +9305,7 @@
   "nopropagation"
  ],
  "auto_fn_80121C0C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -42564,6 +42565,11 @@
   "on"
  ],
  "main:auto_fn_80070CBC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80121C0C_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
