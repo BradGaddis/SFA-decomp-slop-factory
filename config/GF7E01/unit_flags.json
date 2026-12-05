@@ -43169,5 +43169,19 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:__init_data": [
+  "-O4,p",
+  "-opt",
+  "nopeephole",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "__init_data": [
+  "-O4,p",
+  "-opt",
+  "nopeephole",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
