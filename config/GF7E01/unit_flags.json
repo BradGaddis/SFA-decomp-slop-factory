@@ -42767,5 +42767,23 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m2:fn_6_150DC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_6_150DC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
