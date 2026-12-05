@@ -4039,6 +4039,24 @@ def _recombine_round(unit: str, module: str, name: str, wave: str, best: dict | 
     return best, ""
 
 
+def skip_still_holds(skip_sha: str, body: dict | None) -> bool:
+    """Does a body-scoped stage skip still apply to the body in hand?
+
+    DEFECT #2269 (auto258, 2026-12-04): the forced-pass wall skip was priced on the body
+    the factory selected, then held for the whole pass - so the new body a wall's rungs
+    exist to create was denied the last mile.  A skip with no sha is unconditional (the
+    legacy #2256 behaviour); a skip WITH a sha holds only while `best` is that same body.
+    An empty or unknown current sha keeps the skip, because there is nothing new to chain.
+    """
+    want = str(skip_sha or "").strip().lower()
+    if not want:
+        return True
+    if not body:
+        return True
+    cur = str(body.get("src_sha1") or body.get("sha1") or "").strip().lower()
+    return (not cur) or cur == want
+
+
 def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              shape_budget: int = 48, spell_budget: int = 16,
              deep: bool = True, jobs: int = 2,
@@ -4047,7 +4065,8 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
              priors: dict | None = None, tu_ready: dict | None = None,
              allow_claimed: bool = False, own_lane: str = "",
              stages: list[str] | None = None,
-             skip_stages: list[str] | None = None) -> dict:
+             skip_stages: list[str] | None = None,
+             skip_stages_sha1: str = "") -> dict:
     """Search one unit.  Returns the candidate row the caller should persist.
 
     `stages` / `skip_stages` name the ladder blocks a caller wants (`acquire`, `lift`,
@@ -4064,15 +4083,26 @@ def run_unit(unit: str, wave: str = "cand", budget_s: float = 600.0,
     re-scan the ledger for every unit.  `tu_ready` is the caller's TU profile;
     when omitted it is skipped, because a per-unit lookup of a 4804-member TU is
     the one cost the factory must pay once, not once per unit.
+
+    `skip_stages_sha1` scopes a skip to one body (DEFECT #2269).  The factory's wall
+    skip was priced on the body it selected, then held for the whole pass, so a rung
+    that produced a new body (the only body a wall can be reopened by) was denied the
+    last mile.  When a sha is given the skip applies only while `best` is still that
+    body; a new sha disarms it and the skipped stages run.
     """
     started = time.time()
     deadline = started + max(30.0, float(budget_s))
     _only = {str(x).strip().lower() for x in (stages or []) if str(x).strip()}
     _skip = {str(x).strip().lower() for x in (skip_stages or []) if str(x).strip()}
+    _skip_sha = str(skip_stages_sha1 or "").strip().lower()
+
+    def _skip_armed() -> bool:
+        """A sha-scoped skip only holds while the ladder is still on the walled body."""
+        return skip_still_holds(_skip_sha, best)
 
     def _stage_on(name: str) -> bool:
         """Should this ladder block run?  `stages` is an allow-list, `skip` wins."""
-        if name in _skip:
+        if name in _skip and _skip_armed():
             return False
         return (not _only) or (name in _only)
 

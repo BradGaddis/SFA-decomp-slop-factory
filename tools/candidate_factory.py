@@ -890,6 +890,51 @@ def source_wall_units(con: sqlite3.Connection,
     return out
 
 
+def wall_body_shas(con: sqlite3.Connection) -> dict[str, str]:
+    """The body each published wall was measured on, newest evidence wins.
+
+    DEFECT #2269 (auto258, 2026-12-04): the forced-pass wall skip added for #2256 was
+    priced at SELECTION time against the incumbent body and never re-read at the worker,
+    so a wall cell whose `acquire`/`prior`/`recipe`/`flags` rung produced a NEW body in the
+    same pass still arrived with `skip_stages=['post','shape']` armed.  The one body those
+    rungs exist to create therefore never got the last-mile chain.  Measured: every forced
+    pass from auto258_185302 on logged `units=50, stages=['post','shape']`, `post` ran 1
+    trial per pass, and three passes closed 0 of 150 units while `lift` spent 257.1 CPU-s
+    on pass 2 alone.
+
+    A skip is only honest while the ladder is still working the body the wall was measured
+    on.  `source_wall_handoff.built_sha1` names that body for the published classes
+    (no-compiling-body / bag-source / source-section); for the live classes
+    (`stagnant_tuple`, `bag_source_lag`, `section_source_lag`, `stagnant_close`) the
+    newest `candidate.sha1` is it.  A later timestamp is a genuine re-open - a fresh body,
+    not the walled one - so the newest row wins and the worker re-checks it at run time.
+    """
+    newest: dict[str, tuple[float, str]] = {}
+    try:
+        for unit, ts, sha in con.execute(
+                "SELECT unit, ts, built_sha1 FROM source_wall_handoff "
+                "WHERE built_sha1 IS NOT NULL AND built_sha1<>''"):
+            u, s = str(unit or ""), str(sha or "")
+            if u and s:
+                newest[u] = (float(ts or 0.0), s)
+    except sqlite3.Error:
+        pass
+    try:
+        for unit, ts, sha in con.execute(
+                "SELECT c.unit, c.ts, c.sha1 FROM candidate c "
+                "JOIN (SELECT unit, MAX(ts) m FROM candidate GROUP BY unit) m "
+                "ON c.unit=m.unit AND c.ts=m.m"):
+            u, s = str(unit or ""), str(sha or "")
+            if not u or not s:
+                continue
+            prev = newest.get(u)
+            if prev is None or float(ts or 0.0) >= prev[0]:
+                newest[u] = (float(ts or 0.0), s)
+    except sqlite3.Error:
+        pass
+    return {u: sha for u, (_ts, sha) in newest.items()}
+
+
 def bag_source_lag_units(con: sqlite3.Connection) -> dict[str, float]:
     """Latest candidate rows that already satisfy cand_search's bag-source wall.
 
@@ -4301,20 +4346,37 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # cells it proved terminal.  The seeder is the only mechanism that can CREATE the body
     # a wall needs, so a cell whose body was published this pass (early, late backfill, or
     # the seeded rows prepended above) keeps the full ladder and its last mile.
+    #
+    # DEFECT #2269: the skip is now scoped to the body the wall was measured on.  #2256
+    # priced it against the selection body and never re-read it, so a cell whose
+    # acquire/prior/recipe/flags rung produced a NEW body in this pass still skipped the
+    # last mile - the only body those rungs exist to create.  The worker re-checks
+    # `skip_stages_sha1` against its live best body and disarms the skip when they differ;
+    # a unit with no known wall body keeps the unconditional skip.
     if forced_pass and wall_cells:
         _fresh_bodies = set(seeded or ()) | set(_late_published or ())
         _skip_stages = ["post", "shape"]
+        try:
+            _wall_sha = wall_body_shas(con)
+        except Exception:  # noqa: BLE001 - a skip hint must never stop a forced sweep
+            _wall_sha = {}
         _skipped_units: list[str] = []
+        _scoped_units = 0
         for row in out:
             full = f"{row['module']}:{row['name']}"
             if full in wall_cells and full not in _fresh_bodies:
                 row["skip_stages"] = list(_skip_stages)
+                sha = _wall_sha.get(full) or ""
+                if sha:
+                    row["skip_stages_sha1"] = sha
+                    _scoped_units += 1
                 _skipped_units.append(full)
         if _skipped_units and getattr(args, "log_reopen", True):
             print(json.dumps({"kind": "forced_pass_wall_stage_skip",
                               "wave": wave_name,
                               "units": len(_skipped_units),
-                              "stages": _skip_stages}), flush=True)
+                              "stages": _skip_stages,
+                              "scoped_to_wall_body": _scoped_units}), flush=True)
     return out
 
 
@@ -4661,6 +4723,7 @@ def worker(job: dict) -> dict:
             compiler_budget=job.get("compiler_budget", 4),
             deep=job["deep"], jobs=job["jobs"], rounds=job.get("rounds", 2),
             skip_stages=job.get("skip_stages") or None,
+            skip_stages_sha1=job.get("skip_stages_sha1") or "",
             priors=job.get("priors") or {},
             allow_claimed=bool(job.get("allow_claimed")))
     except Exception as exc:  # noqa: BLE001 - one bad unit must not kill the wave
@@ -5350,8 +5413,12 @@ def main(argv: list[str]) -> int:
     # DEFECT #2256: the selection tags the gate-verified wall cells it wants swept WITHOUT
     # the last-mile chain (see select_units).  The tag has to survive the trip through the
     # ProcessPoolExecutor, so carry it on the job rather than on the row.
-    _skip_by_unit = {f"{u['module']}:{u['name']}": list(u.get("skip_stages") or [])
-                     for u in units if u.get("skip_stages")}
+    # DEFECT #2269: the tag now also carries the body sha the wall was measured on, so the
+    # worker can disarm the skip the moment a rung produces a different body.
+    _skip_by_unit = {
+        f"{u['module']}:{u['name']}": {"stages": list(u.get("skip_stages") or []),
+                                       "sha1": str(u.get("skip_stages_sha1") or "")}
+        for u in units if u.get("skip_stages")}
     now = time.time()
     con.execute(
         "INSERT INTO candidate_wave(wave, started, units, params_json) VALUES (?,?,?,?) "
@@ -5394,7 +5461,9 @@ def main(argv: list[str]) -> int:
                 # DEFECT #2256: gate-verified wall cells on a forced pass skip the
                 # last-mile stages (and the shape/permute ladder) unless a seeder
                 # published a new body for them in this pass.
-                "skip_stages": list(_skip_by_unit.get(unit) or []),
+                # DEFECT #2269: and only while the ladder still works the walled body.
+                "skip_stages": list((_skip_by_unit.get(unit) or {}).get("stages") or []),
+                "skip_stages_sha1": str((_skip_by_unit.get(unit) or {}).get("sha1") or ""),
                 "priors": {"by_unit": {unit: (p.get("by_unit") or {}).get(unit, {})},
                            "yield": p.get("yield") or {}}}
 

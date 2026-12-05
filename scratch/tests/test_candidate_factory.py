@@ -4218,6 +4218,103 @@ def check_piece_lever_seed_prices_every_unit_it_is_given():
         con.close()
 
 
+def check_stage_skip_is_scoped_to_the_walled_body():
+    """#2269: a body-scoped skip must disarm the moment a rung produces a new body.
+
+    The predicate is the single place the band is defined: no sha keeps #2256's
+    unconditional skip; a matching body skips; a DIFFERENT body runs the skipped stages
+    (that new body is the whole point of the acquire/recipe/flags rungs on a wall cell);
+    an empty body keeps the skip because there is nothing new to chain.
+    """
+    import cand_search as CS
+
+    wall = "a" * 40
+    assert CS.skip_still_holds("", {"src_sha1": wall}) is True
+    assert CS.skip_still_holds("", None) is True
+    assert CS.skip_still_holds(wall, {"src_sha1": wall}) is True
+    assert CS.skip_still_holds(wall.upper(), {"src_sha1": wall}) is True
+    assert CS.skip_still_holds(wall, {"sha1": wall}) is True
+    assert CS.skip_still_holds(wall, {"src_sha1": "b" * 40}) is False
+    assert CS.skip_still_holds(wall, {"sha1": "b" * 40}) is False
+    assert CS.skip_still_holds(wall, None) is True
+    assert CS.skip_still_holds(wall, {}) is True
+
+
+def check_forced_pass_scopes_the_wall_skip_to_the_walled_body():
+    """#2269: the selection must hand the worker the sha the wall was measured on.
+
+    Without it the worker cannot tell the walled body from the new body an acquire/recipe
+    rung just produced, and skips the last mile for the whole pass (auto258: post ran 1
+    trial per 50-unit pass for three passes).
+    """
+    import contextlib
+    import io
+    import time
+
+    wall = "main:__forced_skip_sha_wall_2269_test"
+    CF, con, live, wall = _forced_pass_fixture(wall)
+    saved, _, _ = _forced_pass_stubs(CF, wall)
+    wall_sha = "1" * 40
+    try:
+        con.execute(
+            "INSERT OR REPLACE INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,"
+            "installable,built,sha1) VALUES ('w1',?,?,0,88.0,1,0,1,?)",
+            (wall, time.time(), wall_sha))
+        con.commit()
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="p",
+            wave="forced_skip_sha_2269", force=True, seed_wall=True,
+            include_claimed=True, limit=0, no_reopen=True, plan=False,
+            log_reopen=False, workers=12)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = {f"{r['module']}:{r['name']}": r
+                    for r in CF.select_units(con, args)}
+        assert list(rows[wall].get("skip_stages") or []) == ["post", "shape"], rows[wall]
+        assert rows[wall].get("skip_stages_sha1") == wall_sha, rows[wall]
+        assert not rows[live[0]].get("skip_stages_sha1"), rows[live[0]]
+    finally:
+        _restore_stubs(CF, saved)
+        con.close()
+
+
+def check_wall_body_shas_prefers_the_newer_evidence():
+    """#2269: a wall's body is the newest evidence, not simply the handoff row.
+
+    `source_wall_handoff.built_sha1` names the body a PUBLISHED wall was measured on.  A
+    candidate row newer than the handoff is a genuine re-open (a fresh body), so it must win
+    the comparison; a handoff newer than the candidate keeps the handoff body; a unit with
+    only one side still gets a sha.
+    """
+    import sqlite3
+
+    import candidate_factory as CF
+
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE source_wall_handoff(unit TEXT, ts REAL, built_sha1 TEXT)")
+    con.execute("CREATE TABLE candidate(unit TEXT, ts REAL, sha1 TEXT)")
+    old, mid, new = "a" * 40, "b" * 40, "c" * 40
+    # handoff newer than candidate -> handoff body
+    con.execute("INSERT INTO source_wall_handoff VALUES ('m:hh_new', 200.0, ?)", (old,))
+    con.execute("INSERT INTO candidate VALUES ('m:hh_new', 100.0, ?)", (new,))
+    # candidate newer than handoff -> candidate body
+    con.execute("INSERT INTO source_wall_handoff VALUES ('m:cand_new', 100.0, ?)", (old,))
+    con.execute("INSERT INTO candidate VALUES ('m:cand_new', 200.0, ?)", (new,))
+    # handoff only / candidate only
+    con.execute("INSERT INTO source_wall_handoff VALUES ('m:hh_only', 50.0, ?)", (mid,))
+    con.execute("INSERT INTO candidate VALUES ('m:cand_only', 10.0, ?)", (new,))
+    # two candidate rows: the newest wins
+    con.execute("INSERT INTO candidate VALUES ('m:two', 10.0, ?)", (old,))
+    con.execute("INSERT INTO candidate VALUES ('m:two', 20.0, ?)", (new,))
+    got = CF.wall_body_shas(con)
+    con.close()
+    assert got.get("m:hh_new") == old, got
+    assert got.get("m:cand_new") == new, got
+    assert got.get("m:hh_only") == mid, got
+    assert got.get("m:cand_only") == new, got
+    assert got.get("m:two") == new, got
+    assert got.get("m:absent") is None, got
+
+
 def check_worker_forwards_skip_stages_to_run_unit():
     """#2256: the stage skip only pays if the ProcessPool worker passes it through."""
     import candidate_factory as CF
@@ -4237,8 +4334,14 @@ def check_worker_forwards_skip_stages_to_run_unit():
                 "spell_budget": 4, "deep": True, "jobs": 1, "rounds": 1}
         CF.worker({**base, "skip_stages": ["post", "shape"]})
         assert seen.get("skip_stages") == ["post", "shape"], seen.get("skip_stages")
+        assert seen.get("skip_stages_sha1") == "", seen.get("skip_stages_sha1")
+        # #2269: the wall's body sha must reach run_unit or the skip cannot disarm.
+        CF.worker({**base, "skip_stages": ["post", "shape"], "skip_stages_sha1": "d" * 40})
+        assert seen.get("skip_stages") == ["post", "shape"], seen.get("skip_stages")
+        assert seen.get("skip_stages_sha1") == "d" * 40, seen.get("skip_stages_sha1")
         CF.worker(base)
         assert seen.get("skip_stages") is None, seen.get("skip_stages")
+        assert seen.get("skip_stages_sha1") == "", seen.get("skip_stages_sha1")
     finally:
         CF.cand_search.run_unit = saved
 
