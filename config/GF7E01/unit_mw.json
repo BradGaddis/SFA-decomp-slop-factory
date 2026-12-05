@@ -7351,5 +7351,7 @@
  "main:auto_fn_80095C00_text": "GC/2.6",
  "auto_fn_80095C00_text": "GC/2.6",
  "main:fn_8018F87C": "GC/2.6",
- "fn_8018F87C": "GC/2.6"
+ "fn_8018F87C": "GC/2.6",
+ "main:auto_fn_80098934_text": "GC/2.6",
+ "auto_fn_80098934_text": "GC/2.6"
 }
