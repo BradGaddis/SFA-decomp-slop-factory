@@ -7501,5 +7501,6 @@
  "main:parse_format": "GC/2.6",
  "parse_format": "GC/2.6",
  "main:tu_80180D0C": "GC/2.6",
- "tu_80180D0C": "GC/2.6"
+ "tu_80180D0C": "GC/2.6",
+ "fn_15_5CCC": "GC/1.3"
 }
