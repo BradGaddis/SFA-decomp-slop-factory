@@ -42264,5 +42264,15 @@
  ],
  "fn_8018E1B8": [
   "-O4,p"
+ ],
+ "main:fn_80190FE0": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_80190FE0": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
