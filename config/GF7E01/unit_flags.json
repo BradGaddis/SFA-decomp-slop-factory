@@ -7272,6 +7272,9 @@
   "on"
  ],
  "auto_fn_800D5E48_text": [
+  "-O4,p",
+  "-opt",
+  "nodeadstore",
   "-Cpp_exceptions",
   "on"
  ],
@@ -42543,6 +42546,13 @@
  ],
  "main:auto_fn_80045D54_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800D5E48_text": [
+  "-O4,p",
+  "-opt",
+  "nodeadstore",
   "-Cpp_exceptions",
   "on"
  ]
