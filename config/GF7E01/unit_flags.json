@@ -39207,7 +39207,11 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb05:__destroy_global_chain": [
   "-O4,p",
@@ -43522,6 +43526,17 @@
   "0",
   "-sdata2",
   "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_16_D4C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "off"
  ]
