@@ -42509,5 +42509,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "m9:fn_12_8520": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_12_8520": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
