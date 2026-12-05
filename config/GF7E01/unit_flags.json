@@ -9067,6 +9067,9 @@
   "on"
  ],
  "auto_fn_8011AAB4_text": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
   "-Cpp_exceptions",
   "on"
  ],
@@ -42605,6 +42608,13 @@
   "-O4,p",
   "-opt",
   "nocse,noloop",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8011AAB4_text": [
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
   "-Cpp_exceptions",
   "on"
  ]
