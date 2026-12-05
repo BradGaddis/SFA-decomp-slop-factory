@@ -43423,5 +43423,15 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_801E675C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801E675C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
