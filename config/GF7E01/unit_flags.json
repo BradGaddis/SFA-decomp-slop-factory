@@ -4526,6 +4526,9 @@
   "on"
  ],
  "auto_fn_8006900C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -42615,6 +42618,13 @@
   "-O4,p",
   "-opt",
   "noloopinvariants",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8006900C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ]
