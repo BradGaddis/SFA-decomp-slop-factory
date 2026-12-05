@@ -2093,6 +2093,44 @@ def _record_epoch(epoch: str) -> None:
         pass
 
 
+def current_wave_epoch(con) -> str:
+    """The inputs epoch the NEXT pass will run under.
+
+    DEFECT #2271 (auto260, 2026-12-04): `inputs_epoch` keys a trial on the search budgets
+    as well as the toolchain, but `loop_state.searched_epoch` asked for the fingerprint
+    with no budgets at all, so the two could never be equal.  Measured: auto260_193845
+    wrote 3,714 candidate_try rows over 96 units under 3c547679513a6568 (budgeted) while
+    the loop published 2d16d63d7966005c (budgetless) and reported
+    searched_current_epoch: 0 - so the snapshot's "searched under the current inputs;
+    exhausted until the toolchain changes" rule never fired, and every unit looked
+    unsearched.  The budget tuple is not lost: `candidate_wave.params_json` stores exactly
+    the knobs `run_unit` hashes.  Read the newest wave's key, so a toolchain change still
+    moves the epoch (the units reopen) while an unchanged toolchain parks the units it
+    really did exhaust.
+
+    Falls back to the budgetless fingerprint when no wave row carries a key (old DBs and
+    fixtures) - the previous behaviour, never a wrong "searched" answer.
+    """
+    import json as _json  # noqa: PLC0415
+
+    try:
+        row = con.execute(
+            "SELECT params_json FROM candidate_wave "
+            "ORDER BY COALESCE(finished, started) DESC LIMIT 1").fetchone()
+        if row is not None and row[0]:
+            p = _json.loads(row[0])
+            budgets = (int(p.get("shape_budget", 48)),
+                       int(p.get("spell_budget", 24)),
+                       int(p.get("flag_budget", 5)),
+                       int(p.get("compiler_budget", 4)),
+                       int(p.get("rounds", 2)),
+                       POST_EXTRA_BODIES)
+            return inputs_epoch(budgets)
+    except Exception:  # noqa: BLE001 - the caller must still get a usable fingerprint
+        pass
+    return inputs_epoch()
+
+
 def prior_cells(unit: str, epoch: str) -> set:
     """The (stage, strategy, src_sha1) cells this unit already settled under `epoch`.
 

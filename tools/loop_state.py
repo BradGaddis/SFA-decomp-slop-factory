@@ -559,10 +559,16 @@ def searched_epoch(con: sqlite3.Connection, unit: str | None = None) -> tuple[st
 
     `candidate_try.epoch` carries the fingerprint; `candidate.inputs_epoch` carries a
     timestamp (a naming collision, filed as a tool defect), so this must read candidate_try.
+
+    DEFECT #2271 (auto260, 2026-12-04): the fingerprint must be taken with the SAME search
+    budgets the factory writes trials under, or the two can never match and this signal is
+    dead.  `cand_search.current_wave_epoch` reads those budgets from the newest
+    `candidate_wave.params_json`; asking `inputs_epoch()` with no budgets reported 0
+    searched units while 96 of them had settled trials under the current child epoch.
     """
     try:
         import cand_search as CS  # noqa: PLC0415
-        epoch = CS.inputs_epoch()
+        epoch = CS.current_wave_epoch(con)
     except Exception:  # noqa: BLE001 - no fingerprint means "cannot prove exhausted"
         return "", set()
     try:

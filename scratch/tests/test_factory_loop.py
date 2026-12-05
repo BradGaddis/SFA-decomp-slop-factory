@@ -820,7 +820,7 @@ def check_source_wall_publication_survives_a_locked_database():
 
 
 def check_dry_pass_mid_sweep_continues_to_the_next_fresh_units():
-    """DEFECT #2270: the first 50 fresh units improving nothing must not end the run.
+    """DEFECT #2267: the first 50 fresh units improving nothing must not end the run.
 
     auto255 (2026-12-04) was the first campaign after the run-fresh `--order shuffled` fix:
     pass 1 drew 50 units the run had never measured, spent 796 compiles, improved nothing,
@@ -832,7 +832,7 @@ def check_dry_pass_mid_sweep_continues_to_the_next_fresh_units():
     shuffled = argparse.Namespace(order="shuffled", limit=50)
     assert FL.run_sweep_continues(
         {"selected": 50, "skipped_claimed": 0, "run_fresh_pool": 240}, shuffled) is True
-    # `fresh` is the same covering walk, only the order inside the pool differs (#2271),
+    # `fresh` is the same covering walk, only the order inside the pool differs (#2265/#2267),
     # so the supervisor must continue it on the same evidence the shuffled sweep reports.
     fresh = argparse.Namespace(order="fresh", limit=50)
     assert FL.run_sweep_continues(
@@ -852,3 +852,64 @@ def check_dry_pass_mid_sweep_continues_to_the_next_fresh_units():
     assert FL.run_sweep_continues(
         {"selected": 50, "skipped_claimed": 0, "run_fresh_pool": 240},
         argparse.Namespace(order="p", limit=50)) is False
+
+
+def check_current_wave_epoch_fingerprints_the_wave_budget_key():
+    """DEFECT #2271: the loop asked for the inputs epoch with NO search budgets.
+
+    `inputs_epoch` keys a trial on (shape, spell, flag, compiler budgets, rounds,
+    POST_EXTRA_BODIES), so the budgetless fingerprint can never equal the one the child
+    wrote.  The knob values are not lost - `candidate_wave.params_json` stores exactly
+    them - so the loop must fingerprint with the newest wave's key.
+    """
+    import cand_search as CS
+
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE candidate_wave(wave TEXT, started REAL, finished REAL,"
+                " params_json TEXT)")
+    con.execute("INSERT INTO candidate_wave VALUES ('w0', 1.0, 2.0, ?)",
+                (json.dumps({"shape_budget": 64, "spell_budget": 24, "flag_budget": 5,
+                             "compiler_budget": 4, "rounds": 3}),))
+    con.execute("INSERT INTO candidate_wave VALUES ('w1', 3.0, NULL, ?)",
+                (json.dumps({"shape_budget": 12, "spell_budget": 2, "flag_budget": 1,
+                             "compiler_budget": 1, "rounds": 1}),))
+    seen: list[tuple | None] = []
+    saved = CS.inputs_epoch
+    try:
+        CS.inputs_epoch = lambda budgets=None: seen.append(budgets) or "FAKE-EPOCH"
+        got = CS.current_wave_epoch(con)
+        # The newest wave by COALESCE(finished, started) is the one in flight (w1).
+        assert got == "FAKE-EPOCH", got
+        assert seen and seen[-1] == (12, 2, 1, 1, 1, CS.POST_EXTRA_BODIES), seen
+        # No wave row: the budgetless fingerprint is the old, never-wrong fallback.
+        con.execute("DELETE FROM candidate_wave")
+        seen.clear()
+        assert CS.current_wave_epoch(con) == "FAKE-EPOCH"
+        assert seen and seen[-1] is None, seen
+    finally:
+        CS.inputs_epoch = saved
+        con.close()
+
+
+def check_searched_epoch_reads_the_budgeted_epoch():
+    """DEFECT #2271: 96 units had settled trials under the child epoch and the loop saw 0.
+
+    `searched_epoch` must ask for the epoch the factory writes (`current_wave_epoch`), not
+    the budgetless one, or the "exhausted until the toolchain changes" park rule is dead.
+    """
+    import cand_search as CS
+    import loop_state as LS
+
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE candidate_try(unit TEXT, epoch TEXT)")
+    con.execute("INSERT INTO candidate_try VALUES ('main:a', 'BUDGETED')")
+    con.execute("INSERT INTO candidate_try VALUES ('main:b', 'BUDGETLESS')")
+    saved = CS.current_wave_epoch
+    try:
+        CS.current_wave_epoch = lambda con_: "BUDGETED"
+        epoch, units = LS.searched_epoch(con)
+        assert epoch == "BUDGETED", epoch
+        assert units == {"main:a"}, units
+    finally:
+        CS.current_wave_epoch = saved
+        con.close()
