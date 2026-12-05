@@ -15303,7 +15303,11 @@
  ],
  "fn_801658B0": [
   "-O4,p",
-  "-opt",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
   "off"
  ],
  "fn_80166168": [
@@ -35559,7 +35563,11 @@
  ],
  "main:fn_801658B0": [
   "-O4,p",
-  "-opt",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
   "off"
  ],
  "main:fn_80166168": [
