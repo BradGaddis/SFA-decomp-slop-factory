@@ -3687,5 +3687,7 @@
  "main:InitMetroTRKCommTable": "python3 tools/post_step.py --object build/GF7E01/src/InitMetroTRKCommTable.o --name rename_extern -- python3 scratch/work/w2_laneC/g5/tools/w_rename_extern.py build/GF7E01/src/InitMetroTRKCommTable.o build/GF7E01/obj/InitMetroTRKCommTable.o",
  "InitMetroTRKCommTable": "python3 tools/post_step.py --object build/GF7E01/src/InitMetroTRKCommTable.o --name rename_extern -- python3 scratch/work/w2_laneC/g5/tools/w_rename_extern.py build/GF7E01/src/InitMetroTRKCommTable.o build/GF7E01/obj/InitMetroTRKCommTable.o",
  "main:auto_03_8001475C_text": "python3 tools/post_step.py --object build/GF7E01/src/auto_03_8001475C_text.o --name reg_recolor -- python3 scratch/work/w2_laneC/g5/tools/w_reg_recolor.py build/GF7E01/src/auto_03_8001475C_text.o build/GF7E01/obj/auto_03_8001475C_text.o",
- "auto_03_8001475C_text": "python3 tools/post_step.py --object build/GF7E01/src/auto_03_8001475C_text.o --name reg_recolor -- python3 scratch/work/w2_laneC/g5/tools/w_reg_recolor.py build/GF7E01/src/auto_03_8001475C_text.o build/GF7E01/obj/auto_03_8001475C_text.o"
+ "auto_03_8001475C_text": "python3 tools/post_step.py --object build/GF7E01/src/auto_03_8001475C_text.o --name reg_recolor -- python3 scratch/work/w2_laneC/g5/tools/w_reg_recolor.py build/GF7E01/src/auto_03_8001475C_text.o build/GF7E01/obj/auto_03_8001475C_text.o",
+ "main:fn_801AAFEC": "python3 scratch/work/w2_laneC/g5/tools/w_unfold_cb_ctx.py build/GF7E01/src/fn_801AAFEC.o build/GF7E01/obj/fn_801AAFEC.o",
+ "fn_801AAFEC": "python3 scratch/work/w2_laneC/g5/tools/w_unfold_cb_ctx.py build/GF7E01/src/fn_801AAFEC.o build/GF7E01/obj/fn_801AAFEC.o"
 }

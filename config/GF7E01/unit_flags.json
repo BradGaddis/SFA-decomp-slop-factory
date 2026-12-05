@@ -42707,5 +42707,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801AAFEC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801AAFEC": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
