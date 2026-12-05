@@ -7369,5 +7369,7 @@
  "main:InitMetroTRKCommTable": "GC/1.3",
  "InitMetroTRKCommTable": "GC/1.3",
  "main:auto_03_8001475C_text": "GC/2.6",
- "auto_03_8001475C_text": "GC/2.6"
+ "auto_03_8001475C_text": "GC/2.6",
+ "main:fn_801BA9E4": "GC/2.6",
+ "fn_801BA9E4": "GC/2.6"
 }
