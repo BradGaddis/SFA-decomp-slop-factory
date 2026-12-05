@@ -2098,6 +2098,7 @@
   "nopropagation"
  ],
  "auto_fn_80018B30_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -43183,5 +43184,10 @@
   "nopeephole",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:auto_fn_80018B30_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
