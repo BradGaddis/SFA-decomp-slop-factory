@@ -43305,5 +43305,23 @@
  ],
  "fn_8015D484": [
   "-O4,p"
+ ],
+ "main:fn_8016C918": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8016C918": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
