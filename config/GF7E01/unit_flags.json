@@ -43405,5 +43405,23 @@
  ],
  "fn_801DDAC8": [
   "-O4,p"
+ ],
+ "main:fn_801E3EF8": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "fn_801E3EF8": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
