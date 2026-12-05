@@ -3532,8 +3532,17 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # rows) are not worth re-spending factory budget on unless explicitly requested.
     # Measured auto95_135540: m8:fn_11_22D0 was re-found installable via close-reverify
     # but was already in installable_handoff/global installable state => 0 net improvement.
+    #
+    # DEFECT #2270 (auto259, 2026-12-04): this deduction was skipped whenever `--force` was
+    # set, i.e. on every forced whole-corpus pass (factory_loop --no-window always forwards
+    # it).  A solved cell is not a wall: main:auto_fn_800D9878_text held 17 non-stale
+    # installable=1 rows and was re-verified installable at 1.1 h and again at 33-45 h, yet
+    # the factory re-selected and re-measured it in 17 consecutive waves for 0 installs and
+    # 0 gains while it sat in the land queue.  Force exists to re-open WALLS, so the
+    # deduction now applies to a forced pass too; an explicit `--units` list stays the
+    # operator override (it is a decision, not a sweep).
     handed_off = set()
-    if not explicit and not getattr(args, "force", False):
+    if not explicit:
         try:
             handed_off = {r[0] for r in con.execute(
                 "SELECT unit FROM installable_handoff")}

@@ -4093,6 +4093,51 @@ def check_forced_pass_skips_last_mile_on_gated_wall_cells():
         con.close()
 
 
+def check_forced_pass_still_drops_installable_handoffs():
+    """#2270: a forced sweep must not re-spend a unit whose own body is already solved.
+
+    The handed_off deduction was skipped whenever `--force` was set, and factory_loop
+    --no-window forwards --force on every pass, so the deduction never ran in production.
+    main:auto_fn_800D9878_text held 17 non-stale installable=1 rows and was re-measured
+    in 17 consecutive waves for 0 installs while it sat in the land queue.  A solved cell
+    is not a wall: force re-opens walls, not the land queue.  An explicit --units list is
+    a decision and stays the operator override.
+    """
+    import contextlib
+    import io
+
+    wall = "main:__forced_handoff_wall_2270_test"
+    CF, con, live, wall = _forced_pass_fixture(wall)
+    saved, _, _ = _forced_pass_stubs(CF, wall)
+    # The wall unit's own body is already byte-exact and waiting to land.
+    con.execute(
+        "INSERT INTO candidate(wave,unit,ts,stale,seq_exact,size_equal,installable,"
+        "asm_block,built) VALUES ('w1',?,?,0,100.0,1,1,0,1)", (wall, 1.0))
+    con.execute("INSERT INTO installable_handoff VALUES (?)", (wall,))
+
+    def _run(**kw):
+        base = dict(
+            status="all", class_=None, module=None, order="p",
+            wave="forced_handoff_2270", force=True, seed_wall=True,
+            include_claimed=True, limit=0, no_reopen=True, plan=False,
+            log_reopen=False, workers=12)
+        base.update(kw)
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = CF.select_units(con, argparse.Namespace(**base))
+        return {f"{r['module']}:{r['name']}": r for r in rows}
+
+    try:
+        rows = _run()
+        assert wall not in rows, rows.keys()
+        assert live[0] in rows, rows.keys()
+        # The explicit list is the operator's decision and overrides the deduction.
+        rows = _run(units=[wall])
+        assert wall in rows, rows.keys()
+    finally:
+        _restore_stubs(CF, saved)
+        con.close()
+
+
 def check_forced_pass_keeps_post_for_a_wall_cell_seeded_this_pass():
     """#2256: a seeder-published body is the one lever a wall cell needs, so keep its post.
 
@@ -6319,8 +6364,12 @@ def check_cycle_fallback_never_resweeps_installable_handoffs():
     assert "__open_cycle_test" in names, names
     assert "__handoff_cycle_test" not in names, names
 
-    # --force is the operator override; it empties `handed_off` and may re-verify a cell.
+    # DEFECT #2270: --force is NOT the override any more.  factory_loop --no-window
+    # forwards --force on every pass, so a forced sweep is the everyday whole-corpus pass
+    # and must keep the handoff filter; the explicit --units list is the operator decision.
     args.force = True
+    assert "__handoff_cycle_test" not in [r["name"] for r in CF.select_units(con, args)]
+    args.units = ["main:__handoff_cycle_test"]
     assert "__handoff_cycle_test" in [r["name"] for r in CF.select_units(con, args)]
 
 
@@ -6375,6 +6424,9 @@ def check_later_zero_row_does_not_unmask_a_solved_unit():
     assert "__masked_solved_test" not in names, names
 
     args.force = True
+    assert "__masked_solved_test" not in [r["name"] for r in CF.select_units(con, args)]
+    # DEFECT #2270: only an explicit request may re-verify a solved cell.
+    args.units = [solved]
     assert "__masked_solved_test" in [r["name"] for r in CF.select_units(con, args)]
 
 
