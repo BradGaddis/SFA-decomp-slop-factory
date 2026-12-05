@@ -42817,5 +42817,35 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m2:tu_6_113E0": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "noloopinvariants",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "tu_6_113E0": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-opt",
+  "nocommonsubs",
+  "-opt",
+  "noloopinvariants",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
