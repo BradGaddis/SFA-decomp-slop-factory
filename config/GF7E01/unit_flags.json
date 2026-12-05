@@ -42645,5 +42645,27 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m4:fn_8_47400": [
+  "-O4,p",
+  "-inline",
+  "deferred",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8_47400": [
+  "-O4,p",
+  "-inline",
+  "deferred",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
