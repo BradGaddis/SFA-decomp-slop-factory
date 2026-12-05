@@ -27363,12 +27363,12 @@
  ],
  "m8:fn_11_3CB28": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_3D478": [
   "-O4,p",
@@ -43101,6 +43101,15 @@
   "off"
  ],
  "fn_11_10F0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_3CB28": [
   "-O4,p",
   "-sdata",
   "0",
