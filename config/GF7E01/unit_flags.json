@@ -23574,12 +23574,12 @@
  ],
  "m4:fn_8_3DE78": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m4:fn_8_3E4": [
   "-O4,p",
@@ -42930,6 +42930,15 @@
   "off"
  ],
  "fn_8_3B7DC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8_3DE78": [
   "-O4,p",
   "-sdata",
   "0",
