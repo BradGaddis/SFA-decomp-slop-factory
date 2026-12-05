@@ -7365,5 +7365,7 @@
  "m4:fn_8_47400": "GC/1.3",
  "fn_8_47400": "GC/1.3",
  "main:fn_801FF870": "GC/1.3",
- "fn_801FF870": "GC/1.3"
+ "fn_801FF870": "GC/1.3",
+ "main:InitMetroTRKCommTable": "GC/1.3",
+ "InitMetroTRKCommTable": "GC/1.3"
 }
