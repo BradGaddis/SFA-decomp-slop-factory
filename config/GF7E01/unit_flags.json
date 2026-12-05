@@ -43291,5 +43291,11 @@
   "nocse",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8015D484": [
+  "-O4,p"
+ ],
+ "fn_8015D484": [
+  "-O4,p"
  ]
 }
