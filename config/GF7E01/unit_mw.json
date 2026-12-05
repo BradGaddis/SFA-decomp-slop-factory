@@ -7429,5 +7429,7 @@
  "main:__init_data": "GC/1.2.5n",
  "__init_data": "GC/1.2.5n",
  "main:auto_fn_80018B30_text": "GC/2.6",
- "auto_fn_80018B30_text": "GC/2.6"
+ "auto_fn_80018B30_text": "GC/2.6",
+ "main:auto_fn_80025264_text": "GC/2.6",
+ "auto_fn_80025264_text": "GC/2.6"
 }
