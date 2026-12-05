@@ -3951,7 +3951,9 @@ def check_forced_whole_corpus_pass_still_seeds_walled_cells():
         selected = _run(True)
         assert captured, "a forced whole-corpus pass must run the wall seeder"
         assert wall in captured[0], captured[0]
-        assert wall in {f"{r['module']}:{r['name']}" for r in selected}, selected
+        # #2272: the seeder still receives the wall (it is the lever that can publish a
+        # new body), but the sweep no longer spends a slot on the terminal cell itself.
+        assert wall not in {f"{r['module']}:{r['name']}" for r in selected}, selected
         captured.clear()
         _run(False)
         assert not captured, "plain --force keeps the old no-seed contract"
@@ -4049,13 +4051,16 @@ def _restore_stubs(CF, saved) -> None:
 
 
 def check_forced_pass_skips_last_mile_on_gated_wall_cells():
-    """#2256: a forced sweep must not pay the last mile on a gate-proved wall cell.
+    """#2256/#2272: a forced sweep must not spend a slot on a gate-proved wall cell.
 
     auto249_075250 spent 17,231.3 CPU-s of `post` on 1,339 wall-cell trials for 0 installs
-    (47,000 CPU-s across three passes) while `prior` cost 849.1 CPU-s for 715 adopts.  The
-    wall gate stays off on a forced pass, but the verdict travels with the job: the wall
-    cell skips `post` and `shape` (which also owns spell/walllever) and keeps
-    prior/acquire/recipe/flags.  A live cell and an explicit unit keep the full ladder.
+    (47,000 CPU-s across three passes) while `prior` cost 849.1 CPU-s for 715 adopts.
+    #2256 carried the gate's verdict to the worker as a post/shape skip, but the SLOT was
+    still spent: auto260 passes 1-3 selected 150 units of which 149 were live gated walls
+    (144 on their own current body) for 2,884.7 CPU-s and 0 tuple gains.  #2272 therefore
+    defers a live wall from the sweep.  The #1825 exemption survives: a wall cell that owns
+    an unspent unchained body stays selectable and keeps the body-scoped skip.  An explicit
+    unit is a decision, not a sweep, and keeps the full ladder.
     """
     import contextlib
     import io
@@ -4077,17 +4082,100 @@ def check_forced_pass_skips_last_mile_on_gated_wall_cells():
 
     try:
         rows = {f"{r['module']}:{r['name']}": r for r in _run()}
-        assert wall in rows, rows
-        assert list(rows[wall].get("skip_stages") or []) == ["post", "shape"], rows[wall]
+        assert wall not in rows, rows          # live wall, no unchained body: deferred
         assert live[0] in rows, rows
         assert not rows[live[0]].get("skip_stages"), rows[live[0]]
-        # Plain --force (no --seed-wall) is still a forced whole-corpus sweep: the gate
-        # verdict applies, only the seeder request is absent.
-        rows = {f"{r['module']}:{r['name']}": r for r in _run(seed_wall=False)}
+        # An unspent unchained body is the lever a wall needs (#1825): stay selectable
+        # and keep the #2256/#2269 body-scoped skip.
+        CF._units_with_unchained_bodies = lambda con_: {wall}
+        try:
+            rows = {f"{r['module']}:{r['name']}": r for r in _run()}
+        finally:
+            CF._units_with_unchained_bodies = lambda con_: set()
+        assert wall in rows, rows
         assert list(rows[wall].get("skip_stages") or []) == ["post", "shape"], rows[wall]
-        # An explicit request is a decision, not a sweep: no skip.
+        # Plain --force (no --seed-wall) is still a forced whole-corpus sweep: same gate.
+        rows = {f"{r['module']}:{r['name']}": r for r in _run(seed_wall=False)}
+        assert wall not in rows, rows
+        # An explicit request is a decision, not a sweep: no gate, no skip.
         rows = {f"{r['module']}:{r['name']}": r for r in _run(units=[wall, live[0]])}
         assert wall in rows and not rows[wall].get("skip_stages"), rows.get(wall)
+    finally:
+        _restore_stubs(CF, saved)
+        con.close()
+
+
+def check_forced_pass_never_exempts_a_wrong_bag_wall():
+    """#2272 keeps #1825's exemption, so it must keep #2237's bag guard with it.
+
+    An unchained body only re-opens a wall if it can.  For a terminal bag-source wall the
+    body must already carry retail's opcode bag; a body COUNT is not evidence (#1825 was
+    built before the factory could tell the two apart, and auto244 selected 41 terminal
+    bag walls whose 21,263 unchained bodies all had the wrong bag).
+    """
+    import contextlib
+    import io
+
+    wall = "main:__forced_bag_wall_2272_test"
+    CF, con, live, wall = _forced_pass_fixture(wall)
+    saved, _, _ = _forced_pass_stubs(CF, wall)
+    saved_bag_ok = CF._units_with_unchained_bag_ok_bodies
+    CF._units_with_unchained_bodies = lambda con_: {wall}
+    CF.terminal_bag_source_walls = lambda con_, walls=None: {wall}
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="p",
+            wave="forced_bag_2272", force=True, seed_wall=True,
+            include_claimed=True, limit=0, no_reopen=True, plan=False,
+            log_reopen=False, workers=12)
+        CF._units_with_unchained_bag_ok_bodies = lambda con_: set()
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = {f"{r['module']}:{r['name']}": r
+                    for r in CF.select_units(con, args)}
+        assert wall not in rows, rows          # wrong bag: the body cannot re-open it
+        assert live[0] in rows, rows
+        # A bag-equal unchained body IS the lever, so the wall becomes selectable.
+        CF._units_with_unchained_bag_ok_bodies = lambda con_: {wall}
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = {f"{r['module']}:{r['name']}": r
+                    for r in CF.select_units(con, args)}
+        assert wall in rows, rows
+    finally:
+        CF._units_with_unchained_bag_ok_bodies = saved_bag_ok
+        _restore_stubs(CF, saved)
+        con.close()
+
+
+def check_forced_fresh_sweep_reports_the_gated_pool_as_exhausted():
+    """#2272: the run-fresh exhaustion signal must count only WORKABLE units.
+
+    The forced wall gate removes terminal cells from `rows` after `fresh_shuffled_rows`
+    has already reported the fresh pool.  With the old bookkeeping a sweep whose only
+    unworked units were terminal walls still said `run_fresh_pool > 0`, so
+    `run_sweep_continues` would advance forever over units the gate always defers.
+    A gated-out unit is not a unit this pass can spend, so the pool the supervisor reads
+    must be the post-gate one; when it reaches zero the dry pass is real exhaustion.
+    """
+    import contextlib
+    import io
+
+    wall = "main:__gated_pool_wall_2272_test"
+    CF, con, live, wall = _forced_pass_fixture(wall)
+    saved, _, _ = _forced_pass_stubs(CF, wall)
+    # Every live unit was already measured by this run; the wall is all that is left fresh.
+    con.execute("UPDATE candidate SET wave='sweep2272_000002' WHERE wave='w1'")
+    try:
+        args = argparse.Namespace(
+            status="all", class_=None, module=None, order="fresh",
+            wave="sweep2272_000001", force=True, seed_wall=True,
+            include_claimed=True, limit=50, no_reopen=True, plan=False,
+            log_reopen=False, workers=12)
+        with contextlib.redirect_stdout(io.StringIO()):
+            out = CF.select_units(con, args)
+        assert out == [], out
+        assert getattr(args, "_run_fresh_skipped", None) == len(live), vars(args)
+        assert getattr(args, "_run_fresh_pool", None) == 0, vars(args)
+        assert getattr(args, "_run_fresh_empty", None) is True, vars(args)
     finally:
         _restore_stubs(CF, saved)
         con.close()
@@ -4299,6 +4387,9 @@ def check_forced_pass_scopes_the_wall_skip_to_the_walled_body():
     wall = "main:__forced_skip_sha_wall_2269_test"
     CF, con, live, wall = _forced_pass_fixture(wall)
     saved, _, _ = _forced_pass_stubs(CF, wall)
+    # #2272 defers a live wall; this regression is about the SHA handed to the worker
+    # when the wall stays selectable because it owns an unspent unchained body.
+    CF._units_with_unchained_bodies = lambda con_: {wall}
     wall_sha = "1" * 40
     try:
         con.execute(
@@ -6756,9 +6847,11 @@ def check_source_wall_handoff_defers_stationary_walls_only():
         assert "__informed_wall_test" in names, names
         assert "__plain_cell_test" in names, names
 
-        # --force is an operator override: the gate must not silently drop what it names.
+        # #2272: `--force` means "ignore the freshness window", not "ignore the wall
+        # ledger".  The forced sweep defers a live wall exactly like an ordinary sweep;
+        # only an unspent unchained body (#1825) or an explicit unit re-opens it.
         args.force = True
-        assert "__stationary_wall_test" in [r["name"] for r in CF.select_units(con, args)]
+        assert "__stationary_wall_test" not in [r["name"] for r in CF.select_units(con, args)]
     finally:
         CF._live_close_cell_stats = saved_live
 

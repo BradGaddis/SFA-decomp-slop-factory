@@ -3333,6 +3333,43 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
     # every non-force pass already paid for it at the ranking step.
     chronic = set() if getattr(args, "force", False) else chronic_repeat_units(con)
     _uch_all = _units_with_unchained_bodies(con)
+    if forced_pass and wall_cells:
+        # DEFECT #2272 (auto260, 2026-12-04): #2254/#2256 dropped the wall gate on a
+        # forced pass and carried only a post/shape skip, so the sweep still SPENT a slot
+        # on a cell whose own body the ledger had already proved terminal.  Measured on
+        # the run-fresh sweep: auto260 passes 1-3 selected 150 units of which 149 were in
+        # the live gated wall set (144 gated on their OWN current best sha), and the three
+        # passes spent 2,884.7 CPU-s for 0 tuple gains.  On the live DB 737 of the 744
+        # open units are gated, 482 of them on their exact current body, and 173 own an
+        # unspent unchained body (#1825's exemption) - so the gate keeps 180 selectable
+        # against 744, and each pass's 50 slots reach work instead of four fifths walls.
+        #
+        # `gated_source_walls()` is LIVE EVIDENCE, not the freshness window that --force
+        # exists to bypass: it re-opens a unit when a newer body/finding arrives or a
+        # fixer/scorer changes, which is exactly the re-derivation a forced sweep wants
+        # after a tools change.  Re-deriving an un-reopened wall under the same tool clock
+        # is the repeat spend the `candidate_try` guard exists to prevent.  Explicit units
+        # and locked windows never take this path (they are not `forced_pass`).
+        #
+        # The seeder pool is still the full wall set (`seed_wall_pool`), so `--seed-wall`
+        # can publish a new body for a deducted cell; that body has a new sha and re-opens
+        # the unit on the next selection.
+        wall_exempted = _uch_all & wall_cells & pool_names_wall
+        bag_terminal = terminal_bag_source_walls(con, wall_cells)
+        if bag_terminal:
+            bag_ok = _units_with_unchained_bag_ok_bodies(con)
+            wall_exempted = (wall_exempted - bag_terminal) | (wall_exempted & bag_ok)
+        row_gate = wall_cells - wall_exempted
+        deferred = row_gate & pool_names_wall
+        rows = [r for r in rows
+                if f"{r['module']}:{r['name']}" not in row_gate]
+        pool_after_wall_gate = len(rows)
+        if getattr(args, "log_reopen", True):
+            exempt_note = (f" ({len(wall_exempted)} exempt: unspent unchained body)"
+                           if wall_exempted else "")
+            print(f"selection: forced sweep defers {len(deferred)} live source-wall "
+                  f"unit(s) to lane work{exempt_note}; "
+                  f"{len(rows)} of {pool_before_wall_gate} selectable", flush=True)
     if not explicit and not getattr(args, "force", False) and not windowed:
         wall_blocked = gated_source_walls(con, composition=wall_gate_composition)
         pool_names = pool_names_wall
@@ -3375,6 +3412,19 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             if getattr(args, "log_reopen", True):
                 print(f"selection: {len(seeder_walls)} proven source-section wall unit(s) "
                       "deferred to lane work", flush=True)
+    if run_fresh_order:
+        # #2272: the run-fresh sweep's own exhaustion signal must see the GATED pool.  The
+        # bookkeeping above ran before the wall gate, so the gated cells still counted as
+        # "fresh work remaining": a sweep whose only unworked units were terminal walls
+        # would retry forever (pool>0, zero selection).  Report the workable remainder, so
+        # `run_sweep_continues` advances through real units and a dry pass with none left
+        # ends the run on `effective_exhaustion` instead of spinning.
+        try:
+            args._run_fresh_pool = len(rows)
+            args._run_fresh_empty = bool(getattr(args, "_run_fresh_skipped", 0)
+                                         and not rows)
+        except Exception:  # noqa: BLE001 - a Namespace always accepts attributes
+            pass
     done = set()
     try:
         # Explicit invalidation (factory_invalidate): the row says its inputs changed, so
