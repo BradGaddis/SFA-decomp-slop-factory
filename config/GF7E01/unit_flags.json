@@ -42134,5 +42134,23 @@
   "nocse",
   "-opt",
   "nopropagation"
+ ],
+ "m8:fn_11_B640": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_B640": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
