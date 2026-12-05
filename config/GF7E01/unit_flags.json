@@ -43493,5 +43493,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:parse_format": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "parse_format": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
