@@ -44037,5 +44037,15 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:tu_8009ECC8": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "tu_8009ECC8": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
