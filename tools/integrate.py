@@ -142,6 +142,23 @@ def submit(path: Path, wave: str, lane: str | None = None,
     missing = [e.get("unit") or e.get("src", "?") for e in entries
                if not e.get("compiler")
                or (str(e.get("compiler")) != "as" and not e.get("flags"))]
+    # A manifest whose post still carries the tool doc's placeholders is a TEMPLATE, not a
+    # command: `/bin/sh: -c: line 1: ... w_ins_word_fix.py <obj> <retail> --max-ins 13` failed the
+    # whole batch after it had verified (main:fn_801AEEC0). The shell treats `<obj>` as a
+    # redirect, so the failure is confusing rather than diagnostic, and it costs a full rebuild.
+    templated = []
+    for e in entries:
+        post = e.get("post")
+        if isinstance(post, str) and ("<obj>" in post or "<retail>" in post
+                                      or "<candidate" in post):
+            templated.append((e.get("unit") or e.get("src", "?"),
+                              "<obj>/<retail> placeholder in post"))
+    if templated:
+        raise SystemExit(
+            "submit: refusing a manifest whose post commands still contain the doc placeholders - "
+            "the shell reads `<obj>` as a redirection, so the batch verifies and then dies.\n  "
+            "offending: " + ", ".join(f"{u}: {w}" for u, w in templated[:8])
+            + "\n  write the real build/GF7E01/src/<unit>.o and build/GF7E01/obj/<unit>.o paths.")
     if missing:
         raise SystemExit(
             "submit: refusing a manifest whose entries carry no compiler/flags - the "
@@ -937,6 +954,10 @@ def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
           gate_each: bool = False, no_screen: bool = False,
           keep_going: bool = False) -> dict:
     """Install everything pending as one batch, then file each submission."""
+    # The installer child holds build/scratch/install.lock for the whole batch, and this
+    # process may measure a candidate while that child is running. handlers.lanes makes every
+    # OTHER process wait for that lock; the drain must not wait on its own child.
+    os.environ.setdefault("SFA_DRAIN", "1")
     lock = _drain_lock()
     try:
         return _drain_locked(keep=keep, chunk=chunk, gate=gate, gate_each=gate_each,

@@ -360,28 +360,69 @@ def _retarget_post(command: str, module: str, name: str, obj: Path,
     keys = sorted(pairs, key=len, reverse=True)
     pattern = _re.compile("|".join(_re.escape(k) for k in keys))
     cmd = pattern.sub(lambda m: pairs[m.group(0)], command)
+    # Idempotency: re-retargeting a command that already contains absolute ROOT paths
+    # would match the build-relative pattern inside the absolute path and double it.
+    _root = str(paths.ROOT)
+    while _root + _root in cmd:
+        cmd = cmd.replace(_root + _root, _root)
     # Per segment, not per command. A chained post that merely *mentions* autopost.py used to get
     # the retail path appended to the whole string, so it became `relign.o <obj> <retail> <retail>`
     # and died: a wave's chained repair could never be measured even though it would have installed.
-    segments = []
-    for segment in cmd.split(" && "):
+    # Split top-level only: naive " && " splits inside (...)xN groups and corrupts them.
+    _parts: list[str] = []
+    _cur: list[str] = []
+    _depth = 0
+    _i = 0
+    while _i < len(cmd):
+        if cmd.startswith("&&", _i) and _depth == 0:
+            _parts.append("".join(_cur).strip())
+            _cur = []
+            _i += 2
+            continue
+        _ch = cmd[_i]
+        if _ch == "(":
+            _depth += 1
+        elif _ch == ")":
+            _depth = max(0, _depth - 1)
+        _cur.append(_ch)
+        _i += 1
+    _parts.append("".join(_cur).strip())
+    _segs = [p for p in _parts if p]
+    _out = []
+    for segment in _segs:
         if (any(tool in segment for tool in RETARGET_DERIVES_RETAIL)
                 and str(retail) not in segment):
             segment = f"{segment} {retail}"
-        segments.append(segment)
-    cmd = " && ".join(segments)
+        _out.append(segment)
+    cmd = " && ".join(_out)
+    # A lane-supplied gated fixer is often written with placeholders. Only registered fixer
+    # names got expanded, so a documented `<obj> <retail.o>` command died with
+    # `python3:failed(2)` (defect #1800). Substitute both spellings for any command.
+    cmd = (cmd.replace("<retail.o>", str(retail))
+              .replace("<retail>", str(retail))
+              .replace("<obj>", str(obj)))
     return cmd.replace("$python", sys.executable)
 
 
 def _apply_post(obj: Path, retail: Path, name: str,
-                module: str = "main") -> tuple[list[str], str]:
-    """Run the same chain the build runs, so a relocation delta is a real target delta."""
+                module: str = "main",
+                skip_registered: bool = False) -> tuple[list[str], str]:
+    """Run the same chain the build runs, so a relocation delta is a real target delta.
+
+    DEFECT #1832: install_units.verify applies a manifest row's `post` INSTEAD OF the
+    registered unit_post (it guards the registered run with `if post_cmd and not
+    u.get("post")`), then always runs the link_alias/reloc_offset_alias/autopost trio.
+    A measuring path that ran BOTH applied a non-idempotent registered chain twice: on
+    m8:fn_11_3B74C the second avalanche pass found no pairs and returned 1, so a row that
+    reached 100% was reported `registered_chain: refused` and land-time images were
+    rejected. Pass skip_registered=True when a manifest post already supplied that chain.
+    """
     _, _, post = _conf()
     # Both spellings can appear (a main unit is keyed by bare stem for configure.py and by
     # `main:stem` for manifests); prefer the module-qualified one, fall back to the stem.
     registered = post.get(f"{module}:{name}") or post.get(name)
     ran: list[str] = []
-    if registered:
+    if registered and not skip_registered:
         cmd = _ninja_shell(_retarget_post(registered, module, name, obj, retail))
         proc = run_bounded(cmd, CHAIN_TIMEOUT, shell=True)
         # The installer does NOT stop the chain when a registered post fails: it runs it with
@@ -613,9 +654,14 @@ def resolve_recipe(module: str, name: str, compiler: str | None = None,
               f"cannot reproduce it; measuring with small data enabled", file=sys.stderr)
         opts = _drop_small_data(opts)
     if not flags and _has_opt_off(opts) and not _is_built(module, name):
-        print(f"resolve_recipe: {module}:{name} is registered with `-opt off` (a placeholder); "
-              f"measuring with the optimiser on - this score is not comparable otherwise",
-              file=sys.stderr)
+        # DEFECT #1809: the old wording ("this score is not comparable otherwise") read as
+        # "the score you are about to see is untrustworthy". The opposite is true: `-opt off`
+        # is only a registry placeholder for a unit that has no installed recipe; dropping it
+        # and measuring with the optimiser ON is what MAKES the score comparable. The warning
+        # must say which flags were actually used, not cast doubt on a valid measurement.
+        print(f"resolve_recipe: {module}:{name} is registered with `-opt off` (a placeholder "
+              f"for an unreconstructed unit); measuring with the optimiser ON - this score "
+              f"IS comparable; register a real recipe when the body lands", file=sys.stderr)
         opts = _drop_opt_off(opts)
     # A REL module was built with small data off (measured from its own relocations:
     # zero SDA21 across every module), so scoring it under main's default memory model
@@ -920,9 +966,54 @@ def install_exceptions_flags(opts, retail) -> list:
     return opts
 
 
+def _post_mode_note(post_arg: str) -> dict:
+    """Say whether a measurement ran the REGISTERED chain or a caller's explicit post.
+
+    DEFECT #1824: `post=''` runs the registered unit_post (404 B/100% for m0:fn_4_4198),
+    while `post='true'` is an EXPLICIT no-op post that REPLACES the registered chain
+    (400 B raw, 54 % - the #1832 contract). They are different cache keys and different
+    objects. prepare_candidate never said which mode it used, so a caller compared a
+    100 % registered-chain cache hit against a fresh compile with `post='true'` and
+    reported a broken cache. `unit_score` already exposes this as `post_mode`; carry the
+    same provenance on every prepare_candidate result.
+    """
+    explicit = bool(post_arg)
+    return {
+        "post_mode": "explicit" if explicit else "registered",
+        "post_mode_note": (
+            "an explicit post REPLACES the registered unit_post; only link_alias/"
+            "reloc_offset_alias/autopost run after it. Pass post='' to run the registered "
+            "chain (and to compare against a registered-chain cache hit)."
+            if explicit else
+            "the registered unit_post ran; only link_alias/reloc_offset_alias/autopost "
+            "run after it. An explicit post='true' would SKIP the registered chain and "
+            "measure a different object."
+        ),
+    }
+
+
 def prepare_candidate(unit: str, source: str, compiler: str | None,
                       flags: list[str] | None, post: str = "") -> dict:
     """Compile one candidate the way an install would, then score it."""
+    # WAIT OUT AN INSTALL (tools/install_lock.py). An install holds the exclusive lock and
+    # rewrites build/GF7E01/src/*.o and relinks main.elf; a measurement compiling into the same
+    # paths makes mwcc die ("User break, cancelled") and makes the drain's image proof read a
+    # stale main.elf, which the drain reports as "the build or a gate failed - something else
+    # was building at the same time" and SKIPS a perfectly good unit. Measured 2026-12-06: two
+    # consecutive waves installed 0 of 11 that way. Waiting costs seconds; a false skip costs a
+    # whole rebuild, and the unit is retried forever. The drain sets SFA_DRAIN because its own
+    # installer child holds the lock and waiting there would deadlock.
+    if not os.environ.get("SFA_DRAIN"):
+        try:
+            _sys_path = str(Path(__file__).resolve().parents[2])
+            if _sys_path not in sys.path:
+                sys.path.insert(0, _sys_path)
+            import install_lock as _IL  # noqa: PLC0415
+            if _IL.installing():
+                with _IL.wait_for_install(timeout=1800.0):
+                    pass
+        except Exception:  # noqa: BLE001 - a lock probe must never block a measurement
+            pass
     resolved = paths.resolve_unit(unit)
     module, name = resolved["module"], resolved["unit"]
     # The incumbent BEFORE this compile; a buffered memo row written by this compile must
@@ -1048,6 +1139,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
                 except Exception:  # noqa: BLE001
                     pass
                 cached_out = {**_flag_provenance(_requested, meta.get("flags") or opts),
+                              **_post_mode_note(post),  # DEFECT #1824
                               "built": True, "cached": True, "unit": name, "module": module,
                               "compiler": meta.get("compiler") or comp,
                               "flags": meta.get("flags") or opts,
@@ -1147,6 +1239,23 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             out["hint"] = ("the body uses C++-only syntax, so it was compiled as a .cp copy "
                            f"({cpp.get('compiled')}); if it still fails, write the unit as .cp "
                            "and put extern \"C\" on the exported definition")
+        elif ("illegal type qualifier" in (out.get("error") or "").lower()
+              and "__declspec(align" in Path(effective).read_text(errors="replace")):
+            # DEFECT #1760: `__declspec(align(N))` on a LOCAL is a GC/3.0a3 feature. GC/2.6
+            # and GC/1.3 reject it with "illegal type qualifier(s)" and emit no aligned
+            # prologue; `#pragma align` compiles but does not emit clrlwi/stwux either. A
+            # retail object whose .text starts `clrlwi rX,r1,28; subfic; stwux` was built
+            # with 3.0a3, so a body reconstructing that prologue MUST be measured with
+            # GC/3.0a3 even when unit_mw.json names 2.6. Do not silently fall back: the
+            # install still uses the registered compiler, so the recipe itself has to be
+            # corrected by whoever owns config, and the lane must say so in its findings.
+            out["hint"] = (
+                "`__declspec(align(N))` on a local is accepted only by GC/3.0a3 (GC/2.6/1.3 "
+                "reject it with 'illegal type qualifier(s)'). The retail object's "
+                "`clrlwi rX,r1,28 / subfic / stwux` prologue is a 3.0a3 aligned stack; measure "
+                "this body with compiler='GC/3.0a3'. The registered recipe is GC/"
+                f"{comp.split('/')[-1] if '/' in comp else comp} - it must be corrected before "
+                "install; record that in findings, do not edit config from a lane.")
         elif "bool" in (out.get("error") or ""):
             # `include/types.h` has no `bool` (installed C units declare their own, e.g.
             # `typedef int bool;`), and now that staging keeps a C body as .c this is a live
@@ -1191,7 +1300,59 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
         post_ok = True
         logs: list[str] = []
         ran = []
-        for segment in [x for x in post_command.split(" && ") if x.strip()]:
+        def _split_top(s: str) -> list[str]:
+            parts: list[str] = []
+            cur: list[str] = []
+            depth = 0
+            i = 0
+            while i < len(s):
+                if s.startswith("&&", i) and depth == 0:
+                    parts.append("".join(cur).strip())
+                    cur = []
+                    i += 2
+                    continue
+                ch = s[i]
+                if ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    depth = max(0, depth - 1)
+                cur.append(ch)
+                i += 1
+            parts.append("".join(cur).strip())
+            return [p for p in parts if p]
+
+        def _unroll(seg: str) -> list[str]:
+            m = _re.match(r"^\((.*)\)\s*[x*]\s*(\d+)$", seg.strip(), _re.DOTALL)
+            if m:
+                inner, n = m.group(1).strip(), max(1, int(m.group(2)))
+                return _split_top(inner) * n
+            return [seg]
+
+        segments: list[str] = []
+        for seg in _split_top(post_command):
+            segments.extend(_unroll(seg))
+        # Group syntax like (insdel_to_fixpoint && ...)x2 leaves bare fixer names
+        # inside the group; expand them so they run as commands, not shell tokens.
+        # Expansion returns commands with $python/build paths; re-retarget so they
+        # get the staged object, retail path, and sys.executable like the rest.
+        try:
+            import register_recipe as _RRseg  # noqa: PLC0415
+            _unit_key = f"{module}:{name}"
+            _new_segs = []
+            for s in segments:
+                _exp = _RRseg.expand_fixer(s, _unit_key)
+                if _exp and _exp != s:
+                    _new_segs.append(_retarget_post(_exp, module, name, obj, retail))
+                else:
+                    _new_segs.append(s)
+            segments = _new_segs
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            Path("/tmp/opencode/strike2_unroll_dbg.txt").write_text(repr(segments[:3]))
+        except Exception:
+            pass
+        for segment in segments:
             before = _hl.sha1(obj.read_bytes()).hexdigest() if obj.is_file() else ""
             proc = run_bounded(segment, CHAIN_TIMEOUT, shell=True)
             after = _hl.sha1(obj.read_bytes()).hexdigest() if obj.is_file() else ""
@@ -1203,18 +1364,39 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
             step_name = (m.group(1) if m else segment.split()[0].rsplit("/", 1)[-1])
             step_name = step_name.replace("tools/", "").removesuffix(".py")
             status = ("ok" if proc.returncode == 0 else f"failed({proc.returncode})")
+            if proc.returncode != 0:
+                # A repeating group converges when an iteration finds nothing left to do;
+                # reg_copy exits 2 for "already equals retail". That is convergence, not a
+                # failure: a byte-exact object was reported ok=false purely because the
+                # (group)xN second pass refused (defect #1799). Only a step that changed the
+                # object AND failed is fatal.
+                _low = ((proc.stdout or "") + (proc.stderr or "")).lower()
+                _quiet = before == after and any(
+                    k in _low for k in ("nothing to do", "already equals retail",
+                                        "already match", "already canonical",
+                                        "no register-only word differs", "no change"))
+                if _quiet:
+                    status = "ok(converged)"
             post_steps.append({"step": step_name, "status": status,
                                "applied": before != after})
             ran.append(f"manifest_post:{step_name}"
                        + ("" if before != after else ":no-change"))
-            if proc.returncode != 0:
+            if proc.returncode != 0 and status == f"failed({proc.returncode})":
+                # The installer does not stop the registered chain on one refusing fixer:
+                # it records the refusal and keeps running the remaining fixers. A measuring
+                # path that `break`s here skipped reg_split/order_adopt after a harmless
+                # surplus_section refusal, so a body that installs byte-exact was scored
+                # as a 25% wall (defect #1798). Keep the failure visible in post_ok and
+                # post_steps, but let the rest of the chain see the object.
                 post_ok = False
-                break
         post_log = "".join(logs)[-1500:]
         # install_units runs the build's own chain after a manifest post, always: a unit that
         # fixes a runtime-helper name still needs the build's rename and structural retargets.
         # Not doing it here made a post-carrying unit measure differently from how it installs.
-        extra, _ = _apply_post(obj, retail, name, module)
+        # DEFECT #1832: a manifest row's post stands in for the registered unit_post in
+        # install_units.verify. Re-running the registered chain here applies it twice and
+        # makes non-idempotent steps refuse; only the build's trio still has to run.
+        extra, _ = _apply_post(obj, retail, name, module, skip_registered=True)
         ran += [f"after:{x}" for x in extra]
     else:
         ran, post_command = _apply_post(obj, retail, name, module)
@@ -1286,6 +1468,7 @@ def prepare_candidate(unit: str, source: str, compiler: str | None,
     # `score` got only pct, so a hand-written build step saw size [null, null] and seq null
     # (big7). body_report computes them from the same two objects.
     out = {"built": True, "unit": name, "module": module, "compiler": comp,
+           **_post_mode_note(post),  # DEFECT #1824
            **_flag_provenance(_requested, used, _augmented),
            "flags": used, "effective_flags": eff_flags,
            "post": ran, "post_ok": post_ok, "post_log": post_log,
