@@ -41312,7 +41312,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb10a:fn_18_3570": [
   "-O4,p"
