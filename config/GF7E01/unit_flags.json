@@ -8750,6 +8750,7 @@
   "on"
  ],
  "auto_fn_801076BC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -9095,6 +9096,9 @@
   "-O4,p"
  ],
  "auto_fn_80113B30_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -18114,6 +18118,11 @@
   "-O4,p",
   "-opt",
   "nopropagation",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801B867C": [
+  "-O4,p",
   "-Cpp_exceptions",
   "off"
  ],
@@ -30652,12 +30661,12 @@
  ],
  "m9:fn_12_2028C": [
   "-O4,p",
-  "-opt",
-  "off",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m9:fn_12_20BCC": [
   "-O4,p"
@@ -36003,6 +36012,11 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_801076BC_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
  "main:auto_fn_80107A70_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -36218,6 +36232,13 @@
   "-Cpp_exceptions",
   "on",
   "-O4,p"
+ ],
+ "main:auto_fn_80113B30_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_80114490_text": [
   "-O4,p",
@@ -39557,6 +39578,11 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "main:fn_801B867C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_801B8AF8": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -41717,6 +41743,15 @@
   "0",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "mb02:tu_16_4EF4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ],
