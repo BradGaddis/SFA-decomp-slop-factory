@@ -17207,6 +17207,17 @@
  "fn_8019E1C8": [
   "-O4,p"
  ],
+ "fn_8019E244": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_8019E988": [
   "-O4,p"
  ],
@@ -19333,6 +19344,11 @@
   "-O4,p"
  ],
  "fn_801FC598": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801FC7D4": [
   "-O4,p",
   "-Cpp_exceptions",
   "off"
@@ -38202,6 +38218,17 @@
  "main:fn_8019E1C8": [
   "-O4,p"
  ],
+ "main:fn_8019E244": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_8019E988": [
   "-O4,p"
  ],
@@ -40114,6 +40141,11 @@
   "-O4,p"
  ],
  "main:fn_801FC598": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "main:fn_801FC7D4": [
   "-O4,p",
   "-Cpp_exceptions",
   "off"
