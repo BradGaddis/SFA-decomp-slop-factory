@@ -40983,6 +40983,17 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "mb05:fn_17_6910": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
  "mb05:fn_17_6B38": [
   "-O4,p"
  ],
