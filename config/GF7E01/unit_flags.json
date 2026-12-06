@@ -27554,6 +27554,17 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m8:fn_11_2AA20": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m8:fn_11_2AC4": [
   "-O4,p",
   "-sdata",
@@ -29726,6 +29737,15 @@
  ],
  "m9:fn_12_14558": [
   "-O4,p"
+ ],
+ "m9:fn_12_1455C": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,noschedule",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m9:fn_12_149C4": [
   "-O4,p"
