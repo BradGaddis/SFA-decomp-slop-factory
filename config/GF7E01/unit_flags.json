@@ -27645,6 +27645,15 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m8:fn_11_31560": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m8:fn_11_32010": [
   "-O4,p",
   "-sdata",
@@ -41954,6 +41963,17 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "mbg0:fn_19_80A0": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mbg0:fn_19_820": [
   "-O4,p",
