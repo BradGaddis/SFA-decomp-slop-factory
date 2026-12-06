@@ -7605,5 +7605,7 @@
  "main:gTRKInterruptVectorTable": "GC/2.6",
  "gTRKInterruptVectorTable": "GC/2.6",
  "main:tu_8009ECC8": "GC/2.6",
- "tu_8009ECC8": "GC/2.6"
+ "tu_8009ECC8": "GC/2.6",
+ "mb02:fn_16_18A4": "GC/2.6",
+ "fn_16_18A4": "GC/2.6"
 }

@@ -44047,5 +44047,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "mb02:fn_16_18A4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_16_18A4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
