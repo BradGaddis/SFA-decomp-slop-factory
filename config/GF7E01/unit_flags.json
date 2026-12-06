@@ -43941,5 +43941,11 @@
   "off",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:fn_8016C0A4": [
+  "-O4,p"
+ ],
+ "fn_8016C0A4": [
+  "-O4,p"
  ]
 }
