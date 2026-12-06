@@ -10644,6 +10644,17 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_11_31560": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "noschedule"
+ ],
  "fn_11_32010": [
   "-O4,p",
   "-sdata",
@@ -22296,6 +22307,15 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m4:fn_8_142F0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m4:fn_8_1448": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -23084,6 +23104,15 @@
   "off"
  ],
  "m4:fn_8_2D14C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m4:fn_8_2D3C8": [
   "-O4,p",
   "-sdata",
   "0",
@@ -44562,16 +44591,5 @@
  ],
  "wcstombs": [
   "-O4,p"
- ],
- "fn_11_31560": [
-  "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-Cpp_exceptions",
-  "off",
-  "-opt",
-  "noschedule"
  ]
 }
