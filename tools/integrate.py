@@ -27,6 +27,7 @@ import shutil
 import json
 import os
 import queue as _queue
+import re  # used by the submit guards (bare post names)
 import signal  # noqa: F401
 import threading
 import sqlite3
@@ -114,6 +115,8 @@ def submit(path: Path, wave: str, lane: str | None = None,
     # three verified rows were dropped after passing link_screen (laneNear2). land_manifest
     # expands before submitting; wave_submit and a hand-written manifest do not - so expand
     # here, at the one boundary every submission crosses.
+    _bare = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+    _expand_error = ""
     try:
         import register_recipe as _RR  # noqa: PLC0415
         for e in entries:
@@ -127,8 +130,30 @@ def submit(path: Path, wave: str, lane: str | None = None,
             if expanded and expanded != post:
                 e["post"] = expanded
                 e.setdefault("post_registered_name", post)
-    except Exception:  # noqa: BLE001 - a chain that cannot expand is the installer's problem
-        pass
+    except Exception as exc:  # noqa: BLE001 - reported below, never swallowed
+        _expand_error = f"{type(exc).__name__}: {exc}"
+    # A BARE NAME THAT SURVIVED EXPANSION KILLS THE INSTALL, so refuse it here. `post: "all"`
+    # reached the installer unexpanded in wave 29 because the expansion import failed and this
+    # block swallowed the exception: `/bin/sh: line 1: all: command not found`, rc=127, the row
+    # dropped after verification, and the batch's remaining units skipped. The installer cannot
+    # tell a chain name from a command, so the submitter must.
+    unexpanded = []
+    for e in entries:
+        post = e.get("post")
+        if not isinstance(post, str):
+            continue
+        unit = e.get("unit") or e.get("cluster") or e.get("name") or "?"
+        text = post.strip()
+        if _bare.match(text) and text not in ("true", ":"):
+            unexpanded.append(f"{unit}: post is the bare name {text!r}")
+    if unexpanded:
+        raise SystemExit(
+            "submit: refusing manifests whose post is a bare fixer/chain name that was not "
+            "expanded - the installer runs it with /bin/sh and dies with 'command not found' "
+            "AFTER the unit verifies.\n  " + "\n  ".join(unexpanded[:8])
+            + (f"\n  expansion error: {_expand_error}" if _expand_error else "")
+            + "\n  write the expanded command, or fix tools/register_recipe.py so the name "
+              "resolves.")
     # A manifest that omits its recipe was measured with flags the installer will not use.
     # Seven m4 destructor units were verified `sections match` under `-Cpp_exceptions off`,
     # submitted without a `flags` field, and then installed at 3-45 % with `.extab` the unit
