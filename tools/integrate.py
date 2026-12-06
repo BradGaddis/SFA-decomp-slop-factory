@@ -86,6 +86,29 @@ def submit(path: Path, wave: str, lane: str | None = None,
     what was actually scored.
     """
     entries = _valid(json.loads(path.read_text()))
+    # LINK-BLOCKED UNITS, AT SUBMISSION.  A unit can pass every object-level check and still
+    # make the LINK fail (multiply-defined data it does not own, or an undefined compiler-private
+    # pool label), which rolls the whole batch back after a full rebuild. Re-submitting it every
+    # wave is the check in the wrong place; the ledger names the cause. Filtered here, at the one
+    # boundary every submission crosses, and dropped loudly rather than silently.
+    try:
+        import install_block as _IB  # noqa: PLC0415 - one ledger, project.db
+        blocked = _IB.blocked()
+    except Exception:  # noqa: BLE001 - a missing ledger must not stop a submission
+        blocked = {}
+    if blocked:
+        dropped = [e for e in entries
+                   if (e.get("unit") or e.get("cluster") or e.get("name")) in blocked]
+        if dropped:
+            for e in dropped:
+                unit = e.get("unit") or e.get("cluster") or e.get("name")
+                print(f"submit: dropping {unit} - blocked from install: {blocked[unit]}",
+                      file=sys.stderr)
+            entries = [e for e in entries
+                       if (e.get("unit") or e.get("cluster") or e.get("name")) not in blocked]
+            if not entries:
+                raise SystemExit("submit: every entry is blocked from install; clear the "
+                                 "cause with tools/install_block.py clear <unit> first")
     # A lane writes the REGISTRY spelling of its chain ("all", or "dead_word && reg_split"),
     # but the installer runs `post` as a SHELL command: `/bin/sh: all: command not found` and
     # three verified rows were dropped after passing link_screen (laneNear2). land_manifest
@@ -911,18 +934,20 @@ def _drain_lock():
 
 
 def drain(keep: bool = False, chunk: int = 15, gate: bool = True,
-          gate_each: bool = False, no_screen: bool = False) -> dict:
+          gate_each: bool = False, no_screen: bool = False,
+          keep_going: bool = False) -> dict:
     """Install everything pending as one batch, then file each submission."""
     lock = _drain_lock()
     try:
         return _drain_locked(keep=keep, chunk=chunk, gate=gate, gate_each=gate_each,
-                             no_screen=no_screen)
+                             no_screen=no_screen, keep_going=keep_going)
     finally:
         lock.unlink(missing_ok=True)
 
 
 def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
-                  gate_each: bool = False, no_screen: bool = False) -> dict:
+                  gate_each: bool = False, no_screen: bool = False,
+                  keep_going: bool = False) -> dict:
     """Install everything pending as one batch, then file each submission."""
     # A stopped process keeps its sqlite connection open and its write lock with it, and sqlite
     # answers "database is locked" without naming the owner. That is how a SIGSTOPped sweep2.py
@@ -1128,6 +1153,11 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
             logs.append(message)
             LOG.write_text("\n".join(logs) + "\n")
             print(message, file=sys.stderr, flush=True)
+            if keep_going:
+                # Per-unit isolation: this chunk's rows were refused, the rest of the queue is
+                # independent. Record the drops and move on instead of abandoning the wave.
+                failed += len(res["drops"])
+                continue
             verdict = "failed"
             break
     if not verdict:
@@ -1144,6 +1174,21 @@ def _drain_locked(keep: bool = False, chunk: int = 15, gate: bool = True,
             ok_units.add(stripped.split()[-1])
     per_file = file_units(provenance, ok_units)
     matched = matched_keys()
+    # `matched_keys()` reads `unit.status`, which the chunk's `db.py sync` writes - and that
+    # sync can lose the write-lock race with the factory/lanes/MCP server and exit "database is
+    # locked". The drain then filed installed units as open: factory_land_14's unit was
+    # installed, gate-green and present on disk, but still `asm` in the database, so its
+    # manifest stayed in pending/ and land_manifest reported ok:false (18:09). When the
+    # installer's own record disagrees with the database, believe the installer and repair the
+    # database here, before either the filing or the remainder is decided.
+    if ok_units - matched:
+        try:
+            st = subprocess.run([sys.executable, "tools/db.py", "sync"], cwd=ROOT,
+                                capture_output=True, text=True, timeout=600)
+            print(f"  db sync (drain, after a stale status): rc={st.returncode}", flush=True)
+        except (OSError, subprocess.SubprocessError) as exc:  # noqa: BLE001
+            print(f"  db sync (drain, after a stale status) skipped: {exc}", flush=True)
+        matched = matched_keys()
     # A unit the installer printed as "installed" must still be matched with its source on
     # disk once the drain ends. Two mid2 units were reported installed and then vanished from
     # the tree (recorded as a deletion by the next install commit), and the board silently
@@ -1299,6 +1344,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--gate-each", action="store_true",
                     help="build+gate every chunk instead of only the last: installed work is "
                          "monotonic while a link-breaking class is still being found")
+    ap.add_argument("--continue", dest="keep_going", action="store_true",
+                    help="do not stop the whole queue when one chunk installs nothing; drop "
+                         "that chunk's units and continue. Fail-fast is right for a systemic "
+                         "break, wrong when the failures are per-unit post chains")
     ap.add_argument("--no-gate", action="store_true",
                     help="stage every chunk and never link: a diagnostic mode, not a policy")
     ap.add_argument("--dry", action="store_true",
@@ -1322,7 +1371,8 @@ def main(argv: list[str]) -> int:
     if a.drain:
         out = drain(chunk=max(1, a.chunk), gate=not a.no_gate,
                     gate_each=bool(getattr(a, 'gate_each', False)),
-                    no_screen=bool(getattr(a, 'no_screen', False)))
+                    no_screen=bool(getattr(a, 'no_screen', False)),
+                    keep_going=bool(getattr(a, 'keep_going', False)))
         print(json.dumps(out, indent=1, default=str))
         return 0
     if a.watch:
