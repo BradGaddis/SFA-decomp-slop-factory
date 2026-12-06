@@ -7601,5 +7601,7 @@
  "main:fn_801BC320": "GC/2.6",
  "fn_801BC320": "GC/2.6",
  "main:fn_801E48B4": "GC/2.6",
- "fn_801E48B4": "GC/2.6"
+ "fn_801E48B4": "GC/2.6",
+ "main:gTRKInterruptVectorTable": "GC/2.6",
+ "gTRKInterruptVectorTable": "GC/2.6"
 }
