@@ -17953,6 +17953,9 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_801BC994": [
+  "-O4,p"
+ ],
  "fn_801BCB34": [
   "-O4,p"
  ],
@@ -38626,6 +38629,9 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_801BC994": [
+  "-O4,p"
  ],
  "main:fn_801BCB34": [
   "-O4,p"
