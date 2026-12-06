@@ -8114,7 +8114,10 @@
   "on"
  ],
  "auto_fn_800F373C_text": [
+  "-O4,p",
   "-Cpp_exceptions",
+  "on",
+  "-use_lmw_stmw",
   "on"
  ],
  "auto_fn_800F3A9C_text": [
@@ -8966,6 +8969,7 @@
   "on"
  ],
  "auto_fn_80112284_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -35177,6 +35181,13 @@
   "-Cpp_exceptions",
   "on"
  ],
+ "main:auto_fn_800F373C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-use_lmw_stmw",
+  "on"
+ ],
  "main:auto_fn_800F3A9C_text": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -35684,6 +35695,11 @@
   "on"
  ],
  "main:auto_fn_80112178_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80112284_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
