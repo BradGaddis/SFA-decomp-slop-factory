@@ -1,4 +1,8 @@
 {
+ "OS": "$python tools/w_sym_bind_fix.py build/GF7E01/src/OS.o build/GF7E01/obj/OS.o && $python tools/sym_dedup.py build/GF7E01/src/OS.o",
+ "OSContext": "$python tools/w_sym_bind_fix.py build/GF7E01/src/OSContext.o build/GF7E01/obj/OSContext.o",
  "auto_fn_80028700_text": "$python tools/extab_fpstate.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o && $python tools/local_sym_alias.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o",
+ "main:OS": "$python tools/w_sym_bind_fix.py build/GF7E01/src/OS.o build/GF7E01/obj/OS.o && $python tools/sym_dedup.py build/GF7E01/src/OS.o",
+ "main:OSContext": "$python tools/w_sym_bind_fix.py build/GF7E01/src/OSContext.o build/GF7E01/obj/OSContext.o",
  "main:auto_fn_80028700_text": "$python tools/extab_fpstate.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o && $python tools/local_sym_alias.py build/GF7E01/src/auto_fn_80028700_text.o build/GF7E01/obj/auto_fn_80028700_text.o"
 }

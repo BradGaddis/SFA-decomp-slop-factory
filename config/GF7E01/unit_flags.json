@@ -234,6 +234,12 @@
  "InitializeProgramEndTrap": [
   "-O4,p"
  ],
+ "OS": [
+  "-O4,p",
+  "-D__GEKKO__",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "OSAlarm": [
   "-nodefaults",
   "-proc",
@@ -340,7 +346,12 @@
   "-O4,p"
  ],
  "OSContext": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-D__GEKKO__",
+  "-inline",
+  "auto"
  ],
  "OSMemory": [
   "-nodefaults",
@@ -31238,8 +31249,22 @@
  "main:InitializeProgramEndTrap": [
   "-O4,p"
  ],
+ "main:OS": [
+  "-O4,p",
+  "-D__GEKKO__",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:OSAudioSystem": [
   "-O4,p"
+ ],
+ "main:OSContext": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-D__GEKKO__",
+  "-inline",
+  "auto"
  ],
  "main:OSMemory": [
   "-nodefaults",
