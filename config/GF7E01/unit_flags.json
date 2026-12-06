@@ -43861,5 +43861,23 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "m9:tu_12_E8CC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "tu_12_E8CC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
