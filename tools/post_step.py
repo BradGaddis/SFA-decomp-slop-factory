@@ -79,6 +79,11 @@ _BROKEN_MARKERS = (
 )
 
 
+#: Steps whose refusal is always "not applicable", never "broken". They run before the
+#: adopters in the canonical chain, so stopping on their refusal hides the close tier.
+_SOFT_STEPS = ("autolink_extab",)
+
+
 def _broken_tool_error(out: str) -> bool:
     """Did the step die before it could decide whether it applies?
 
@@ -208,6 +213,16 @@ def main(argv: list[str]) -> int:
             print(f"post_step: {ours.name} REQUIRED step failed (exit {proc.returncode}): "
                   f"{reason[:300]} - stopping the chain", file=sys.stderr)
             return 2
+        if ours.name in _SOFT_STEPS:
+            # autolink_extab rewrites the object's extab linkage and legitimately refuses on
+            # bodies whose extab is not the shape it can link. It sits BEFORE the section /
+            # sym / reloc adopters in every canonical chain, so treating its refusal as broken
+            # stopped the chain and made the adopters unreachable on exactly the units that
+            # need them (lane w2_laneC #2797: `post="all"` closes nothing). A step that cannot
+            # apply is a skip; the adopters after it decide the outcome.
+            print(f"post_step: {ours.name} not applicable (exit {proc.returncode})"
+                  + (f" - {reason[:200]}" if reason else "") + ", continuing", file=sys.stderr)
+            return 0
         if _usage_error(out):
             # A command that never ran (missing argument, unknown option) also leaves the
             # object unchanged, but it is a BROKEN STEP, not "not applicable". Skipping it
@@ -229,6 +244,20 @@ def main(argv: list[str]) -> int:
         print(f"post_step: {ours.name} FAILED before touching the object (exit "
               f"{proc.returncode}): {reason[:300]} - stopping the chain", file=sys.stderr)
         return 2
+    if ours.name in _SOFT_STEPS:
+        # A soft step (autolink_extab) can rewrite the object and THEN exit non-zero when the
+        # body's extab is not a shape it can link. The earlier soft-skip only covers the
+        # unchanged-object case, so the chain still aborted and every adopter after it stayed
+        # unreachable on exactly the units the adopters exist for. A partial edit is not a
+        # result: restore the pre-step bytes and let the adopters decide.
+        if before_bytes is not None:
+            try:
+                Path(ours.object).write_bytes(before_bytes)
+            except OSError:
+                pass
+        print(f"post_step: {ours.name} not applicable (exit {proc.returncode}), object "
+              f"restored, continuing", file=sys.stderr)
+        return 0
     print(f"post_step: {ours.name} FAILED after changing the object (exit "
           f"{proc.returncode}) - stopping the chain", file=sys.stderr)
     return proc.returncode or 1

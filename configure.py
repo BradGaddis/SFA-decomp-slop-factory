@@ -13,6 +13,7 @@
 ###
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -832,7 +833,12 @@ def _private_wibo() -> None:
     patched = text.replace("build/tools/bin/wibo ", "tools/wibo_private.sh ")
     if patched == text:
         return
-    ninja.write_text(patched)
+    # ninja re-runs this generator while it reads build.ninja. A truncating write made two
+    # image proofs fail at different "build.ninja:<line>: lexing error" locations even though
+    # the file parsed cleanly afterwards; publish the complete file in one rename.
+    tmp = ninja.with_name(f"{ninja.name}.tmp.{os.getpid()}")
+    tmp.write_text(patched)
+    os.replace(tmp, ninja)
 
 
 if args.mode == "configure":

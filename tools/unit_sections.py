@@ -63,7 +63,14 @@ def section_diff(cand: Path, retail: Path) -> list[str]:
     for key in sorted(set(a) | set(b)):
         if key not in b:
             if a[key][1]:
-                diff.append(f"{key}: candidate {a[key][1]} B, not in retail")
+                hint = ""
+                if key.startswith((".debug", ".line", ".gnu.debuglto_")):
+                    # A -g compile owns .debug/.line and 80+ debug relocations; the split
+                    # owns neither. The old message named the sections but not the flag, so a
+                    # lane chased an ownership problem that is one compile flag (defect #1762).
+                    hint = (" (the candidate was compiled with -g; remove it - the split owns "
+                            "no debug sections)")
+                diff.append(f"{key}: candidate {a[key][1]} B, not in retail{hint}")
             continue
         if key not in a:
             diff.append(f"{key}: missing (retail {b[key][1]} B)")
@@ -81,6 +88,10 @@ def section_diff(cand: Path, retail: Path) -> list[str]:
             continue          # the size difference already names it
         diff.append(f"{name}: symbol layout differs "
                     f"(candidate {len(na.get(name) or [])}, retail {len(nb.get(name) or [])})")
+    # defect #1496: section bytes, relocations and NOBITS layout can all match while a defined
+    # symbol's st_value/bind makes the LINK place the body at the wrong offset. Measured on
+    # main:auto_fn_800C93A0_text: fn_800C93A0 @8 instead of @0, .text equal, 672 DOL bytes wrong.
+    diff.extend(M.symbol_metadata_diff(cand, retail))
     return diff
 
 
@@ -547,6 +558,26 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
     return (not reasons and not diff), everything
 
 
+def _registered_post(unit: str) -> str:
+    """The post chain this unit's RECIPE registers in config/GF7E01/unit_post.json.
+
+    DEFECT #2806: an installed unit's recipe carries its chain, and the measure path applies it
+    automatically. Passing `post="all"` on top of it applies the canonical chain AND the
+    registered one, so re-checking an installed unit reported a false regression
+    (main:fn_801D30B0: 10.06 % with post="all", 100 % with post=""). Reading the registry back
+    is what lets this function say which of the two numbers is the unit's own recipe.
+    """
+    import json  # noqa: PLC0415
+    stem = unit.rpartition(":")[2] or unit
+    path = Path(__file__).resolve().parent.parent / "config" / "GF7E01" / "unit_post.json"
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return ""
+    value = data.get(stem) or data.get(unit) or ""
+    return value if isinstance(value, str) else ""
+
+
 def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
         post: str, built: list | None = None, seq: bool = False) -> int:
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
@@ -572,7 +603,29 @@ def one(unit: str, source: str, compiler: str | None, flags: list[str] | None,
     if not stem:
         module, stem = "main", unit
     retail = M.unit_paths(module, stem)["retail"]
+    registered = _registered_post(unit)
+    if registered and post.strip():
+        print(f"{unit}: note - this unit's recipe already registers a post chain "
+              f"({registered.count('&&') + 1} step(s) in config/GF7E01/unit_post.json) and the "
+              f"measure path applies it automatically, so --post \"\" is the correct re-check. "
+              f"Measuring with an explicit chain ON TOP of it can report a false regression "
+              f"(defect #2806); the registered recipe wins below.", file=sys.stderr)
     ok, diff = verdict(unit, source, out, post)
+    if not ok and registered and post.strip():
+        # Report BOTH numbers rather than a regression that is an artefact of double-applying a
+        # chain. One extra compile only on the failing path, and it is the compile that decides
+        # whether the unit is actually installable under its own recipe.
+        reg_out = prepare_candidate(unit, source, compiler, flags, "")
+        reg_ok, reg_diff = verdict(unit, source, reg_out, "")
+        reg_pct = (reg_out.get("score") or {}).get("pct")
+        print(f"{unit}: the registered recipe measures {reg_pct:.2f}% "
+              f"({'installable' if reg_ok else 'not installable'}); the explicit chain measured "
+              f"{((score or {}).get('pct') if score is not None else float('nan')):.2f}% - "
+              f"reporting the registered recipe, which is the unit's own", file=sys.stderr)
+        if reg_ok:
+            out, score, ok, diff = reg_out, (reg_out.get("score") or {}), True, reg_diff
+        else:
+            out, score = reg_out, (reg_out.get("score") or {})
     pct = score.get("pct")
     # Opt-in diagnostic, never a verdict. `pct` is position-matched words, so one inserted
     # instruction zeroes a whole body and a body with one swapped independent load is

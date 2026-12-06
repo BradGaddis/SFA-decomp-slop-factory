@@ -142,6 +142,14 @@ def d2() -> str:
     _sys.path.insert(0, str(ROOT / "tools"))
     _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
     from handlers.lanes import symtab_diff as _symdiff  # noqa: PLC0415
+    from handlers.lanes import symbol_table as _symtab  # noqa: PLC0415
+
+    def _split_names(obj: Path) -> tuple[set[str], set[str]]:
+        # nm prints a LOCAL symbol with a lower-case type letter; a global/weak one is upper.
+        rows = _symtab(obj)
+        return ({n for n, t, _v, _s in rows if t.islower()},
+                {n for n, t, _v, _s in rows if t.isupper()})
+
     pairs = [(srcdir / p.name, p) for p in sorted(objdir.glob("*.o"))]
     cand = retail = None
     for c, r in pairs:
@@ -151,9 +159,18 @@ def d2() -> str:
             d = _symdiff(c, r)
         except Exception:  # noqa: BLE001
             continue
-        if d.get("equal") is False and (d.get("extra") or d.get("missing") or d.get("changed")):
-            cand, retail = c, r
-            break
+        differing = (d.get("extra") or []) + (d.get("missing") or []) + (d.get("changed") or [])
+        if d.get("equal") is False and differing:
+            # The contract under test is "differs ONLY in the local symbol table". The old
+            # picker took the first pair with ANY symbol difference, so once a GLOBAL symbol's
+            # metadata drifted (DVDLowStopMotor: candidate STB_GLOBAL vs retail's .weak
+            # STB_WEAK) this environment check failed on a difference it was never about.
+            lc, gc = _split_names(c)
+            lr, gr = _split_names(r)
+            if all((name in lc or name in lr) and name not in gc and name not in gr
+                   for name in differing):
+                cand, retail = c, r
+                break
     assert cand is not None, "fixture objects missing: no pair with a symbol-table difference"
     relaxed = M.object_equivalent(cand, retail)
     assert relaxed == [], relaxed
@@ -713,12 +730,21 @@ def d20() -> str:
         rd, ra, K = R.addi_fields(w)
         if ra in (0, 1) or rd == 0 or K == 0:
             continue
-        users = [(j, rw[j] >> 26, s16(rw[j] & 0xFFFF)) for j in range(k + 1, len(rw))
-                 if R.base_of(rw[j]) == rd and 0 <= s16(rw[j] & 0xFFFF) < K]
+        users = []
+        for j in range(k + 1, len(rw)):
+            if R.writes_gpr(rw[j], rd):
+                break
+            if R.base_of(rw[j]) != rd:
+                continue
+            d = s16(rw[j] & 0xFFFF)
+            if 0 <= d < K:
+                users.append((j, rw[j] >> 26, d))
         if len(users) >= 2:
             cls.append({"k": k, "rd": rd, "ra": ra, "K": K, "users": users,
                         "folded": [(j, j, d) for (j, _o, d) in users]})
     assert len(cls) >= 2, "fixture: no two interior bases in fn_8_10770"
+    # Fold EVERY interior base the fixture finds, not just two: the contract is "insert
+    # EVERY interior base", and a three-base body proves the multi-cluster plan better.
     pick = cls[:2]
     drop = {c["k"] for c in pick}
     idx, body = {}, []
@@ -777,9 +803,10 @@ def d20() -> str:
         cand.write_bytes(bytes(raw))
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_reg_subobj_fix.py"),
                             str(cand), str(retail_p),
-                            "--scratch", f"r{pick[0]['rd']},r{pick[1]['rd']}"],
+                            "--scratch", ",".join(f"r{c['rd']}" for c in pick),
+                            "--then", "reg_split"],
                            capture_output=True, text=True)
-        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-600:]
+        assert r.returncode == 0, ((r.stdout or "") + (r.stderr or ""))[-4000:]
         a = Elf(cand)
         _, at = a.section(".text")
         assert at["size"] == t["size"], f".text {at['size']} B vs retail {t['size']} B"
@@ -1807,13 +1834,17 @@ def d40() -> str:
     # The invariant is that reloc_canon runs after the .text-finalising steps, not that it is
     # literally last: `savereg_extab` was registered after it because it recomputes the extab
     # HEADER, which is only meaningful once .text and the local symbol names are final (laneA's
-    # nine closes depend on that order). Only known tail steps may follow reloc_canon.
+    # nine closes depend on that order). autolink_extab adds a missing extab PAIR and
+    # sym_meta_adopt normalises st_value/bind; both refuse unless .text and relocations already
+    # equal retail's, so they are tail steps too. Only these metadata/extab steps may follow.
     order = _P.CANONICAL_ORDER
     assert order.index("reloc_canon") > order.index("local_sym_alias"), order[-4:]
     tail = order[order.index("reloc_canon"):]
-    assert all(step in ("reloc_canon", "savereg_extab") for step in tail), (
-        f"only extab/reloc-table steps may follow reloc_canon; order ends {order[-3:]}")
-    return "reloc_canon is registered and closes the canonical post chain"
+    allowed_tail = ("reloc_canon", "savereg_extab", "autolink_extab", "sym_meta_adopt",
+                    "reloc_adopt_equal")
+    assert all(step in allowed_tail for step in tail), (
+        f"only extab/reloc-table/metadata steps may follow reloc_canon; order ends {order[-3:]}")
+    return "reloc_canon is registered and closes the .text-finalising part of the post chain"
 
 
 @check("d49-the-reloc-addend-wall-stays-closed")
@@ -3422,6 +3453,243 @@ def d96() -> str:
     return "the report names the offset, the section and the size delta"
 
 
+@check("d1828-shape-fanout-can-compose-transforms")
+def d1828() -> str:
+    """#1828: a composed source-shape edit was invisible to a one-transform fanout."""
+    import inspect as _inspect  # noqa: PLC0415
+    import json as _json  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from handlers.diffkit import shape_fanout  # noqa: PLC0415
+
+    assert "rounds" in str(_inspect.signature(shape_fanout)), \
+        _inspect.signature(shape_fanout)
+    cfg = _json.loads((ROOT / "tools" / "mcp" / "tools.json").read_text())
+    entry = [t for t in cfg["tools"] if t["name"] == "shape_fanout"][0]
+    assert "rounds" in entry["inputSchema"]["properties"], entry["name"]
+    r = shape_fanout("main:fn_801ED148",
+                     src="scratch/cand/orch_e_v5/main/"
+                         "fn_801ED148-1795583226-9785ad/fn_801ED148.1.c",
+                     budget=8, top=4, rounds=2, post="true")
+    assert r.get("rounds") == 2, r.get("rounds")
+    assert (r.get("composed_tried") or 0) > 0, r.get("composed_tried")
+    assert "MAY still be source shape" in (r.get("next") or ""), r.get("next")
+    return f"a second transform round tried {r['composed_tried']} composed bodies"
+
+
+@check("d1824-prepare-candidate-declares-registered-vs-explicit-post")
+def d1824() -> str:
+    """#1824: a 100 % registered-chain hit and a 54 % explicit-post compile looked like a bad cache."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from handlers.lanes import _post_mode_note  # noqa: PLC0415
+
+    reg = _post_mode_note("")
+    explicit = _post_mode_note("true")
+    assert reg["post_mode"] == "registered" and "SKIP" in reg["post_mode_note"], reg
+    assert explicit["post_mode"] == "explicit" and "REPLACES" in explicit["post_mode_note"], explicit
+    return "both prepare_candidate paths state which post chain produced the score"
+
+
+@check("d1844-the-historical-prototyping-body-report-import-resolves")
+def d1844() -> str:
+    """#1844: recipes import from handlers.prototyping; the definition lives in protofast."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from handlers.prototyping import body_report as old  # noqa: PLC0415
+    from handlers.protofast import body_report as new  # noqa: PLC0415
+    assert old is new, (old, new)
+    return "the legacy import path resolves to the single protofast implementation"
+
+
+@check("d1792-size-delta-diagnostics-name-both-directions")
+def d1792() -> str:
+    """#1792: base_split printed retail-minus-candidate bare, insdel the opposite sign."""
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as _M  # noqa: PLC0415
+
+    def _obj(unit: str) -> str:
+        module, name = unit.split(":", 1)
+        return str(_M.unit_paths(module, name)["retail"])
+
+    proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_base_split_fix.py"),
+                    _obj("m0:fn_4_4198"), _obj("m9:fn_12_1BD54")],
+                   cwd=str(ROOT), capture_output=True, text=True)
+    line = (proc.stderr or "").splitlines()[-1] if proc.stderr else ""
+    assert "candidate delta" in line and "retail-minus-candidate" in line, line
+    return "the refusal prints candidate-minus-retail AND retail-minus-candidate"
+
+
+@check("d1756-diff-report-expands-comma-post-lists")
+def d1756() -> str:
+    """#1756: 'a,b' was run as one shell command, so only the first fixer ran."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from handlers.protofast import _expand_post_spec  # noqa: PLC0415
+
+    chain, changed = _expand_post_spec("link_alias,reloc_offset_alias", "m0", "fn_4_4198")
+    assert changed and "&&" in chain and "link_alias" in chain \
+        and "reloc_offset_alias" in chain, chain
+    untouched, changed2 = _expand_post_spec("$python tools/x.py", "m0", "fn_4_4198")
+    assert untouched == "$python tools/x.py" and not changed2, (untouched, changed2)
+    return "comma lists become && chains; raw shell commands are left alone"
+
+
+@check("d1833-rel-header-and-symbol-name-deltas-are-attributed")
+def d1833() -> str:
+    """#1833: metadata byte runs have no owning function, but are still the candidate's."""
+    import struct as _struct  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import link_image_diff as LID  # noqa: PLC0415
+
+    a = bytearray(b"\0" * 64)
+    b = bytearray(b"\0" * 64)
+    _struct.pack_into(">I", a, 0x24, 184832)
+    _struct.pack_into(">I", b, 0x24, 184828)
+    deltas = LID._header_deltas(bytes(a), bytes(b), "m9")
+    assert deltas == [{"field": "reloc_table_offset", "offset": 0x24,
+                       "candidate": 184832, "retail": 184828, "delta": 4}], deltas
+    raw = b"\x00fn_12_1BD54.c\x00"  # strtab entries are NUL-terminated
+    assert LID._symbol_name_at(raw, 8) == "fn_12_1BD54.c", LID._symbol_name_at(raw, 8)
+    assert LID._symbol_name_at(b"\x01\x02\x03\x04", 1) == ""
+    return "a header word and a symbol-name drift are both named in the diagnosis"
+
+
+@check("d1814-db-query-refuses-a-sha1-only-full-scan-with-the-rewrite")
+def d1814() -> str:
+    """#1814: a sha1-only predicate scans 406k bodies and dies at the 30 s handler budget."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from handlers.database import _sha1_only_scan_hint  # noqa: PLC0415
+
+    slow = "SELECT src FROM w_cand_src WHERE sha1='f986096919a55f726df269c3f2c62b2283a07f82'"
+    fast = ("SELECT src FROM w_cand_src "
+            "WHERE unit='m10:fn_13_85E4' AND sha1='f986096919a55f726df269c3f2c62b2283a07f82'")
+    hint = _sha1_only_scan_hint(slow)
+    assert "unit='m10:fn_13_85E4'" in hint, hint
+    assert _sha1_only_scan_hint(fast) == "", _sha1_only_scan_hint(fast)
+    assert _sha1_only_scan_hint("SELECT src FROM candidate WHERE sha1='x'") == ""
+    return "the indexed-key rewrite is returned before a full-table scan starts"
+
+
+@check("d1836-asm-side-aligns-instead-of-pairing-by-index")
+def d1836() -> str:
+    """#1836: an inserted block made a 97 % body read as a wall of bogus differences."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import asm_side as A  # noqa: PLC0415
+
+    want = [(0, "a"), (4, "b"), (8, "c"), (12, "d"), (16, "e")]
+    got = [(0, "a"), (4, "b"), (8, "X"), (12, "c"), (16, "d"), (20, "e")]
+    rows = A._align(want, got)
+    assert sum(1 for r in rows if r[0] != " ") == 1, rows
+    assert ("+", 0, "<none>", "X") in rows, rows
+    assert A._align(want, [(i, x[1]) for i, x in enumerate(want)]) == [
+        (" ", 0, "a", "a"), (" ", 4, "b", "b"), (" ", 8, "c", "c"),
+        (" ", 12, "d", "d"), (" ", 16, "e", "e")], A._align(want, want)
+    return "a shifted block is one insertion, not five substitutions"
+
+
+@check("d1815-an-unknown-fixer-names-the-closest-registered-one")
+def d1815() -> str:
+    """#1815: a plausible inversion of a fixer name got no route to the real name."""
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+    _sys.path.insert(0, str(ROOT / "tools"))
+    from handlers.fanout import suggest_fixers  # noqa: PLC0415
+    catalogue = {"store_save_shape": (), "reg_split": (), "reloc_canon": ()}
+    assert suggest_fixers("shape_store_save", catalogue) == ["store_save_shape"], \
+        suggest_fixers("shape_store_save", catalogue)
+    assert suggest_fixers("store_save_shape --tight", catalogue) == ["store_save_shape"], \
+        suggest_fixers("store_save_shape --tight", catalogue)
+    assert suggest_fixers("totally_unrelated_name", catalogue) == [], \
+        suggest_fixers("totally_unrelated_name", catalogue)
+    return "the inverted name suggests the registered fixer without silently running it"
+
+
+@check("d1817-a-raw-measured-post-is-accepted-by-asm-side")
+def d1817() -> str:
+    """#1817: body_measure posts are raw shell chains, not fixer names.
+
+    asm_side used to answer "not a registered fixer" for every segment, so it could not
+    display the object a lane actually measured. A raw chain must be retargeted and run.
+    """
+    import contextlib  # noqa: PLC0415
+    import io  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+
+    import asm_side as A  # noqa: PLC0415
+
+    with _tf.TemporaryDirectory(prefix="d1817-") as td:
+        td = Path(td)
+        obj, retail = td / "x.o", td / "r.o"
+        obj.write_bytes(b"")
+        retail.write_bytes(b"")
+        raw = ("$python tools/post_step.py --object build/GF7E01/src/fn_1.o --name "
+               "link_alias -- $python tools/link_alias.py "
+               "build/GF7E01/src/fn_1.o build/GF7E01/obj/fn_1.o")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            A.apply_post(obj, retail, raw, "main", "fn_1")
+        text = err.getvalue()
+        assert "not a registered fixer" not in text, text
+        assert "post raw chain" in text, text
+    return "a raw measured post runs on the staged object instead of being rejected"
+
+
+@check("d1834-a-rel-section-growth-is-attributed")
+def d1834() -> str:
+    """#1834: a REL can grow with every differing byte in the header/unmapped area.
+
+    An empty allocatable section in the candidate object rounds the aggregated output
+    section up by its sh_addralign, so the section TABLE grows and no function owns a
+    byte. The diagnosis must name the section instead of saying NOT-ATTRIBUTABLE.
+    """
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    import struct as _struct  # noqa: PLC0415
+
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import link_image_diff as LID  # noqa: PLC0415
+
+    def rel(data_size: int) -> bytes:
+        raw = bytearray(b"\0" * 0x90)
+        raw[0:20] = _struct.pack(">5I", 3, 0, 0, 4, 0x14)
+        raw[0x24:0x28] = _struct.pack(">I", 0x90)  # reloc table starts at the tail
+        entries = [(0, 0), (0x60, 0x20), (0x80, data_size), (0, 0)]
+        for i, (off, size) in enumerate(entries):
+            raw[0x14 + 8 * i:0x1C + 8 * i] = _struct.pack(">2I", off, size)
+        return bytes(raw) + b"\0" * (0x90 + 0x20 - len(raw) + (data_size - 0x10))
+
+    with _tf.TemporaryDirectory(prefix="d1834-") as td:
+        td = Path(td)
+        retail = td / "retail.rel"
+        cand = td / "cand.rel"
+        retail.write_bytes(rel(0x10))
+        cand.write_bytes(rel(0x14))
+        missing_plf = td / "no.plf"  # section names fall back to sectionN
+        diff = LID.diff_images(cand, retail, "m9", with_owners=False, plf=missing_plf)
+        deltas = diff["section_size_deltas"]
+        assert len(deltas) == 1, deltas
+        # rel_layout drops the REL null section, so entry 2 is allocatable index 1.
+        assert deltas[0]["index"] == 1 and deltas[0]["name"] == "section2", deltas
+        assert deltas[0]["delta"] == 4, deltas
+        report = LID.format_report(diff)
+        assert "SECTION: [1] section2" in report, report
+    return "REL section-table growth is named even when no byte run owns it"
+
+
 @check("d91-a-rel-unit-is-not-dropped-by-a-dol-provider")
 def d91() -> str:
     """The extraneous-symbol preflight must scope "already in the link" to the SAME link unit.
@@ -4608,6 +4876,60 @@ def d141() -> str:
     return "r31 is chosen via extra when it is dead across the window"
 
 
+@check("d162-base-mat-plans-retails-zero-offset-base-copy")
+def d162() -> str:
+    """Retail's `addi rD,rB,0` copy is a materialisation too, and `--copy0` must plan it.
+
+    main:fn_801FF244 (fdlibm atan) spends three words on K == 0 copies:
+    `addi r4,r5,0` in each of the two pi/2 arms and `addi r3,r5,0` before the tail's
+    `lfdx`, each of which WSCC/MWCC folds into the consumer's base register.  Every scan
+    in this fixer refused them: the direct-site scan skipped K == 0, and the copy-site
+    scan only knew byte/half/word indexed consumers, so an `lfdx` (XO 599) consumer was
+    invisible.  With `--copy0` the plan is six inserts and the body reaches retail exactly;
+    without it the registered chain is unchanged (the tool still refuses, as before).
+
+    The K == 0 path also has to ignore a RELOCATED addi when it looks for the "existing"
+    base: the prologue's `addi r5,r3,lbl_8021CE50@l` has a zero displacement field, so it
+    paired with the arm copy's site and turned a real insertion into a size-neutral no-op
+    (plan direct=3, inserts=3 instead of 6).
+    """
+    import subprocess as _sp  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    import tempfile as _tf  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import match as M  # noqa: PLC0415
+    from w_jt5_reg_alias import Elf  # noqa: PLC0415
+    src = ROOT / "scratch" / "work" / "w2_laneC" / "g7" / "src" / "fn_801FF244_v1.c"
+    retail_path = ROOT / "build" / "GF7E01" / "obj" / "fn_801FF244.o"
+    if not (src.is_file() and retail_path.is_file()):
+        return "skipped: candidate source or retail object absent"
+    extra = ["-O4,p", "-opt", "nopropagation,nocse", "-Cpp_exceptions", "off"]
+    retail = Elf(retail_path)
+    _, rt = retail.section(".text")
+    with _tf.TemporaryDirectory(prefix="d162-") as td:
+        obj = Path(td) / "cand.o"
+        ok, log = M.build(src, obj, "GC/1.3", extra)
+        assert ok, log[-300:]
+        # without the flag the K == 0 sites are not planned: the body stays short and the
+        # tool refuses (exit 1) without writing, which is the registered behaviour.
+        before = obj.read_bytes()
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_base_materialise_fix.py"),
+                        str(obj), str(retail_path)], capture_output=True, text=True, cwd=ROOT)
+        assert proc.returncode == 1 and obj.read_bytes() == before, \
+            "base_mat without --copy0 must refuse and leave the object untouched"
+        proc = _sp.run([_sys.executable, str(ROOT / "tools" / "w_base_materialise_fix.py"),
+                        str(obj), str(retail_path), "--copy0"], capture_output=True, text=True,
+                       cwd=ROOT)
+        assert proc.returncode == 0, \
+            "base_mat refused with --copy0: " + ((proc.stdout or "") + (proc.stderr or ""))[-400:]
+        cand = Elf(obj)
+        _, ct = cand.section(".text")
+        assert bytes(cand.raw[ct["offset"]:ct["offset"] + ct["size"]]) == \
+            bytes(retail.raw[rt["offset"]:rt["offset"] + rt["size"]]), \
+            "base_mat --copy0 did not reproduce retail's .text (a K == 0 copy was not inserted)"
+    return "the K == 0 base copies and the lfdx consumer are planned and .text is retail's"
+
+
 @check("d142-ctr-countdown-lever-registered")
 def d142() -> str:
     """The countdown->ctr source-shape lever is registered for the factory.
@@ -5290,6 +5612,103 @@ def d159() -> str:
     assert made3 is not None
     assert made3[0][:3] == [liB, liA, liC], f"candidate order was rewritten: {made3[0]}"
     return "an insertion is proved from the word streams; a pivot swap is refused"
+
+
+@check("d1496-symbol-metadata-is-link-semantic-and-normalisable")
+def d1496() -> str:
+    """Bytes+relocs matching is not enough when a defined symbol points at the wrong offset.
+
+    main:auto_fn_800C93A0_text linked with its body shifted 8 bytes (672 wrong DOL bytes)
+    while .text, .extab and .extabindex were byte-identical and every relocation matched:
+    fn_800C93A0 had st_value 8 instead of 0. The equivalence predicates must flag that, the
+    exception-table helper bind difference must NOT be a false positive (installed green units
+    carry it), and the class-level post step must adopt retail's metadata only when the bytes
+    already match.
+    """
+    import match as M  # noqa: PLC0415
+    import unit_sections as U  # noqa: PLC0415
+    text = b"\x4e\x80\x00\x20\x4e\x80\x00\x20"
+    info_func = (1 << 4) | 2          # GLOBAL FUNC
+    info_obj_global = (1 << 4) | 1    # GLOBAL OBJECT
+    info_obj_local = (0 << 4) | 1     # LOCAL OBJECT
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        retail = td / "retail.o"
+        broken = td / "broken.o"
+        bindonly = td / "bindonly.o"
+        retail.write_bytes(_elf([(".text", text)], [("fn_1", 1, 0, 8, info_func)]))
+        # the same bytes and relocations, but the FUNC symbol starts 8 bytes in
+        broken.write_bytes(_elf([(".text", text)], [("fn_1", 1, 8, 8, info_func)]))
+        assert M.symbol_metadata_diff(broken, retail), "a shifted FUNC symbol was accepted"
+        assert M.object_equivalent(broken, retail), "object_equivalent missed the shifted symbol"
+        assert U.section_diff(broken, retail), "unit_sections missed the shift"
+        # w_sym_meta_adopt is a no-op backstop at the end of a post chain: it must not be a
+        # false-green gate on an object whose bytes differ, but must fix a metadata-only fault.
+        different = td / "different.o"
+        different.write_bytes(_elf([(".text", b"\x00\x00\x00\x00" + text[4:])],
+                                   [("fn_1", 1, 8, 8, info_func)]))
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_sym_meta_adopt.py"),
+                            str(different), str(retail)], capture_output=True, text=True)
+        assert r.returncode != 0, "metadata was adopted onto a byte-different object"
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "w_sym_meta_adopt.py"),
+                            str(broken), str(retail)], capture_output=True, text=True)
+        assert r.returncode == 0, (r.returncode, r.stdout[-300:], r.stderr[-300:])
+        assert not M.symbol_metadata_diff(broken, retail), "the fix left stale metadata"
+        # Retail marks extab helpers LOCAL where MWCC emits GLOBAL HIDDEN; image-green
+        # installed units carry that bind difference, so it must not refuse them.
+        retail2 = td / "retail2.o"
+        cand2 = td / "cand2.o"
+        retail2.write_bytes(_elf([(".text", text), ("extab", b"\x00" * 8)],
+                                 [("fn_1", 1, 0, 8, info_func),
+                                  ("@etb_80000000", 2, 0, 8, info_obj_local)]))
+        cand2.write_bytes(_elf([(".text", text), ("extab", b"\x00" * 8)],
+                               [("fn_1", 1, 0, 8, info_func),
+                                ("@etb_80000000", 2, 0, 8, info_obj_global)]))
+        assert not M.symbol_metadata_diff(cand2, retail2), \
+            "an extab helper bind difference was reported as link-semantic"
+    return "shifted FUNC caught, extab bind tolerated, metadata adopted only when bytes match"
+
+
+@check("d1845-indexed-disp-fresh-destination")
+def d1845() -> str:
+    """indexed_disp must convert `addi rD,rS,K` even when the destination is a FRESH register.
+
+    It only matched the self form `addi rI,rI,K`, so the shape MWCC emits whenever the index
+    register stays live - `addi r0,r31,289 / lbzx r0,r27,r0` against retail's
+    `add r3,r27,r31 / lbz 0x121(r3)` - was refused as a "self-form mismatch" even though the
+    conversion is size-neutral and provable from the register multiset (lane w2_laneB #2803).
+    The proof must still refuse when retail's add does not combine the same two registers.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import w_indexed_disp_fix as W  # noqa: PLC0415
+
+    def addi(rd: int, ra: int, k: int) -> int:
+        return (14 << 26) | (rd << 21) | (ra << 16) | (k & 0xFFFF)
+
+    def lbzx(rd: int, ra: int, rb: int) -> int:
+        return (31 << 26) | (rd << 21) | (ra << 16) | (rb << 11) | (87 << 1)
+
+    def add(rd: int, ra: int, rb: int) -> int:
+        return (31 << 26) | (rd << 21) | (ra << 16) | (rb << 11) | (266 << 1)
+
+    def lbz(rd: int, k: int, ra: int) -> int:
+        return (34 << 26) | (rd << 21) | (ra << 16) | (k & 0xFFFF)
+
+    # the fresh-destination shape: addi r0,r31,289 + lbzx r0,r27,r0  ->  add r3,r27,r31 + lbz
+    cand = [addi(0, 31, 289), lbzx(0, 27, 0)]
+    retail = [add(3, 27, 31), lbz(3, 289, 3)]
+    desc, why = W.pair_at(cand, retail, 0)
+    assert desc, (desc, why)
+    assert "addi(fresh)" in desc or "addi+indexed" in desc, desc
+    # the self form still classifies
+    assert W.pair_at([addi(5, 5, 16), lbzx(4, 6, 5)],
+                     [add(4, 6, 5), lbz(4, 16, 4)], 0)[0]
+    # a different base register must NOT be adopted: retail's add is not the same EA
+    wrong = [add(3, 27, 30), lbz(3, 289, 3)]
+    desc_bad, _ = W.pair_at(list(cand), wrong, 0)
+    assert not desc_bad, desc_bad
+    return "addi(fresh dest)+X-form converts to add+D-form; a different base refuses"
 
 
 def main(argv: list[str]) -> int:

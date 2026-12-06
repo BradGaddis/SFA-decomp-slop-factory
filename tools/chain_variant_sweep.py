@@ -213,6 +213,18 @@ def _static_chains() -> dict[str, str]:
         out[f"pass{_n}_adopt"] = out[f"pass{_n}"] + ",reloc_adopt_equal"
         out[f"pass{_n}_sym"] = out[f"pass{_n}"] + ",sym_size_fix"
     out["triple_pass"] = out["pass3"]
+    # REPEATED ONE-WORD TRADES (measured on m3:fn_7_3458, lane w2_laneB).  `insdel_word` performs
+    # exactly one word insertion/deletion and then refuses, so a body owing N words can only be
+    # closed by calling it N times: m3:fn_7_3458 measured short by 3 and closed to seq 100 with
+    # "insdel_word,insdel_word,insdel_word,indexed_disp,reg_copy,reg_split".  Lanes had been
+    # discarding these bodies as "insdel refuses".  The tail (`indexed_disp,reg_copy,reg_split`)
+    # is the cheap recolour every such body needs afterwards, and the *_adopt form adds the
+    # relocation repair a moved word drops.  Pure insertions should prefer
+    # `w_ins_word_fix --max-ins N`, which does N at once (12-17 word insertions recorded).
+    for _n in (2, 3, 4, 5, 6):
+        _ins = ",".join(["insdel_word"] * _n)
+        out[f"insdel{_n}"] = f"{_ins},indexed_disp,reg_copy,reg_split"
+        out[f"insdel{_n}_adopt"] = out[f"insdel{_n}"] + ",reloc_adopt_equal"
     return out
 
 

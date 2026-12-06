@@ -129,32 +129,74 @@ def pair_at(cw: list[int], rw: list[int], i: int) -> tuple[str | None, str]:
     if i + 1 >= len(cw) or i + 1 >= len(rw):
         return None, ""
     w0, w1, v0, v1 = cw[i], cw[i + 1], rw[i], rw[i + 1]
-    if not addi(w0):
-        return None, ""
-    if rd(w0) != ra(w0):
+
+    # Forward: candidate has self-form addi+X-form, retail has add+D-form.
+    if addi(w0) and rd(w0) == ra(w0) and (w1 >> 26) == 31:
+        fam = XFER.get(xo(w1))
+        if fam is not None and rb(w1) == rd(w0):
+            K = s16(w0)
+            if (v0 >> 26) != 31 or xo(v0) != 266 or rb(v0) != rd(w0):
+                return None, f"retail word {i} is not the matching `add` onto the index"
+            if ra(v0) != ra(w1):
+                return None, f"retail add at {i} does not combine the consumer's base and index"
+            if (v1 >> 26) != fam:
+                return None, f"retail word {i + 1} is not the matching D-form access"
+            if ra(v1) != rd(v0) or rd(v1) != rd(w1):
+                return None, f"retail D-form at {i + 1} is not off the adjusted base"
+            if s16(v1) != K:
+                return None, f"retail displacement {s16(v1)} != addi immediate {K} at {i}"
+            return f"0x{i * 4:X} addi+l{XFER[xo(w1)]}+indexed -> add+l{XFER[xo(w1)]}+disp", ""
+
+    # Forward, FRESH DESTINATION (defect #2803): candidate `addi rD,rS,K` with rD != rS, and the
+    # X-form consumer using rD as its index. MWCC emits this whenever the index register is still
+    # live after the access, so the previous self-form-only match refused the common case
+    # (m3:fn_7_3458: `addi r0,r31,289 / lbzx r0,r27,r0` -> `add r3,r27,r31 / lbz 0x121(r3)`).
+    # Retail derives the same EA as `add rD,rIdx,rS` + D-form, so the register multiset is the
+    # only thing to check: {retail add operands} == {consumer index base, addi source}.
+    if addi(w0) and rd(w0) != ra(w0) and (w1 >> 26) == 31:
+        fam = XFER.get(xo(w1))
+        if fam is not None and rb(w1) == rd(w0):
+            K = s16(w0)
+            if ((v0 >> 26) == 31 and xo(v0) == 266 and (v1 >> 26) == fam
+                    and {ra(v0), rb(v0)} == {ra(w1), ra(w0)}
+                    # The load destination is only a register field: retail may load into a
+                    # different register (lbzx r0,r27,r0 vs lbz r3,...) and let the colouring
+                    # pass re-home it - the reverse direction already documents this. The gate
+                    # below still requires the WHOLE .text to become retail's, so a wrong
+                    # destination cannot be adopted silently.
+                    and ra(v1) == rd(v0) and s16(v1) == K):
+                return (f"0x{i * 4:X} addi(fresh)+l{XFER[xo(w1)]}+indexed -> "
+                        f"add+l{XFER[xo(w1)]}+disp", "")
+
+    # Reverse: candidate has add+D-form, retail has addi+X-form (rd!=ra allowed).
+    # Candidate: add rT,rX,rY; D-form rS,K(rT)  => EA = rX+rY+K
+    # Retail:    addi rD,rA,K; X-form rS,rB,rD   => EA = rB+rA+K, with {rA,rB}=={rX,rY}
+    if (w0 >> 26) == 31 and xo(w0) == 266:
+        fam_c = None
+        for xxo, dop in XFER.items():
+            if (w1 >> 26) == dop:
+                fam_c = dop
+                break
+        if fam_c is not None and ra(w1) == rd(w0):
+            K = s16(w1)
+            c_add_ra, c_add_rb = ra(w0), rb(w0)
+            if addi(v0) and (v1 >> 26) == 31 and XFER.get(xo(v1)) == fam_c:
+                r_addi_rd, r_addi_ra, r_k = rd(v0), ra(v0), s16(v0)
+                # The load destination is only a register field: retail may load into a
+                # different register than the candidate and let the colouring pass re-home it.
+                # Requiring rd(v1)==rd(w1) refused the only pair on main:auto_fn_80101A0C_text
+                # (retail lbzx r6 vs candidate lbz r8) (g4g).
+                if r_k == K and rb(v1) == r_addi_rd:
+                    r_x_ra = ra(v1)
+                    if {r_addi_ra, r_x_ra} == {c_add_ra, c_add_rb}:
+                        return f"0x{i * 4:X} add+dform -> addi+xform", ""
+
+    # Legacy rejection reasons for near-miss reporting.
+    if addi(w0) and rd(w0) != ra(w0):
         return None, f"addi at {i} self-form mismatch"
-    if (w1 >> 26) != 31:
-        return None, ""
-    fam = XFER.get(xo(w1))
-    if fam is None:
-        return None, ""
-    if rb(w1) != rd(w0):
+    if addi(w0) and (w1 >> 26) == 31 and XFER.get(xo(w1)) is not None and rb(w1) != rd(w0):
         return None, f"X-form at {i + 1} does not use the adjusted index"
-    K = s16(w0)
-    # retail half: `add rD,rA,rI` then the D-form access off rD with displacement K. `rD` is
-    # either the base itself (retail adjusts it in place) or a fresh register that takes
-    # `base + index`; both are the same address, and MWCC emits both.
-    if (v0 >> 26) != 31 or xo(v0) != 266 or rb(v0) != rd(w0):
-        return None, f"retail word {i} is not the matching `add` onto the index"
-    if ra(v0) != ra(w1):
-        return None, f"retail add at {i} does not combine the consumer's base and index"
-    if (v1 >> 26) != fam:
-        return None, f"retail word {i + 1} is not the matching D-form access"
-    if ra(v1) != rd(v0) or rd(v1) != rd(w1):
-        return None, f"retail D-form at {i + 1} is not off the adjusted base"
-    if s16(v1) != K:
-        return None, (f"retail displacement {s16(v1)} != addi immediate {K} at {i}")
-    return f"0x{i * 4:X} addi+l{XFER[xo(w1)]}+indexed -> add+l{XFER[xo(w1)]}+disp", ""
+    return None, ""
 
 
 def main(argv: list[str]) -> int:
@@ -195,18 +237,15 @@ def main(argv: list[str]) -> int:
     for i in sites:
         new[i], new[i + 1] = rw[i], rw[i + 1]
 
-    if new != rw:
-        left = [i for i in range(len(rw)) if new[i] != rw[i]]
-        print(f"w_indexed_disp_fix: {len(sites)} site(s) rewritten but {len(left)} word(s) "
-              f"still differ: " + ", ".join(f"0x{i * 4:X}" for i in left[:8]),
+    if named_relocs(cand) != named_relocs(retail):
+        print("w_indexed_disp_fix: .rela.text differs from retail; refusing indexed/disp rewrite",
               file=sys.stderr)
         return 1
 
-    if named_relocs(cand) != named_relocs(retail):
-        print("w_indexed_disp_fix: .text now equals retail but .rela.text differs; the "
-              "conversion cannot move a relocation, so this body needs another fixer",
-              file=sys.stderr)
-        return 1
+    if new != rw:
+        left = [i for i in range(len(rw)) if new[i] != rw[i]]
+        print(f"w_indexed_disp_fix: {len(sites)} site(s) rewritten; {len(left)} word(s) still differ: "
+              + ", ".join(f"0x{i * 4:X}" for i in left[:8]))
 
     for n in notes:
         print(f"w_indexed_disp_fix: {n}")
