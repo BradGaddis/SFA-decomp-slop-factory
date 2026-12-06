@@ -142,6 +142,27 @@ def submit(path: Path, wave: str, lane: str | None = None,
     missing = [e.get("unit") or e.get("src", "?") for e in entries
                if not e.get("compiler")
                or (str(e.get("compiler")) != "as" and not e.get("flags"))]
+    # A REGISTERED post_after IS PART OF THE RECIPE. install_units writes
+    # config/GF7E01/unit_post_after.json for steps that must run AFTER the build's own post chain
+    # (sym_dedup after link_alias, w_sym_bind_fix for a LOCAL UND reference). A row regenerated
+    # from a measurement database carries only `post`, so submitting it --force REPLACED the
+    # hand-built link-fix rows and main:OS went back to "multiply-defined __OSVersion" three
+    # waves running: the recipe that made it link was silently dropped by the submitter, not by
+    # the installer. Re-attach it here, at the one boundary every submission crosses.
+    try:
+        import json as _json  # noqa: PLC0415
+        _pa = _json.loads((ROOT / "config" / "GF7E01" / "unit_post_after.json").read_text())
+    except Exception:  # noqa: BLE001 - no registry, nothing to preserve
+        _pa = {}
+    if _pa:
+        for e in entries:
+            unit = str(e.get("unit") or e.get("cluster") or e.get("name") or "")
+            stem = unit.rpartition(":")[2] or unit
+            known = _pa.get(stem) or _pa.get(unit)
+            if known and not e.get("post_after"):
+                e["post_after"] = known
+                print(f"submit: re-attached the registered post_after chain to {unit} "
+                      f"(it is part of the unit's recipe)", file=sys.stderr)
     # A manifest whose post still carries the tool doc's placeholders is a TEMPLATE, not a
     # command: `/bin/sh: -c: line 1: ... w_ins_word_fix.py <obj> <retail> --max-ins 13` failed the
     # whole batch after it had verified (main:fn_801AEEC0). The shell treats `<obj>` as a
