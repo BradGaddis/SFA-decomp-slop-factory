@@ -17298,6 +17298,11 @@
   "-sdata2",
   "0"
  ],
+ "fn_801A4100": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801A43EC": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -17632,6 +17637,9 @@
   "nopropagation"
  ],
  "fn_801AE698": [
+  "-O4,p"
+ ],
+ "fn_801AEEC0": [
   "-O4,p"
  ],
  "fn_801AF2DC": [
@@ -38017,6 +38025,11 @@
   "-sdata2",
   "0"
  ],
+ "main:fn_801A4100": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_801A43EC": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -38330,6 +38343,9 @@
   "nopropagation"
  ],
  "main:fn_801AE698": [
+  "-O4,p"
+ ],
+ "main:fn_801AEEC0": [
   "-O4,p"
  ],
  "main:fn_801AF2DC": [
