@@ -17104,6 +17104,11 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "fn_8019AAB4": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_8019AD68": [
   "-O4,s",
   "-use_lmw_stmw",
@@ -24932,6 +24937,13 @@
   "0",
   "-opt",
   "speed,level=2"
+ ],
+ "m4:fn_8_49720": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ],
  "m4:fn_8_49C7C": [
   "-O4,p",
@@ -38013,6 +38025,11 @@
  "main:fn_8019A518": [
   "-O4,s",
   "-use_lmw_stmw",
+  "off"
+ ],
+ "main:fn_8019AAB4": [
+  "-O4,p",
+  "-Cpp_exceptions",
   "off"
  ],
  "main:fn_8019AD68": [
