@@ -448,6 +448,18 @@ def verdict(unit: str, source: str, out: dict, post: str = "") -> tuple[bool, li
         reasons.append(f"asm block(s) {unlisted} have no provenance - not installable whatever "
                        f"the sections say")
     diff = compare(module, stem, Path(out["obj"]), retail)
+    # ELF STRUCTURE, BEFORE the linker sees it. Twelve installed objects carried a `.symtab`
+    # whose sh_info said 6 while their locals ran to index 21-25 (a binding adopted onto a
+    # symbol after the local range). objdiff rejects that table, and it is the shape mwldeppc
+    # can crash on - the install link's code=139. Every per-section check passed, so the object
+    # was installed and the failure surfaced later as a segfault with no unit attribution.
+    # Getting this refusal here costs one small read and names the build-breaking property.
+    try:
+        import data_extern as _DE  # noqa: PLC0415
+        for _why in _DE.selftest(Path(out["obj"])) or []:
+            diff.append(f"malformed object: {_why}")
+    except Exception:  # noqa: BLE001 - a structural probe must never mask the section verdict
+        pass
     score = out.get("score") or {}
     if score.get("reloc_equal") is False:
         diff.append("relocations differ from retail")

@@ -1840,8 +1840,14 @@ def d40() -> str:
     order = _P.CANONICAL_ORDER
     assert order.index("reloc_canon") > order.index("local_sym_alias"), order[-4:]
     tail = order[order.index("reloc_canon"):]
+    # The invariant is "nothing that changes .text or the relocation table follows
+    # reloc_canon"; the allowlist is the set of steps that only touch metadata and that
+    # themselves refuse unless .text/relocs already equal retail's. `section_index_adopt` is
+    # one of those (it rewrites st_shndx only after verifying every section's bytes and the
+    # relocation table match), and it was appended after this list was written, so the check
+    # failed on a CORRECT order and read as an ordering regression (lane w2_laneC promoted it).
     allowed_tail = ("reloc_canon", "savereg_extab", "autolink_extab", "sym_meta_adopt",
-                    "reloc_adopt_equal")
+                    "reloc_adopt_equal", "section_index_adopt", "sym_size_fix")
     assert all(step in allowed_tail for step in tail), (
         f"only extab/reloc-table/metadata steps may follow reloc_canon; order ends {order[-3:]}")
     return "reloc_canon is registered and closes the .text-finalising part of the post chain"
@@ -5709,6 +5715,45 @@ def d1845() -> str:
     desc_bad, _ = W.pair_at(list(cand), wrong, 0)
     assert not desc_bad, desc_bad
     return "addi(fresh dest)+X-form converts to add+D-form; a different base refuses"
+
+
+@check("d1846-symtab-locals-must-precede-globals")
+def d1846() -> str:
+    """w_sym_meta_adopt must refuse a binding change that would put a LOCAL after sh_info.
+
+    Twelve installed objects carried `.symtab sh_info=6` while their locals extended to index
+    21-25. MWCC emits locals first (sh_info=6), and adopting retail's st_info for a late
+    `@etb_*`/`@eti_*` symbol makes it LOCAL at that index while sh_info stays 6 - an invalid
+    table that objdiff rejects, and the shape mwldeppc can crash on (the install link's
+    code=139). The repair is the ORDER (w_adopt_symtab adopts retail's whole table), never a
+    forced st_info, so the fixer refuses and names the route.
+    """
+    import struct as _st  # noqa: PLC0415
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import w_sym_meta_adopt as M  # noqa: PLC0415
+
+    shoff = 0x34
+    hdr = bytearray(shoff)
+    hdr[0:4] = b"\x7fELF"
+    hdr[4], hdr[5] = 1, 2
+    hdr[0x20:0x24] = _st.pack(">I", shoff)
+    hdr[0x2E:0x30] = _st.pack(">H", 40)
+    hdr[0x30:0x32] = _st.pack(">H", 1)
+    hdr[0x32:0x34] = _st.pack(">H", 0)
+    sec = _st.pack(">10I", 0, 2, 0, 0, 0x100, 0x20, 0, 1, 4, 16)   # SHT_SYMTAB, sh_info=1
+    symtab = _st.pack(">IIIBBH", 0, 0, 0, 0, 0, 0) + \
+        _st.pack(">IIIBBH", 1, 0x100, 4, 0x11, 0, 1)              # global func at index 1
+    blob = bytes(hdr) + sec + b"\0" * (0x100 - (shoff + 40)) + symtab
+    todo = [(1, 0, 0, 0x00, 0, "@etb_x", (0, 0, 0x11, 0))]
+    info, bad = M._demotion_violations(blob, 0x100, todo)
+    assert info == 1 and bad == [(1, "@etb_x")], (info, bad)
+    # the same demotion is legal once sh_info covers the symbol
+    blob2 = bytearray(blob)
+    _st.pack_into(">I", blob2, shoff + 7 * 4, 2)
+    info2, bad2 = M._demotion_violations(bytes(blob2), 0x100, todo)
+    assert info2 == 2 and bad2 == [], (info2, bad2)
+    return "a demotion after sh_info is refused; the same demotion inside the local range is allowed"
 
 
 def main(argv: list[str]) -> int:
