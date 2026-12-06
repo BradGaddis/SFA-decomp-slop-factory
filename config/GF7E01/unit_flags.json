@@ -27709,7 +27709,9 @@
   "-sdata2",
   "0",
   "-Cpp_exceptions",
-  "off"
+  "off",
+  "-opt",
+  "noschedule"
  ],
  "m8:fn_11_32010": [
   "-O4,p",
@@ -44560,5 +44562,16 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "fn_11_31560": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-opt",
+  "noschedule"
  ]
 }
