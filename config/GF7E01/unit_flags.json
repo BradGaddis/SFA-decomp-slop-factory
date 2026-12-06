@@ -1906,8 +1906,9 @@
   "on"
  ],
  "auto_fn_80014538_text": [
+  "-O4,p",
   "-Cpp_exceptions",
-  "on"
+  "off"
  ],
  "auto_fn_80014A04_text": [
   "-Cpp_exceptions",
@@ -43877,6 +43878,11 @@
   "0",
   "-sdata2",
   "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "main:auto_fn_80014538_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "off"
  ]
