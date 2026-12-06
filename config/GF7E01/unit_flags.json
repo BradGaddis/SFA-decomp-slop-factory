@@ -17106,6 +17106,13 @@
  "fn_8019BBFC": [
   "-O4,p"
  ],
+ "fn_8019BCD8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_8019C048": [
   "-O4,s",
   "-Cpp_exceptions",
@@ -37886,6 +37893,13 @@
  ],
  "main:fn_8019BBFC": [
   "-O4,p"
+ ],
+ "main:fn_8019BCD8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_8019C048": [
   "-O4,s",
