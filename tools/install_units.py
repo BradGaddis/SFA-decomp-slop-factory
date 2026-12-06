@@ -2338,9 +2338,48 @@ def gate(force_configure: bool = False) -> int:
     if gate_bad:
         bad = [l for l in gate_out.splitlines()
                if "FAILED" in l or "did NOT match" in l or "Failed:" in l]
-        raise SystemExit(f"FAILED: hash gate (rc={p.returncode})\n" + "\n".join(bad[:8]))
+        # NAME THE UNIT. A global image failure used to read as "something else was building at
+        # the same time", which is the wrong cause and cost three waves (defect #2819). Ask the
+        # localiser which unit owns the differing bytes; a diagnostic failure must not hide the
+        # gate failure, so it is best-effort and its absence changes nothing.
+        naming = ""
+        try:
+            loc = subprocess.run([sys.executable, "tools/localise_image_diff.py"],
+                                 cwd=ROOT, capture_output=True, text=True, timeout=120)
+            lines = [f"  {l}" for l in ((loc.stdout or "").splitlines()
+                                        + (loc.stderr or "").splitlines())[-6:] if l.strip()]
+            if lines:
+                naming = "\n" + "\n".join(lines)
+        except Exception:  # noqa: BLE001 - the gate verdict is what matters
+            pass
+        raise SystemExit(f"FAILED: hash gate (rc={p.returncode})\n" + "\n".join(bad[:8]) + naming)
     timed("faithfulness", [sys.executable, "tools/faithful.py", "--strict"], 600, check=True)
-    sync = timed("db sync", [sys.executable, "tools/db.py", "sync"], 180)
+    # A sync that blows its budget is a failed phase, not a reason to roll the whole install
+    # back: `timed` raises SystemExit on timeout, so the old retry loop never saw the failure
+    # at all (measured 2026-11-28: one 180 s timeout rolled back a fully verified unit).
+    # Keep the measured default, let an operator raise it under DB contention, and convert a
+    # timeout into the same non-zero result a failed sync already produces.
+    sync_budget = int(os.environ.get("SFA_DB_SYNC_BUDGET_S", "300"))
+
+    def _db_sync() -> subprocess.CompletedProcess:
+        try:
+            return timed("db sync", [sys.executable, "tools/db.py", "sync"], sync_budget)
+        except SystemExit as exc:
+            print(f"  db sync budget exhausted ({sync_budget}s): {exc}", flush=True)
+            return subprocess.CompletedProcess([], 1, "", str(exc))
+
+    sync = _db_sync()
+    # A failed sync leaves the just-installed units marked `asm`: the drain then files their
+    # manifest as "still pending", land_manifest reads `landed: []`, and the scoreboard misses
+    # the bytes until somebody runs the sync by hand. The write lock is held by other writers
+    # (factory workers, lanes, the MCP server), so a retry is the right response, not a warning.
+    for _attempt in range(1, 4):
+        if sync.returncode == 0:
+            break
+        print(f"  db sync failed (rc={sync.returncode}); retrying in 20s "
+              f"({_attempt}/3)", flush=True)
+        time.sleep(20)
+        sync = _db_sync()
     if sync.returncode != 0:
         # Silent sync failure is not allowed: the next chunk decides what may be deleted from
         # these statuses, so a stale database turns installed work into "a leftover to remove".
