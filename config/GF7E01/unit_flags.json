@@ -20825,6 +20825,15 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "m0:fn_4_3CE0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m0:fn_4_4050": [
   "-O4,p"
  ],
@@ -21667,6 +21676,13 @@
   "-sdata",
   "0",
   "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m2:fn_6_9954": [
+  "-O4,p",
+  "-sdata",
   "0",
   "-Cpp_exceptions",
   "off"
