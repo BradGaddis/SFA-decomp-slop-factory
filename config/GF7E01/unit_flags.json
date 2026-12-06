@@ -5015,6 +5015,7 @@
   "on"
  ],
  "auto_fn_80074BDC_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -33450,6 +33451,11 @@
  ],
  "main:auto_fn_80073084_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80074BDC_text": [
+  "-O2,p",
   "-Cpp_exceptions",
   "on"
  ],
