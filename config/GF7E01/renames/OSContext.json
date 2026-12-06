@@ -1,0 +1,9 @@
+{
+ "OSGetCurrentContext": "fn_8012F7D8",
+ "OSSaveContext": "fn_8012F7E4",
+ "OSGetStackPointer": "fn_8012F93C",
+ "OSSwitchFiber": "fn_8012F944",
+ "OSInitContext": "fn_8012F998",
+ "__cvt_fp2unsigned": "fn_801EFB1C",
+ "__RAS_OSDisableInterrupts_begin": "OSDisableInterrupts"
+}
