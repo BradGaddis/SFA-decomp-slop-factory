@@ -19410,6 +19410,11 @@
  "fn_8020077C": [
   "-O4,p"
  ],
+ "fn_80200828": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_8_10770": [
   "-O4,p",
   "-sdata",
@@ -40106,6 +40111,11 @@
  ],
  "main:fn_8020077C": [
   "-O4,p"
+ ],
+ "main:fn_80200828": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:gTRKInterruptVectorTable": [
   "-O4,p",
