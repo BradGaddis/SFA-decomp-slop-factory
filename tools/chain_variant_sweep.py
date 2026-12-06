@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -46,7 +47,25 @@ def _flags(raw) -> list[str]:
     return str(raw or "").split()
 
 
-def best_bodies(unit: str, limit: int = 1) -> list[tuple[str, str, list[str]]]:
+ASM_BODY = re.compile(r"^\s*(asm|__asm)\s+(void|u32|s32|f32|int)", re.M)
+
+
+def is_asm_body(path: str) -> bool:
+    """True when the body is an inline-asm transcription rather than real C.
+
+    A pure-C lane must never be handed one of these as its `best` body: an asm transcription
+    is byte-exact by construction, so it sorts first on (size_equal, seq) and the sweep would
+    report GATE-PASS for a body the installer refuses to credit (asm blocks may only be
+    installed when the original developers provably wrote them).  `--skip-asm` filters them so
+    the sweep walks the real C history behind them.
+    """
+    try:
+        return bool(ASM_BODY.search(Path(path).read_text(errors="replace")[:4000]))
+    except OSError:
+        return False
+
+
+def best_bodies(unit: str, limit: int = 1, skip_asm: bool = False) -> list[tuple[str, str, list[str]]]:
     """Up to `limit` stored bodies for the unit, best first, as (src, compiler, flags).
 
     One body is not the unit: a unit can carry hundreds of stored measurements, and the body
@@ -93,6 +112,8 @@ def best_bodies(unit: str, limit: int = 1) -> list[tuple[str, str, list[str]]]:
                     f.write_text(text)
                 src = str(f)
             seen.add(src)
+            if skip_asm and is_asm_body(src):
+                continue
             out.append((src, compiler or "GC/1.3", _flags(flags)))
             if len(out) >= max(1, limit):
                 break
@@ -109,6 +130,8 @@ def best_bodies(unit: str, limit: int = 1) -> list[tuple[str, str, list[str]]]:
             d = Path(tempfile.mkdtemp(prefix="chainvar-", dir=ROOT / "build" / "scratch"))
             f = d / ("body" + suffix)
             f.write_text(r.get("src") or "")
+            if skip_asm and is_asm_body(str(f)):
+                continue
             out.append((str(f), r.get("compiler") or "GC/1.3", _flags(r.get("flags"))))
     except Exception:  # noqa: BLE001 - no body is a normal answer
         pass
@@ -214,13 +237,17 @@ def _static_chains() -> dict[str, str]:
         out[f"pass{_n}_sym"] = out[f"pass{_n}"] + ",sym_size_fix"
     out["triple_pass"] = out["pass3"]
     # REPEATED ONE-WORD TRADES (measured on m3:fn_7_3458, lane w2_laneB).  `insdel_word` performs
-    # exactly one word insertion/deletion and then refuses, so a body owing N words can only be
-    # closed by calling it N times: m3:fn_7_3458 measured short by 3 and closed to seq 100 with
-    # "insdel_word,insdel_word,insdel_word,indexed_disp,reg_copy,reg_split".  Lanes had been
-    # discarding these bodies as "insdel refuses".  The tail (`indexed_disp,reg_copy,reg_split`)
-    # is the cheap recolour every such body needs afterwards, and the *_adopt form adds the
-    # relocation repair a moved word drops.  Pure insertions should prefer
-    # `w_ins_word_fix --max-ins N`, which does N at once (12-17 word insertions recorded).
+    # exactly one word insertion/deletion and then refuses, so a SIZE-EQUAL body owing N shape
+    # substitutions (one surplus + one missing word per pass) can only be closed by calling it N
+    # times: m3:fn_7_3458 measured short by 3 substitution pairs and closed to seq 100 with
+    # "insdel_word,insdel_word,insdel_word,indexed_disp,reg_copy,reg_split".
+    #
+    # WHAT THESE CHAINS CANNOT DO (defect #2808): insdel_word refuses when |retail_n - cand_n| > 1,
+    # so chaining it applies NOTHING to a body whose size is genuinely off by N. For a size gap use
+    # `w_ins_word_fix --max-ins N` (insertions, provably dead D-form writes only); a body N words
+    # TOO LONG has no fixer at all (w_del_word_fix does exactly one) and must be reduced in source.
+    # Offering these chains is still cheap - each pass exits immediately when its precondition is
+    # absent - but a lane must not read "insdel3 offered" as "a -3 body can be closed this way".
     for _n in (2, 3, 4, 5, 6):
         _ins = ",".join(["insdel_word"] * _n)
         out[f"insdel{_n}"] = f"{_ins},indexed_disp,reg_copy,reg_split"
@@ -306,7 +333,8 @@ def write_manifest_merged(path: Path, rows: list[dict]) -> None:
 
 def _sweep_one(unit, a, rows, skipped, tally, units, i):
     """Measure the unit's stored bodies under each chain; record rows/skips for the caller."""
-    bodies = best_bodies(unit, getattr(a, "bodies", 1))
+    bodies = best_bodies(unit, getattr(a, "bodies", 1),
+                         getattr(a, "skip_asm", False))
     if not bodies:
         skipped.append({"unit": unit, "why": "no stored body"})
         return
@@ -381,6 +409,10 @@ def main(argv: list[str]) -> int:
     # rows (a 9-unit run reported rows:1 and the file held []).  Default to a per-run file.
     ap.add_argument("--manifest", default="",
                     help="output manifest (default scratch/manifests/chain_variant.<pid>.json)")
+    ap.add_argument("--skip-asm", action="store_true", dest="skip_asm",
+                    help="ignore inline-asm transcriptions when picking stored bodies (a "
+                         "pure-C lane must not be handed an asm body, which is byte-exact by "
+                         "construction and sorts first on size_equal/seq)")
     ap.add_argument("--bodies", type=int, default=1,
                     help="stored bodies to try per unit (default 1: the best)")
     ap.add_argument("--all", action="store_true", dest="try_all",

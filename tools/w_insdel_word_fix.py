@@ -562,8 +562,20 @@ def _main_impl(argv: list[str]) -> int:
     if gap not in (-1, 0, 1):
         # `cw`/`rw` are assigned below this check, so the old message raised
         # UnboundLocalError instead of explaining the refusal (lane139 #358).
+        #
+        # DEFECT #2808: the old message named the delta but not the route, so lanes chained this
+        # fixer N times against a real N-word gap and nothing applied (each run refuses here).
+        # Name the direction and the tool that CAN do it, or that none can.
+        if gap > 0:
+            route = (f"the candidate is {gap} word(s) SHORT: use `w_ins_word_fix --max-ins {gap}` "
+                     f"(it inserts only provably dead D-form writes), or author the missing "
+                     f"statement in source")
+        else:
+            route = (f"the candidate is {-gap} word(s) TOO LONG: no fixer deletes more than one "
+                     f"word, so the surplus must be removed in SOURCE (the usual cause is a block "
+                     f"or loop the lift emitted twice)")
         print(f"w_insdel_word_fix: candidate {ct['size'] // 4} vs retail {rt['size'] // 4} "
-              f"words (delta {-gap:+d}); this fixer handles one word of difference",
+              f"words (delta {-gap:+d}); this fixer handles one word of difference - {route}",
               file=sys.stderr)
         return 1
     cw = INS.words(cand, ct)
