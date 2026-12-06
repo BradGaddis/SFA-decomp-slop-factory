@@ -35,6 +35,17 @@ import paths
 ROOT = paths.ROOT
 
 
+def suggest_fixers(name: str, catalogue, n: int = 3) -> list[str]:
+    """Closest registered fixer names to a misspelled/inverted name (defect #1815).
+
+    Kept standalone so the regression check can exercise it without a compile. The caller
+    reports the names but never runs them on the lane's behalf: choosing a fixer is a
+    decision, and a silent substitution would hide the original typo.
+    """
+    import difflib  # noqa: PLC0415
+    return difflib.get_close_matches(name.split()[0], list(catalogue), n=n, cutoff=0.6)
+
+
 # --------------------------------------------------------------------------- helpers
 
 def _resolve(unit: str):
@@ -479,9 +490,18 @@ def fixer_fanout(unit: str, src: str | None = None, text: str | None = None,
     unknown = [f for f in requested if f.split()[0] not in FIXERS]
     if not names:
         names = planned or list(FIXERS)[:min(12, len(FIXERS))]
-    rows = [{"fixer": f, "ok": False, "ran": False,
-             "error": ("not a registered fixer: the name is not in the fixer catalogue, so it "
-                       "never ran")} for f in unknown]
+    # DEFECT #1815: an unknown name returned only "not a registered fixer", so a plausible
+    # inversion like `shape_store_save` gave no route to the registered `store_save_shape`.
+    # Name the closest catalogue entries in the same row the lane already reads; do not guess
+    # by running them - the caller still chooses which fixer to try.
+    rows = []
+    for f in unknown:
+        msg = "not a registered fixer: the name is not in the fixer catalogue, so it never ran"
+        close = suggest_fixers(f, FIXERS)
+        if close:
+            msg += f"; closest registered name(s): {', '.join(close)}"
+        rows.append({"fixer": f, "ok": False, "ran": False, "error": msg,
+                     "suggestions": close})
     for f in names[:max(1, min(len(names), 40))]:
         try:
             chain = post_chain(full, str(path), fixes=[f], compiler=comp, flags=fl)

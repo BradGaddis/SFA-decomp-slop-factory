@@ -29,7 +29,8 @@ import match as M  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def apply_post(obj: Path, retail: Path, spec: str) -> None:
+def apply_post(obj: Path, retail: Path, spec: str, module: str = "main",
+               name: str = "") -> None:
     """Run a canonical post chain on the built object before disassembling it.
 
     Without this, the only fast word-by-word view of a body could not show the object the post
@@ -41,6 +42,18 @@ def apply_post(obj: Path, retail: Path, spec: str) -> None:
     import sys as _sys  # noqa: PLC0415
     _sys.path.insert(0, str(ROOT / "tools" / "mcp"))
     from handlers.protofast import CANONICAL_ORDER, FIXERS  # noqa: PLC0415
+    # DEFECT #1817: body_measure records its post as a RAW shell chain
+    # (`$python tools/post_step.py --name ... && ...`), not as fixer names. Splitting that on
+    # the fixer-name grammar made every segment "not a registered fixer", so this listing
+    # could never show the object a lane actually measured. Run raw chains through the same
+    # retarget + ninja-shell path prepare_candidate uses, on the staged object only.
+    if spec.lstrip().startswith(("$python", "python")) or "post_step.py" in spec:
+        from handlers.lanes import _ninja_shell, _retarget_post  # noqa: PLC0415
+        cmd = _ninja_shell(_retarget_post(spec.strip(), module, name, obj, retail))
+        r = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=ROOT)
+        tail = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-1:] or [""]
+        print(f"asm_side: post raw chain: rc {r.returncode} {tail[0][:160]}", file=sys.stderr)
+        return
     _segs = [x.strip() for x in re.split(r"[,+]|&&", spec) if x.strip()]
     # `--post all` is the spelling every sibling tool accepts; here it fell through to the
     # "not a registered fixer" message because `all` is not a fixer NAME (lane217 #658).
@@ -121,6 +134,36 @@ def disasm(obj: Path) -> list[tuple[int, str]]:
 
 
 
+def _align(want: list[tuple[int, str]], got: list[tuple[int, str]]) -> list[tuple[str, int, str, str]]:
+    """LCS-align two disassemblies into display rows.
+
+    `(mark, retail_addr, retail_insn, candidate_insn)`; a gap is rendered as `-`/`+` with an
+    empty opposite side so a shifted block no longer pairs unrelated words (defect #1836).
+    """
+    import difflib  # noqa: PLC0415
+    want_i = [x[1] for x in want]
+    got_i = [x[1] for x in got]
+    out: list[tuple[str, int, str, str]] = []
+    sm = difflib.SequenceMatcher(a=want_i, b=got_i, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for k in range(i2 - i1):
+                out.append((" ", want[i1 + k][0], want_i[i1 + k], got_i[j1 + k]))
+        elif tag == "replace":
+            for k in range(max(i2 - i1, j2 - j1)):
+                a = want[i1 + k] if i1 + k < i2 else None
+                b = got[j1 + k] if j1 + k < j2 else None
+                out.append(("!", a[0] if a else 0,
+                            a[1] if a else "<none>", b if b else "<none>"))
+        elif tag == "delete":  # present in retail, missing from the candidate
+            for k in range(i1, i2):
+                out.append(("-", want[k][0], want[k][1], "<missing>"))
+        else:  # insert: extra instruction in the candidate
+            for k in range(j1, j2):
+                out.append(("+", 0, "<none>", got[k][1]))
+    return out
+
+
 def _join_dash_flags(argv: list[str], names=("--flags",)) -> list[str]:
     """Rewrite `--flags -O4,p` to `--flags=-O4,p` before argparse sees it.
 
@@ -182,35 +225,36 @@ def main(argv: list[str]) -> int:
         print(log[-2000:])
         return 2
     if args.post:
-        apply_post(obj, p["retail"], args.post)
+        apply_post(obj, p["retail"], args.post, module, unit)
     want = disasm(p["retail"])
     got = disasm(obj)
-    diffs = 0
-    rows = max(len(want), len(got))
+    # DEFECT #1836: zip-by-index paired every instruction AFTER a shifted block with an
+    # unrelated one, so a 97 % sequence-aligned body read as a wall of differences. Align the
+    # two streams with difflib (the same LCS insn_seq uses), pair equal runs and mark gaps as
+    # insertions/deletions instead of pretending the streams stayed in lockstep.
+    aligned = _align(want, got)
+    diffs = sum(1 for row in aligned if row[0] != " ")
+    rows = len(aligned)
     shown = set()
-    for i in range(rows):
-        same = (i < len(want) and i < len(got) and want[i][1] == got[i][1])
-        if not same:
-            diffs += 1
+    for i, row in enumerate(aligned):
+        if row[0] != " ":
             for j in range(max(0, i - args.context), min(rows, i + args.context + 1)):
                 shown.add(j)
     print(f"{unit}  retail {len(want)} insns / candidate {len(got)} insns / "
-          f"{diffs} differing slots  ({compiler} {' '.join(flags)})")
+          f"{diffs} differing slots (aligned)  ({compiler} {' '.join(flags)})")
     emitted = 0
     # `--max 0` means "header only" (the count line above is the answer). Without this guard a
     # caller had to remember `--max 1` (lane251 #757).
     if args.max <= 0 and not args.context:
         shutil.rmtree(tmp, ignore_errors=True)
         return 0
-    for i in range(rows):
+    for i, row in enumerate(aligned):
         if shown and i not in shown:
             continue
         if not shown and emitted >= args.max:
             break
-        a = want[i] if i < len(want) else (0, "<none>")
-        b = got[i] if i < len(got) else (0, "<none>")
-        mark = " " if a[1] == b[1] else "!"
-        print(f"{mark} {a[0]:04X}  {a[1]:<34} | {b[1]}")
+        mark, addr, a_insn, b_insn = row
+        print(f"{mark} {addr:04X}  {a_insn:<34} | {b_insn}")
         emitted += 1
     shutil.rmtree(tmp, ignore_errors=True)
     return 0 if diffs == 0 else 1

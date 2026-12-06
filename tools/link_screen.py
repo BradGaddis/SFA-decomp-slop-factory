@@ -88,9 +88,25 @@ def _explain_image_mismatch(module: str, name: str, built: Path) -> str:
     addr = f" @0x{first['address']:08X}" if first["address"] is not None else ""
     owner = f" owner={','.join(first['units'])}" if first["units"] else ""
     blame = ""
-    if diff.get("candidate_owns_diff") is False:
+    # DEFECT #1834: with a section-table-only growth every byte run lands in the
+    # header/unmapped region, so the old line called a real candidate defect
+    # NOT-ATTRIBUTABLE. Name the grown section instead.
+    deltas = diff.get("section_size_deltas") or []
+    header = diff.get("header_field_deltas") or []
+    names = diff.get("symbol_name_deltas") or []
+    if diff.get("candidate_owns_diff") is False and deltas:
+        blame = " SECTION-GROWTH: " + ", ".join(
+            f"{d['name']}{d['delta']:+d}B" for d in deltas[:3])
+    elif diff.get("candidate_owns_diff") is False and header:
+        blame = " HEADER-FIELD: " + ", ".join(
+            f"{d['field']}{d['delta']:+d}" for d in header[:3])
+    elif diff.get("candidate_owns_diff") is False and names:
+        blame = " SYMBOL-NAME: " + ", ".join(
+            f"{d['candidate'] or '<none>'}->{d['retail'] or '<none>'}" for d in names[:2])
+    elif diff.get("candidate_owns_diff") is False:
         blame = " NOT-ATTRIBUTABLE: no differing byte is inside this unit"
-    return (f"image hash differs: {diff['total_diff_bytes']} B in {diff['total_runs']} run(s); "
+    run_bytes = diff.get("total_run_bytes", diff["total_diff_bytes"])
+    return (f"image hash differs: {run_bytes} B in {diff['total_runs']} run(s); "
             f"first +0x{first['offset']:X} {first['section']}"
             f"+0x{first['section_offset']:X}{addr}{owner}{blame}")
 
@@ -330,12 +346,28 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
         return sum(1 for line in proc.stdout.splitlines() if line.startswith("["))
 
     def build(module: str) -> str:
-        build_error["msg"] = ""
-        subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         target = _module_target(module)
-        proc = subprocess.run(["ninja", "-j3", target], cwd=ROOT, env=env,
-                              capture_output=True, text=True)
+        proc = None
+        for attempt in range(2):
+            build_error["msg"] = ""
+            subprocess.run([sys.executable, "configure.py"], cwd=ROOT,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            proc = subprocess.run(["ninja", "-j3", target], cwd=ROOT, env=env,
+                                  capture_output=True, text=True)
+            if proc.returncode == 0:
+                break
+            # A generator writing build.ninja while ninja reads it used to be reported as
+            # LINK-BAD with a different lexing line on each attempt (m8:fn_11_9AB8).
+            # Atomic writes fix the cause; one retry protects a screen that started during
+            # an overlapping configure. Anything else is a real build failure.
+            if attempt == 0 and "lexing error" in (proc.stdout + proc.stderr):
+                # Keep the exact manifest that ninja rejected; the epilogue regenerates a
+                # clean build.ninja, so without this copy the failing bytes are unrecoverable.
+                shutil.copy2(ROOT / "build.ninja",
+                             ROOT / "build" / "scratch" / "link_screen" / "lexing_build.ninja")
+                continue
+            break
+        assert proc is not None
         rc = proc.returncode
         # A failed build must never be read as a match: the target file may still be the
         # previous (retail-green) image. Fail loudly at the screen, not at the gate - and

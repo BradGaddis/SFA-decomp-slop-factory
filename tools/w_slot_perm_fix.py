@@ -99,6 +99,9 @@ def dform_access(word: int):
         return MEM_WIDTH[op], s16(word & 0xFFFF)
     if op in ADDR_OPS:
         return None, s16(word & 0xFFFF)
+    if op in (56, 60):
+        # psq_l/psq_st: 12-bit DQ in bits 2..13, byte displacement off rA
+        return 8, (word >> 2) & 0xFFF
     return None
 
 
@@ -158,8 +161,10 @@ def unmodeled_r1_refs(word: int) -> set[int] | None:
         if ((word & 0x7FE) >> 1) in INDEXED_R1:
             return None
         return set()
-    if op in (56, 57, 60, 61):
-        return None                 # psq_l*/psq_st*: base+W/I fields, not a plain slot
+    if op in (56, 60):
+        return {(word >> 2) & 0xFFF}   # psq_l/psq_st: fixed 12-bit DQ
+    if op in (57, 61):
+        return None                 # psq_lx/psq_stx: indexed, dynamic
     return set()
 
 
@@ -406,7 +411,10 @@ def main(argv: list[str]) -> int:
             continue
         disp = hit[1]
         if disp in fwd:
-            edited[i] = (w & ~0xFFFF) | (fwd[disp] & 0xFFFF)
+            if (w >> 26) in (56, 60):
+                edited[i] = (w & ~0x3FFC) | ((fwd[disp] & 0xFFF) << 2)
+            else:
+                edited[i] = (w & ~0xFFFF) | (fwd[disp] & 0xFFFF)
             moved += 1
 
     # A whole copy block can MOVE in the schedule while the slots stay a bijection (retail's
@@ -450,7 +458,10 @@ def main(argv: list[str]) -> int:
             for i, w in enumerate(edited):
                 h = dform_access(w)
                 if h is not None and h[1] in extra:
-                    edited[i] = (w & ~0xFFFF) | (extra[h[1]] & 0xFFFF)
+                    if (w >> 26) in (56, 60):
+                        edited[i] = (w & ~0x3FFC) | ((extra[h[1]] & 0xFFF) << 2)
+                    else:
+                        edited[i] = (w & ~0xFFFF) | (extra[h[1]] & 0xFFFF)
                     moved += 1
             for k, v in extra.items():
                 fwd.setdefault(k, v)

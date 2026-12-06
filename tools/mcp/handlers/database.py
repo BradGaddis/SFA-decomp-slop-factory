@@ -55,6 +55,27 @@ def _without_literals(sql: str) -> str:
     return "".join(out)
 
 
+def _sha1_only_scan_hint(statement: str) -> str:
+    """Explain the one query shape that cannot fit the db_query handler budget.
+
+    `w_cand_src` has ~406k rows and a (unit, sha1) primary key. A sha1-only predicate cannot
+    use that index; measured locally: 28 s in `execute`, 50 s in `fetchmany` for one 4 KB body.
+    Every caller that has a sha1 also has the unit (body_measure / candidate_frontier rows), so
+    the rewrite is always available.
+    """
+    scanned = _without_literals(statement).lower()
+    if "w_cand_src" not in scanned:
+        return ""
+    if re.search(r"\bsha1\s*=", scanned) and not re.search(r"\bunit\s*=", scanned):
+        return ("w_cand_src is keyed on (unit, sha1); a sha1-only predicate scans ~406k "
+                "bodies and exceeds the 30 s handler budget (measured: 28 s execute + 50 s "
+                "fetch for one 4 KB body). Add the leading key column: "
+                "SELECT src FROM w_cand_src WHERE unit='m10:fn_13_85E4' AND sha1='<sha>'. "
+                "The unit comes from the body_measure / candidate_frontier row that yielded "
+                "the sha1; an equivalent query with unit returns instantly.")
+    return ""
+
+
 def db_query(sql: str, limit: int = 200) -> dict:
     """Run one SELECT/WITH statement. Writes are refused, not attempted."""
     statement = sql.strip().rstrip(";")
@@ -74,6 +95,14 @@ def db_query(sql: str, limit: int = 200) -> dict:
     scanned = re.sub(r"^\s*pragma\s+\w+", " ", scanned, flags=re.IGNORECASE)
     if FORBIDDEN.search(scanned):
         raise ValueError("read-only tool: write/DDL keywords are not allowed")
+    # DEFECT #1814: w_cand_src's PRIMARY KEY is (unit, sha1), so `WHERE sha1='...'` cannot use
+    # it and scans 406k bodies with multi-KB `src` values: 28 s to execute and 50 s to fetch,
+    # past the 30 s MCP handler budget. The equivalent query WITH unit is instant. Fail before
+    # opening the connection, with the rewrite, instead of burning the budget and returning a
+    # transport timeout that looks like a locked database.
+    slow = _sha1_only_scan_hint(statement)
+    if slow:
+        raise ValueError(slow)
     if limit < 1 or limit > 5000:
         raise ValueError("limit must be between 1 and 5000")
     conn = db.connect()
@@ -270,7 +299,19 @@ def wave_findings(findings: list, wave: str = "") -> dict:
     """
     import time
 
-    con = _write_con()
+    # DEFECT #1813: under a running factory a writer can hold project.db past _write_con's
+    # 4 s busy window, and the whole wave report is lost on the first "database is locked".
+    # Retry with a growing busy window; a lock that survives all attempts still raises, so
+    # this never turns a write failure into a silent success.
+    con = None
+    for attempt in range(4):
+        try:
+            con = _write_con(busy_ms=4000 + attempt * 4000)
+            break
+        except Exception as _lock_exc:  # noqa: BLE001
+            if "locked" not in str(_lock_exc).lower() or attempt == 3:
+                raise
+            time.sleep(0.25 * (attempt + 1))
     ts = time.time()
     kept, skipped = 0, []
     per_unit: dict[str, int] = {}
@@ -318,7 +359,14 @@ def wave_findings(findings: list, wave: str = "") -> dict:
              source, wave, "mcp:wave_findings"))
         kept += 1
         per_unit[label] = per_unit.get(label, 0) + 1
-    con.commit()
+    for attempt in range(4):
+        try:
+            con.commit()
+            break
+        except Exception as _lock_exc:  # noqa: BLE001
+            if "locked" not in str(_lock_exc).lower() or attempt == 3:
+                raise
+            time.sleep(0.25 * (attempt + 1))
     total = con.execute("SELECT COUNT(*) FROM finding_unit").fetchone()[0]
     return {"recorded": kept, "skipped": skipped, "bags_total": total,
             "per_unit": per_unit, "wave": wave,

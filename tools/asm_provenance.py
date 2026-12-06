@@ -195,6 +195,14 @@ MSL_RUNTIME_ASM = (
     "__ptmf_test", "__ptmf_scall", "__ptmf_rcall", "__ptmf_cast", "__ptmf_clone",
 )
 
+#: Shipped-SDK routines whose published source writes the instruction stream through the SDK's
+#: own `asm` FIFO macros (`GX_WRITE_U8/U32/F32` in src/sdk/gx/__gx.h, which expand to `asm`).
+#: The function is C-shaped but the bytes the developers wrote are assembly macros, so the
+#: vendor provenance holds even though `sdk_defines` sees a C definition.
+VENDOR_ASM_MACRO_ROUTINES = (
+    "GXLoadPosMtxImm", "GXLoadNrmMtxImm",
+)
+
 
 def msl_blocks(unit: str, source: str | Path | None = None) -> list[str]:
     """asm blocks in this unit's source whose name is an MSL runtime helper."""
@@ -202,7 +210,8 @@ def msl_blocks(unit: str, source: str | Path | None = None) -> list[str]:
     if src is None or src.suffix == ".s":
         return []
     try:
-        return sorted(n for n, _pos in _source_blocks(src) if n in MSL_RUNTIME_ASM)
+        return sorted(n for n, _pos in _source_blocks(src)
+                      if n in MSL_RUNTIME_ASM or n in VENDOR_ASM_MACRO_ROUTINES)
     except Exception:  # noqa: BLE001
         return []
 
@@ -365,12 +374,33 @@ def sdk_asm_suffix(unit: str, source: str | Path | None = None) -> list[str]:
 #: Instructions MWCC cannot emit from any C construct. A source block containing one of these is
 #: assembly the developers had to write (or a vendor routine copied verbatim) - no C body can
 #: produce it, so the block cannot be a transcription of ordinary compiled code.
+#: Only PRIVILEGED/system instructions belong here. The paired-single family, lwzu/lbzux,
+#: dcbz/dcbt and the float/CR moves were listed as compiler-unreachable on the strength of a
+#: probe note, but the installed tree falsifies that: a 120-unit sample of matched units whose
+#: sources contain NO asm found 7 whose compiler objects carry psq_l/psq_st and lwzu
+#: (e.g. main:auto_fn_8006DAF8_text.c is 17 lines of plain C and its object opens with
+#: `psq_st f31,40(r1)`). Treating those opcodes as proof marked ordinary compiler output as
+#: hand-written assembly. Genuine asm must now stand on structural evidence (no CodeWarrior
+#: .comment stamp = assembler-produced, an assembler-only relocation, or shipped SDK asm
+#: source); this list is only the remaining system-instruction corroboration.
 ASM_ONLY_OPS = (
-    "mffs", "mtfsf", "mcrfs", "mfspr", "mtspr", "mfmsr", "mtmsr", "rfi", "twi", "tw", "mftb",
-    "dcbf", "dcbst", "dcbi", "icbi", "isync", "sync", "eieio", "dcbz", "tlbsync", "wrtee",
-    "wrteei", "mtdec", "mfdec", "psq_l", "psq_st", "ps_madds0", "ps_madds1", "ps_muls0",
-    "ps_muls1", "ps_add", "ps_sub", "ps_merge00", "ps_merge01", "ps_sum0", "ps_sel", "ps_neg",
-    "ps_abs", "ps_cmpu0", "ps_cmpo0",
+    "mfspr", "mtspr", "mfmsr", "mtmsr", "rfi", "twi", "tw", "mftb",
+    "dcbi", "icbi", "isync", "sync", "eieio", "tlbsync", "wrtee", "wrteei",
+    "mtdec", "mfdec",
+    # FPU control-register access (mffs/mtfsf/mcrfs). The SDK ships ReadFPSCR/WriteFPSCR as
+    # assembly because no plain C expression names FPSCR; keep these in the privileged family
+    # so those pre-existing units prove structurally.
+    "mffs", "mtfsf", "mcrfs",
+    # Paired-single ARITHMETIC is a different family from psq_l/psq_st. MWCC can emit the
+    # load/store pair for an f32 save (see main:auto_fn_8006DAF8_text's compiler-made
+    # prologue), but it exposes no vector type or intrinsic that produces ps_madds/ps_muls/
+    # ps_sum/ps_merge/ps_* arithmetic - the Dolphin SDK itself writes those routines in
+    # assembly (src/sdk/mtx/mtx.c). A block containing one of these is therefore assembly the
+    # authors had to write; psq_l/psq_st/psq_lu/psq_stu stay OUT of this list.
+    "ps_add", "ps_sub", "ps_mul", "ps_muls0", "ps_muls1", "ps_madd", "ps_madds0",
+    "ps_madds1", "ps_sum0", "ps_sum1", "ps_merge00", "ps_merge01", "ps_merge10",
+    "ps_merge11", "ps_neg", "ps_abs", "ps_div", "ps_sel", "ps_res", "ps_rsqrte",
+    "ps_cmpu0", "ps_cmpo0", "ps_cmpu1", "ps_cmpo1",
 )
 
 
@@ -566,6 +596,9 @@ def _block_proof(unit: str, block: dict, aliases: dict[str, str] | None = None) 
                            + ", ".join(sdk[:3]) + (")" if len(sdk) <= 3 else ", ...)"))
         if candidate in MSL_RUNTIME_ASM:
             reasons.append("MSL runtime assembly " + candidate)
+        if candidate in VENDOR_ASM_MACRO_ROUTINES:
+            reasons.append("shipped SDK writes " + candidate
+                           + " through its asm FIFO macros (src/sdk/gx/__gx.h)")
     tails = _sdk_suffixes(block["insns"])
     if tails:
         reasons.append("body is the dead tail of a shipped SDK asm block in " + ", ".join(tails))

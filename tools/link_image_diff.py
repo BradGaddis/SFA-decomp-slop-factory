@@ -25,6 +25,47 @@ ROOT = Path(__file__).resolve().parents[1]
 DOL_TEXT = [f"text{i}" for i in range(7)]
 DOL_DATA = [f"data{i}" for i in range(11)]
 
+# GameCube REL header words, in file order. A byte run in the header is otherwise anonymous,
+# so the diagnosis must say WHICH field moved (defect #1833).
+REL_HEADER_FIELDS = ("id", "next", "prev", "num_sections", "section_info_offset",
+                     "name_offset", "name_size", "version", "bss_size",
+                     "reloc_table_offset", "reloc_table_size",
+                     "import_table_offset", "import_table_size")
+
+
+def _header_deltas(raw_a: bytes, raw_b: bytes, module: str) -> list[dict]:
+    """Per-field REL header differences; a header byte run belongs to one of these words."""
+    if module == "main":  # the DOL header is addresses/sizes, not named metadata fields
+        return []
+    out = []
+    for i, field in enumerate(REL_HEADER_FIELDS):
+        off = 4 * i
+        if off + 4 > min(len(raw_a), len(raw_b)):
+            break
+        a = struct.unpack_from(">I", raw_a, off)[0]
+        b = struct.unpack_from(">I", raw_b, off)[0]
+        if a != b:
+            out.append({"field": field, "offset": off, "candidate": a,
+                        "retail": b, "delta": a - b})
+    return out
+
+
+def _symbol_name_at(raw: bytes, off: int) -> str:
+    """Printable identifier surrounding `off`, for attributing a symtab/strtab byte run."""
+    lo = max(0, off - 40)
+    hi = min(len(raw), off + 40)
+    chunk = raw[lo:hi]
+    start = off - lo
+    while start > 0 and 32 <= chunk[start - 1] < 127:
+        start -= 1
+    end = start
+    while end < len(chunk) and 32 <= chunk[end] < 127:
+        end += 1
+    token = chunk[start:end].decode("latin-1").strip()
+    if not 4 <= len(token) <= 80 or not any(c in token for c in "_."):
+        return ""
+    return token
+
 
 def _elf_sections(path: Path) -> list[dict]:
     """Allocatable sections of a big-endian ELF32 object, in section-header order.
@@ -207,6 +248,40 @@ def diff_images(candidate: Path, retail: Path, module: str, limit: int = 12,
     raw_a = cand.read_bytes()
     raw_b = ret.read_bytes()
     runs, total_bytes, total_runs = _runs(raw_a, raw_b, layout, max(1, limit))
+    # DEFECT #1834: an image can grow with NO differing byte inside any function. An empty
+    # allocatable section in the candidate object still has a sh_addralign; the linker rounds
+    # the aggregated output section up by that alignment, so the REL section table grows and
+    # every byte run lands in the header/unmapped region. Compare the two section tables by
+    # index (the same order `rel_layout` names them) so the drift has a section name.
+    section_deltas: list[dict] = []
+    try:
+        cand_layout = (dol_layout(cand) if module == "main" else rel_layout(cand, plf))
+        for i, cs in enumerate(cand_layout["sections"]):
+            if i >= len(layout["sections"]):
+                break
+            rs = layout["sections"][i]
+            delta = int(cs["size"]) - int(rs["size"])
+            if delta:
+                section_deltas.append({"index": i, "name": rs["name"],
+                                       "candidate": int(cs["size"]),
+                                       "retail": int(rs["size"]), "delta": delta})
+    except Exception:  # noqa: BLE001 - a diagnosis must survive a truncated/bad candidate
+        pass
+    # DEFECT #1833: a differing byte in the REL header/symbol string table is not inside any
+    # function range, but it can still be the candidate's (an STT_FILE name with a `.c` suffix
+    # shifts the string table). Name the header field and any identifier surrounding each
+    # metadata byte run before calling the refusal unattributable.
+    header_deltas = _header_deltas(raw_a, raw_b, module)
+    name_deltas: list[dict] = []
+    for off, _length in runs:
+        sec = _section_of(layout, off)
+        if sec is not None:
+            continue
+        a_name, b_name = _symbol_name_at(raw_a, off), _symbol_name_at(raw_b, off)
+        if a_name != b_name and (a_name or b_name):
+            name_deltas.append({"offset": off, "candidate": a_name, "retail": b_name})
+            if len(name_deltas) >= 6:
+                break
     ranges = (ranges_override if ranges_override is not None
               else (_owner_ranges(module) if with_owners else []))
     out_runs = []
@@ -242,23 +317,42 @@ def diff_images(candidate: Path, retail: Path, module: str, limit: int = 12,
             owns = any(r["address"] is not None
                        and any(a <= r["address"] < a + s for a, s, _u in mine)
                        for r in out_runs)
+    run_bytes = sum(length for _off, length in runs)
     return {"module": module, "candidate": str(cand), "retail": str(ret),
             "candidate_unit": candidate_unit, "candidate_owns_diff": owns,
+            "section_size_deltas": section_deltas,
+            "header_field_deltas": header_deltas,
+            "symbol_name_deltas": name_deltas,
             "candidate_size": len(raw_a), "retail_size": len(raw_b),
             "size_delta": len(raw_a) - len(raw_b), "layout": layout["kind"],
             "sections": [{k: v for k, v in s.items() if k != "nobits"}
                          for s in layout["sections"]],
+            # `total_diff_bytes` is FILE-LEVEL entropy between the two images, not the sum of
+            # the difference runs. Reporting it as the size of the unit's defect made a 15-byte
+            # tree-owned header drift look like 66 KB (defect #1764). The run sum is the number
+            # an operator should read; both are kept so existing callers do not break.
             "runs": out_runs, "total_diff_bytes": total_bytes,
+            "total_run_bytes": run_bytes,
             "total_runs": total_runs, "truncated": total_runs > len(out_runs)}
 
 
 def format_report(diff: dict) -> str:
+    run_bytes = diff.get("total_run_bytes", diff["total_diff_bytes"])
     lines = [f"image diff {diff['module']}: candidate {diff['candidate_size']} B vs retail "
              f"{diff['retail_size']} B (delta {diff['size_delta']:+d}); "
-             f"{diff['total_diff_bytes']} differing bytes in {diff['total_runs']} run(s)"]
+             f"{run_bytes} differing bytes in {diff['total_runs']} run(s)"]
     if diff["size_delta"]:
         lines.append(f"  SIZE: the built image is {abs(diff['size_delta'])} B "
                      f"{'larger' if diff['size_delta'] > 0 else 'smaller'} than retail")
+    for d in diff.get("section_size_deltas") or []:
+        lines.append(f"  SECTION: [{d['index']}] {d['name']} {d['candidate']} B vs retail "
+                     f"{d['retail']} B ({d['delta']:+d})")
+    for d in diff.get("header_field_deltas") or []:
+        lines.append(f"  HEADER: {d['field']}@0x{d['offset']:02X} {d['candidate']} vs retail "
+                     f"{d['retail']} ({d['delta']:+d})")
+    for d in diff.get("symbol_name_deltas") or []:
+        lines.append(f"  SYMBOL-NAME: +0x{d['offset']:X} candidate "
+                     f"{d['candidate'] or '<none>'} vs retail {d['retail'] or '<none>'}")
     for r in diff["runs"]:
         addr = f" @0x{r['address']:08X}" if r["address"] is not None else ""
         owner = (" owner=" + ",".join(r["units"])) if r["units"] else ""
@@ -273,6 +367,13 @@ def format_report(diff: dict) -> str:
         lines.append(f"  ATTRIBUTION: NONE of the differing bytes are inside "
                      f"{diff['candidate_unit']} - the image moved elsewhere in the tree, so "
                      f"this refusal is not the candidate's (rebuild the tree and re-screen)")
+        if diff.get("section_size_deltas"):
+            _names = ", ".join(f"{d['name']} ({d['delta']:+d} B)"
+                               for d in diff["section_size_deltas"][:4])
+            lines.append(f"  ATTRIBUTION (section table): {_names}; an empty allocatable "
+                         f"section in {diff['candidate_unit']}'s object with a larger "
+                         f"sh_addralign rounds the aggregated section up - inspect that "
+                         f"object's ELF section sizes/alignments")
     elif diff.get("candidate_unit") and owns is True:
         lines.append(f"  ATTRIBUTION: the differing bytes include {diff['candidate_unit']}'s "
                      f"own range")

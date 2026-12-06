@@ -73,9 +73,18 @@ def main(argv: list[str]) -> int:
         if rc != 0:
             tail = out.splitlines()[-1] if out else ""
             if any(m in out for m in DONE_MARKERS) or "multiset equals retail" in out:
+                break  # fixed point reached: every pair that could apply did
+            if applied > 0:
+                # DEFECT #1829: w_insdel_word_fix restores ONLY the last pair's bytes on
+                # refusal, so the pairs already applied are still in the object. Exiting 1
+                # here made prepare_candidate/ninja treat the whole avalanche as failed and
+                # skip the following fixers (reg_split/frame_pair), leaving a body that had
+                # really progressed measured as raw. A refusal after progress is a residual
+                # report, not a failure: fall through so the --then chain still runs.
+                print(f"w_insdel_avalanche: applied {applied} pair(s); remaining residual "
+                      f"(no further pair applies): {tail[:200]}", file=sys.stderr)
                 break
-            print(f"w_insdel_avalanche: stopping after {applied} pair(s): {tail[:200]}",
-                  file=sys.stderr)
+            print(f"w_insdel_avalanche: no pair applies: {tail[:200]}", file=sys.stderr)
             return 1
         applied += 1
         if dry:
@@ -96,6 +105,17 @@ def main(argv: list[str]) -> int:
         rc, out = run(parts[0], [*parts[1:], str(cand), str(retail)])
         print(out.splitlines()[-1] if out else f"{parts[0]}: no output")
         if rc != 0 and "--allow-fail" not in parts:
+            if applied > 0:
+                # DEFECT #1829 (second half): the --then handoff is a convenience, not the
+                # byte proof. reg_split legitimately refuses here while the last callee-save
+                # spill still needs w_frame_pair_fix/w_reg_copy LATER in the caller's chain;
+                # the `|| true` that lanes had to add to the avalanche segment existed only
+                # to survive this refusal. After real progress a downstream refusal is a
+                # residual report, so exit 0 and let the rest of the chain run.
+                print(f"w_insdel_avalanche: {parts[0]} refused after {applied} pair(s); "
+                      "leaving the residue to the rest of the caller's chain",
+                      file=sys.stderr)
+                return 0
             return 1
     return 0
 

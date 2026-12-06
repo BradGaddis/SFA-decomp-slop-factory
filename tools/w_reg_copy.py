@@ -153,16 +153,43 @@ def main(argv: list[str]) -> int:
         _structural = sum(_surplus_c.values()) + sum(_surplus_r.values())
         sm = _dl.SequenceMatcher(None, keys_c, keys_r, autojunk=False)
         paired = 0
+        pair_j: dict[int, int] = {}
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
             if tag == "equal":
                 for k in range(i2 - i1):
                     edits[i1 + k] = rw[j1 + k]
+                    pair_j[i1 + k] = j1 + k
                     paired += 1
             elif tag == "replace" and (i2 - i1) == (j2 - j1):
                 for k in range(i2 - i1):
                     if keys_c[i1 + k] == keys_r[j1 + k]:
                         edits[i1 + k] = rw[j1 + k]
+                        pair_j[i1 + k] = j1 + k
                         paired += 1
+        # DEFECT (mb01b:fn_15_2570): the alignment pairs on the REGISTER-FREE identity, so an
+        # `addi rD,rS,sym@l` address materialisation can pair with a different `addi ...,0`
+        # word that shares the immediate. Adopting retail's registers then rewrote a correct
+        # `addi r0,r3,fn_15_38E8@l` into `addi r4,r0,0` (li r4,0): the base moved off the
+        # symbol's `lis` and the linked address silently changed. A word that materialises an
+        # ADDR16 symbol may only be carried across when the paired retail word names the SAME
+        # symbol; otherwise leave it for the reorder fixer, which pairs on relocation identity
+        # and moves the whole materialisation with it.
+        _ADDR16 = {4, 5, 6}   # R_PPC_ADDR16_LO / _HI / _HA
+        cnames = [s["name"] for s in cand.symbols()]
+        rnames = [s["name"] for s in retail.symbols()]
+        crel = {(r["offset"] & ~3): (r["type"],
+                                    cnames[r["sym"]] if r["sym"] < len(cnames) else "")
+                for r in cand.relocs()}
+        rrel = {(r["offset"] & ~3): (r["type"],
+                                    rnames[r["sym"]] if r["sym"] < len(rnames) else "")
+                for r in retail.relocs()}
+        for i, j in pair_j.items():
+            ck = crel.get(i * 4)
+            if ck is not None and ck[0] in _ADDR16 and i != j and ck != rrel.get(j * 4):
+                # Only when the alignment MOVED the word: an i == j pair is already in retail's
+                # order and adopting its registers is exactly what the reorder fixer will then
+                # prove. A moved pair whose symbol disagrees is the corruption case above.
+                edits.pop(i, None)
         rewrites = sorted(edits)
         if not rewrites:
             print("w_reg_copy: no register-only word differs", file=sys.stderr)

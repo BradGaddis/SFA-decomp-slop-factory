@@ -339,9 +339,23 @@ def main(argv: list[str]) -> int:
         con.close()
     genuine = [r for r in rows if r["verdict"] == "genuine"]
     trans = [r for r in rows if r["verdict"] == "transcription"]
+    # A transcription on disk is a hard failure, and the exit status is its voice. This
+    # was computed only inside the human-readable branch, so `--json` (and an empty
+    # result) crashed with UnboundLocalError instead of reporting GENUINE/TRANSCRIPTION.
+    installed_trans = [r for r in trans if r.get("installed")]
     units = {r["unit"] for r in rows}
+    # A requested unit that resolves to zero blocks is a trap: an unattended provenance
+    # audit reads "no TRANSCRIPTION rows" as clean. Say it out loud and carry it in the
+    # JSON so a caller cannot mistake "not found" for "GENUINE".
+    warning = ""
+    if args.unit and not rows and not args.path and not args.scratch:
+        warning = (f"no asm block found for {args.unit}; pass --path <source> if the "
+                   f"body is not installed under that exact stem")
+        print(f"asm_adjudicate: {warning}", file=sys.stderr)
     if args.json:
-        print(json.dumps({"rows": rows, "action": act}, indent=1, default=str))
+        print(json.dumps({"rows": rows, "action": act,
+                          **({"warning": warning} if warning else {})},
+                         indent=1, default=str))
     else:
         print(f"asm adjudication: {len(rows)} block(s) in {len(units)} unit(s) "
               f"from {len({r['path'] for r in rows})} source(s)")

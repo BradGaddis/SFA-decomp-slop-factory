@@ -643,6 +643,14 @@ def _transplant_options(con: sqlite3.Connection, key: str) -> dict:
                       "python3 tools/twin_donor.py --units <module:unit> --max 6 and "
                       "python3 tools/twin_harvest.py --check (masks registers and branch "
                       "targets, so a one-predicate clone is found)")
+    elif open_twins:
+        # A solved donor does not erase the open twins: the caller still needs to know that
+        # one reconstruction installs for every member of the cluster. Without this branch
+        # the reason was empty as soon as a matched twin appeared, which hid the leverage
+        # and made the report state-dependent (m0/m2/mbg1 fn_20_8340).
+        reason = (f"{len(candidates)} MATCHED twin(s) have byte-identical .text; "
+                  f"{len(open_twins)} open twin(s) share it ({', '.join(open_twins[:4])}): "
+                  f"one reconstruction installs for all of them")
     return {"available": bool(candidates), "candidates": candidates[:6],
             "open_twins": open_twins[:8], "reason": reason}
 
@@ -834,7 +842,7 @@ def _fixers_in(text: str) -> set[str]:
     return out
 
 
-def fixer_yield(limit: int = 40) -> dict:
+def fixer_yield(limit: int = 40, units: list[str] | None = None) -> dict:
     """Measured association between a fixer and a better body.
 
     Method, stated so it is not mistaken for proof: `body_measure` keeps every measurement with
@@ -842,14 +850,29 @@ def fixer_yield(limit: int = 40) -> dict:
     one under a chain containing fixer X, the gain is the difference in `seq_exact`. A fixer
     with no such pair still shows how often it appears in a closed recipe, which is weaker
     evidence and is reported in its own field.
+
+    DEFECT #1900: `units` scopes the ledger scan to the units the caller is about to work on.
+    The unscoped form fetches all 1,348,649 `body_measure` rows into Python on every call;
+    `candidate_factory.priors()` called it once per wave for a 1-50 unit sweep.  Under a
+    concurrent lane's writes that fetch sat in `D folio_wait_bit_common` past a 75 s SIGKILL
+    guard and looked like a hung factory.  `unit` is the leading column of body_measure's
+    primary key, so a scoped fetch is indexed and touches only the caller's rows (1,270 rows
+    for the two worst units of auto164, against 1.35M for the whole ledger).
     """
     con = connect()
     try:
         # The unit join was an expression (`module||':'||name = bm.unit`) and its only selected
         # column, u.status, was never read: it re-evaluated the concatenation for every
         # body_measure x unit pair (82 s measured).  The ledger is one scan on its own.
-        rows = [dict(r) for r in con.execute(
-            "SELECT unit, post, seq_exact, size_equal, pct, ts FROM body_measure")]
+        sql = ("SELECT unit, post, seq_exact, size_equal, pct, ts FROM body_measure")
+        params: tuple = ()
+        if units is not None:
+            scope = [u for u in units if u]
+            if not scope:
+                return {"fixers": [], "count": 0, "method": "no units in scope"}
+            sql += " WHERE unit IN (%s)" % ",".join("?" * len(scope))
+            params = tuple(scope)
+        rows = [dict(r) for r in con.execute(sql, params)]
         recipes = _recipes()
         closed_fixers: dict[str, int] = {}
         for key, post in recipes.items():

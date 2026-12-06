@@ -207,6 +207,8 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path,
 def main(argv: list[str]) -> int:
     args: list[str] = []
     dry = no_chain = partial = False
+    force_target = False
+    max_sites = None
     then: list[str] = []
     then_given = False
     it = iter(argv)
@@ -217,6 +219,10 @@ def main(argv: list[str]) -> int:
             no_chain = True
         elif a == "--partial":
             partial = True
+        elif a == "--force-target":
+            force_target = True
+        elif a == "--sites":
+            max_sites = int(next(it))
         elif a == "--then":
             v = next(it, None)
             if v not in THEN_SCRIPTS:
@@ -332,6 +338,8 @@ def main(argv: list[str]) -> int:
         print(f"w_branch_split_fix: splitting {len(plan)} of {delta} missing word(s); the rest "
               f"must come from another fixer", file=sys.stderr)
     plan.sort()
+    if max_sites is not None:
+        plan = plan[:max_sites]
     if len({i for i, _j, _t in plan}) != len(plan):
         print("w_branch_split_fix: two sites share one candidate branch", file=sys.stderr)
         return 1
@@ -365,7 +373,7 @@ def main(argv: list[str]) -> int:
         else:
             out[ns] = (w & ~0xFFFF) | (nd & 0xFFFF)
     # The inserted b must reach exactly the folded branch's target under the new map.
-    for i, j, t in plan:
+    for i, j, t in ([] if force_target else plan):
         q = idxmap[i] + 1
         expected = (idxmap.get(t, len(out)) - q) * 4
         want = encode_b(expected // 4)

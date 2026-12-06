@@ -110,8 +110,13 @@ def gud(word: int) -> tuple[set[int], set[int]] | None:
 THEN_SCRIPTS = {
     "reg_split": ("w_reg_split_alias.py", ["--cmp-zero-any-reg"]),
     "addr_form_pre": ("w_addr_form_fix.py", []),
+    "addr_form_reorder": ("w_addr_form_fix.py", ["--allow-reorder"]),
     "addr_fold_pre": ("w_addr_fold.py", ["--pre-colour"]),
     "del_dup_const_pre": ("w_del_dup_const_fix.py", ["--pre-colour"]),
+    # A multi-base insertion can leave the same instruction multiset in a different
+    # ORDER; reg_split names that a transposition and refuses without a scheduler.
+    "sched_swap": ("w_sched_swap.py", ["--masked"]),
+    "sched_move": ("w_sched_move.py", ["--masked", "--partial"]),
 }
 
 

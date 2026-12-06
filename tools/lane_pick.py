@@ -89,8 +89,10 @@ def manifest_units(cut: float) -> set[str]:
 
 
 def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
-         allow_tu: bool = False, exclude_needs_tu: bool = False) -> dict:
+         allow_tu: bool = False, exclude_needs_tu: bool = False,
+         exclude: set[str] | None = None) -> dict:
     cut = time.time() - hours * 3600
+    explicit_exclude = {full("main", u.strip()) for u in (exclude or set()) if u.strip()}
     con = sqlite3.connect(DB)
     best = dict(con.execute(
         "select unit, max(folded_exact) from candidate "
@@ -143,6 +145,7 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
     busy = _manifest | claimed_recent | recent
     _pool = [u for u in open_units
              if u not in live and u not in denied and u not in busy
+             and u not in explicit_exclude
              and (allow_asm or u not in asm_only)
              and (allow_tu or u not in tu_units)
              and (not exclude_needs_tu or u not in needs_tu)]
@@ -153,6 +156,7 @@ def pick(count: int, hours: float, offset: int, allow_asm: bool = False,
         "ranked_total": len(ranked),
         "excluded": {"live_claims": len(live), "claimed_recent": len(claimed_recent),
                      "recent_findings": len(recent), "denied": len(denied),
+                     "explicit_excluded": len(explicit_exclude),
                      "manifest_units": len(_manifest),
                      "expired_claims": expired,
                      "silent_claims": silent,
@@ -205,6 +209,8 @@ def main(argv: list[str]) -> int:
                     help="drop `needs-tu` units (census label). NOT the default: it is a label, "
                          "not a gate - main:fn_801CD020 and main:fn_801CD17C both installed once "
                          "their source was self-contained. The real test is unit_sections.")
+    ap.add_argument("--exclude", default="", metavar="UNITS",
+                    help="comma-separated unit names to omit from this pick")
     ap.add_argument("--units-only", action="store_true",
                     help="print only the comma-joined unit list (for --units)")
     ap.add_argument("--claim", default=None, metavar="LANE",
@@ -214,7 +220,8 @@ def main(argv: list[str]) -> int:
     policy_n = _policy_units()
     count = a.count if a.count else policy_n
     report = pick(count, a.hours, a.offset, allow_asm=a.allow_asm,
-                  allow_tu=a.allow_tu, exclude_needs_tu=a.exclude_needs_tu)
+                  allow_tu=a.allow_tu, exclude_needs_tu=a.exclude_needs_tu,
+                  exclude=set(a.exclude.split(",")))
     report["units_per_lane_policy"] = policy_n
     if a.lane:
         report["lane"] = a.lane

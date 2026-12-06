@@ -252,6 +252,18 @@ def _static_chains() -> dict[str, str]:
         _ins = ",".join(["insdel_word"] * _n)
         out[f"insdel{_n}"] = f"{_ins},indexed_disp,reg_copy,reg_split"
         out[f"insdel{_n}_adopt"] = out[f"insdel{_n}"] + ",reloc_adopt_equal"
+    # THE BODY-ADOPT CLASS (measured, lane w2_laneA/final_b).  `w_body_adopt` adopts retail's
+    # schedule AND its register fields whenever the opcode multiset already matches, and it is
+    # the only fixer measured to take a C body from folded 87 to .text 100 in ONE step
+    # (main:auto_fn_8009A75C_text: 87.37 -> pct/seq/folded 100, "3 address-form operations
+    # differ, adopting retail's spelling").  It was absent from this ladder, so the sweep
+    # answered "no chain closes it" for bodies it closes.  body_adopt never moves relocations,
+    # so every variant after the bare one is a relocation/section repair.
+    out["body_adopt"] = "body_adopt"
+    out["body_adopt_reloc"] = "body_adopt,reloc_adopt_equal"
+    out["body_adopt_sec"] = "body_adopt,surplus_section,reloc_canon"
+    out["body_adopt_sym"] = "body_adopt,reloc_adopt_equal,sym_size_fix"
+    out["body_adopt_full"] = "body_adopt,reloc_adopt_equal,surplus_section,reloc_canon,sym_size_fix"
     return out
 
 

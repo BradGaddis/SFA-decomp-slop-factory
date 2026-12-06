@@ -3441,6 +3441,51 @@ def _corpus_bodies(unit: str, limit: int, seen: set[str],
     return out
 
 
+def _donor_source(con: sqlite3.Connection, donor: str) -> tuple[Path | None, str]:
+    """Resolve a donor unit's source file and return its text.
+
+    DEFECT #2273 (auto261_202740, 2026-12-04): the donor and twin materialisers looked for
+    `src/GF7E01/<name>.c` and nothing else.  The census records a module source at
+    `src/GF7E01/<module>/<name>.c` and a C++ unit at `.cp`, so 160 of the 205 `twin_proof`
+    donors named a file that does not exist and the transplant stage published nothing for
+    them.  `unit.c_path` is the authoritative location; the derived paths are fallbacks for
+    bodies that are not in the census yet.
+    """
+    module, _, name = donor.partition(":")
+    name = name or module
+    paths: list[str] = []
+    try:
+        row = con.execute(
+            "SELECT c_path FROM unit WHERE module=? AND name=?", (module, name)).fetchone()
+        if row and str(row[0] or "").strip():
+            paths.append(str(row[0]).strip())
+    except sqlite3.Error:
+        pass
+    for stem in (f"{module}/{name}", name):
+        for suf in (".c", ".cp", ".cpp"):
+            paths.append(f"src/GF7E01/{stem}{suf}")
+    for rel in paths:
+        p = Path(rel)
+        if not p.is_absolute():
+            p = ROOT / p
+        if p.is_file():
+            return p, p.read_text(errors="replace")
+    return None, ""
+
+
+def _rename_body(text: str, old: str, new: str) -> str:
+    """Rename a donor's defined symbol to the target unit's name.
+
+    DEFECT #2273: the materialisers carried `r"\\b"`, which is a regex for a literal
+    backslash followed by `b`, so the rename never matched and the object defined the
+    donor's symbol - `unit_sections` then refused the body for not defining the target.
+    """
+    if not old or not new or old == new:
+        return text
+    import re as _re  # noqa: PLC0415
+    return _re.sub(r"\b" + _re.escape(old) + r"\b", new, text)
+
+
 def acquire(unit: str, wave: str) -> list[dict]:
     """Materialise the best existing bodies, then generate one if there are none."""
     module, name = unit.split(":", 1)
@@ -3467,26 +3512,25 @@ def acquire(unit: str, wave: str) -> list[dict]:
     if os.environ.get("SFA_DONOR", "1") != "0":
         try:
             import donor_index as _DI  # noqa: PLC0415
-            import re as _re  # noqa: PLC0415
             _con = advisory_connect()
             try:
                 for donor, ov in _DI.donors_for(_con, unit, limit=3):
                     _, dname = donor.split(":", 1) if ":" in donor else ("", donor)
-                    sp = ROOT / "src" / "GF7E01" / f"{dname}.c"
-                    if not sp.is_file():
+                    sp, text = _donor_source(_con, donor)
+                    if sp is None or not text.strip():
                         continue
-                    text = sp.read_text(errors="replace")
                     # rename the donor's defined function to the target's name
-                    text = _re.sub(r"\\b" + _re.escape(dname) + r"\\b", name, text)
-                    text = text.rstrip() + "\\n"
+                    text = _rename_body(text, dname, name)
+                    text = text.rstrip() + "\n"
+                    suffix = sp.suffix if sp.suffix in (".c", ".cp", ".cpp", ".cc") else ".c"
                     sha = _sha(text)
                     if sha in seen:
                         continue
                     seen.add(sha)
-                    out.append({"text": text, "suffix": ".c", "kind": "donor",
+                    out.append({"text": text, "suffix": suffix, "kind": "donor",
                                 "compiler": None, "flags": None, "score": 0.0,
                                 "sha1": sha,
-                                "path": str(_write(wave, module, name, text, ".c"))})
+                                "path": str(_write(wave, module, name, text, suffix))})
             finally:
                 _con.close()
         except Exception:  # noqa: BLE001
@@ -3501,19 +3545,22 @@ def acquire(unit: str, wave: str) -> list[dict]:
             try:
                 for donor in _TP.donors_for(_con, unit):
                     _, dname = donor.split(":", 1) if ":" in donor else ("", donor)
-                    sp = ROOT / "src" / "GF7E01" / f"{dname}.c"
-                    if not sp.is_file():
+                    sp, text = _donor_source(_con, donor)
+                    if sp is None or not text.strip():
                         continue
-                    text = sp.read_text(errors="replace").rstrip() + "\\n"
+                    # The proof is that the BYTES match; the object still has to define the
+                    # TARGET's symbol, so the donor's name is renamed exactly as in C1.
+                    text = _rename_body(text, dname, name)
+                    text = text.rstrip() + "\n"
+                    suffix = sp.suffix if sp.suffix in (".c", ".cp", ".cpp", ".cc") else ".c"
                     sha = _sha(text)
                     if sha in seen:
                         continue
                     seen.add(sha)
-                    out.append({"text": text, "suffix": ".c", "kind": "twin",
+                    out.append({"text": text, "suffix": suffix, "kind": "twin",
                                 "compiler": None, "flags": None, "score": 0.0,
                                 "sha1": sha,
-                                "path": str(_write(wave, module, name, text,
-                                                   ".c"))})
+                                "path": str(_write(wave, module, name, text, suffix))})
             finally:
                 _con.close()
         except Exception:  # noqa: BLE001 - twin proof is advisory
@@ -3528,17 +3575,26 @@ def acquire(unit: str, wave: str) -> list[dict]:
                 for r in _BC.corpus_for(_con, unit, CORPUS_BODIES):
                     if (r.get("sha1") or "") in seen:
                         continue
-                    p = r.get("path") or ""
-                    if not p or not Path(p).is_file():
+                    p = Path(r.get("path") or "")
+                    if not p.is_absolute():
+                        p = ROOT / p
+                    if not p.is_file():
                         continue
-                    seen.add(r["sha1"])
-                    text = Path(p).read_text(errors="replace").rstrip() + "\\n"
-                    out.append({"text": text, "suffix": Path(p).suffix or ".c",
+                    # DEFECT #2273: `+ "\\n"` appended a literal backslash and `n`; every
+                    # materialised corpus body then failed with "Error: " at its last line
+                    # (probe: main:auto_fn_800ED048_text corpus built=False, fixed=True
+                    # [1,0,18.02,41.28]).  A real newline is what the compiler needs.
+                    text = p.read_text(errors="replace").rstrip() + "\n"
+                    suffix = p.suffix or ".c"
+                    sha = _sha(text)
+                    if sha in seen:
+                        continue
+                    seen.add(sha)
+                    out.append({"text": text, "suffix": suffix,
                                 "kind": "corpus", "compiler": r.get("compiler"),
                                 "flags": (r.get("flags") or "").split() or None,
-                                "score": 0.0, "sha1": r["sha1"],
-                                "path": str(_write(wave, module, name, text,
-                                                   Path(p).suffix or ".c"))})
+                                "score": 0.0, "sha1": sha,
+                                "path": str(_write(wave, module, name, text, suffix))})
                     _bc_done = True
             finally:
                 _con.close()

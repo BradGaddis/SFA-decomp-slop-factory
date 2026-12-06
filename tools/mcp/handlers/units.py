@@ -350,34 +350,64 @@ def unit_build_flags(unit: str) -> dict:
         # the recipe the project intends.
         try:
             import handlers.lanes as _L  # noqa: PLC0415
+
+            def _tokens(value) -> list[str]:
+                if isinstance(value, str):
+                    try:
+                        return [str(t) for t in _json.loads(value)]
+                    except ValueError:
+                        return value.split()
+                return [str(t) for t in (value or [])]
+
+            def _opt_off(toks: list[str]) -> bool:
+                return any(t == "-opt" and i + 1 < len(toks) and toks[i + 1] == "off"
+                           for i, t in enumerate(toks))
+
+            # Resolve the raw REGISTRATION before asking resolve_recipe. For an open unit
+            # resolve_recipe deliberately DROPS a registered `-opt off` and substitutes the
+            # optimiser-on flags (defect #875), so looking only at its answer made every
+            # placeholder look like a real recipe and sent lanes off with a `would_use` that
+            # the build will never use (`unit_build_flags` reported placeholder=False for
+            # all 28 registered `-opt off` units). The registered tokens are the fact this
+            # tool exists to report; the resolved ones stay for comparison.
+            registered = _tokens(uf.get(f"{module}:{name}") or uf.get(name))
             comp, fl = _L.resolve_recipe(module, name, None, None)
             _, _, posts = _L._conf()
             post = posts.get(f"{module}:{name}") or posts.get(name) or ""
-            placeholder = any(fl[i] == "-opt" and i + 1 < len(fl) and fl[i + 1] == "off"
-                              for i in range(len(fl)))
+            placeholder = _opt_off(registered) or _opt_off(fl)
             sibling = None
             if placeholder:
                 # `-opt off` is a placeholder recipe for an unreconstructed asm unit: nothing
                 # can ever match it (m9:fn_12_C5E0 compiles to 1090 words under it instead of
                 # 926). Offer the module's real recipe instead of a dead end.
                 try:
-                    _, flags_map = _L._conf()[0], _L._conf()[1]
-                    picks: dict[str, int] = {}
-                    for key, value in (flags_map or {}).items():
-                        if not key.startswith(f"{module}:") and key not in {
-                                u for u in ()}:
+                    import sqlite3 as _sqs  # noqa: PLC0415
+                    _cs = _sqs.connect(paths.ROOT / "scratch" / "data" / "project.db", timeout=30)
+                    try:
+                        own_names = {r[0] for r in _cs.execute(
+                            "SELECT name FROM unit WHERE module=?", (module,))}
+                    finally:
+                        _cs.close()
+                except Exception:  # noqa: BLE001 - the split is optional evidence
+                    own_names = {name}
+                picks: dict[tuple, int] = {}
+                for key, value in (uf or {}).items():
+                    # Both spellings are live: install_units writes `module:stem`, configure
+                    # writes a bare stem. A bare key only counts when this module owns it.
+                    if ":" in key:
+                        kmod, _, kname = key.rpartition(":")
+                        if kmod != module or kname not in own_names:
                             continue
-                        toks = json.loads(value) if isinstance(value, str) else list(value or [])
-                        if any(toks[i] == "-opt" and i + 1 < len(toks) and toks[i + 1] == "off"
-                               for i in range(len(toks))):
-                            continue
-                        stem = tuple(toks)
-                        picks[stem] = picks.get(stem, 0) + 1
-                    if picks:
-                        best = max(picks, key=picks.get)
-                        sibling = {"flags": list(best), "used_by": picks[best]}
-                except Exception:  # noqa: BLE001 - the suggestion is optional
-                    sibling = None
+                    elif key not in own_names:
+                        continue
+                    toks = _tokens(value)
+                    if not toks or _opt_off(toks):
+                        continue
+                    stem = tuple(toks)
+                    picks[stem] = picks.get(stem, 0) + 1
+                if picks:
+                    best = max(picks, key=picks.get)
+                    sibling = {"flags": list(best), "used_by": picks[best]}
             observed = None
             try:
                 import sqlite3 as _sq  # noqa: PLC0415
@@ -405,6 +435,7 @@ def unit_build_flags(unit: str) -> dict:
                                "no compile rule yet (unit not installed); the build will use "
                                "the registered recipe"),
                     "placeholder_recipe": bool(placeholder),
+                    "registered_flags": registered,
                     "compiler": comp, "flags": fl, "post": post,
                     "would_use": None if placeholder else
                                  {"compiler": comp, "flags": fl, "post": post,
@@ -1072,6 +1103,28 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             diff.append(f"{key} {av[1]} B vs retail {bv[1]} B")
         elif av[2] != bv[2]:
             diff.append(f"{key} contents differ")
+    # DEFECT #1513: section CONTENTS are not section LAYOUT. install_units hard-drops a
+    # candidate whose type/flags/align/entsize differ from retail: a -func_align 8 recipe
+    # gave .text align 8 where every retail split object is align 4, the linker inserted
+    # padding BEFORE the section, and 550,679 bytes of main.dol moved while every section
+    # still compared byte-equal. Mirror that gate here so a lane sees the blocker where it
+    # can still change the recipe, not after a 100%/reloc-equal object reaches the drain.
+    layout_hard: list[str] = []
+    try:
+        _rl = M.section_layout(retail)
+        _cl = M.section_layout(cand)
+    except Exception:  # noqa: BLE001 - a layout read that fails cannot be a pass
+        _rl = _cl = {}
+    for _name in sorted(_rl):
+        _got = _cl.get(_name)
+        if _got is None:
+            continue  # already reported as missing above
+        _want = _rl[_name]
+        if (_got[0] != _want[0] or sorted(_got[1]) != sorted(_want[1])
+                or _got[3] != _want[3] or _got[4] != _want[4]):
+            layout_hard.append(
+                f"{_name} layout {_got[0]}/{_got[1]}/align {_got[3]}/entsize {_got[4]} "
+                f"vs retail {_want[0]}/{_want[1]}/align {_want[3]}/entsize {_want[4]}")
     score = out.get("score") or {}
     post_ok = bool(out.get("post_ok", True))
     cpp = out.get("cpp_mode") or {}
@@ -1109,6 +1162,9 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     # is the step that makes some units exact, and scoring the object without it measured a
     # different object than an install would build (match_score already folded post_ok in).
     verdict = "sections match" if not diff else "; ".join(diff[:4])
+    if layout_hard:
+        verdict = ("section LAYOUT differs from retail: " + "; ".join(layout_hard[:4])
+                   + (" | " + verdict if diff else ""))
     # Retail owning extab/extabindex while the candidate owns NEITHER is a SPELLING fact, not
     # something a fixer can repair: extab_len only resizes an existing section and
     # local_sym_alias only renames its symbols. The same body compiled as .c (or a .cp that
@@ -1118,12 +1174,15 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     _etab_missing = any(str(d).startswith(("extab not in candidate",
                                           "extabindex not in candidate")) for d in diff)
     if _etab_missing:
-        _lang = str((out.get("cpp_mode") or {}).get("language") or "")
+        # DEFECT #1569: cpp_mode's `language` read "c++" even for a .c file here, so the
+        # parenthetical sent lanes looking for a C++ construct that was not in their source.
+        # The actionable fact is the SUPPLIED FILE's extension, not a compiler label.
+        _suffix = Path(source).suffix.lower() or ".c"
         verdict += (" | retail owns extab/extabindex and the candidate emits none: that is the "
                     "SPELLING - the C spelling of the same body emits the pair. extab_len "
                     "only resizes an existing section and local_sym_alias only renames its "
                     "symbols, so neither can create it"
-                    + (f" (this body compiled as {_lang})" if _lang else ""))
+                    + f" (this body was supplied as {_suffix})")
     if not post_ok:
         verdict = "post chain failed: " + (out.get("post_log") or "").strip()[-300:]
     # Section equality cannot see symbol linkage. A .cp body without extern "C" defines a
@@ -1217,7 +1276,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
     # `image=true` asks for the image proof, so its ABSENCE is not a pass: a red baseline or a
     # crash left image_safe null while ok stayed true, and lane4 read that as evidence of a
     # match (it had to gate on image_safe explicitly to be safe).
-    ok = (bool(score.get("ok")) and post_ok and not missing
+    ok = (bool(score.get("ok")) and post_ok and not missing and not layout_hard
           and not sym_hard and (image_safe is not False)
           and (image_safe is True if image else True))
     if image and image_safe is None:
@@ -1322,6 +1381,7 @@ def unit_sections(unit: str, source: str | None = None, compiler: str | None = N
             **({"post_steps": out["post_steps"]} if out.get("post_steps") else {}),
             "reloc_equal": score.get("reloc_equal"),
             "sections_match": not diff, "section_diff": diff,
+            "layout_diff": layout_hard,
             # A PASSING verification returned only `section_diff: []`, so the audit could not
             # say WHICH sections were compared (lane211 #640). List every section both sides
             # own with its sizes and status, pass or fail.

@@ -73,6 +73,11 @@ def branch_disp(word: int) -> int:
 
 def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
+    # A body can be TWO coalesced copies short (m9:fn_12_F560 has retail 23 `mr` against a
+    # candidate 21).  The insertion gap, the branch rebase and the ELF rewrite are identical
+    # for each copy, so the caller may run this fixer once per owed copy with this flag; the
+    # default stays "exactly one" so every other unit keeps its strict precondition.
+    multi = "--allow-multiple" in argv
     args = [a for a in argv if not a.startswith("--")]
     if len(args) < 2:
         sys.exit("usage: w_mr_copy_insert.py <candidate.o> <retail.o> [--dry-run]")
@@ -96,7 +101,7 @@ def main(argv: list[str]) -> int:
         return 1
     cmr = [i for i, w in enumerate(cw) if is_mr(w)]
     rmr = [i for i, w in enumerate(rw) if is_mr(w)]
-    if len(rmr) != len(cmr) + 1:
+    if len(rmr) != len(cmr) + 1 and not (multi and len(rmr) > len(cmr)):
         print(f"w_mr_copy_insert: retail has {len(rmr)} `mr`, candidate {len(cmr)}; "
               "this fixer inserts exactly one", file=sys.stderr)
         return 1

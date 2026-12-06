@@ -1042,7 +1042,6 @@ def generate_build_ninja(
                 "cflags": cflags_str,
                 "basedir": os.path.dirname(obj.src_obj_path),
                 "basefile": obj.src_obj_path.with_suffix(""),
-                "postprocess": obj.options.get("postprocess") or "",
             }
 
             if obj.options["shift_jis"] and obj.options["extab_padding"] is not None:
@@ -1069,6 +1068,10 @@ def generate_build_ninja(
                 implicit=build_implcit,
                 order_only="pre-compile",
             )
+            # A post chain can carry a long quoted Python program; wrapping would drop
+            # spaces at the break points and change the program that actually runs.
+            n.variable("postprocess", obj.options.get("postprocess") or "",
+                       indent=1, nowrap=True)
 
             # Add ctx build rule
             if obj.ctx_path is not None:
@@ -1557,9 +1560,13 @@ def generate_build_ninja(
     else:
         n.default(build_config_path)
 
-    # Write build.ninja
-    with open("build.ninja", "w", encoding="utf-8") as f:
+    # Write build.ninja atomically. ninja's generator edge can invoke configure.py while
+    # another process is reading the manifest; a non-atomic truncate produced transient
+    # "build.ninja:<line>: lexing error" failures in the image proof (m8:fn_11_9AB8).
+    tmp = Path(f"build.ninja.tmp.{os.getpid()}")
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write(out.getvalue())
+    os.replace(tmp, "build.ninja")
     out.close()
 
 

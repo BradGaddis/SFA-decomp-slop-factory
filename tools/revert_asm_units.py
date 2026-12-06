@@ -45,12 +45,20 @@ def score() -> tuple[int, int]:
     return matched or 0, total or 0
 
 
-def targets() -> list[tuple[str, Path]]:
-    """In-tree units whose asm triage says illegitimate, with the source that carries them."""
-    con = sqlite3.connect(f"file:{PROJ}?mode=ro", uri=True)
-    rows = list(con.execute(
-        "select distinct unit from asm_triage where verdict='illegitimate' and line>0"))
-    con.close()
+def targets(units: list[str] | None = None) -> list[tuple[str, Path]]:
+    """In-tree units whose asm triage says illegitimate, with the source that carries them.
+
+    `units` reverts an explicit list instead of the asm_triage table: the triage scan only
+    matches `fn_<retail-addr>` bodies, so named `asm void <name>` transcriptions (the main-
+    executable psq wave) never entered it and had to be passed by name.
+    """
+    if units:
+        rows = [(u,) for u in units]
+    else:
+        con = sqlite3.connect(f"file:{PROJ}?mode=ro", uri=True)
+        rows = list(con.execute(
+            "select distinct unit from asm_triage where verdict='illegitimate' and line>0"))
+        con.close()
     out = []
     for (unit,) in rows:
         module, _, stem = unit.rpartition(":")
@@ -89,9 +97,12 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--units", default="",
+                    help="comma-separated module:unit list to revert instead of asm_triage")
     a = ap.parse_args(argv)
 
-    todo = targets()
+    explicit = [u.strip() for u in a.units.split(",") if u.strip()]
+    todo = targets(explicit or None)
     matched, total = score()
     print(f"{len(todo)} unit(s) to revert; tree now {matched:,} / {total:,} = {100*matched/total:.2f}%")
     for unit, p in todo:
@@ -119,6 +130,19 @@ def main(argv: list[str]) -> int:
         return 1
     subprocess.run([sys.executable, "tools/db.py", "sync"], cwd=str(ROOT),
                    capture_output=True, text=True)
+    # Commit the deletions. `integrate.py` has a safety net that restores any tracked-but-
+    # deleted src/ path after a drain (it once saved five installed sources from an unstage
+    # bug). An intentional revert leaves exactly that shape, so a later drain resurrected all
+    # 39 reverted sources and re-marked them matched. Recording the deletion in git makes the
+    # revert part of the tree instead of an accident waiting to be undone.
+    paths = [str(orig.relative_to(ROOT)) for orig, _dest in moved]
+    if paths:
+        subprocess.run(["git", "add", "--", *paths], cwd=str(ROOT),
+                       capture_output=True, text=True)
+        subprocess.run(["git", "commit", "-m",
+                        f"revert: remove {len(paths)} unproven asm source(s)",
+                        "--", *paths], cwd=str(ROOT), capture_output=True, text=True)
+        print(f"committed the removal of {len(paths)} source(s)")
     matched2, total2 = score()
     print(f"tree now {matched2:,} / {total2:,} = {100*matched2/total2:.2f}% "
           f"({matched2 - matched:+,} B)")

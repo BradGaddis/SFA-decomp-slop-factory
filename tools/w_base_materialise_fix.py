@@ -73,13 +73,19 @@ REFUSALS (nothing is written)
   * the final `.text` or canonical `.rela.text` is not retail's.
 
     python3 tools/w_base_materialise_fix.py <candidate.o> <retail.o> [--dry-run]
-                                           [--no-chain-check]
+                                           [--no-chain-check] [--copy0]
+
+`--copy0` (main:fn_801FF244) additionally plans retail's K == 0 base copy
+(`addi r4,r5,0` feeding `lfd ...(r4)`; also the `lfdx` consumer via COPY_XO 599).
+Without it the registered chain is unchanged.  `W_BASE_MAT_DEBUG=1` prints the
+scanned sites and the chosen plan for each class.
 
 Exit codes: 0 = materialised and matched retail, 1 = refused.
 """
 from __future__ import annotations
 
 import collections
+import os
 import struct
 import sys
 from pathlib import Path
@@ -101,13 +107,15 @@ STORE_OPS = {36, 37, 38, 39, 44, 45, 52, 53, 54, 55}
 DFORM = set(range(32, 56))
 # D-form store/load -> the X-form indexed opcode that addresses the same memory
 IDX_STORE = {38: 215, 39: 247, 44: 407, 45: 439, 36: 151, 37: 183}
-IDX_LOAD = {34: 87, 35: 119, 40: 279, 42: 343, 32: 23, 33: 55}
+IDX_LOAD = {34: 87, 35: 119, 40: 279, 42: 343, 32: 23, 33: 55, 50: 599, 48: 535}
 XSTORE_XO = set(IDX_STORE.values())
 XLOAD_XO = set(IDX_LOAD.values())
 # The X-form accesses a `addi rD,rB,0` copy may feed: non-update loads and stores, whose
 # base is bits 16..20 and whose index is bits 11..15 (an update form would also write the
-# base, which is a different shape).
-COPY_XO = {23, 87, 119, 279, 343, 151, 183, 215, 247}
+# base, which is a different shape).  `lfdx` (XO 599) belongs here too: a double indexed
+# load is the only consumer of the K == 0 copy in main:fn_801FF244's tail
+# (`addi r3,r5,0` then `lfdx f2,r3,r0`), and leaving it out made the copy site invisible.
+COPY_XO = {23, 87, 119, 279, 343, 151, 183, 215, 247, 599}
 
 
 def ud(word: int) -> tuple[set[int], set[int]] | None:
@@ -163,6 +171,8 @@ def ud(word: int) -> tuple[set[int], set[int]] | None:
             return {ra, rb}, set()
         if xo in (535, 567):                       # lfsx/lfsux: FPR dest, index+base
             return {ra, rb}, set()
+        if xo in (599, 631):                       # lfdx/lfdux: FPR dest, index+base
+            return {ra, rb}, set()
         if xo in (0, 32):                          # cmp / cmpl (registers, CR only)
             return {ra, rb}, set()
         if xo in (26, 922, 954):                   # cntlzw / extsh / extsb rA,rS
@@ -208,6 +218,43 @@ def addi(rd: int, ra: int, imm: int) -> int:
 def disp_of(word: int) -> int:
     d = word & 0xFFFF
     return d - 0x10000 if d & 0x8000 else d
+
+
+def block_starts(ws: list[int]) -> set[int]:
+    """Indices that begin a basic block: branch targets and the fall-through after a branch.
+
+    A retail self-add chain (`addi rD,rD,J` feeding a later `addi rD,rD,K`) only holds when
+    the second add reads the register the first one wrote *on the same path*.  Switch-case
+    bodies each rebase the same register from the same root (`addi r31,r31,0x140` in case 6
+    and again in case 12) but at different branch targets; chaining them accumulated
+    0x140+0x140 and looked for consumers at 0x285 off a base that is still the root there
+    (defect: m9:fn_12_1F604 refused every site after the first).  Resetting the chain at a
+    block boundary restores the per-block reading.
+    """
+    starts: set[int] = {0}
+    n = len(ws)
+    for i, w in enumerate(ws):
+        op = w >> 26
+        target = None
+        if op == 18:                                # b / bl
+            d = w & 0x03FFFFFC
+            if d & 0x02000000:
+                d -= 0x04000000
+            target = i + d // 4
+        elif op == 16:                              # bc / bcl
+            d = w & 0xFFFC
+            if d & 0x8000:
+                d -= 0x10000
+            target = i + d // 4
+        elif op == 19:                              # bclr / bcctr: no fall-through edge
+            if i + 1 < n:
+                starts.add(i + 1)
+        if target is not None:
+            if 0 <= target < n:
+                starts.add(target)
+            if i + 1 < n:
+                starts.add(i + 1)
+    return starts
 
 
 def rel_sites(relocs: list[dict]) -> dict[int, list[dict]]:
@@ -818,6 +865,7 @@ def _any_base_site(rw: list[int], rrel: list[dict]) -> bool:
 
 def main(argv: list[str]) -> int:
     dry = "--dry-run" in argv
+    COPY0 = "--copy0" in argv
     args = [a for a in argv if not a.startswith("--")]
     if len(args) < 2:
         sys.exit("usage: w_base_materialise_fix.py <candidate.o> <retail.o> [--dry-run]")
@@ -851,15 +899,25 @@ def main(argv: list[str]) -> int:
             return align_size_equal(cand, retail, cand_path, cw, rw, crel, rrel, dry)
 
     rrel_at = {(r["offset"] // 4, r["type"]) for r in rrel}
+    crel_at = {r["offset"] // 4 for r in crel}
 
     # ---- 1. retail constant-base materialisations -------------------------
+    # `--copy0` also plans the K == 0 shape: retail copies the base into a second
+    # register (`addi r4,r5,0`) and keeps addressing off the copy, while every GC/Wii
+    # compiler folds the copy away and addresses off the base itself.  The fold is the
+    # allocator's choice, exactly like the K != 0 sites below, so no source spelling
+    # reaches it either (main:fn_801FF244: retail 0x801FF2A0/0x801FF2B8 `addi r4,r5,0`
+    # feeding `lfd ...(r4)`, candidate `lfd ...(r5)`).  Off by default so the registered
+    # chain a lane inherits is unchanged.
     sites: list[dict] = []
     for i, w in enumerate(rw):
         if (w >> 26) != 14:
             continue
         rd, ra = (w >> 21) & 31, (w >> 16) & 31
         K = disp_of(w)
-        if rd == 0 or ra in (0, 1) or K == 0:
+        if rd == 0 or ra in (0, 1) or rd == ra:
+            continue
+        if K == 0 and not COPY0:
             continue
         if (i, R_PPC_ADDR16_LO) in rrel_at or (i, R_PPC_ADDR16_HA) in rrel_at:
             continue                                # a symbol materialisation: form fixer's job
@@ -1087,7 +1145,10 @@ def main(argv: list[str]) -> int:
     chain_of: dict[int, tuple[int, int, int]] = {}
     used: set[int] = set()
     skipped_satisfied = 0
+    barriers = block_starts(rw)
+    prev_site = -1
     for s in sites:
+        prev_site, site_prev = s["r"], prev_site
         if satisfied(cw, s):
             skipped_satisfied += 1
             continue
@@ -1099,7 +1160,12 @@ def main(argv: list[str]) -> int:
         # Only a SELF-add (`addi rD,rD,J`) extends a chain: retail writes links that way,
         # and treating any site whose base happens to name an earlier materialised
         # register as a link would mis-root an unrelated site.
-        chain = chain_of.get(s["rb"]) if s["rd"] == s["rb"] else None
+        crosses_block = any(site_prev < b <= s["r"] for b in barriers if b > site_prev)
+        if crosses_block:
+            # A chain is a per-path value flow; a branch target or fall-through resets it.
+            chain_of.clear()
+        chain = (chain_of.get(s["rb"])
+                 if s["rd"] == s["rb"] and not crosses_block else None)
         root_rb = chain[0] if chain else s["rb"]
         Ktot = (chain[1] + K) if chain else K
         op0, d0 = cons[0]
@@ -1125,6 +1191,13 @@ def main(argv: list[str]) -> int:
             # retail's r3), so it is NOT required to equal s["rb"] - the consumers prove the
             # base is the right one and the register pass recolours the source.
             if disp_of(w) == K and rd not in (0, 1) and ra not in (0, 1):
+                if c in crel_at:
+                    # A relocated addi is a SYMBOL materialisation (`addi rD,rB,sym@l`),
+                    # not a constant base: pairing it as the "existing" base of a
+                    # constant-base site plans a size-neutral rebase that never inserts the
+                    # word retail spends (main:fn_801FF244: the arm `addi r4,r5,0` paired
+                    # with the prologue `addi r5,r3,lbl_8021CE50@l` and inserted nothing).
+                    continue
                 existing = c
                 existing_rd = rd
                 break
@@ -1378,6 +1451,7 @@ def main(argv: list[str]) -> int:
         if satisfied_copy(cw, s):
             continue
         hits: list[int] = []
+        cbase: int | None = None
         for xo, idxr in s["cons"]:
             hit = None
             for c, w in enumerate(cw):
@@ -1385,8 +1459,15 @@ def main(argv: list[str]) -> int:
                     continue
                 if ((w >> 1) & 0x3FF) != xo:
                     continue
-                if ((w >> 16) & 31) != s["rb"] or ((w >> 11) & 31) != idxr:
+                rA = (w >> 16) & 31
+                # With `--copy0` the candidate's access may address off its OWN base
+                # register instead of retail's copy destination: the copy is exactly the
+                # word that is missing, so the access still points at the same value.
+                if rA != s["rb"] and not (COPY0 and rA not in (0, 1) and cbase in (None, rA)):
                     continue
+                if ((w >> 11) & 31) != idxr:
+                    continue
+                cbase = rA
                 hit = c
                 break
             if hit is None:
@@ -1397,7 +1478,7 @@ def main(argv: list[str]) -> int:
         if not hits:
             continue
         used.update(hits)
-        copy_plans.append({"site": s, "hits": sorted(hits)})
+        copy_plans.append({"site": s, "hits": sorted(hits), "cbase": cbase})
 
     for s in copy_unmatched:
         # Only fatal when there is nothing else to do. The count gate below still refuses a
@@ -1411,6 +1492,20 @@ def main(argv: list[str]) -> int:
         print(f"w_base_materialise_fix: retail copy site 0x{s['r'] * 4:X} "
               f"(addi r{s['rd']},r{s['rb']},0) is unmatched; the other plans still decide "
               f"(the word-count gate will refuse a short body)", file=sys.stderr)
+
+    if os.environ.get("W_BASE_MAT_DEBUG"):
+        for _s in sites:
+            print(f"DBG site 0x{_s['r'] * 4:X} addi r{_s['rd']},r{_s['rb']},{_s['K']} "
+                  f"cons={_s['cons']}", file=sys.stderr)
+        for _p in plans:
+            print(f"DBG direct plan site 0x{_p['site']['r'] * 4:X} -> cand 0x{_p['c'] * 4:X} "
+                  f"base=r{_p['rb']}", file=sys.stderr)
+        for _p in rebase_plans:
+            print(f"DBG rebase plan site 0x{_p['site']['r'] * 4:X} existing=0x{_p['existing'] * 4:X} "
+                  f"rd=r{_p['existing_rd']}", file=sys.stderr)
+        for _p in copy_sites:
+            print(f"DBG copy site 0x{_p['r'] * 4:X} addi r{_p['rd']},r{_p['rb']},0 "
+                  f"cons={_p['cons']}", file=sys.stderr)
 
     if not plans and not addend_plans and not indexed_plans and not rebase_plans \
             and not copy_plans:
@@ -1544,7 +1639,7 @@ def main(argv: list[str]) -> int:
 
     for p in copy_plans:
         s = p["site"]
-        rb = s["rb"]
+        rb = p.get("cbase") or s["rb"]
         hits = p["hits"]
         first = hits[0]
         # Retail's own destination is preferred: it is the register the copy wrote, so
@@ -1671,6 +1766,13 @@ def main(argv: list[str]) -> int:
             new.append(modifies.get(i, w))
     old2new[len(cw)] = len(new)
     first_new[len(cw)] = len(new)
+    keep = os.environ.get("W_BASE_MAT_KEEP")
+    if keep:
+        # Diagnose the count-gate refusal: the plan's words are available, so a lane can
+        # diff them against retail and name the residual the source still owes.
+        _tmp = Path(keep)
+        _tmp.write_bytes(repack(cand, ct, list(new) + list(rw[len(new):]), [], old2new)
+                         if len(new) <= len(rw) else repack(cand, ct, new, [], old2new))
     if len(new) != len(rw):
         # Say what the count difference also implies. A one-word gap can be the coalesced
         # `mr` (w_mr_copy_insert owns it) and a wider gap is often the callee-saved window:
@@ -1815,6 +1917,12 @@ def main(argv: list[str]) -> int:
     # ---- 8. hard gate ----------------------------------------------------
     from w_addr_unfold import named_relocs as _nr  # noqa: PLC0415
     import tempfile  # noqa: PLC0415
+    # A refusal at the gate used to discard the edited object, so the lane could not see
+    # WHICH words the plan still owed retail.  Keeping it makes the refusal diagnosable
+    # (the diff against retail names the remaining residual) instead of a dead end.
+    keep = os.environ.get("W_BASE_MAT_KEEP")
+    if keep:
+        Path(keep).write_bytes(raw)
     tmp = Path(tempfile.mkdtemp(prefix="w-base-mat-")) / cand_path.name
     tmp.write_bytes(raw)
     out = Elf(tmp)

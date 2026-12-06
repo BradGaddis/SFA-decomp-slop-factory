@@ -505,40 +505,69 @@ def _claimed_in_note(con) -> int:
     return int(match.group(1)) if match else 0
 
 
+def _tuple_best(rows: list[dict]) -> dict[str, tuple]:
+    """unit -> its best progress key among `rows` (the RUN table's ordering)."""
+    best: dict[str, tuple] = {}
+    for r in rows:
+        unit = r.get("unit")
+        if not unit:
+            continue
+        key = _run_key(r)
+        if unit not in best or key > best[unit]:
+            best[unit] = key
+    return best
+
+
 def _sweep_impact(con, wave: str) -> dict:
     """What this wave has actually moved: improved, closed, installable, first-measured.
 
-    IMPROVED is measured, not asserted: the unit's best `seq_exact` in this wave against its
-    best in any OTHER wave (`candidate_unit` makes that probe 18 ms, so it is safe on a
-    2-second refresh). CLOSED counts units the wave selected that are `matched` now - the
-    selection is drawn from `status='asm'`, so a matched row can only have landed during the
-    wave.
+    IMPROVED is the OBJECTIVE TUPLE (admissibility, size, bag, seq, folded), not `seq_exact`.
+    MEASURED 2026-12-04 (auto261_202013): main:fn_801D027C moved (0,0,84.50,84.50) ->
+    (1,0,45.28,79.18) - the size_equal half of the install tuple, the thing the factory
+    exists to find - and this pane reported `IMPROVED 0` while the RUN pane reported
+    `improved 1/7` about the same wave.  A seq-only comparison hides every size/bag gain
+    behind the seq loss that usually pays for it, and the sweep table is the one the
+    operator watches.  The gate that decides whether `--while-progress` continues
+    (`factory_loop.pass_progress`) already compares the tuple; this pane now uses the same
+    ordering, so the table and the loop cannot disagree about a wave.
     """
     if not wave:
         return {}
-    cand = _one(con, """
-        WITH w AS (SELECT unit, MAX(seq_exact) seq FROM candidate WHERE wave=? GROUP BY unit),
-             pre AS (SELECT unit, MAX(seq_exact) pre FROM candidate
-                     WHERE wave<>? AND unit IN (SELECT unit FROM w) GROUP BY unit)
-        SELECT COUNT(*) units,
-               SUM(CASE WHEN w.seq > COALESCE(p.pre,-1) + 0.005 THEN 1 ELSE 0 END) improved,
-               SUM(CASE WHEN p.pre IS NULL THEN 1 ELSE 0 END) first_measured
-        FROM w LEFT JOIN pre p ON p.unit=w.unit""", (wave, wave)) or {}
+    try:
+        rows = _rows(con, """
+            SELECT unit, wave, asm_block, size_equal, multiset_equal, seq_exact,
+                   folded_exact FROM candidate
+            WHERE wave=? OR (wave<>? AND unit IN (SELECT unit FROM candidate WHERE wave=?))""",
+                     (wave, wave, wave))
+    except sqlite3.Error:
+        rows = []
+    w_best = _tuple_best([r for r in rows if r.get("wave") == wave])
+    p_best = _tuple_best([r for r in rows if r.get("wave") != wave])
     # factory_loop does not append `candidate` rows while it works - it records stages in
-    # `factory_activity` - so IMPROVED/CLOSED read 0 for its whole pass even though units were
-    # being measured. Measure both and report whichever has seen more of this wave.
-    act = _one(con, """
-        WITH w AS (SELECT unit, MAX(seq_exact) seq, MIN(ts) first_ts FROM factory_activity
-                   WHERE wave=? GROUP BY unit),
-             pre AS (SELECT b.unit, MAX(b.seq_exact) pre FROM body_measure b
-                     WHERE b.unit IN (SELECT unit FROM w)
-                       AND b.ts < (SELECT MIN(first_ts) FROM w) GROUP BY b.unit)
-        SELECT COUNT(*) units,
-               SUM(CASE WHEN w.seq > COALESCE(p.pre,-1) + 0.005 THEN 1 ELSE 0 END) improved,
-               SUM(CASE WHEN p.pre IS NULL THEN 1 ELSE 0 END) first_measured
-        FROM w LEFT JOIN pre p ON p.unit=w.unit""", (wave,)) or {}
-    by_activity = int(act.get("units") or 0) > int(cand.get("units") or 0)
-    row = act if by_activity else cand
+    # `factory_activity` - so IMPROVED/CLOSED read 0 for a pass that is still running.
+    # Measure both and report whichever has seen more of this wave.
+    try:
+        act = _rows(con, "SELECT unit, size_equal, multiset_equal, seq_exact, folded_exact "
+                         "FROM factory_activity WHERE wave=?", (wave,))
+    except sqlite3.Error:
+        act = []
+    a_best = _tuple_best(act)
+    by_activity = len(a_best) > len(w_best)
+    if by_activity:
+        w_best = a_best
+        first = _one(con, "SELECT MIN(ts) ts FROM factory_activity WHERE wave=?", (wave,)) or {}
+        marks = ",".join("?" * len(a_best))
+        try:
+            before = _rows(con, "SELECT unit, asm_block, size_equal, multiset_equal, "
+                                "seq_exact, folded_exact FROM candidate "
+                                f"WHERE ts<? AND unit IN ({marks})",
+                           [float(first.get("ts") or 0.0), *a_best])
+        except sqlite3.Error:
+            before = []
+        p_best = _tuple_best(before)
+    units = len(w_best)
+    improved = sum(1 for u, k in w_best.items() if u in p_best and k > p_best[u])
+    first_measured = sum(1 for u in w_best if u not in p_best)
     table = "factory_activity" if by_activity else "candidate"
     closed = _one(con, f"""
         SELECT COUNT(*) n FROM (
@@ -550,9 +579,9 @@ def _sweep_impact(con, wave: str) -> dict:
                COUNT(DISTINCT CASE WHEN u.status!='matched' THEN c.unit END) open
         FROM candidate c JOIN unit u ON (u.module||':'||u.name)=c.unit
         WHERE c.wave=? AND c.installable=1""", (wave,)) or {}
-    return {"units": int(row.get("units") or 0),
-            "improved": int(row.get("improved") or 0),
-            "first_measured": int(row.get("first_measured") or 0),
+    return {"units": units,
+            "improved": improved,
+            "first_measured": first_measured,
             "closed": int(closed.get("n") or 0),
             "installable": int(inst.get("n") or 0),
             "installable_open": int(inst.get("open") or 0)}
@@ -592,7 +621,11 @@ def _sweep_cells(sw: dict, im: dict) -> list[str]:
         f"{sw.get('pct') or 0.0:.1f}%",
         f"{sw.get('rate_per_min') or 0.0:.1f}",
         _eta_text(sw.get("eta_s")),
-        str(im.get("improved", "-")),
+        # The denominator is part of the claim: `1/7` says the wave found one gain among
+        # seven measured units, where a bare `1` next to the SWEEP row's 79/79 read like a
+        # different population (defect: the row's finished count includes every unit measured
+        # since the pass started, while IMPROVED is measured over the pass's own units).
+        (f"{im.get('improved', 0)}/{im.get('units', 0)}" if im.get("units") else "-"),
         str(im.get("closed", "-")),
         # UTILITY, not throughput: units the wave MOVED per 100 it finished. A sweep that
         # finishes 1,000 units and moves none has a yield of 0 however fast it ran.

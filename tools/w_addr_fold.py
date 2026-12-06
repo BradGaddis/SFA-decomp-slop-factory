@@ -137,7 +137,7 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path) -> tuple[boo
         tmp.write_bytes(obj_bytes)
         argv = [sys.executable, str(Path(__file__).resolve().parent /
                                     "w_reg_split_alias.py"), str(tmp), str(retail_path),
-                "--cmp-zero-any-reg"]
+                "--cmp-zero-any-reg", "--allow-symbol-swap"]
         proc = subprocess.run(argv, capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             return False, ((proc.stdout or "") + (proc.stderr or "")).strip()

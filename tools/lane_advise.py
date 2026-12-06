@@ -244,9 +244,21 @@ def wall(unit: str, seq_exact: float | None = None) -> dict:
     import reuse  # noqa: PLC0415
     con = connect()
     try:
-        con.execute(LEVER_SCHEMA)
-        if con.execute("SELECT COUNT(*) FROM lever").fetchone()[0] == 0:
-            _seed(con)
+        # DEFECT #2240 (wall-lift-2239): `wall_advisor` is declared a READ, and it took 300 s
+        # per unit under a running factory.  Two causes, both removed here:
+        #   1. `con.execute(LEVER_SCHEMA)` + `_seed(con)` made an advisory call WRITE.  The
+        #      CREATE TABLE and the seed both queue behind the factory's writers; the seed
+        #      additionally rebuilt the whole lever table.  The table is now optional: if it
+        #      is absent the advice degrades to the wall map, and `lane_advise.py seed` (an
+        #      explicit operator command) is the only path that creates it.
+        #   2. `reuse.fixer_yield()` pulled every body_measure row into Python (1,348,649
+        #      rows, 113.5 s measured idle on 2026-11-30) to fill `yield_rows`, of which
+        #      only the handful of fixers in `reuse.WALL_FIXERS[wall]` is ever read.  That is
+        #      the same cost DEFECT #1900 already recorded for `priors()`.  `permute_effect`
+        #      is the aggregate the `_wall_units` handler uses for exactly this question and
+        #      answers in 0.01 s.
+        has_lever = bool(con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lever'").fetchone())
         row = con.execute("SELECT wall, classes, seq_exact, size_equal, next_action, best_ts "
                           "FROM reuse_index WHERE unit=?", (full,)).fetchone()
         # The index is a snapshot. A lane that measures a NEW body and then asks for advice
@@ -265,7 +277,7 @@ def wall(unit: str, seq_exact: float | None = None) -> dict:
         levers = [dict(r) for r in con.execute(
             "SELECT lever, tool, evidence_unit, closed_units, mean_seq_gain, source FROM lever "
             "WHERE wall=? ORDER BY closed_units DESC, mean_seq_gain DESC LIMIT 8",
-            (wall_name,))] if wall_name else []
+            (wall_name,))] if (wall_name and has_lever) else []
         for lev in levers:
             # A lever whose measured mean gain is negative is a REGRESSION on the units it
             # was measured on; presenting it as the next action sends a lane backwards.
@@ -274,16 +286,20 @@ def wall(unit: str, seq_exact: float | None = None) -> dict:
         levers.sort(key=lambda l: (l.get("regression"), -(l.get("closed_units") or 0),
                                    -(l.get("mean_seq_gain") or 0)))
         known = reuse.WALL_FIXERS.get(wall_name or "", [])
-        yield_rows = {r["fixer"]: r for r in reuse.fixer_yield()["fixers"]}
+        try:
+            yield_rows = {r["strategy"]: dict(r) for r in con.execute(
+                "SELECT strategy, SUM(fixed) AS fixed, SUM(broke) AS broke, "
+                "SUM(tries) AS tries FROM permute_effect GROUP BY strategy")}
+        except sqlite3.Error:
+            yield_rows = {}
         for fixer in known:
             if not any(l["lever"] == fixer for l in levers):
                 y = yield_rows.get(fixer) or {}
-                gain = y.get("mean_seq_gain")
                 levers.append({"lever": fixer, "tool": None, "evidence_unit": None,
-                               "closed_units": y.get("units_improved"),
-                               "mean_seq_gain": gain,
-                               "regression": bool(gain is not None and gain < 0),
-                               "source": "wall map"})
+                               "closed_units": (y.get("fixed") if y else None),
+                               "mean_seq_gain": None, "fixed": y.get("fixed"),
+                               "broke": y.get("broke"), "tries": y.get("tries"),
+                               "regression": False, "source": "permute_effect"})
         levers.sort(key=lambda l: (bool(l.get("regression")),
                                    -(l.get("closed_units") or 0),
                                    -(l.get("mean_seq_gain") or 0)))
@@ -291,20 +307,26 @@ def wall(unit: str, seq_exact: float | None = None) -> dict:
             "SELECT klass, claim, evidence, confidence, wave FROM finding_unit "
             "WHERE (module=? AND unit=?) OR (module=? AND unit='' AND klass=?) "
             "ORDER BY (unit=?) DESC, ts DESC LIMIT 4",
-            (module, name, module, (row["classes"] and "wall") or "wall",
+            (module, name, module, ((row and row["classes"]) and "wall") or "wall",
              full))]
         seq_measured = _best_seq(con, full)
+        # DEFECT #2240: this read used to sit AFTER `con.close()` for the 4-of-5 units whose
+        # wall is `no-compiling-body` - a ProgrammingError, not advice.  Read it while the
+        # connection is open, under the same guard as the caller below.
+        stored_body = None
+        if wall_name == "no-compiling-body" and not (seq_measured
+                                                     and (seq_measured.get("seq_exact") or 0) > 0):
+            try:
+                stored_body = con.execute("SELECT MAX(pct) FROM w_cand_src WHERE unit=?",
+                                          (full,)).fetchone()[0]
+            except sqlite3.Error:      # an absent cache table is not an error in advice
+                stored_body = None
     finally:
         con.close()
     advice = []
     if index_ts:
         advice.append(f"verdict source: reuse_index snapshot built at {index_ts:.0f}; "
                       f"run reuse_build after measuring a new body")
-    stored_body = None
-    if wall_name == "no-compiling-body" and not (seq_measured
-                                                 and (seq_measured.get("seq_exact") or 0) > 0):
-        stored_body = con.execute("SELECT MAX(pct) FROM w_cand_src WHERE unit=?",
-                                  (full,)).fetchone()[0]
     if (wall_name == "no-compiling-body" and
             ((seq_measured and (seq_measured.get("seq_exact") or 0) > 0)
              or (stored_body or 0) > 0)):
@@ -326,9 +348,18 @@ def wall(unit: str, seq_exact: float | None = None) -> dict:
         top = [l for l in levers if l.get("closed_units") and not l.get("regression")]
         if top:
             best = top[0]
-            advice.append(f"measured lever: {best['lever']} improved {best['closed_units']} "
-                          f"unit(s) (mean seq gain {best['mean_seq_gain']}); evidence "
-                          f"{best['evidence_unit']}")
+            if best.get("source") == "permute_effect":
+                # `permute_effect` counts fixed BODIES, not units; say so rather than
+                # dressing a strategy aggregate up as a measured per-unit gain.
+                advice.append(f"measured strategy: {best['lever']} fixed {best.get('fixed')} "
+                              f"bod(ies) and broke {best.get('broke')} of "
+                              f"{best.get('tries')} tries (permute_effect)")
+            else:
+                gain = best.get("mean_seq_gain")
+                advice.append(f"measured lever: {best['lever']} improved "
+                              f"{best['closed_units']} unit(s)"
+                              + (f" (mean seq gain {gain})" if gain is not None else "")
+                              + f"; evidence {best['evidence_unit']}")
     if wall_name == "instruction-placement":
         advice.append("order matters for a pool pair: objcopy rename the private symbol -> "
                       "reg_split -> pool_sym (pool_sym refuses while .text differs)")

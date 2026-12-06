@@ -693,11 +693,15 @@ def body_report(unit: str, src: str, compiler: str | None = None,
     obj_p, ret_p = out.pop("_obj", None), out.pop("_retail", None)
     if not out.get("built"):
         # A driver that parses the answer must not read a failed compile as a scored body
-        # (lane247 #742): say it failed, with the compiler's own message.
+        # (lane247 #742): say it failed, with the compiler's own message. Keep a SPECIFIC
+        # hint the compile path already attached (e.g. defect #1760's "__declspec(align) is
+        # GC/3.0a3-only"): overwriting it with the generic note hid the one actionable fix
+        # and sent lanes hunting a nonexistent source error.
+        _hint = out.get("hint") or ("the body did NOT compile, so there is no score: fix the "
+                                    "source error above - folded_exact/size are absent on purpose")
         return {"unit": unit, "built": False, "ok": False, "failed": True,
                 "error": (out.get("error") or "")[-1200:],
-                "hint": ("the body did NOT compile, so there is no score: fix the source "
-                         "error above - folded_exact/size are absent on purpose"),
+                "hint": _hint,
                 **({"notices": _lane_touch(lane)} if lane else {})}
     # Return the artefact. Without it a lane has to guess which `build/scratch/*/<unit>.o` is
     # its own and can disassemble another job's object (lane127 #311).
@@ -912,14 +916,20 @@ def asm_side(unit: str, src: str, compiler: str | None = None, flags=None,
                               "candidate; `@reloc(<symbol>)` is a relocated operand")}
 
 
-def word_repair_propose(unit: str, src: str, compiler: str | None = None,
+def word_repair_propose(unit: str, src: str | None = None, compiler: str | None = None,
                         flags=None, post: str = "", limit: int = 60,
-                        lane: str | None = None, diagnose: int = 0) -> dict:
+                        lane: str | None = None, diagnose: int = 0,
+                        source: str | None = None) -> dict:
     """Name the fixer class each differing word needs, or say 'new class' with the spec.
 
     Aligns candidate and retail on the register-folded stream first, so a relocated block
-    does not read as thousands of new instructions.
+    does not read as thousands of new instructions. DEFECT #1569: `src` is the spelling
+    here while most measurement tools take `source`; accept both so a copied call does not
+    cost a retry.
     """
+    src = source or src
+    if not src:
+        raise ValueError("word_repair_propose: pass src or source")
     fl = _flag_tokens(flags)
     out = _lab("word_repair_propose").propose(unit, src, compiler, fl, post,
                                               limit=limit, diagnose=diagnose)
@@ -1050,6 +1060,12 @@ _FIXER_NOTES = {
                     "explains, rebasing the crossed branches and shifting relocs/symbol "
                     "sizes, gated on the rest of the chain reproducing retail",
     "stb_index": "`add; stb` -> retail `addi; stbx`",
+    "store_save_shape": "adopt three allocator shapes in one gated plan: widen a "
+                        "callee-save `stmw/lmw` range one register (the extra register is "
+                        "dead in the candidate), convert an indexed `addi; stbX/lwzX` "
+                        "scratch-index access to retail's `add; stb/lwz K`, and fold an "
+                        "`addi sym@l` materialisation into the consumer load; gate on "
+                        "pool_externalize+order_adopt+reloc_adopt_equal reproducing retail",
     "stw_addr": "`addi; stwx` -> retail `add; stw` (word form of stb_index, plus the index shift it owned)",
     "lwz_addr": "`lwz` base materialisation -> retail split address",
     "zero_copy": "`li rD,0` -> retail `mr rD,rS` when rS is provably zero",
@@ -1089,6 +1105,11 @@ _FIXER_NOTES = {
     "del_dup_const": "delete redundant `li`/`lis` constant loads whose constant is still "
                      "live in another register, gated on the rest of the chain reproducing "
                      "retail",
+    "alloc_dup_del": "delete a WHOLE CLUSTER of allocator-duplicated constant loads (dead "
+                     "`li +-0x2000`, duplicate `lis rD,1`, a reload of a live constant) that "
+                     "the 1..2-word del_dup_const cannot reach, then run the schedule/colour "
+                     "fixers and reloc_adopt_equal; writes only when .text, relocations, "
+                     "sections and symbols all equal retail",
     "del_dup_const_pre": "reorder-tolerant twin of del_dup_const: align on the register-folded "
                          "stream, delete a `li`/`lis` that has no retail counterpart even when "
                          "the allocator's colouring moved the surrounding words, rewrite the "
@@ -1452,6 +1473,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     # should name it explicitly until it has closed more than one unit.
     "dead_arg_pair": ("w_dead_arg_pair.py", "cr"),
     "stb_index": ("w_stb_index_fix.py", "cr"),
+    "store_save_shape": ("w_shape_store_save.py", "cr"),
     "stw_addr": ("w_stw_addr_fix.py", "cr"),
     "lwz_addr": ("w_lwz_addr_fix.py", "cr"),
     "zero_copy": ("w_zero_copy_alias.py", "cr"),
@@ -1468,6 +1490,7 @@ FIXERS: dict[str, tuple[str, str]] = {
     "gap_trim": ("w_gap_trim_fix.py", "cr"),
     "del_dup_const": ("w_del_dup_const_fix.py", "cr"),
     "del_dup_const_pre": ("w_del_dup_const_fix.py", "cr", ["--pre-colour"]),
+    "alloc_dup_del": ("w_alloc_dup_del.py", "cr"),
     # Grow a leaf frame by one 8-byte temp slot when MWCC reused the fctiwz staging slot:
     # the gate proves the four differing words are the frame itself (lifted from
     # mbg2:fn_21_7CC0, whose 8-byte slot every archived compiler reuses). It is a no-op
@@ -1491,6 +1514,11 @@ FIXERS: dict[str, tuple[str, str]] = {
     "addr_fold_adopt": ("w_addr_fold.py", "cr"),
     "ins_word": ("w_ins_word_fix.py", "cr"),
     "insdel_word": ("w_insdel_word_fix.py", "cr"),
+    # The one insdel_word shape the callee-save guard refuses: a redundant overlapping
+    # `stmw`/`lmw` pair (a save range already covered by the next stmw) plus the matching
+    # missing compare. Two deletes and two inserts, size neutral; the following order_adopt
+    # + reg_split own the reorder/colouring. Built for mb10a:fn_18_22AC.
+    "frame_pair": ("w_frame_pair_fix.py", "cr"),
     "dup_const_split": ("w_dup_const_split_fix.py", "cr"),
     "addr_unfold": ("w_addr_unfold.py", "cr"),
     # Insert retail's `addi rD,rB,K` when the base is a REGISTER (no ADDR16_LO reloc), which
@@ -1517,6 +1545,14 @@ FIXERS: dict[str, tuple[str, str]] = {
     # the new base lands in a register the candidate never saved. It existed as a script and
     # was missing from this registry, so post_chain refused the name every lane tried.
     "reg_subobj": ("w_reg_subobj_fix.py", "cr"),
+    # The pair `reg_subobj`/`base_split` cannot cross: those fixers INSET a base and so
+    # require a SHORTER candidate, while a body that pays for its extra live values as
+    # individual `stw`/`lwz` words is LONGER than retail's `stmw`/`lmw` body. This one
+    # materialises the folded interior bases, folds the save run into retail's stmw/lmw,
+    # adopts the frame words, splits the fmt copy that makes the fifth save real, rewrites
+    # the cmp_zero pair, and follows the new size into .extab/.extabindex; it gates on
+    # order_adopt reproducing retail byte for byte. Closed main:tu_8009ECC8 (fn_8009F308).
+    "fold_grow": ("w_fold_grow.py", "cr"),
     # Lane9 built this for the 0x9C accessor family: MWCC fuses a swap that feeds a store
     # into one stwbrx; retail kept the four ops plus a plain stw. Narrow and gated on the
     # register-masked multiset; run it before the branch/register steps.
@@ -1538,6 +1574,18 @@ FIXERS: dict[str, tuple[str, str]] = {
     # value is metadata; with bytes and relocations already equal the retail offset is the
     # correct one. Very gated: alloc section bytes and relocations must be equal first.
     "sym_value_adopt": ("w_sym_value_adopt.py", "cr"),
+    # defect #1867: even with every section byte and relocation equal, dtk's retail
+    # object orders extab/extabindex before .text while MWCC puts .text first, so
+    # `st_shndx` still disagrees. This reorders the section header table and remaps
+    # indices only after proving the bytes and relocations are identical; it is a
+    # no-op on the overwhelmingly common case where the indices already match.
+    "section_index_adopt": ("w_section_index_adopt.py", "cr"),
+    # defect #1496/#1497: a fixer chain can leave .text/.extab bytes and every relocation equal
+    # to retail while a defined symbol's st_value/st_bind points the linker at the wrong offset
+    # (main:auto_fn_800C93A0_text: fn_800C93A0 @8, 672 DOL bytes shifted). This is the class-level
+    # backstop: when ALL section bytes and relocations already match, adopt retail's symbol
+    # metadata; otherwise it is a no-op that post_step skips.
+    "sym_meta_adopt": ("w_sym_meta_adopt.py", "cr"),
     # laneX: retail names a unit's exception-table blocks by address (`@etb_80005E28`,
     # `@eti_800098BC`) while MWCC emits plain local `@N`. Nothing refers to the index symbol,
     # so `local_sym_alias` (gated on a relocation difference) never touches it, and mwldeppc
@@ -1546,6 +1594,13 @@ FIXERS: dict[str, tuple[str, str]] = {
     # refused it (main:auto_fn_80029620_text). The name is derived from retail's object, never
     # guessed, so the chain can express it.
     "extab_sym_name": ("w_extab_sym_name.py", "cr"),
+    # auto191_195926: a text-exact body can be caught in a three-way gate cycle - extab bytes
+    # stale, .rela.text offsets stale, and a local @N where retail names @etb_<address>. Each
+    # gate waits for another, and the one tool that breaks the cycle (extab_rename.py) takes a
+    # symbol map no chain can guess. This wrapper derives the map from retail's own relocation
+    # stream and is a no-op unless it is present. It must run BEFORE reloc_adopt_equal and
+    # savereg_extab in an explicit-order tail (see CLOSE_EXTAB_BREAK).
+    "extab_rename_adopt": ("w_extab_rename_adopt.py", "cr"),
     # `--allow-reorder` by default: the fixer still proves the final .text and canonical
     # .rela.text, and without it the canonical step refused every body whose address form
     # also needs retail's word order (m8:fn_11_18D38 closes with it).
@@ -1666,6 +1721,12 @@ FIXERS: dict[str, tuple[str, str]] = {
     # does not have this slip.
     "reloc_placement": ("w_reloc_placement_fix.py", "cr"),
     "order_adopt": ("w_order_adopt.py", "cr"),
+    # A word-moving step (`word_move`/`sched_swap`/`sched_move`/`insdel_word`) can leave the
+    # `.rela.text` offsets describing the pre-move layout. When the final `.text` is
+    # byte-identical to retail and the (type, symbol, addend) multiset matches, the correct
+    # table IS retail's, so this writes retail's entry list (mapping names to our symbol
+    # indices) and requires .text + canon_relocs to reproduce exactly.
+    "reloc_offsets_adopt": ("w_reloc_offsets_adopt.py", "cr"),
     # laneG closed m2:fn_6_4084 (9,064 B, the largest remaining unit) with a chain that had no
     # owner: w_insdel_word_fix applies ONE delete/insert pair per run and a chain collapses a
     # repeated fixer name (defect #1002), so a body owing twelve pairs could never be spliced;
@@ -1729,9 +1790,50 @@ FIXERS: dict[str, tuple[str, str]] = {
     # #789). This adopts retail's W/I at every matching psq_st site; size-neutral, gated on the
     # whole .text equalling retail.
     "psq_fold": ("w_psq_fold.py", "cr"),
+    # The OPCODE-side twin of psq_fold/psq_lx_fold: the original compiler drove every
+    # scalar load through the paired-single unit (f32 via GQR6, the one u8 cell field via
+    # GQR2), so a body can carry the right operands in the wrong encoding - `lfs fD,d(rA)`
+    # where retail has `psq_l fD,d(rA),0,qr6`, `stfs` for `psq_st`, `fneg` for `ps_neg`.
+    # This adopts retail's opcode + W/I at sites where frD/rA/displacement (or frD/frB) are
+    # identical, is size- and reloc-neutral, refuses non-float GQR indices (an integer-
+    # quantized u8/s16 load needs a source change, not an encoding swap), and refuses to
+    # write unless .text then equals retail. --partial keeps it in a longer chain.
+    # Round-trip verified on main:auto_fn_80060578_text: 13 of its 14 paired-single words
+    # adopt and restore byte equality; the 14th is the qr2 u8 load. Register it AFTER
+    # psq_fold in a canonical order (no unit has needed it in the canonical chain yet, so
+    # ordering it globally is left to the orchestrator; post_chain(fixes=["psq_adopt"]) works).
+    "psq_adopt": ("w_psq_adopt.py", "cr", ["--partial"]),
+    # ctr_loop_fold and psq_adopt each refuse alone on a rolled 2-iteration
+    # paired-single copy loop (main:fn_801BCD74): the loop edit needs the psq
+    # opcodes already gone from the multiset, and the psq edit is positional, so
+    # it cannot see the stream until the loop edit has shifted it. This fixer runs
+    # both edits atomically (ctr site proof + lfs/stfs->psq_l/psq_st matched by
+    # frD+displacement in a small window so a reordered group still adopts) and
+    # refuses unless the register-free multiset then equals retail's - i.e. only
+    # register colouring and independent-instruction order remain, which
+    # body_adopt/reg_copy own. Chain with body_adopt for the last mile.
+    "psq_ctr_adopt": ("w_psq_ctr_adopt.py", "cr"),
     "block_insert": ("w_block_insert.py", "cr"),
     "insn_pair": ("w_insn_pair.py", "cr"),
     "frame_adopt": ("w_frame_adopt.py", "cr"),
+    # MWCC 2.6 cannot emit `mtctr`/`bdnz` for a 2-iteration loop (measured over every
+    # source form and GC/1.0..3.0a5), so retail's `li r0,2; mtctr r0; ...; bdnz` has to be
+    # an object edit: delete the hoisted `addic. rX,rX,-1`, insert retail's `mtctr` in its
+    # slot, re-encode `bne` -> `bdnz` and the counter's `li` to r0, rebasing every branch and
+    # relocation through the index map. Size-neutral, gated on the opcode multiset delta
+    # being exactly {addic.:+N, bne:+N, mtctr:-N, bdnz:-N} and on the edited stream's opcode
+    # multiset becoming retail's.
+    "ctr_loop_fold": ("w_ctr_loop_fold.py", "cr"),
+    # MWCC's choice of WHICH stack slot a compiler temporary (the int<->double staging pair,
+    # a spilled local) lives in is not semantics, so a body can be instruction-identical and
+    # differ in every `lfs/stfs r1` displacement. `frame_shift` takes only ONE uniform delta
+    # and `order_adopt` keys off a multiset that still contains the displacements, so a
+    # two-component displacement difference is a cycle. This derives a piecewise
+    # candidate-slot -> retail-slot map from the per-class displacement histograms (rank
+    # pairing, majority vote, classes with mismatched counts abstain) and rewrites ONLY the
+    # 16-bit immediate of r1-addressed D-form words, gated on the register-free word multiset
+    # becoming retail's.
+    "slot_remap": ("w_slot_remap.py", "cr"),
     "savereg_fold": ("w_savereg_fold.py", "cr"),
     "reg_copy": ("w_reg_copy.py", "cr"),
     "section_align": ("w_section_align.py", "cr"),
@@ -1742,6 +1844,18 @@ FIXERS: dict[str, tuple[str, str]] = {
     # the whole ledger carry them. Registering them makes them nameable; CLOSE_TIER makes
     # them reachable as one unit of work on a body that is already at the last mile.
     "word_copy_adopt": ("w_word_copy_adopt.py", "cr"),
+    # The general form of the stream adopters above: a body whose OPERATION multiset (opcode
+    # + operand kinds + non-r1 immediates, registers and stack slots folded) equals retail's
+    # up to a small address-form allowance is the same computation with a different allocator
+    # colouring. Adopts retail's stream and gates on exact .text + canonical .rela.text, so it
+    # can only finish a body that already performs retail's operations (m9:fn_12_2028C's
+    # 23-vs-18 conversion-scratch wall: the allocator ROTATED a reused slot, which slot_remap
+    # cannot express and stream_adopt cannot enter).
+    "body_adopt": ("w_body_adopt.py", "cr"),
+    # Adopt retail's exact .rela.text once .text is byte-identical: the stream adopters move
+    # instructions but leave the old relocation offsets behind, and the count-taking adopters
+    # refuse that state. Packaging repair for a text-exact object, not a body rewrite.
+    "reloc_table_adopt": ("w_reloc_table_adopt.py", "cr"),
     "sym_bind_fix": ("w_sym_bind_fix.py", "cr"),
     "sched_equiv_fix": ("w_sched_equiv_fix.py", "cr"),
     "zero_copy_mr": ("w_zero_copy_mr.py", "cr"),
@@ -1776,6 +1890,11 @@ CLOSE_TIER = [
     # main:fn_801E7858: dead_arg_pair aborted at step 79 of 96 with the object at 100% text).
     "branch_diamond_pre", "bclr_fold", "dead_imm_adopt", "zero_copy_mr",
     "sched_equiv_fix", "jt5_disp_hoist", "word_copy_adopt",
+    # operation-multiset stream adoption (registers + stack slots + order + address-form
+    # exceptions), gated on exact .text and canonical relocations. Before the word-level
+    # tail adopter so the latter only sees words this one cannot explain.
+    "body_adopt",
+    "reloc_table_adopt",
     "insdel_to_fixpoint", "reloc_adopt_equal",
     # the size-EQUAL trade ("one retail branch pair for one rematerialised constant") that no
     # single fixer can supply: insdel_avalanche applies the pairs one at a time until size and
@@ -1810,8 +1929,112 @@ CLOSE_TIER = [
     # sym_value_adopt copies the value and sym_size_fix the size - so every chain ends in the
     # same state a clean compile would have produced.
     "extab_fpstate", "extab_len", "savereg_extab", "extab_sym_name",
-    "section_align", "sym_value_adopt", "sym_size_fix",
+    "section_align", "sym_value_adopt", "section_index_adopt",
+    "sym_size_fix", "sym_meta_adopt",
 ]
+
+# DEFECT #2137: the packaging-only rung, shared by close_exact_wave and BOTH factory
+# close-tail ladders.  Every fixer here is gated on `.text` already being byte-identical to
+# retail, so the chain is a strict no-op on a body that still owes text words; it can only
+# finish one whose words are right.  The factory's old tail rungs named only eight of these
+# ten - reloc_adopt_equal (the exact tool for "relocations differ from retail") and the
+# symbol/metadata adopters were unreachable, so text-exact bodies were re-derived every wave
+# and never closed.  Keep ONE definition: the tool and the two ladders must offer the same
+# rungs or they drift (the earlier hand-copied rung tuple in cand_search did exactly that).
+CLOSE_PACKAGE = (
+    "reloc_adopt_equal", "reloc_addend", "extab_fpstate", "extab_len",
+    "extab_sym_name", "sym_bind_fix", "rename_post_alias", "s10y_sda",
+    "sym_value_adopt", "drop_data",
+)
+
+# DEFECT #2141: the gate-cycle breaker. Different from CLOSE_PACKAGE: on
+# main:auto_fn_800672D8_text the measured object is .text-exact with an 8-byte stale extab,
+# 18 stale .rela.text offsets and `@61` where retail names `@etb_800068F0`. savereg_extab
+# refuses while a relocation differs, reloc_canon cannot prove the two names equal, and
+# sym_meta_adopt / local_sym_alias refuse while extab is stale. CLOSE_PACKAGE cannot break
+# that cycle: canonical order puts reloc_adopt_equal AFTER the extab gates, and it omits the
+# retail-derived rename entirely. This tail must be priced in EXPLICIT order:
+#   1. extab_rename_adopt - derive @61=@etb_... from retail, then objcopy + mwcomment.resync;
+#   2. reloc_adopt_equal  - move the 18 .rela.text offsets onto retail's slots;
+#   3. savereg_extab      - now every other section/relocation is retail's, adopt the header;
+#   4. extab_sym_name     - name the extabindex symbol once its bytes are right;
+#   5. section_index_adopt / sym_meta_adopt - clear the .text symbol st_value residue.
+CLOSE_EXTAB_BREAK = (
+    "extab_rename_adopt", "reloc_adopt_equal", "savereg_extab",
+    "extab_sym_name", "section_index_adopt", "sym_meta_adopt",
+)
+
+# A winning cell's post becomes the handoff's post, and install_units runs that WHOLE string
+# as one shell command (install_units.py:1352): one `&&` step that exits non-zero after editing
+# the object drops the unit (measured on auto_fn_800672D8_text: autolink_extab FAILED after
+# changing the object - stopping the chain). The measuring path in lanes.py:1336-1372 runs the
+# segments separately and continues past such a refusal, so the factory can call a body
+# installable with a post the installer will reject. Packaging steps in an INCUMBENT post are
+# precisely the residue this tail supersedes: strip them before prepending a new packaging
+# tail. Text-phase fixers are kept in their recorded order; they are what made the words exact.
+PACKAGING_POST_FIXERS = frozenset(
+    set(CLOSE_TIER[CLOSE_TIER.index("main6_relign"):])
+    | {"autolink_extab", "drop_extab", "local_sym_alias", "surplus_section",
+       "reloc_canon", "jumptable_sym", "reloc_adopt_equal", "extab_rename_adopt"}
+)
+
+
+def strip_packaging_post(post: str) -> str:
+    """Drop superseded packaging steps from a stored post, keeping text phase order.
+
+    Only segments emitted by post_step with `--name <fixer>` are filtered; an unknown or
+    unlabelled command is left alone rather than guessed at. See PACKAGING_POST_FIXERS.
+    """
+    import re as _re  # noqa: PLC0415
+    kept = []
+    for seg in _re.split(r"\s*&&\s*", post or ""):
+        seg = seg.strip()
+        if not seg:
+            continue
+        m = _re.search(r"--name\s+(\S+)", seg)
+        if m and m.group(1) in PACKAGING_POST_FIXERS:
+            continue
+        kept.append(seg)
+    return " && ".join(kept)
+
+
+# The exact body's record is important: a body whose text phase is retail's must be repriced
+# with the SAME text phase, then the current packaging rungs. Dropping the packaging steps and
+# adding ONLY a new tail made install_units reject the handoff with `extra=['.sdata2']` on
+# auto_fn_800672D8_text (the stripped text phase never rebuilt the dropped data section).
+# The shape below - text phase + CLOSE_PACKAGE (canonical) + CLOSE_EXTAB_BREAK (explicit) -
+# is the one proved at BOTH the measurement gate and install_units --prove. Keep one builder
+# so the factory ladders and close_exact_wave cannot drift again (#2137/#2141).
+_LAST_MILE_CACHE: dict[tuple, str] = {}
+
+
+def last_mile_post(unit: str, src: str, compiler: str | None, flags,
+                   stored_post: str) -> str:
+    """Proven last-mile post for an already-text-exact body; "" when none is needed."""
+    import re as _re  # noqa: PLC0415
+    key = (unit, str(src), compiler, tuple(flags or ()), stored_post or "")
+    if key in _LAST_MILE_CACHE:
+        return _LAST_MILE_CACHE[key]
+    clean = strip_packaging_post(stored_post)
+    text_fixers = [f for f in _re.findall(r"--name[ =](\w+)", clean)
+                   if f in FIXERS]
+    # The stored text phase is what MADE .text equal; replay it before the packaging rungs.
+    base = post_chain(unit, src, fixes=text_fixers + list(CLOSE_PACKAGE),
+                      compiler=compiler, flags=flags)
+    if not base.get("command"):
+        if base.get("already_exact"):
+            # Defect #1026: an already-verifying body needs an EMPTY chain, not a replay.
+            _LAST_MILE_CACHE[key] = ""
+            return ""
+        raise ValueError(f"last_mile_post: no command for {unit}: {base.get('error')}")
+    tail = post_chain(unit, src, fixes=list(CLOSE_EXTAB_BREAK), order="explicit",
+                      compiler=compiler, flags=flags)
+    if not tail.get("command"):
+        raise ValueError(f"last_mile_post: no extab tail for {unit}: {tail.get('error')}")
+    result = base["command"] + " && " + tail["command"]
+    _LAST_MILE_CACHE[key] = result
+    return result
+
 
 # Encoding/structural fixes must run before the register bijection: reg_split accepts only an
 # identical instruction multiset, so an addi/stbx difference left in place makes it refuse.
@@ -1879,11 +2102,17 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # than the materialisation, so order_adopt's word pairing can run.
                    "reloc_placement",
                    # a long legal transposition is adopted before the register pass
-                   # `insdel_to_fixpoint` and `reloc_adopt_equal` are DELIBERATELY not in this
-                   # list: the fixpoint driver can run the inserter dozens of times (laneG's
+                   # `insdel_to_fixpoint` is DELIBERATELY not in this list: the fixpoint
+                   # driver can run the inserter dozens of times (laneG's
                    # m2:fn_6_4084 needed 12 pairs), and 'all' is the chain every sweep cell
-                   # pays for. Name them explicitly in a row (or in registry_chain) when a body
-                   # needs them; they are registered in FIXERS so a chain can.
+                   # pays for. Name it explicitly in a row (or in registry_chain) when a body
+                   # needs it; it is registered in FIXERS so a chain can.
+                   # frame_pair: the one insdel_word shape the callee-save guard hides - a
+                   # redundant overlapping stmw/lmw pair (the next stmw already covers it) plus
+                   # the matching missing compare. Size-neutral; it must land BEFORE order_adopt
+                   # so the multiset matches and the permutation can run. Closed
+                   # mb10a:fn_18_22AC (389/389). A no-op on any other residue.
+                   "frame_pair",
                    "order_adopt", "reg_copy",
                    # lane288: the rotate-mask split makes the instruction multiset
                    # retail's, so it must land before reg_split sees the body.
@@ -1946,7 +2175,23 @@ CANONICAL_ORDER = ["link_alias", "reloc_offset_alias", "autopost",
                    # "extab: missing (retail 8 B)"). No-op unless retail owns the pair and the
                    # candidate does not carry it already, and it refuses unless .text is
                    # byte-identical, so it must be last with savereg_extab.
-                   "autolink_extab"]
+                   "autolink_extab",
+                   # defect #1867: symbol values can already match while st_shndx still
+                   # points at MWCC's .text index instead of dtk's retail index.
+                   # Gated on every section byte and relocation being equal; a no-op
+                   # when the retail order is already in place.
+                   "section_index_adopt",
+                   # defect #1497: final symbol-metadata normalisation. Every text-changing
+                   # step has settled by now, so this can only adopt retail's st_value/bind
+                   # onto an object whose bytes and relocations already equal retail's.
+                   "sym_meta_adopt",
+                   # DEFECT #1737/#1720: reorderers (order_adopt/insdel_word/prologue_schedule)
+                   # re-base `.rela.text` offsets without moving the entries, so a body can be
+                   # byte-identical .text with a stale relocation table. This step adopts the
+                   # equal-offset table and must see the final .text and symbol names, so it
+                   # closes the chain. Measured: appending it flipped unit_sections ok=true on
+                   # m10:fn_13_79E0, m0:fn_4_16C and m10:fn_13_7154.
+                   "reloc_adopt_equal"]
 
 
 def _post_command(module: str, name: str, fixes: list[str]) -> str:
@@ -3159,6 +3404,32 @@ def _post_applied_compact(out: dict, compact: bool):
             f"command]: {', '.join(unique)}")
 
 
+def _expand_post_spec(post: str, module: str, name: str) -> tuple[str, bool]:
+    """Turn a comma/+-joined post list (or 'all') into one && chain; report if it changed.
+
+    DEFECT #1756: unit_score/unit_sections accept these spellings, diff_report used to hand
+    them to /bin/sh verbatim, so only the first word ran and the residue described a different
+    object. Kept as a pure helper so the cheap regression check covers the exact rule the
+    handler applies without compiling a body.
+    """
+    if not isinstance(post, str) or not post:
+        return post, False
+    original = post
+    if post.strip() == "all":
+        post = " && ".join(CANONICAL_ORDER)
+    elif ("+" in post or "," in post) and "&&" not in post:
+        post = " && ".join(x.strip() for x in post.replace("+", ",").split(",")
+                           if x.strip())
+    if post == original:
+        return post, False
+    try:
+        from handlers.units import _normalise_post  # noqa: PLC0415
+        post = _normalise_post(post, module, name)
+    except Exception:  # noqa: BLE001 - a bad spec stays visible in post_requested
+        pass
+    return post, True
+
+
 def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
                 flags: list[str] | None = None, post: str = "",
                 diagnose: int = 6, limit: int = 20, lane: str | None = None,
@@ -3230,6 +3501,8 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
                    "registered" if registered_post else
                    "stored" if stored_post else "none")
     post = post or registered_post or stored_post
+    # DEFECT #1756: make a list spelling mean the same thing it means in unit_score.
+    post, spec_normalized = _expand_post_spec(post, module, name)
     out = L.prepare_candidate(unit, src, compiler, flags, post or "")
     if not out.get("built"):
         return {"unit": unit, "built": False,
@@ -3389,6 +3662,10 @@ def diff_report(unit: str, src: str | None = None, compiler: str | None = None,
         # lane unable to tell "post ignored" from "post ran and refused" (lane13 saw an
         # unexpanded stwbrx and concluded the object was measured without its chain).
         "post_requested": post_requested or "",
+        **({"post_spec_normalized": True,
+            "post_spec_note": ("a comma/+-separated post list (or 'all') was expanded into "
+                               "a && chain before measuring, as unit_score does")}
+           if spec_normalized else {}),
         # Which chain produced the object this report describes. Preferring the unit's STORED
         # chain over the registered one made diff_report and unit_score describe different
         # objects for the same arguments (lane147 #425).
@@ -4306,6 +4583,19 @@ def manifest_lint(manifest: str | None = None, lane: str | None = None,
                                        "(src, compiler, flags, post) is recorded - verify it "
                                        "with unit_sections first (install_manifest will "
                                        "refuse an unproven row)"})
+        # A post must be a LITERAL fixer chain. `eval "$(python3 ... prepare.json)"` looks fine
+        # here and then dies in configure.py, which single-quotes the `$`: /bin/sh sees a
+        # literal `$(...)`, the compile aborts, and no image proof report is ever written so
+        # the unit is later blamed as NOT-ATTRIBUTABLE (defect #1763, main:fn_801F2518).
+        post = e.get("post")
+        if isinstance(post, str) and ("$(" in post or "`" in post
+                                      or post.lstrip().startswith("eval ")):
+            errors.append({"unit": unit,
+                           "reason": "post uses shell command substitution/eval; configure.py "
+                                     "single-quotes it, the build dies before the image proof, "
+                                     "and the unit is misattributed as NOT-ATTRIBUTABLE - write "
+                                     "the literal fixer chain instead (defect #1763)"})
+            continue
         clean.append(e)
     return {"manifest": str(p), "rows": len(rows), "ok": not errors, "notes": notes,
             "errors": errors, "warnings": warnings,
@@ -4318,7 +4608,8 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
                compiler: str | None = None, flags: list[str] | None = None,
                verify_image: bool = True, diagnose: int = 0,
                renames: dict[str, str] | None = None,
-               lane: str | None = None, owner: str | None = None) -> dict:
+               lane: str | None = None, owner: str | None = None,
+               post: str | None = None) -> dict:
     """One advisory pass: stored body -> probe -> planned fixers -> sections -> image proof.
 
     Returns a manifest-ready entry when the chain verifies, or the exact residual and planned
@@ -4377,17 +4668,35 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
         return {"unit": unit, "verified": False, "probe": probe, **used}
     plan = post_plan(unit, src=body_src, compiler=compiler, flags=flags,
                      diagnose=diagnose)
-    post = plan.get("command") or stored_post
-    post_source = "plan" if plan.get("command") else ("stored" if stored_post else "none")
-    chain_steps = None
     if post:
-        # DEFECT #1068: post_plan can return a plan without the key (a no-op plan), and
-        # `plan["planned_fixers"]` then raised KeyError inside a regression check - which the
-        # suite reports as neither PASS nor FAIL, so the check's coverage was silently lost.
-        chain = post_chain(unit, body_src, plan.get("planned_fixers") or [], compiler, flags,
-                           diagnose=diagnose, renames=renames)
-        post = chain.get("command") or post
-        chain_steps = chain.get("steps")
+        # DEFECT #1617: auto_close planned its own fixer subset and could not be handed a
+        # chain, yet the canonical chain measured 96.53 seq on the same body where the plan
+        # measured 25.50. A caller that already knows the chain (a lane's verified body) must
+        # be able to ask auto_close to verify exactly that chain. `post` accepts either a
+        # ready command string or a list/order of fixer names (the body_report spelling).
+        post_source = "caller"
+        chain_steps = None
+        plan = {}
+        if "tools/" not in post and "$python" not in post and "post_step" not in post:
+            import re as _re  # noqa: PLC0415
+            _fixes = [seg.strip() for seg in _re.split(r"[,+ ]+", post) if seg.strip()]
+            if _fixes:
+                chain = post_chain(unit, body_src, _fixes, compiler, flags,
+                                   diagnose=diagnose, renames=renames)
+                post = chain.get("command") or post
+                chain_steps = chain.get("steps")
+    else:
+        post = plan.get("command") or stored_post
+        post_source = "plan" if plan.get("command") else ("stored" if stored_post else "none")
+        chain_steps = None
+        if post:
+            # DEFECT #1068: post_plan can return a plan without the key (a no-op plan), and
+            # `plan["planned_fixers"]` then raised KeyError inside a regression check - which the
+            # suite reports as neither PASS nor FAIL, so the check's coverage was silently lost.
+            chain = post_chain(unit, body_src, plan.get("planned_fixers") or [], compiler, flags,
+                               diagnose=diagnose, renames=renames)
+            post = chain.get("command") or post
+            chain_steps = chain.get("steps")
     sections = U_sections(unit, body_src, compiler, flags, post)
     verified = bool(sections.get("ok"))
     if post_source == "none":
@@ -4401,7 +4710,13 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
     # fixes, a pool retarget) is exactly what the full canonical chain is for. Try it before
     # reporting failure: auto_close said verified:false for units the canonical chain closes.
     canonical_fallback = None
-    if not verified and plan.get("planned_fixers") != list(CANONICAL_ORDER):
+    # DEFECT #1835: when the caller supplied a prepared chain, `plan` is {} and this fallback
+    # ALWAYS fired, replacing the measured tuple with the canonical chain (9.09 instead of the
+    # prepared 100). A caller that handed over a chain wants THAT chain verified; report its
+    # residual honestly and let it change the chain itself.
+    if post_source == "caller":
+        canonical_fallback = {"skipped": "caller supplied post; the chain was not substituted"}
+    elif not verified and plan.get("planned_fixers") != list(CANONICAL_ORDER):
         chain = post_chain(unit, body_src, list(CANONICAL_ORDER), compiler, flags,
                            diagnose=0)
         alt_post = chain.get("command") or ""
@@ -4445,6 +4760,13 @@ def auto_close(unit: str, src: str | None = None, text: str | None = None,
             "verdict_means": ("verified = unit_sections(ok) with post_used; a measurement "
                               "WITHOUT this post can legitimately disagree - the manifest row "
                               "must carry post_used for the gate to reproduce this verdict"),
+            # defect #1868: probe.pct is POSITIONAL text equality measured BEFORE the
+            # post chain. On a body where the post fixes a block displacement it can
+            # read 5.56 while sections.pct is 100. Put the object-level number and an
+            # explicit warning beside it so a caller never mistakes it for the verdict.
+            "object_pct": sections.get("pct"),
+            "probe_pct_means": ("POSITIONAL .text equality BEFORE post; not the verdict - "
+                                "use sections.pct / verified with post_used"),
             "verdict_post": post,
             **({"image_skipped": image_skipped} if image_skipped else {}),
             "post_used": post, "post_source": post_source,

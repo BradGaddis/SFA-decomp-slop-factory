@@ -109,6 +109,15 @@ def main(argv: list[str]) -> int:
     retail = Elf(retail_path)
     ci, ct = cand.section(".text")
     _, rt = retail.section(".text")
+    if ct is None or rt is None:
+        # DEFECT #1613/#1607: a body whose whole content lives in .init (main:__init_data)
+        # has no .text. Passing ct=None to words() raised a TypeError inside
+        # w_ins_word_fix.words(), which post_step classifies as a BROKEN tool and therefore
+        # aborts the whole canonical chain. Refuse cleanly: post_step skips an optional
+        # fixer whose trigger is absent and later fixers still run.
+        print("w_stwbrx_expand: no .text section (non-.text body); not applicable",
+              file=sys.stderr)
+        return 1
     cw = words(cand, ct)
     rw = words(retail, rt)
 

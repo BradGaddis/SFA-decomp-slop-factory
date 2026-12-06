@@ -206,7 +206,10 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
         return out
     clean = [row for row in rows
              if any(v["unit"] == row["unit"] and v["ok"] for v in verified)]
-    clean_path = path.with_name("manifest.land.json")
+    # Derive the proven manifest from the INPUT stem. A fixed `manifest.land.json` let two
+    # overlapping waves clobber each other (defect #2622: a 68-row proved wave was reduced to
+    # 1 row by a queued single-row unblock land, silently losing 67 units from the submit).
+    clean_path = path.with_name(f"{path.stem}.land.json")
     clean_path.write_text(json.dumps(clean, indent=1))
     out["clean_manifest"] = str(clean_path.relative_to(ROOT))
     # Internal caller: this IS the orchestrator's install path, so it owns the build.
@@ -248,6 +251,12 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
         out["note"] = "image_proof rejected every row; nothing submitted"
         return out
     clean = [row for row in clean if row["unit"] in safe]
+    # Mark every row the proof kept, not only the batch-SAFE fast path. When the batch proof
+    # falls back to per-row, the surviving rows were never stamped, so `integrate --submit`
+    # screened all of them AGAIN (wave w2_wave2c: 68 rows, ~4 min each) even though the
+    # stronger per-row link screen had just passed them.
+    for row in clean:
+        row["image_proved"] = True
     clean_path.write_text(json.dumps(clean, indent=1))
     _lap("image_proof")
     out["safe"] = sorted(safe)
@@ -273,7 +282,11 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     if force:
         submit_cmd.append("--force")
     _lap("register")
-    submit = _run(submit_cmd, timeout=600)
+    # 600 s was too short for a 77-row batch: integrate --submit screens each row
+    # (unit_sections + image hash) and legitimately ran past ten minutes, killing the land
+    # after both verify and image proof had already passed (wave w2_available). Allow the
+    # same hour the drain is given; the lock still serialises installs.
+    submit = _run(submit_cmd, timeout=3600)
     _lap("submit")
     out["submit"] = {"rc": submit["rc"], "out": submit["out"][-1500:]}
     if submit["rc"] != 0:
@@ -315,6 +328,24 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
             if not missing:
                 break
             _time.sleep(2.0)
+        if missing:
+            # `unit.status` is written by `db.py sync`, and that sync can lose the race with
+            # the other writers (factory workers, lanes, the MCP server) and exit "database is
+            # locked". The drain warns and carries on, so a unit whose source and gate are
+            # installed stays `asm` and this function reported ok:false for a successful land
+            # (measured: factory_land_14, 18:09). Sync once, then re-read - the state is the
+            # database's to fix, not this check's to guess.
+            try:
+                subprocess.run([sys.executable, "tools/db.py", "sync"], cwd=ROOT,
+                               capture_output=True, text=True, timeout=600, check=False)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            landed, missing = [], []
+            for unit in sorted(safe):
+                module, _, name = unit.partition(":")
+                row = con.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                                  (module or "main", name or unit)).fetchone()
+                (landed if row and row[0] == "matched" else missing).append(unit)
     finally:
         con.close()
     out["landed"] = landed

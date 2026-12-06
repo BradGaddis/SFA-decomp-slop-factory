@@ -64,6 +64,19 @@ def _file_stamp(path: Path) -> str:
         return f"{path.name}:missing"
 
 
+def _script_dependencies(name: str) -> set[str]:
+    path = ROOT / "tools" / name
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return set()
+    deps = set(re.findall(r"tools/([A-Za-z0-9_./-]+\.py)", text))
+    deps.update(re.findall(r"\b(w[A-Za-z0-9_]*\.py)\b", text))
+    deps.update(m + ".py" for m in
+                re.findall(r"^\s*(?:from|import)\s+(w[A-Za-z0-9_]+)", text, re.M))
+    return {d for d in deps if (ROOT / "tools" / d).is_file()}
+
+
 def fingerprint(post: str) -> str:
     """Fingerprint the code and config a measurement depends on.
 
@@ -71,9 +84,16 @@ def fingerprint(post: str) -> str:
     maps decide the compiler/flags when a caller passes None, and they are read inside
     `prepare_candidate`, so they belong in the key even though the caller did not name them.
     """
-    scripts = sorted(set(re.findall(r"tools/([A-Za-z0-9_./-]+\.py)", post or "")))
+    pending = list(set(re.findall(r"tools/([A-Za-z0-9_./-]+\.py)", post or "")))
+    scripts: set[str] = set()
+    while pending:
+        name = pending.pop()
+        if name in scripts:
+            continue
+        scripts.add(name)
+        pending.extend(_script_dependencies(name))
     conf = ROOT / "config" / "GF7E01"
-    parts = [_file_stamp(ROOT / "tools" / s) for s in scripts]
+    parts = [_file_stamp(ROOT / "tools" / s) for s in sorted(scripts)]
     # The HEADERS decide the object too: after a header edit every cached object was stale and a
     # measurement could be served from a compile the current header no longer produces (lane279
     # #844). include/*.h and include/libc/*.h are small enough to stamp directly.
@@ -84,7 +104,14 @@ def fingerprint(post: str) -> str:
             continue
     parts += [_file_stamp(conf / name) for name in
               ("unit_mw.json", "unit_flags.json", "unit_post.json")]
-    parts.append(_file_stamp(ROOT / "tools" / "match.py"))
+    # The measurement HANDLERS decide how the post chain is split, retargeted and scored.
+    # Stamping only the fixer scripts left a cached PASS alive after the handler that ran
+    # them changed, so a comment-only cache miss could report a different tuple than the
+    # cached hit for the same effective recipe (defect #1818).
+    for pat in ("tools/mcp/handlers/*.py", "tools/mcp/*.py"):
+        parts += [_file_stamp(p) for p in sorted(ROOT.glob(pat))]
+    for name in ("match.py", "body_report.py", "post_step.py", "register_recipe.py"):
+        parts.append(_file_stamp(ROOT / "tools" / name))
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 

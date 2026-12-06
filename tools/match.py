@@ -1684,6 +1684,81 @@ def defined_global_text(obj: Path) -> list[str]:
     return sorted(names)
 
 
+def _section_name_by_index(obj: Path) -> dict[int, str]:
+    hdr = run([str(BIN / "powerpc-eabi-readelf"), "-SW", str(obj)]).stdout
+    out: dict[int, str] = {}
+    for line in hdr.splitlines():
+        m = re.match(r"\s*\[\s*(\d+)\]\s+(\S+)\s+", line)
+        if m:
+            out[int(m.group(1))] = m.group(2)
+    return out
+
+
+def _defined_named_symbol_meta(obj: Path) -> dict[tuple[str, str], tuple[int, int, str, str, str]]:
+    """(name, section) -> (value, size, type, bind, vis) for defined named symbols.
+
+    A symbol's value/binding/visibility is link-semantic: a FUNC symbol shifted inside its
+    section makes every relocation that targets it resolve to the wrong offset (the linker
+    places the body at that value), even when section bytes and relocation entries are
+    identical by name. Comparing only global-text names therefore accepted a text-equal
+    object whose function was shifted in the DOL (measured: main:auto_fn_800C93A0_text,
+    fn st_value 0->8, 672 DOL bytes wrong, body_sweep.object_equivalent/unit_sections
+    reported installable). Local symbols with compiler-generated names differ legitimately,
+    but any symbol with the SAME name in the same section must carry the same metadata.
+    """
+    sec = _section_name_by_index(obj)
+    out: dict[tuple[str, str], tuple[int, int, str, str, str]] = {}
+    text = run([str(BIN / "powerpc-eabi-readelf"), "-sW", str(obj)]).stdout
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 8 or not parts[0].endswith(":"):
+            continue
+        typ, bind, vis, ndx = parts[3], parts[4], parts[5], parts[6]
+        if ndx in ("UND", "ABS", "COM") or typ in ("FILE",):
+            continue
+        name = parts[7] if len(parts) > 7 else ""
+        if not name:
+            continue
+        try:
+            value = int(parts[1], 16)
+            size = int(parts[2])
+        except ValueError:
+            continue
+        secname = sec.get(int(ndx), ndx) if ndx.isdigit() else ndx
+        # Keep the first definition for a (name, section) key; duplicates are not expected
+        # for named defined symbols and the caller treats any mismatch as a problem.
+        out.setdefault((name, secname), (value, size, typ, bind, vis))
+    return out
+
+
+def symbol_metadata_diff(cand: Path, retail: Path) -> list[str]:
+    """Defined symbols with the same name/section must carry link-semantic metadata.
+
+    A FUNC symbol whose st_value is shifted while .text bytes and relocation entries match
+    makes the linker place the body at the wrong address (measured: main:auto_fn_800C93A0_text,
+    fn_800C93A0 @8 instead of @0, 672 DOL bytes wrong, yet score/object_equivalent/unit_sections
+    all reported installable). Binding and visibility are compared too, except for retail's
+    exception-table helper symbols: `@etb_*`/`@eti_*` are LOCAL in the split object but MWCC
+    emits them GLOBAL HIDDEN, and multiple already-installed, image-green units carry exactly
+    that bind difference, so only their value/size are link-semantic here.
+    """
+    try:
+        ma, mb = _defined_named_symbol_meta(cand), _defined_named_symbol_meta(retail)
+    except Exception:  # noqa: BLE001 - a parse hiccup must not become a false green
+        return ["symbol metadata comparison failed"]
+    out: list[str] = []
+    for key in sorted(set(ma) & set(mb)):
+        name, secname = key
+        a, b = ma[key], mb[key]
+        if name.startswith(("@etb_", "@eti_")):
+            fields, label = (0, 1), "value/size"
+        else:
+            fields, label = (0, 1, 2, 3, 4), "metadata"
+        if tuple(a[i] for i in fields) != tuple(b[i] for i in fields):
+            out.append(f"symbol {name} in {secname} {label} differs")
+    return out
+
+
 def object_equivalent(cand: Path, retail: Path) -> list[str]:
     """Why two objects cannot be interchangeable at link time ([] means they are).
 
@@ -1733,6 +1808,9 @@ def object_equivalent(cand: Path, retail: Path) -> list[str]:
             problems.append("global text symbols only in retail: " + ", ".join(only_b[:3]))
         else:
             problems.append("global text symbol order differs")
+    # Link-semantic symbol metadata (defect #1496): bytes and relocations matching by name is
+    # not enough when a defined symbol's value/bind makes the link resolve to the wrong offset.
+    problems.extend(symbol_metadata_diff(cand, retail))
     return problems
 
 

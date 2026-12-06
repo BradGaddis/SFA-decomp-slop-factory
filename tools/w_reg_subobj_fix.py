@@ -120,6 +120,34 @@ def base_of(word: int) -> int | None:
     return None
 
 
+# Opcodes whose rD field (bits 21-25) is a GPR destination.  Float loads/stores
+# (48-55) write an FPR, and the plain stores (36-45 odd, 38,44) read rS, so
+# they must not be mistaken for a redefinition of a base pointer.
+GPR_WRITE_OPS = {7, 8, 12, 13, 14, 15, 20, 21, 23, 24, 25, 26, 27, 28, 29,
+                 32, 33, 34, 35, 40, 41, 42, 43, 46}
+# XO-form (opcode 31) stores: rD is a source, not a destination.
+XO_STORES = {150, 151, 183, 215, 231, 242, 247, 661, 662, 663, 694, 725, 726, 727}
+# XO-form (opcode 31) logical/extend ops: the destination is rA (bits 16-20),
+# not the rS/rD field at bits 21-25.  `mr r28,r30` is `or r28,r30,r30`, so a
+# naive rd read sees r30 and misses the redefinition of r28.
+XO_DEST_RA = {26, 28, 60, 124, 284, 316, 412, 444, 476, 922, 954, 986}
+
+
+def writes_gpr(word: int, reg: int) -> bool:
+    """True when `word` assigns to GPR `reg` (a redefinition of a live base)."""
+    op = word >> 26
+    if op == 31:
+        xo = (word >> 1) & 0x3FF
+        if xo in XO_STORES:
+            return False
+        dest = (word >> 16) & 31 if xo in XO_DEST_RA else (word >> 21) & 31
+        return dest == reg
+    rd = (word >> 21) & 31
+    if rd != reg:
+        return False
+    return op in GPR_WRITE_OPS
+
+
 def save_range(word: int) -> tuple[int, int, int]:
     """stmw/lmw: (first register, displacement)."""
     return (word >> 21) & 31, s16(word & 0xFFFF)
@@ -134,36 +162,73 @@ def find_cluster(cw: list[int], rw: list[int], crel_offs: set[int], rrel_offs: s
         rd, ra, K = addi_fields(w)
         if ra in (0, 1) or rd == 0 or K == 0:
             continue
-        # Retail consumers: D-form accesses off rd with a displacement below K
-        # (the folded object lives before the base).
+        # Retail consumers: D-form accesses off rd, up to the point rd is
+        # redefined.  Scanning the whole tail collected every later access whose
+        # base field merely happened to equal rd (r3 is a very common base), so
+        # one unrelated word broke the fold match and no cluster was found.
         users = []
         for j in range(k + 1, len(rw)):
             wj = rw[j]
+            if writes_gpr(wj, rd):
+                break
             if base_of(wj) != rd:
                 continue
             d = s16(wj & 0xFFFF)
-            if d < K:
-                users.append((j, wj >> 26, d))
+            users.append((j, wj >> 26, d))
         if not users:
             continue
         # The candidate must have the folded form: same opcode, base ra,
-        # displacement K+d, at the matching position after a one-word shift.
+        # displacement K+d.  Pair the retail consumers with the candidate
+        # accesses IN ORDER, allowing the same key to repeat (m5:fn_9_F18 has two
+        # `lwz r3,4(r29)` consumers, both folded to `lwz r3,0x2b4(r31)`); a
+        # uniqueness requirement rejected a legitimate second site.
         folded = []
+        used: list[int] = []
         for (j, op, d) in users:
             want = s16(K + d)
             hit = None
-            for i in range(max(0, j - 2), min(len(cw), j + 1)):
-                if (cw[i] >> 26) == op and base_of(cw[i]) == ra \
-                        and s16(cw[i] & 0xFFFF) == want:
+            # Search a WINDOW around the retail consumer, not the whole body: a folded word
+            # can occur earlier or later by coincidence, and pairing that occurrence rewrote
+            # an unrelated consumer (d20 fixture, word 42). The window is wide enough for a
+            # pre-existing deficit but cannot reach an unrelated site.
+            for i in range(max(0, j - 8), min(len(cw), j + 2)):
+                if i in used:
+                    continue
+                wi = cw[i]
+                if (wi >> 26) == op and base_of(wi) == ra \
+                        and s16(wi & 0xFFFF) == want:
                     hit = i
                     break
             if hit is None:
                 break
+            used.append(hit)
             folded.append((j, hit, d))
         else:
-            # the inserted addi must not already be present in the candidate
-            if any(cw[i] == w for i in range(len(cw))):
+            # The inserted addi must not already be present AT THIS SITE.  A global
+            # `any(cw[i] == w)` skipped a genuine cluster whenever the same
+            # `addi rD,rA,K` also served a *different* materialisation elsewhere in
+            # the body (m5:fn_9_F18: `addi r3,r31,0x280` feeds lfs@0xC0 and is
+            # recomputed at 0x11C, so the global test dropped the 0xC0 cluster and
+            # only 1 of the 2 missing words was detected).  Check only the slot the
+            # insert would occupy: immediately before the first folded consumer.
+            first = min(h for _j, h, _d in folded)
+            if first > 0 and cw[first - 1] == w:
                 continue
+            # ... but "not at the insert slot" is not enough: the SAME word may sit
+            # elsewhere and still be live across these consumers, in which case the
+            # candidate genuinely materialised this base and the fold match is a
+            # coincidence (r3 is a very common base).  That over-detection made the
+            # d20 two-base fixture report three clusters.  Skip only when the addi is
+            # present BEFORE the first folded consumer and rd is not redefined between
+            # it and the last consumer - i.e. the materialisation is already in force.
+            if w in cw:
+                p = cw.index(w)
+                if p > first:
+                    # A folded consumer cannot precede the materialisation it reads: this
+                    # is an unrelated access that merely matches the base/displacement.
+                    continue
+                if not any(writes_gpr(cw[q], rd) for q in range(p + 1, first + 1)):
+                    continue
             cands.append({"k": k, "rd": rd, "ra": ra, "K": K,
                           "users": users, "folded": folded})
     return cands
@@ -320,22 +385,28 @@ def insert_bases(cw: list[int], rw: list[int], clusters: list[dict],
         at = k - ci                       # ci insertions already precede this retail index
         nxt = rw[k + 1]
         nop, nd = nxt >> 26, s16(nxt & 0xFFFF)
+        # The marker word (retail's word after the materialisation) locates the gap
+        # in the CANDIDATE stream, which is authoritative whenever it is unique:
+        # a pre-existing deficit elsewhere (m5:fn_9_F18's 0x44 `blt` vs retail's
+        # `bge;b`) makes `k - ci` one word too high, but the candidate index of
+        # retail's next word is exact.  Fall back to `k - ci` when the marker is
+        # not unique; the masked-multiset and chain gates decide either way.
         hits = [i for i, w in enumerate(cw)
                 if (w >> 26) == nop and s16(w & 0xFFFF) == nd]
-        # The alignment is authoritative (the candidate is retail minus these bases), so a
-        # non-unique marker is not fatal - the masked-multiset and chain gates below decide.
-        # When the marker IS unique it must agree, which catches a mis-derived delta.
-        if len(hits) == 1 and hits[0] != at:
-            return (None, "", [],
-                    f"insertion {ci} would go at candidate word {hits[0]}, but retail gap "
-                    f"{k} implies {at}")
+        # Only trust the marker inside a small window of the deletion-implied slot: the
+        # same word can occur uniquely ELSEWHERE in the body, and using it moved the
+        # insertion to an unrelated gap (d20: the two-base fixture then failed the chain
+        # at word 42). A real pre-existing deficit shifts the slot by only a word or two.
+        if len(hits) == 1 and abs(hits[0] - at) <= 8:
+            at = hits[0]
         ats.append(at)
-    ins = {at: cl for at, cl in zip(ats, clusters)}
+    ins: dict[int, list[dict]] = {}
+    for at, cl in zip(ats, clusters):
+        ins.setdefault(at, []).append(cl)
     body: list[int] = []
     for i, w in enumerate(cw):
-        cl = ins.get(i)
-        if cl is not None:
-            reg = regs[ats.index(i)]
+        for cl in ins.get(i, ()):
+            reg = regs[clusters.index(cl)]
             body.append((rw[cl["k"]] & ~(31 << 21)) | (reg << 21))
         body.append(w)
     if len(body) != len(rw):
@@ -437,6 +508,19 @@ def main(argv: list[str]) -> int:
     crel_offs = {r["offset"] & ~3 for r in cand.relocs()}
     rrel_offs = {r["offset"] & ~3 for r in retail.relocs()}
     clusters = find_cluster(cw, rw, crel_offs, rrel_offs)
+    if len(clusters) > delta:
+        # The word-count gate is authoritative: only `delta` words are missing, so more
+        # clusters than that is over-detection (a coincidental fold match elsewhere in the
+        # body). Keep the best-evidenced `delta` clusters - the ones with the most rewritten
+        # consumers - instead of refusing because --scratch named one register per REAL base.
+        for c in clusters:
+            print(f"w_reg_subobj_fix: candidate cluster k=0x{c['k'] * 4:X} "
+                  f"addi r{c['rd']},r{c['ra']},{c['K']} folded={len(c.get('folded') or [])}",
+                  file=sys.stderr)
+        keep = sorted(clusters, key=lambda c: (-len(c.get("folded") or []), c["k"]))[:delta]
+        clusters = sorted(keep, key=lambda c: c["k"])
+        print(f"w_reg_subobj_fix: kept {len(clusters)} of the detected clusters "
+              f"(delta={delta})", file=sys.stderr)
     if delta > 1 and len(clusters) < delta:
         print(f"w_reg_subobj_fix: retail has {delta} more words than the candidate but only "
               f"{len(clusters)} interior base(s) were detected; the remaining "
@@ -487,6 +571,9 @@ def main(argv: list[str]) -> int:
               f"{ct['size'] + 4} (reg_split pending)")
         return 0
     if len(clusters) > 1:
+        print("w_reg_subobj_fix: clusters " + "; ".join(
+            f"k=0x{c['k'] * 4:X} addi r{c['rd']},r{c['ra']},{c['K']} folded={len(c['folded'])}"
+            for c in clusters), file=sys.stderr)
         body, plan, ats, err = insert_bases(cw, rw, clusters,
                                             scratch if scratch else None,
                                             _savegpr_first(cand))

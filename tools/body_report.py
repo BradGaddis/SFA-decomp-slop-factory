@@ -351,8 +351,12 @@ def report(unit: str, src: str | None = None, compiler: str | None = None,
 
     out = L.prepare_candidate(unit, src, compiler, flags, post or "")
     if not out.get("built"):
+        # Preserve the compile path's specific diagnostic (e.g. defect #1760:
+        # "__declspec(align) needs GC/3.0a3"); dropping it here replaced the one
+        # actionable hint with a bare compiler error.
         return {"unit": unit, "built": False,
-                "error": (out.get("error") or "")[-800:]}
+                "error": (out.get("error") or "")[-800:],
+                **({"hint": out["hint"]} if out.get("hint") else {})}
     obj, retail = Path(out["obj"]), Path(out["retail"])
     m = metrics(obj, retail)
     score = out.get("score") or {}

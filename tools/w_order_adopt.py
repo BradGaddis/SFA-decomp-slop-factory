@@ -107,16 +107,29 @@ def _fields(w: int):
 
 
 def _key(w: int) -> int:
-    """Instruction key for pairing: register-free, but with ONE dialect equivalence.
+    """Instruction key for pairing: register-free, with the SAME two dialect equivalences
+    `_wmask` folds.
 
-    `mr rD,rS` is NOT folded into `addi rD,rS,0` here (unlike `_wmask`): for PAIRING the two
-    spellings name different operand roles, and folding them puts every register copy and
-    every `li 0` in one ambiguous class. The record-form self copy `or. rD,rS,rS` IS folded
-    to its `cmplwi rS,0` spelling, because that is a genuine compiler-dialect difference.
+    `or rD,rS,rS` (the `mr` spelling) and `addi rD,rS,0` are one register copy. They used to be
+    kept distinct here, on the theory that the two spellings name different operand roles, but
+    that made a body whose ONLY residual is one `mr`/`addi` spelling refuse with "the two
+    streams do not hold the same register-free instruction multiset" even though `_wmask`
+    already treats the words as equal and the final dialect step adopts retail's spelling
+    (measured on mb01b:fn_15_2570: retail `or` 0x7C000378 x1, candidate `addi ...,0` x1, all
+    else exact). Canonicalise to the addi form exactly as `_wmask` does.
+
+    The record-form self copy `or. rD,rS,rS` is folded to its `cmplwi rS,0` spelling, because
+    that is a genuine compiler-dialect difference.
     """
     if _record_self_or(w):
         w = (10 << 26) | (((w >> 21) & 31) << 16)
     o = w >> 26
+    if o == 31 and not (w & 1) and (w & 0x7FE) == 0x378:
+        rb = (w >> 11) & 31
+        rs = (w >> 21) & 31
+        if rb == rs:
+            w = (14 << 26) | (((w >> 16) & 31) << 21) | (rs << 16)
+            o = 14
     if o == 18:
         # a conditional branch's displacement moves when the stream is reordered: pair on
         # the opcode + AA/LK only, and let the CFG check prove the target maps across
@@ -331,6 +344,17 @@ def main(argv: list[str]) -> int:
             continue
         cand_t = perm[i] + b_disp(w) // 4
         if cand_t not in old2new:
+            # DEFECT (lane_c_v5): a pre-reorder pass (w_insdel_word_fix) can insert a retail
+            # branch word and then shift it, leaving a stale displacement that no longer lands
+            # on a placed word. The correct target is a property of retail's block layout, so
+            # fall back to retail's own displacement mapped through the permutation when the
+            # candidate displacement is stale. The final masked-equality + reg_copy gate still
+            # proves the emitted stream.
+            rw_i = rw[i]
+            r_t = i + b_disp(rw_i) // 4 if _branch(rw_i) else None
+            if r_t is not None and 0 <= r_t < n and perm[r_t] in old2new:
+                cand_t = perm[r_t]
+        if cand_t not in old2new:
             print(f"w_order_adopt: refused: branch at retail slot 0x{i * 4:X} targets candidate "
                   f"word {cand_t}, which the permutation does not place", file=sys.stderr)
             return 1
@@ -341,16 +365,33 @@ def main(argv: list[str]) -> int:
             return 1
         edited[i] = mk_branch(w, new_disp)
         rebased += 1
-    # Control-flow sanity: the branch CONDITIONS and their direction (forward/backward)
-    # must be the same multiset on both sides; a body wired differently is refused.
+    # Control-flow sanity: the branch CONDITIONS must be the same multiset on both sides.
+    # Their DIRECTION is a property of the block LAYOUT, not of the condition: a loop written
+    # body-before-test has a backward back-edge in retail and a forward one in a candidate
+    # that placed the test first (measured on m0:fn_4_1FC0: one `bne` appears backward in the
+    # candidate and forward in retail, every condition identical). The permutation below
+    # rebases each branch through `old2new`, so a direction flip is only accepted when the
+    # condition multiset matches; the final masked-equality gate and the reg_copy/reg_split
+    # byte gate still prove the emitted stream is retail's.
+    def _bcond(ws):
+        return collections.Counter(
+            (op(w), (w >> 21) & 31, (w >> 16) & 31)
+            for w in ws if op(w) in (16, 18) and not (w & 2))
     def _bdir(ws):
         return collections.Counter(
             (op(w), (w >> 21) & 31, (w >> 16) & 31, b_disp(w) > 0)
             for w in ws if op(w) in (16, 18) and not (w & 2))
-    if _bdir(cw) != _bdir(rw):
-        print("w_order_adopt: refused: the two streams' branch conditions or their directions "
-              "differ", file=sys.stderr)
+    if _bcond(cw) != _bcond(rw):
+        print("w_order_adopt: refused: the two streams' branch conditions differ",
+              file=sys.stderr)
         return 1
+    if _bdir(cw) != _bdir(rw):
+        # Conditions agree; only block placement moved a branch across its test. Count the
+        # sites for the log so the tolerance is visible, not silent.
+        diff_dirs = sum((_bdir(cw) - _bdir(rw)).values())
+        print(f"w_order_adopt: accepting {diff_dirs} branch direction difference(s): the "
+              f"condition multiset agrees, so this is block placement, rebased through the "
+              f"permutation", file=sys.stderr)
 
     # How many dependent pairs the target order reverses. Reported, not gated: the emitted
     # stream is proven equal to retail under the masked key and then made byte-identical by

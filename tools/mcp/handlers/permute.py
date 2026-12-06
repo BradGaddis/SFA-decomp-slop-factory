@@ -23,6 +23,7 @@ import concurrent.futures
 import hashlib
 import itertools
 import json
+import os
 import re
 import sqlite3
 import time
@@ -31,6 +32,12 @@ from pathlib import Path
 import match as M
 import paths
 from permute_kinds import RECIPE_KINDS, RECALL_KINDS, strategy_kind_reason
+
+# DEFECT #1604: skip the compile when body_measure already holds this exact cell and the
+# recorded body cannot install.  `measure()` downstream serves the same memo row from the
+# source path, so the trial, its tuple and its ledger row are unchanged - only the duplicate
+# compiler/diff invocation disappears.  Set SFA_PERMUTE_BODY_MEMO=0 to restore the old path.
+BODY_MEMO_SKIP = os.environ.get("SFA_PERMUTE_BODY_MEMO", "1") != "0"
 
 
 # ---------------------------------------------------------------- storage
@@ -2702,6 +2709,32 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
                     "folded_exact": _num(hit["folded_exact"]),
                     "fixed": json.loads(hit["fixed_json"] or "[]"),
                     "broke": json.loads(hit["broke_json"] or "[]")}
+        # DEFECT #1604: a body already scored in body_measure does not need a second
+        # compile+diff here.  `measure()` in the ladder serves that same memo row from `src`
+        # later, so only the redundant compiler invocation is removed; an installable body,
+        # an ambiguous recipe and an unproven asm block are never short-circuited.
+        memo = None
+        if BODY_MEMO_SKIP:
+            try:
+                from cand_search import memo_preview  # noqa: PLC0415 - cand_search imports us
+                memo = memo_preview(unit, src, comp, flags, post)
+            except Exception:  # noqa: BLE001 - the cache is an optimisation, never a verdict
+                memo = None
+        if memo is not None:
+            if not memo.get("built"):
+                return {"label": label, "src": src, "compiler": comp, "flags": flags,
+                        "built": False, "memo_skipped": True,
+                        "error": "memo: recorded build failure, compile skipped"}
+            size = memo.get("size") or {}
+            return {"label": label, "src": src, "compiler": comp, "flags": flags,
+                    "built": True, "pct": memo.get("positional_pct") or 0.0,
+                    "diff_count": 0, "ok": False, "memo_skipped": True,
+                    "seq_exact": memo.get("seq_exact"),
+                    "folded_exact": memo.get("folded_exact"),
+                    "size_equal": memo.get("size_equal"),
+                    "size": size.get("cand") if isinstance(size, dict) else None,
+                    "verdict": "memo: body already measured non-exact; compile skipped",
+                    "_words": {}}
         res = _measure(unit, src, comp, flags, post)
         if not res.get("built"):
             return {"label": label, "src": src, "compiler": comp, "flags": flags,
@@ -2723,6 +2756,13 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
         if words is not None:
             strategy = (r["label"].split(":", 1)[0]
                         if ":" in r["label"] else default_strategy)
+            # DEFECT #1612: a memo-skipped body carries `_words={}` because the memo has
+            # no per-word diff.  Passing the real `base_words` would make `_ledger` compute
+            # `fixed = set(base_words) - set({})` = every bad word, writing a "fixed"
+            # permute_word row for each and O(n^2) fabricated cofix pairs for a body that
+            # was never compiled.  Record the trial, but with zero word deltas on both
+            # sides, exactly like a permute_try cache hit (which skips _ledger altogether).
+            ledger_base = {} if r.get("memo_skipped") else base_words
             delta = _ledger(con, unit, module, "permuter", base_hash, r["label"],
                             r["compiler"], r["flags"],
                             {"pct": r["pct"], "diff_count": r["diff_count"],
@@ -2730,7 +2770,7 @@ def _trial_grid(unit, module, base_text, base_hash, base_words, variants, compil
                              "seq_exact": r.get("seq_exact"),
                              "folded_exact": r.get("folded_exact"),
                              "words": words},
-                            base_words, author, strategy=strategy, scope=module)
+                            ledger_base, author, strategy=strategy, scope=module)
             r.update(delta)
             if r.get("ok") and r["label"] in texts:
                 r["promoted"] = _auto_promote(con, unit, module, r["label"],

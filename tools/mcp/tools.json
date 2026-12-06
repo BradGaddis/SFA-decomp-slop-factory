@@ -722,6 +722,63 @@
    }
   },
   {
+   "name": "finding_write",
+   "impl": "handlers.database:finding_add",
+   "side_effect": "mutate",
+   "lane": "db",
+   "timeout_s": 60,
+   "description": "Alias of finding_add (record a measured claim so later waves inherit it). Use finding_add by name; this exists for compatibility with callers that try finding_write.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "claim": {
+      "type": "string"
+     },
+     "topic": {
+      "type": "string"
+     },
+     "evidence": {
+      "type": "string"
+     },
+     "confidence": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "unit": {
+      "type": "string"
+     },
+     "module": {
+      "type": "string"
+     },
+     "klass": {
+      "type": "string"
+     },
+     "offset": {
+      "type": "integer"
+     },
+     "recipe": {
+      "type": "string"
+     },
+     "wave": {
+      "type": "string",
+      "description": "Wave label written to finding_unit.wave (e.g. a lane name)."
+     },
+     "author": {
+      "type": "string",
+      "description": "Who recorded it (default mcp:finding_add)."
+     }
+    },
+    "required": [
+     "claim"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
    "name": "joined_score",
    "impl": "handlers.units:joined_score",
    "side_effect": "compute",
@@ -1478,7 +1535,7 @@
    "impl": "handlers.prototyping:try_body",
    "side_effect": "compute",
    "timeout_s": 900,
-   "description": "Compile and classify MANY candidate bodies for one unit in a single call, parallel over the lane pool, sorted by pct. variants: [{label, src: path} or {label, text: inline C/C++, suffix: 'c' or 'cp'}]; optional compilers and flags_sets expand a recipe grid (default: the registered recipe). Each trial returns pct, difference_count, residual classes + verdict, first diverging words. Use it as the inner loop: explore 10 spelling variants of a prologue in one call instead of ten file+unit_diff round trips. try_body {unit, variants, compilers?, flags_sets?, jobs?, limit?} Each trial's residues carry the same per-word database guesses as residual_class (recalled from project.db history; guesses, not proof - verify with unit_sections). EVERY trial is written to the shared permutation ledger (permute_try/permute_word/permute_effect) with kind=body and strategy=your label, so an idea tested here teaches permute_plan's must_try for the next unit; payloads already measured by any permute_* call are served from cache instead of recompiled, and a passing single-line variant is auto-promoted into the strategy pool. variant[0] is the fixed/broke baseline. Each row carries cpp_mode; a candidate that does not define retail's symbol (mangled .cp definition) is installable=false with the linkage fix in the verdict. Optional `diagnose` budget for per-word database recalls: -1 = every displayed residue (legacy), 0 = off, N = the first N structural residues (register-only skipped). Recalls are wall-atlas notes, phantom-argument audits, saved-register pops, past attempts, findings and live claims - guesses, not proof. For try_body the budget is TOTAL: -1 annotates every trial (legacy), 0 strips, N keeps recalls only on the N best trials.",
+   "description": "Compile and classify MANY candidate bodies for one unit in a single call, parallel over the lane pool, sorted by pct. variants: [{label, src: path} or {label, text: inline C/C++, suffix: 'c' or 'cp'}]; optional compilers and flags_sets expand a recipe grid (default: the registered recipe). Each trial returns pct, difference_count, residual classes + verdict, first diverging words. Use it as the inner loop: explore 10 spelling variants of a prologue in one call instead of ten file+unit_diff round trips. try_body {unit, variants, compilers?, flags_sets?, jobs?, limit?} Each trial's residues carry the same per-word database guesses as residual_class (recalled from project.db history; guesses, not proof - verify with unit_sections). EVERY trial is written to the shared permutation ledger (permute_try/permute_word/permute_effect) with kind=body and strategy=your label, so an idea tested here teaches permute_plan's must_try for the next unit; payloads already measured by any permute_* call are served from cache instead of recompiled, and a passing single-line variant is auto-promoted into the strategy pool. variant[0] is the fixed/broke baseline. Each row carries cpp_mode; a candidate that does not define retail's symbol (mangled .cp definition) is installable=false with the linkage fix in the verdict. Optional `diagnose` budget for per-word database recalls: -1 = every displayed residue (legacy), 0 = off, N = the first N structural residues (register-only skipped). Recalls are wall-atlas notes, phantom-argument audits, saved-register pops, past attempts, findings and live claims - guesses, not proof. For try_body the budget is TOTAL: -1 annotates every trial (legacy), 0 strips, N keeps recalls only on the N best trials. Optional `post` applies one fixer chain to every variant (and the base); each variant may override with its own `post`/`compiler`/`flags`.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1501,6 +1558,21 @@
         },
         "suffix": {
          "type": "string"
+        },
+        "post": {
+         "type": "string",
+         "description": "Override the global post for this variant."
+        },
+        "compiler": {
+         "type": "string",
+         "description": "Override the compiler for this variant."
+        },
+        "flags": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Override the flag set for this variant (array of tokens)."
         }
        },
        "additionalProperties": false
@@ -1537,6 +1609,10 @@
        "type": "string"
       },
       "description": "One flag set (shorthand for flags_sets=[flags])."
+     },
+     "post": {
+      "type": "string",
+      "description": "Post chain applied to every variant, including the base measurement and publish; a variant-level post overrides it."
      }
     },
     "required": [
@@ -2897,6 +2973,10 @@
      "owner": {
       "type": "string",
       "description": "caller identity; only owner='orchestrator' may run the image proof (it rebuilds the shared tree)"
+     },
+     "post": {
+      "type": "string",
+      "description": "Verify this exact post chain (raw measured shell or comma-separated fixer names) instead of planning one. DEFECT #1835: the handler accepts `post` but this schema omitted it, so a lane's prepared tuple was replaced by a planned chain."
      }
     },
     "required": [
@@ -3058,7 +3138,7 @@
    "impl": "handlers.protofast:word_repair_propose",
    "side_effect": "compute",
    "timeout_s": 180,
-   "description": "For each differing word, name the fixer class it needs (mr_addi, zero_copy, mul2, sched_swap, slot_perm, del_word, del_dup_const, ins_word, lwz_addr, reg_split) or print 'new-class' with the exact transformation - the spec a toolsmith needs. Aligns on the register-folded stream first, so a relocated block does not read as thousands of new instructions. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft). Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep.",
+   "description": "For each differing word, name the fixer class it needs (mr_addi, zero_copy, mul2, sched_swap, slot_perm, del_word, del_dup_const, ins_word, lwz_addr, reg_split) or print 'new-class' with the exact transformation - the spec a toolsmith needs. Aligns on the register-folded stream first, so a relocated block does not read as thousands of new instructions. Pass `lane` to renew that lane's leases and receive its notices (expiry, theft). Optional `diagnose`: N>0 attaches per-word database recalls (wall-atlas note, phantom arguments, saved-register pops, past attempts, findings, live claims) for the first N structural differences - the same evidence try_body/residual_class return, without a second call. Not cached; use it when a word is stubborn, not on a variant sweep. `source` is accepted as an alias for `src`.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3088,11 +3168,14 @@
      },
      "diagnose": {
       "type": "integer"
+     },
+     "source": {
+      "type": "string",
+      "description": "Alias for src; most measurement tools use this spelling."
      }
     },
     "required": [
-     "unit",
-     "src"
+     "unit"
     ],
     "additionalProperties": false
    }
@@ -6317,6 +6400,10 @@
       "items": {
        "type": "string"
       }
+     },
+     "rounds": {
+      "type": "integer",
+      "description": "DEFECT #1828: transform application rounds; 1 (default) applies one transform, 2+ composes transforms on the strongest single-round bodies. A composed source-shape edit (placement + index + pointer) is invisible to a one-shot fanout."
      }
     },
     "required": [

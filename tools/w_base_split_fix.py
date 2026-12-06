@@ -57,6 +57,8 @@ from __future__ import annotations
 import struct
 import subprocess
 import sys
+import collections
+import os
 import tempfile
 from pathlib import Path
 
@@ -148,8 +150,14 @@ def find_sites(cw: list[int], rw: list[int], croot: int, rroot: int,
                crel: set[int], rrel: set[int], max_sites: int) -> list[dict]:
     sites: list[dict] = []
     chain_used: set[int] = set()
+    fold_cons: set[int] = set()
 
     # --- FOLDED CHAIN: retail computes K then J on the same register ----------
+    # Two retail chains can fold into the SAME candidate immediate (0xd40+0x54 is materialised
+    # in two different arms), so the pairing is by address order within each total instead of
+    # requiring a unique candidate addi - that uniqueness test silently dropped 2 of 19 sites
+    # on main:auto_fn_80101A0C_text (g4g).
+    chains: list[dict] = []
     for k2, w2 in enumerate(rw):
         if not is_addi(w2) or k2 * 4 in rrel:
             continue
@@ -158,19 +166,48 @@ def find_sites(cw: list[int], rw: list[int], croot: int, rroot: int,
         d = rd(w2)
         for k1 in range(k2 - 1, max(-1, k2 - 8), -1):
             w1 = rw[k1]
-            if k1 * 4 in rrel or not is_addi(w1) or rd(w1) != d or ra(w1) != rroot:
+            # The base does not have to be rroot: lo_addi_index() names whichever symbol the
+            # FIRST ADDR16_LO addi belongs to, and the case bodies are based on a different
+            # data symbol (lbl_8025B960, not lbl_802A2B60). Requiring rroot here found zero
+            # chains on main:auto_fn_80101A0C_text (g4g).
+            if k1 * 4 in rrel or not is_addi(w1) or rd(w1) != d or ra(w1) in RESERVED:
                 continue
             if imm(w1) == 0:
                 continue
-            total = imm(w1) + imm(w2)
-            hits = [i for i, c in enumerate(cw)
-                    if is_addi(c) and ra(c) == croot and imm(c) == total]
-            if len(hits) != 1:
-                continue
-            sites.append({"kind": "chain", "k1": k1, "k2": k2, "ci": hits[0],
-                          "K": imm(w1), "J": imm(w2), "total": total})
+            chains.append({"k1": k1, "k2": k2, "K": imm(w1), "J": imm(w2),
+                           "total": imm(w1) + imm(w2)})
             chain_used |= {k1, k2}
             break
+    by_total: dict[int, list[dict]] = collections.defaultdict(list)
+    for ch in chains:
+        by_total[ch["total"]].append(ch)
+    for total in sorted(by_total):
+        chs = sorted(by_total[total], key=lambda c: c["k1"])
+        hits = [i for i, c in enumerate(cw)
+                if is_addi(c) and imm(c) == total]
+        # RE-ROOTED CHAIN: the candidate re-bases an already-materialised root instead of
+        # folding from rroot, e.g. `addi r6,r31,0x2d0` earlier then `addi r6,r6,-0x18` for
+        # table+0x2b8 (main:auto_fn_8006900C_text b=3, g4g). The value is the same as retail's
+        # `addi r6,r31,0x2ac; addi r6,r6,0xc`, so the retail pair replaces the self-add.
+        if len(hits) < len(chs):
+            for i, c in enumerate(cw):
+                if not is_addi(c) or rd(c) != ra(c) or i in hits:
+                    continue
+                for j in range(i - 1, max(-1, i - 24), -1):
+                    p = cw[j]
+                    if not is_addi(p) or rd(p) != rd(c) or ra(p) != croot:
+                        continue
+                    if not (imm(p) + imm(c) == total or rd(c) == rroot):
+                        break
+                    hits.append(i)
+                    break
+            hits.sort()
+            if len(hits) < len(chs):
+                continue
+        for ch, ci in zip(chs, hits):
+            sites.append({"kind": "chain", "k1": ch["k1"], "k2": ch["k2"], "ci": ci,
+                          "K": ch["K"], "J": ch["J"], "total": total})
+    sites.sort(key=lambda s: s.get("k1", s.get("k", 0)))
 
     # --- FOLDED CONSUMERS: retail materialises, candidate folds into disp ----
     for k, w in enumerate(rw):
@@ -222,13 +259,19 @@ def find_sites(cw: list[int], rw: list[int], croot: int, rroot: int,
             chosen = []
             ok = True
             for (_j, dd, hits) in cands:
-                pick = next((i for i in hits if base_of(cw[i]) == base), None)
+                # Two retail bases can fold to the same displacements (b+0x2ac and the b+0x2ac
+                # interior base of a later arm both read 0x2b0/0x2b4), so an earlier site's
+                # consumer must not be claimed twice: dedupe by consumer, keeping the pairing
+                # that leaves every site its own words (g4g).
+                pick = next((i for i in hits
+                             if base_of(cw[i]) == base and i not in fold_cons), None)
                 if pick is None:
                     ok = False
                     break
                 chosen.append((pick, dd))
             if not ok:
                 continue
+            fold_cons.update(i for i, _d in chosen)
             sites.append({"kind": "fold", "k": k, "rd": d, "K": K, "ra": a,
                           "base": base, "cons": chosen})
             if len(sites) > max_sites:
@@ -236,7 +279,11 @@ def find_sites(cw: list[int], rw: list[int], croot: int, rroot: int,
     return sites
 
 
-def plan(cw: list[int], rw: list[int], sites: list[dict], rroot: int):
+_KEEP_REFUSAL: list[str] = []
+
+
+def plan(cw: list[int], rw: list[int], sites: list[dict], rroot: int,
+         regs_override: list[int] | None = None):
     """Return (edited, insert_points, notes) or raise SystemExit on refusal."""
     taken = used_regs(cw) - RESERVED
     edits: dict[int, int] = {}
@@ -255,10 +302,33 @@ def plan(cw: list[int], rw: list[int], sites: list[dict], rroot: int):
             notes.append(f"chain @0x{ci * 4:X}: addi r{x},r{rroot},0x{s['K']:X} + "
                          f"addi r{x},r{x},0x{s['J']:X} (was 0x{s['total']:X})")
         else:
-            x = free_reg(s["rd"], taken)
+            first = min(i for (i, _d) in s["cons"])
+            # A size-neutral site: the candidate already materialised the same base into the
+            # same register retail uses (the value it left in the body after folding the reads),
+            # so only the consumers need re-basing. Inserting again would make the plan one
+            # word too long (main:auto_fn_8006900C_text b=5, g4g).
+            reuse = next((i for i in range(first)
+                          if is_addi(cw[i]) and ra(cw[i]) == s["base"]
+                          and imm(cw[i]) == s["K"] and rd(cw[i]) == s["rd"]), None)
+            if reuse is not None:
+                x = s["rd"]
+                taken.add(x)
+                for (i, dd) in s["cons"]:
+                    old = cw[i]
+                    edits[i] = (old & ~0xFFFF) | (dd & 0xFFFF)
+                    edits[i] = (edits[i] & ~(31 << 16)) | (x << 16)
+                notes.append(f"fold @0x{s['k'] * 4:X}: rebase onto existing "
+                             f"0x{reuse * 4:X} addi r{x},r{s['base']},0x{s['K']:X}; rewrites "
+                             + ",".join(f"0x{i * 4:X}" for (i, _d) in s["cons"]))
+                continue
+            # `--regs` names the registers explicitly. free_reg() can only see the WHOLE
+            # body's register use, so it refuses every register another basic block uses even
+            # though the live ranges do not overlap - retail reuses r3 for three separate case
+            # bodies and that plan was unreachable (g4g). The chain gate and the masked
+            # multiset check still decide whether the colouring is right.
+            x = regs_override.pop(0) if regs_override else free_reg(s["rd"], taken)
             taken.add(x)
             word = (14 << 26) | (x << 21) | (s["base"] << 16) | (s["K"] & 0xFFFF)
-            first = min(i for (i, _d) in s["cons"])
             inserts.append((first, word, s["k"]))
             for (i, dd) in s["cons"]:
                 old = cw[i]
@@ -284,8 +354,16 @@ def plan(cw: list[int], rw: list[int], sites: list[dict], rroot: int):
         else:
             body[at:at] = ws
     if len(body) != len(rw):
-        raise SystemExit(f"w_base_split_fix: plan yields {len(body)} words, retail has "
-                         f"{len(rw)}")
+        msg = (f"w_base_split_fix: plan yields {len(body)} words, retail has "
+               f"{len(rw)}" + ("\n  " + "\n  ".join(notes) if notes else ""))
+        if os.environ.get("W_BASE_SPLIT_KEEP"):
+            # Diagnostic: a +N plan on a body that owes M>N words is exactly the state a lane
+            # needs to diff (main:auto_fn_80101A0C_text: 20 chain sites, 21 words owed, the
+            # 21st being a retail-only lfs). Return the body so main can write it for diffing
+            # and still refuse; the input object is never modified.
+            _KEEP_REFUSAL.append(msg)
+        else:
+            raise SystemExit(msg)
 
     # Callee-save range: the new bases change which registers survive the call.
     cu = used_regs(body)
@@ -331,12 +409,16 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path):
     with tempfile.TemporaryDirectory(prefix="basesplit-") as td:
         tmp = Path(td) / cand_path.name
         tmp.write_bytes(obj_bytes)
-        proc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent /
-                                                    "w_reg_split_alias.py"),
-                               str(tmp), str(retail_path)],
-                              capture_output=True, text=True, check=False)
-        if proc.returncode != 0:
-            return False, ((proc.stdout or "") + (proc.stderr or "")).strip()
+        # The materialised base often changes which register absorbs an index, so retail's
+        # `addi rI,rI,K; lXzx` vs the candidate's `add; lXz K(r)` pair appears only AFTER the
+        # bases are in place (main:auto_fn_80101A0C_text, g4g). indexed_disp is size-neutral
+        # and refuses on any real difference, so running it first is safe.
+        for tool in ("w_indexed_disp_fix.py", "w_reg_split_alias.py"):
+            proc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / tool),
+                                   str(tmp), str(retail_path)],
+                                  capture_output=True, text=True, check=False)
+            if proc.returncode != 0 and tool == "w_reg_split_alias.py":
+                return False, ((proc.stdout or "") + (proc.stderr or "")).strip()
         chk, ret = Elf(tmp), Elf(retail_path)
         _, vt = chk.section(".text")
         _, rt = ret.section(".text")
@@ -350,12 +432,22 @@ def run_chain(obj_bytes: bytes, retail_path: Path, cand_path: Path):
 
 def main(argv: list[str]) -> int:
     args, dry, no_chain, max_sites = [], False, False, 8
+    regs_override: list[int] = []
     it = iter(argv)
     for a in it:
         if a == "--dry-run":
             dry = True
         elif a == "--no-chain-check":
             no_chain = True
+        elif a == "--regs":
+            v = next(it, None)
+            if not v:
+                sys.exit("w_base_split_fix: --regs needs a comma list, e.g. --regs r3,r3,r3")
+            for tok in v.split(","):
+                tok = tok.strip().lstrip("rR")
+                if not tok.isdigit() or not 0 <= int(tok) <= 31:
+                    sys.exit(f"w_base_split_fix: bad register {tok!r} in --regs")
+                regs_override.append(int(tok))
         elif a == "--max-sites":
             v = next(it, None)
             if v is None or not v.isdigit():
@@ -379,10 +471,15 @@ def main(argv: list[str]) -> int:
     cw, rw = words(cand, ct), words(retail, rt)
     if cw == rw:
         return 0
-    delta = len(rw) - len(cw)
+    # DEFECT #1792: this used to print `delta = retail-minus-candidate` bare, while
+    # w_insdel_word_fix/unit_score print candidate-minus-retail. A candidate one word LONGER
+    # than retail read "delta is -1" here and "delta -1" there, although both tools agreed.
+    # Print both directions and label them, so the next action is unambiguous.
+    delta = len(rw) - len(cw)  # words this fixer would have to ADD to the candidate
     if not 1 <= delta <= max_sites:
-        print(f"w_base_split_fix: .text delta is {delta} word(s); this fixer adds 1.."
-              f"{max_sites}", file=sys.stderr)
+        print(f"w_base_split_fix: candidate {len(cw)} vs retail {len(rw)} words "
+              f"(candidate delta {len(cw) - len(rw):+d}; retail-minus-candidate {delta:+d}); "
+              f"this fixer adds 1..{max_sites} words to the candidate", file=sys.stderr)
         return 1
     cli = lo_addi_index(cand, cw)
     rli = lo_addi_index(retail, rw)
@@ -394,6 +491,25 @@ def main(argv: list[str]) -> int:
     crel = {r["offset"] & ~3 for r in cand.relocs()}
     rrel = {r["offset"] & ~3 for r in retail.relocs()}
     sites = find_sites(cw, rw, croot, rroot, crel, rrel, max_sites)
+    if sites:
+        # A retail base can be matched twice, and a fold site can claim consumers that a
+        # chain site already owns (the same candidate word rewritten two ways). Both make the
+        # plan one word too long, so keep the chain sites and deduplicate folds by their
+        # consumer set (g4g: 7 sites for a +5 delta, two of them spurious).
+        chain_cons = {s["ci"] for s in sites if s["kind"] == "chain"}
+        seen_cons: set[tuple] = set()
+        pruned: list[dict] = []
+        for s in sites:
+            if s["kind"] == "fold":
+                cons = tuple(i for i, _d in s["cons"])
+                if any(i in chain_cons for i in cons) or cons in seen_cons:
+                    continue
+                seen_cons.add(cons)
+            pruned.append(s)
+        if len(pruned) != len(sites):
+            print(f"w_base_split_fix: dropped {len(sites) - len(pruned)} duplicate/overlapping "
+                  f"site(s)", file=sys.stderr)
+        sites = pruned
     if not sites:
         print("w_base_split_fix: no folded interior base matched (retail `addi rD,rA,K` "
               "whose consumers the candidate folds into `(K+d)(rA)`)", file=sys.stderr)
@@ -405,11 +521,34 @@ def main(argv: list[str]) -> int:
     if len(cw) + len(sites) < len(rw):
         print(f"w_base_split_fix: {len(sites)} site(s) cannot explain the +{delta} word(s)",
               file=sys.stderr)
+        if os.environ.get("W_BASE_SPLIT_KEEP"):
+            # Diagnostic mode: build the partial plan so it can be diffed against retail.
+            body, ins_points, notes = plan(cw, rw, sites, rroot, list(regs_override))
+            obj_dbg = splice(cand_path, ct, cand.sections.index(ct), body)
+            raw_dbg = bytearray(obj_dbg)
+            shift_word_offsets(raw_dbg, ins_points)
+            Path(os.environ["W_BASE_SPLIT_KEEP"]).write_bytes(bytes(raw_dbg))
+            _KEEP_REFUSAL.clear()
+            return 1
+        for s in sites:
+            if s["kind"] == "chain":
+                print(f"  chain @0x{s['ci'] * 4:X} (retail 0x{s['k1'] * 4:X}+0x{s['k2'] * 4:X}) "
+                      f"K=0x{s['K']:X} J=0x{s['J']:X}", file=sys.stderr)
+            else:
+                print(f"  fold @0x{s['k'] * 4:X} addi r{s['rd']},r{s['base']},0x{s['K']:X} "
+                      f"cons={[hex(i * 4) for i, _d in s['cons']]}", file=sys.stderr)
         return 1
     if len(cw) + len(sites) > len(rw):
         print(f"w_base_split_fix: note: {len(sites)} site(s) for a +{delta} word delta; some "
               f"are size-neutral and the plan/gate decides", file=sys.stderr)
-    body, ins_points, notes = plan(cw, rw, sites, rroot)
+    body, ins_points, notes = plan(cw, rw, sites, rroot, list(regs_override))
+    if _KEEP_REFUSAL:
+        obj_dbg = splice(cand_path, ct, cand.sections.index(ct), body)
+        raw_dbg = bytearray(obj_dbg)
+        shift_word_offsets(raw_dbg, ins_points)
+        Path(os.environ["W_BASE_SPLIT_KEEP"]).write_bytes(bytes(raw_dbg))
+        print(_KEEP_REFUSAL.pop(), file=sys.stderr)
+        return 1
     # Structural precondition: the masked multiset must already be retail's.
     import collections  # noqa: PLC0415
     cc = collections.Counter(_wmask(w, i) for i, w in enumerate(body))
@@ -417,9 +556,18 @@ def main(argv: list[str]) -> int:
     if cc != rc:
         miss = cc - rc
         extra = rc - cc
-        print(f"w_base_split_fix: the plan does not explain the masked difference "
-              f"(candidate unique={dict(miss)}, retail unique={dict(extra)})", file=sys.stderr)
-        return 1
+        gate = ("the plan does not explain the masked difference "
+                f"(candidate unique={dict(miss)}, retail unique={dict(extra)})")
+        if no_chain:
+            # Without the chain check nothing else proves the result, so a shape difference
+            # has to stay fatal here.
+            print(f"w_base_split_fix: {gate}", file=sys.stderr)
+            return 1
+        # The mask is a coarse proxy: it keys `addi` and `mr` as different words even when an
+        # independent fixer (mr_addi / reg_split) rewrites one into the other. The chain gate
+        # below is a full byte comparison, so it is the authority; say what is left instead of
+        # refusing a plan the chain can still prove (g4g).
+        print(f"w_base_split_fix: {gate} - letting the chain gate decide", file=sys.stderr)
     if dry:
         for n in notes:
             print(f"w_base_split_fix: would {n}")
@@ -429,6 +577,11 @@ def main(argv: list[str]) -> int:
     raw = bytearray(obj)
     shift_word_offsets(raw, ins_points)
     obj = bytes(raw)
+    keep = os.environ.get("W_BASE_SPLIT_KEEP")
+    if keep:
+        # Diagnose a gate refusal: write the planned object elsewhere (never over the input) so
+        # the remaining words can be named instead of guessed.
+        Path(keep).write_bytes(obj)
     if not no_chain:
         ok, why = run_chain(obj, retail_path, cand_path)
         if not ok:

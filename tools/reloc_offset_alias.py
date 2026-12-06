@@ -254,8 +254,22 @@ class Elf32:
         recs = self.comment_records()
         if recs is not None and sym is not None:
             if len(recs) != nsyms:
+                # DEFECT (lane w2_laneB, main:auto_fn_8007FE88_text): the message named the
+                # mismatch but not the fix, so the same unit was resubmitted every wave and the
+                # adopter refused identically each time. .comment is retail's, so the difference
+                # is on the SYMBOL side: the candidate defines extra symbols that retail's object
+                # does not. Adopting retail's .comment over them is the wrong repair - the extra
+                # symbols have to go.
                 errs.append(f".comment has {len(recs)} symbol records for "
-                            f"{nsyms} symbols (objdiff reads one per symbol)")
+                            f"{nsyms} symbols (objdiff reads one per symbol): retail's .comment "
+                            f"is authoritative, so "
+                            + (f"the candidate defines {nsyms - len(recs)} extra symbol(s) that "
+                               f"retail's object does not - remove them (usually section/label "
+                               f"symbols the source never defines)"
+                               if nsyms > len(recs) else
+                               f"the candidate is missing {len(recs) - nsyms} symbol(s) retail "
+                               f"defines - the source must define them")
+                            + " instead of copying retail's .comment over a different symtab")
             for k, rec in enumerate(recs):
                 if len(rec) != COMMENT_SYM_SIZE:
                     break

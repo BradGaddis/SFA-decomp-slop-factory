@@ -109,6 +109,30 @@ def _objective(row: dict):
     return CS.objective(row) if row.get("built") else (-1, -1, -1, -1)
 
 
+def _sub(a, b) -> tuple:
+    """Per-dimension delta between two objective tuples.
+
+    The fanout/ablation handlers report how a variant moved each objective dimension;
+    `_objective` can carry `None` for the post-stage multiset, so keep the arithmetic
+    total and let the caller render it as a list (defect #1754).
+    """
+    if not isinstance(a, (list, tuple)) or not isinstance(b, (list, tuple)):
+        return (-1, -1, -1, -1)
+    n = max(len(a), len(b))
+    out = []
+    for i in range(n):
+        av = a[i] if i < len(a) else -1
+        bv = b[i] if i < len(b) else -1
+        if av is None or bv is None:
+            out.append(-1)
+        else:
+            try:
+                out.append(av - bv)
+            except TypeError:
+                out.append(-1)
+    return tuple(out)
+
+
 def _best_built(results: list[dict]) -> list[dict]:
     built = [r for r in results if r.get("built")]
     built.sort(key=lambda r: _objective(r), reverse=True)
@@ -843,13 +867,19 @@ def shape_fanout(unit: str, src: str | None = None, text: str | None = None,
                  budget: int = 24, compilers: list[str] | None = None,
                  flags_sets: list[list[str]] | None = None, post: str = "",
                  suffix: str | None = None, top: int = 10,
-                 transforms: list[str] | None = None) -> dict:
+                 transforms: list[str] | None = None, rounds: int = 1) -> dict:
     """Generate source-shape variants (shape_mutate's transforms) and measure them.
 
     The CLI `shape_mutate` is one tool with its own loop; this exposes the transform lattice
     as a bounded fanout: operand/arg order, statement swap, declaration order/init, block
     scope, cast/index shape, chained assignment, unroll, width, volatile.  One compile per
     variant; no build.
+
+    DEFECT #1828: each variant used to apply ONE transform, so a body whose closing edit
+    composed three (init placement + index offset + table+4 pointer) read as "not a source
+    shape". `rounds=2` now applies transforms again to the best single-round variants - a
+    bounded beam, the same insight shape_mutate's beam search uses. Default 1 preserves the
+    old single-round cost and result.
     """
     import shape_mutate as SM  # noqa: PLC0415
     module, name, full = _resolve(unit)
@@ -896,12 +926,71 @@ def shape_fanout(unit: str, src: str | None = None, text: str | None = None,
             row["objective"] = list(_objective(row))
             results.append(row)
     built = _best_built(results)
+    # DEFECT #1828: a composed edit (init placement + index offset + pointer adjust) was
+    # invisible to a one-transform fanout. With rounds>=2 feed the strongest single-round
+    # bodies back through the transform lattice, capped so cost stays bounded. Default 1
+    # preserves the old single-round cost and result.
+    composed: list[dict] = []
+    try:
+        rounds = max(1, min(int(rounds), 3))
+        if rounds > 1 and built:
+            import re as _re  # noqa: PLC0415
+            seen2 = {hashlib.sha1(t.encode()).hexdigest() for _l, t in uniq}
+            seen2.add(hashlib.sha1(base.encode()).hexdigest())
+            beam = sorted(built, key=lambda r: _okey(_objective(r)), reverse=True)[:3]
+            round2: list[tuple[str, str]] = []
+            for parent in beam:
+                ptext = ""
+                try:
+                    pp = Path(parent.get("path") or "")
+                    if not pp.is_absolute():
+                        pp = ROOT / pp
+                    if pp.is_file():
+                        ptext = pp.read_text(errors="replace")
+                except Exception:  # noqa: BLE001
+                    ptext = ""
+                if not ptext:
+                    continue
+                for tname, fn, _feat in order:
+                    if transforms and tname not in transforms:
+                        continue
+                    try:
+                        made = fn(ptext, {})
+                    except Exception:  # noqa: BLE001 - transform cannot parse this body
+                        continue
+                    for lab, body in made:
+                        h = hashlib.sha1(body.encode()).hexdigest()
+                        if h not in seen2:
+                            seen2.add(h)
+                            round2.append((f"{tname}:{lab}", body))
+                    if len(round2) >= max(1, min(int(budget), 120)):
+                        break
+                if len(round2) >= max(1, min(int(budget), 120)):
+                    break
+            if round2:
+                with ThreadPoolExecutor(max_workers=2) as pool2:
+                    futures2 = []
+                    for i, (lab, t) in enumerate(round2, start=1):
+                        p = _write(t, module, name, f"compose{i}", suffix)
+                        futures2.append((lab, pool2.submit(_measure, full, p, comp, fl, post)))
+                    for lab, fut in futures2:
+                        row = fut.result()
+                        row["label"] = f"compose:{lab}"
+                        row["objective"] = list(_objective(row))
+                        composed.append(row)
+    except Exception:  # noqa: BLE001 - composition is an additive lever, never fatal
+        composed = []
+    all_built = _best_built([*results, *composed])
+    better = bool(all_built) and _okey(_objective(all_built[0])) > _okey(base_obj)
     return {"unit": full, "base": {"path": str(base_path.relative_to(ROOT)),
-                                   "objective": list(base_obj)},
+                                    "objective": list(base_obj)},
             "variants": len(uniq), "tried": len(results),
             "failed": len(results) - len(built),
-            "results": built[:max(1, min(int(top), 40))],
-            "best": built[0] if built else None,
+            "composed_tried": len(composed), "rounds": rounds,
+            "results": all_built[:max(1, min(int(top), 40))],
+            "best": all_built[0] if all_built else None,
             "next": ("a shape transform beat the base: keep it and recombine/fanout"
-                     if built and _objective(built[0]) > base_obj else
-                     "no shape transform improved; the residual is not a source shape")}
+                     if better else
+                     "no single transform improved; pass rounds=2 to compose transforms "
+                     "(placement + index + pointer edits often only pay off together), or "
+                     "use shape_mutate's beam search - the residual MAY still be source shape")}

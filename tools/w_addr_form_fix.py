@@ -624,6 +624,12 @@ def main(argv: list[str]) -> int:
     slot_tolerant = "--slot-tolerant" in argv
     debug = "--debug" in argv
     MIXED = "--mixed" in argv
+    # A body can be short the coalesced `mr` copies as well as the address forms
+    # (m9:fn_12_F560: retail 23 `mr`, candidate 21, and the four owed words split 2/2
+    # between this family and the address forms).  Opt-in so no other unit changes.
+    insert_mr = "--insert-mr-copies" in argv
+    insert_rot = "--fold-rotate" in argv
+    rebase_base = "--rebase-base" in argv
     # Flags may come before the two objects: unit_post.json for main:fn_801DE9FC carries
     # `w_addr_form_fix.py --allow-reorder <cand> <retail>`, and reading argv[0] as the
     # candidate made the whole registered chain stop at `addr_form_pre` on
@@ -779,6 +785,12 @@ def main(argv: list[str]) -> int:
     # flips and m2:fn_11_... could not be expressed.  `--legacy-pairing` restores the old
     # count/index behaviour for a caller that needs to reproduce it.
     legacy_pairing = "--legacy-pairing" in argv
+    pair_form_first = "--pair-form-first" in argv
+    # Diagnostic escape hatch: write the edited stream even when it is not yet retail's
+    # size, so the remaining words can be handed to the inserting fixer / avalanche in a
+    # later step.  The byte proof is still the caller's (unit_sections).
+    force_write = "--force-write" in argv
+    demote_update = "--demote-update" in argv
     est = align_positions(cw, rw)
 
     def pair_group(cs: list[dict], rs: list[dict], cn: str) -> None:
@@ -793,6 +805,27 @@ def main(argv: list[str]) -> int:
         rm = [r for r in rs if form_of(rw, r["offset"]) == "MAT"]
         cf = [r for r in cs if form_of(cw, r["offset"]) == "FOLD"]
         rf = [r for r in rs if form_of(rw, r["offset"]) == "FOLD"]
+        if pair_form_first:
+            # A symbol can carry BOTH a folded and a materialised LO site in retail (m9:fn_12_F560:
+            # lbl_12_rodata_74C/760 appear folded at 0x1F8/0x1FC and materialised at 0x21C/0x228).
+            # Pair same-form sites first so the surplus retail MAT site stays unpaired and the
+            # `missing materialisation` family below plans it; form-first matching in
+            # pair_by_anchor instead pairs the candidate load with retail's FOLDED site for both.
+            for cr, rr in zip(cm, rm):
+                pair_site(cr, rr)
+            for cr, rr in zip(cf, rf):
+                pair_site(cr, rr)
+            # cross-pair what is left: a candidate FOLD against a retail MAT is an unfold
+            # (retail materialises, MWCC folded), a candidate MAT against a retail FOLD is a
+            # fold.  More than one leftover on either side means the symbol also has a word
+            # count change and the caller should let the `missing` family handle it.
+            # Leftovers stay UNPAIRED on purpose.  A surplus retail MAT site is a
+            # materialisation the candidate folded away; the `missing materialisation`
+            # family below plans it from the relocation table.  Consuming it here with a
+            # cross-pair (cand FOLD vs retail MAT) also plans an insert, but it chooses the
+            # site by form instead of by anchor and can undershoot the true word count
+            # (m9:fn_12_F560: 930 of retail's 932).
+            return
         if legacy_pairing:
             if len(cs) == len(rs):
                 for cr, rr in zip(cs, rs):
@@ -929,6 +962,188 @@ def main(argv: list[str]) -> int:
                 break
         plans.append(Plan("missing", load=hits[0], lis_word=rw[pi], reloc=rr))
 
+    # ---- 3c. coalesced `mr` copies (opt-in) -------------------------------
+    # MWCC copy-propagates `q = p; q += K;` into one `addi rD,rB,K`, so the `mr` retail
+    # carries is absent.  Inserting it back and re-basing the addi on rD is a
+    # semantics-preserving local rewrite (the copy is adjacent, rD is written by both
+    # words and rB is only read), and the final gate still proves the whole object.
+    mr_ins: dict[int, list[int]] = {}
+    mr_mod: dict[int, int] = {}
+    if insert_mr:
+        def _is_mr(w: int) -> bool:
+            return (w >> 26) == 31 and ((w >> 1) & 0x3FF) == 444
+
+        _need = sum(1 for w in rw if _is_mr(w)) - sum(1 for w in cw if _is_mr(w))
+        if _need > 0:
+            _rel = {r["offset"] // 4 for r in crel}
+            _sites = []
+            for _i, _w in enumerate(cw):
+                if (_w >> 26) != 14 or _i in _rel:
+                    continue
+                _rd, _ra, _imm = (_w >> 21) & 31, (_w >> 16) & 31, _w & 0xFFFF
+                if _imm & 0x8000:
+                    _imm -= 0x10000
+                if _rd in (0, 1) or _ra in (0, 1) or _imm == 0 or _rd == _ra:
+                    continue
+                _sites.append((_i, _rd, _ra, _imm))
+            _retail_k = []
+            for _j, _w in enumerate(rw):
+                if not _is_mr(_w):
+                    continue
+                _rx = (_w >> 16) & 31
+                for _k in range(_j + 1, min(len(rw), _j + 8)):
+                    _wk = rw[_k]
+                    if (_wk >> 26) == 14:
+                        _rdk, _rak, _imm = (_wk >> 21) & 31, (_wk >> 16) & 31, _wk & 0xFFFF
+                        if _imm & 0x8000:
+                            _imm -= 0x10000
+                        if _rdk == _rx:
+                            if _rak == _rx and _imm != 0:
+                                _retail_k.append(_imm)
+                            break
+                    if _is_mr(_wk):
+                        continue
+            for _k in _retail_k:
+                if _need <= 0:
+                    break
+                for (_i, _rd, _ra, _imm) in _sites:
+                    if _i in mr_mod or _imm != _k:
+                        continue
+                    mr_ins.setdefault(_i, []).append(
+                        (31 << 26) | (_ra << 21) | (_rd << 16) | (_ra << 11) | (444 << 1))
+                    # the addi's SOURCE register is RA (PPC bits 11..15 -> numeric
+                    # shift 16); bits 11..15 of the *number* are the RB field, which an
+                    # addi does not have.  Writing <<11 mangled the immediate.
+                    mr_mod[_i] = (cw[_i] & ~(31 << 16)) | (_rd << 16)
+                    _need -= 1
+                    break
+            if _need > 0:
+                raise Refuse(f"retail carries {_need} more coalesced `mr` copy(ies) than a "
+                             f"candidate `addi rD,rB,K` with the matching K could host; "
+                             f"nothing was written")
+
+    # ---- 3d. complementary-shift rotate fold (opt-in) ----------------------
+    # `srwi X,S,32-m` followed by `rlwimi X,S,m,0,31-m` is exactly `rotlwi X,S,m`
+    # (`rlwinm X,S,m,0,31`).  GC/1.3.2 through 2.7 always emit the two-word form; the
+    # retail build of m9:fn_12_F560 carries the one-word `rotlwi`.  Folding it is a
+    # semantics-preserving peephole and the final gate still proves the object.
+    rot_del: set[int] = set()
+    rot_mod: dict[int, int] = {}
+    if insert_rot:
+        for _i in range(len(cw) - 1):
+            _w1, _w2 = cw[_i], cw[_i + 1]
+            if (_w1 >> 26) != 21 or (_w2 >> 26) != 20:
+                continue
+            _s1, _a1 = (_w1 >> 21) & 31, (_w1 >> 16) & 31
+            _sh1, _mb1, _me1 = (_w1 >> 11) & 31, (_w1 >> 6) & 31, (_w1 >> 1) & 31
+            _s2, _a2 = (_w2 >> 21) & 31, (_w2 >> 16) & 31
+            _sh2, _mb2, _me2 = (_w2 >> 11) & 31, (_w2 >> 6) & 31, (_w2 >> 1) & 31
+            if not (_s1 == _s2 and _a1 == _a2 and _me1 == 31 and _mb2 == 0
+                    and _sh1 == _sh2 and _sh2 != 0 and _mb1 + _sh1 == 32
+                    and _me2 == 31 - _sh2):
+                continue
+            rot_del.add(_i)
+            rot_mod[_i + 1] = (21 << 26) | (_s2 << 21) | (_a2 << 16) | (_sh2 << 11) | (31 << 1)
+            break
+        if not rot_del and sum(1 for _w in rw if (_w >> 26) == 21
+                               and ((_w >> 6) & 31) == 0 and (((_w >> 1) & 31)) == 31) > \
+                sum(1 for _w in cw if (_w >> 26) == 21
+                    and ((_w >> 6) & 31) == 0 and (((_w >> 1) & 31)) == 31):
+            raise Refuse("retail carries a one-word rotate the candidate does not have, "
+                         "and no `srwi`+`rlwimi` pair could be folded; nothing was written")
+
+    # ---- 3e. register-base materialisation rebase (opt-in) -----------------
+    # Retail materialises `addi rT,rB,K` once and reads `d(rT)`; MWCC folds K into every
+    # consumer and reads `(K+d)(rB)`.  The addresses are identical and rT is dead after the
+    # window, so inserting the `addi` and rebasing the consumers is a neutral rewrite that
+    # only moves words - the final gate proves the object.
+    rebase_del: set[int] = set()
+    rebase_ins: dict[int, list[int]] = {}
+    rebase_mod: dict[int, int] = {}
+    if rebase_base:
+        _LOAD = {32, 33, 34, 35, 40, 41, 42, 43, 46, 48, 49, 50, 51}
+        _rrel_idx = {r["offset"] // 4 for r in rrel}
+        _crel_idx = {r["offset"] // 4 for r in crel}
+        for _j, _w in enumerate(rw):
+            if (_w >> 26) != 14 or _j in _rrel_idx:
+                continue
+            _rt, _rb, _k = (_w >> 21) & 31, (_w >> 16) & 31, _w & 0xFFFF
+            if _k & 0x8000:
+                _k -= 0x10000
+            if _rt in (0, 1) or _rb in (0, 1) or _k == 0 or _rt == _rb:
+                continue
+            _cons = []
+            for _m in range(_j + 1, min(len(rw), _j + 16)):
+                _wm2 = rw[_m]
+                if (_wm2 >> 26) not in _LOAD:
+                    if _rt in ((gpr_use_def(_wm2) or (set(), set()))[1] |
+                               (gpr_use_def(_wm2) or (set(), set()))[0]):
+                        break
+                    continue
+                if ((_wm2 >> 16) & 31) != _rt:
+                    continue
+                _d = _wm2 & 0xFFFF
+                if _d & 0x8000:
+                    _d -= 0x10000
+                _cons.append((_m, _d))
+            if len(_cons) < 2 or any(_d == 0 for _, _d in _cons):
+                continue
+            # find the matching candidate window: same opcodes off _rb at _k+_d
+            # candidate consumers: one load per retail displacement, all off ONE base
+            _by_disp = {}
+            for _i, _wc in enumerate(cw):
+                if (_wc >> 26) not in _LOAD or _i in _crel_idx:
+                    continue
+                _dc = _wc & 0xFFFF
+                if _dc & 0x8000:
+                    _dc -= 0x10000
+                _by_disp.setdefault(_dc, []).append(_i)
+            _hits = []
+            for _base in range(2, 32):
+                _got = []
+                for _m, _d in _cons:
+                    _want = _k + _d
+                    _cand = next((_i for _i in _by_disp.get(_want, [])
+                                  if ((cw[_i] >> 26) == (rw[_m] >> 26))
+                                  and (((cw[_i] >> 16) & 31) == _base)), None)
+                    if _cand is None:
+                        _got = []
+                        break
+                    _got.append((_cand, _d))
+                if _got:
+                    _hits.append((min(_i for _i, _ in _got), _got))
+            _first, _got = _hits[0]
+            _cbase = (cw[_first] >> 16) & 31
+            rebase_ins[_first] = [(14 << 26) | (_cbase << 21) | (_rt << 16) | (_k & 0xFFFF)]
+            for _n, ((_i, _dc), (_m, _d)) in enumerate(zip(_got, _cons)):
+                rebase_mod[_i] = (cw[_i] & ~(31 << 16) & ~0xFFFF) | (_rt << 16) | (_d & 0xFFFF)
+            break
+
+    # ---- 3f. update-form demotion (opt-in) --------------------------------
+    # retail keeps the plain D-form load where MWCC emitted the update form (`lfsu` for
+    # `lfs`), because MWCC chose to advance the base and retail recomputed it.  Dropping
+    # the update bit is opcode-only: same address, same registers, same word count.  The
+    # base must not be read before it is written again, which the gate proves anyway.
+    demote_mod: dict[int, int] = {}
+    if demote_update:
+        _plain = {v: k for k, v in UPDATE_OF.items()}
+        _rplain = collections.Counter((_w >> 26, _w & 0xFFFF) for _w in rw)
+        _cplain = collections.Counter((_w >> 26, _w & 0xFFFF) for _w in cw)
+        for _i, _w in enumerate(cw):
+            _op = _w >> 26
+            if _op not in UPDATE_OPS:
+                continue
+            _p = _plain[_op]
+            # only the SURPLUS update forms are demoted: retail keeps its own update forms
+            # (m9:fn_12_F560 retail has 4 `lfsu`, the candidate 5)
+            if _cplain[(_op, _w & 0xFFFF)] <= _rplain[(_op, _w & 0xFFFF)]:
+                continue
+            if _rplain[(_p, _w & 0xFFFF)] <= 0:
+                continue
+            _rplain[(_p, _w & 0xFFFF)] -= 1
+            _cplain[(_op, _w & 0xFFFF)] -= 1
+            demote_mod[_i] = (_w & 0x03FFFFFF) | (_p << 26)
+
     # ---- 3. word budget and copy-chain collapses ---------------------------
     # The address plans may touch the same word twice only if one is a fold and
     # the other consumes the folded addi; anything else is a discovery bug.
@@ -944,6 +1159,7 @@ def main(argv: list[str]) -> int:
     delta = len(rw) - len(cw)
     net = sum(-1 if p.kind in ("fold", "addend_fold") else (2 if p.kind == "missing_mat" else 1)
               for p in plans)
+    net += sum(len(v) for v in mr_ins.values()) - len(rot_del) + sum(len(v) for v in rebase_ins.values())
     if debug:
         print(f"w_addr_form_fix: plans delta={delta} net={net}: "
               + ", ".join(f"{p.kind}{'*' if getattr(p, 'update', False) else ''}@" + "/".join(
@@ -952,6 +1168,8 @@ def main(argv: list[str]) -> int:
                   if hasattr(p, k)) for p in plans), file=sys.stderr)
     need_collapse = net - delta  # >0 means that many copies must be deleted
     collapses: list[Plan] = []
+    if need_collapse < 0 and force_write:
+        need_collapse = 0
     if need_collapse < 0:
         kinds = ", ".join(f"{p.kind}@" + "/".join(
             f"0x{getattr(p, k) * 4:X}" for k in ("addi", "load", "lis", "const", "producer",
@@ -1121,9 +1339,14 @@ def main(argv: list[str]) -> int:
         for pid, role, w in inserts.get(i, []):
             ins_new[(pid, role)] = len(new)
             new.append(w)
+        for w in mr_ins.get(i, []):
+            new.append(w)
+        for w in rebase_ins.get(i, []):
+            new.append(w)
         old2new[i] = len(new)
-        if i not in deletes:
-            new.append(modifies.get(i, cw[i]))
+        if i not in deletes and i not in rot_del:
+            new.append(modifies.get(i, rot_mod.get(i, mr_mod.get(i, rebase_mod.get(
+                i, demote_mod.get(i, cw[i]))))))
     old2new[len(cw)] = len(new)
     if len(new) != len(rw):
         if debug:
@@ -1140,7 +1363,8 @@ def main(argv: list[str]) -> int:
                   + " | missing: "
                   + ", ".join(f"-{-n} 0x{k:08X}" for k, n in surplus.items() if n < 0),
                   file=sys.stderr)
-        raise Refuse(f"rewrite gives {len(new)} words, retail has {len(rw)}")
+        if not force_write:
+            raise Refuse(f"rewrite gives {len(new)} words, retail has {len(rw)}")
 
     # branch displacements across the edits
     for i in range(len(cw)):
@@ -1176,9 +1400,11 @@ def main(argv: list[str]) -> int:
         if MIXED:
             print(f"w_addr_form_fix: mixed plan leaves a multiset delta ({msg}); "
                   f"the chain gate still decides", file=sys.stderr)
-        else:
+        elif not force_write:
             raise Refuse(
                 f"masked instruction multiset still differs after rewrites ({msg})")
+        else:
+            print(f"w_addr_form_fix: --force-write: multiset delta ({msg})", file=sys.stderr)
 
     # ---- 6. rebuilt relocation table --------------------------------------
     deleted_carriers = {p.addi for p in plans if p.kind in ("fold", "addend_fold")} | \
@@ -1235,7 +1461,7 @@ def main(argv: list[str]) -> int:
     # type sequence all equal retail's, the remaining difference is pure ordering
     # and register colouring.  This is the same proof w_addr_fold/w_addr_unfold
     # apply to a whole function; adopting retail's words is then safe.
-    if new != rw:
+    if new != rw and not force_write:
         adopt_if_proven(new, rw, relocs, rrel, names, name_pairs, allow_reorder,
                         slot_tolerant)
         relocs = adopt_relocs(relocs, rrel, names, name_pairs)

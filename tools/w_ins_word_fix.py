@@ -638,7 +638,11 @@ def main(argv: list[str]) -> int:
     _, ct = cand.section(".text")
     _, rt = retail.section(".text")
     if ct is None or rt is None:
-        print("w_ins_word_fix: missing .text", file=sys.stderr)
+        # DEFECT #1613/#1607: keep this a CLEAN refusal. Raising here (or in words()) with a
+        # traceback makes post_step classify the fixer as broken and abort the whole chain
+        # for a body whose content lives in .init rather than .text.
+        print("w_ins_word_fix: no .text section (non-.text body); not applicable",
+              file=sys.stderr)
         return 1
     if ct["size"] % 4 or rt["size"] % 4:
         print("w_ins_word_fix: .text size is not word-aligned", file=sys.stderr)

@@ -60,9 +60,36 @@ OVERSTATED_TOLERANCE = 20.0
 def _truth(conn) -> dict[tuple[str, str], dict]:
     if not _has(conn, "atlas_truth"):
         return {}
-    return {(r[0], r[1]): dict(measured_pct=r[2], measured_words_off=r[3], truth_ok=r[4])
+    return {(r[0], r[1]): dict(measured_pct=r[2], measured_words_off=r[3],
+                               truth_ok=r[4], ts=r[5])
             for r in conn.execute(
-                "select module,unit,measured_pct,measured_words_off,ok from atlas_truth")}
+                "select module,unit,measured_pct,measured_words_off,ok,ts from atlas_truth")}
+
+
+def _superseding_candidate(conn) -> dict[str, dict]:
+    """Newest factory-measured body per unit, for the stale-atlas repair (#1930).
+
+    DEFECT #1930 (auto173_010226): atlas_truth was measured 2026-11-02..11-11, while the
+    factory keeps writing candidate rows into 2026-11-25.  Of the 298 open units the lease
+    gate refuses as "overstated", 290 have a newest candidate row that is BOTH newer than
+    the truth row AND scores above the atlas's own stated_pct - e.g.
+    main:auto_fn_80058A14_text: stated 66.45, truth 0.65, candidate 82.82 at ts 1795665196
+    versus truth ts 1793657234.  That is not the near-miss trap the refusal was written for;
+    it is the factory's real best body, and a lane must be able to lease it.  A row that is
+    older than the truth measurement or no better than the atlas claim changes nothing.
+    """
+    if not _has(conn, "candidate"):
+        return {}
+    try:
+        rows = conn.execute(
+            "select c.unit, c.seq_exact, c.ts, c.path, c.sha1 from candidate c "
+            "join (select unit, max(ts) mt from candidate where ts is not null "
+            "      group by unit) m on m.unit=c.unit and m.mt=c.ts "
+            "where c.seq_exact is not null").fetchall()
+    except sqlite3.Error:
+        return {}
+    return {str(r[0]): dict(seq=float(r[1] or 0.0), ts=float(r[2] or 0.0),
+                            path=str(r[3] or ""), sha1=str(r[4] or "")) for r in rows}
 
 
 def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
@@ -140,6 +167,7 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
             d["measured_pct"] = None
             rows.append(d)
     truth = _truth(conn)
+    superseding = _superseding_candidate(conn)
     refused = 0
     for r in conn.execute(q, params):
         held = conn.execute("select agent, lease_until, status from claim where unit=?",
@@ -160,9 +188,15 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
         measured = t.get("measured_pct")
         # Refuse the lease unless the caller insists: a unit the atlas advertises at 60%
         # and the install chain measures at 5% is a from-scratch body, and handing it out
-        # as a near-miss is exactly the trap that burned two waves.
+        # as a near-miss is exactly the trap that burned two waves.  DEFECT #1930: that
+        # comparison is only honest while the atlas row is still the newest measurement.
+        # A newer factory body that already beats the atlas's stated score supersedes it,
+        # so refusing the lease would hide the factory's own gain from the lane.
+        sup = superseding.get(f"{r[0]}:{r[1]}")
+        superseded = bool(sup and float(t.get("ts") or 0.0) < sup["ts"]
+                          and sup["seq"] > float(stated or 0.0))
         if (not allow_overstated and measured is not None and stated is not None
-                and stated - measured > OVERSTATED_TOLERANCE):
+                and stated - measured > OVERSTATED_TOLERANCE and not superseded):
             refused += 1
             continue
         row = ''
@@ -186,6 +220,11 @@ def _eligible(conn, module: str | None, max_bytes: int, wall: str | None,
         row["stated_pct"] = stated
         row["measured_pct"] = measured
         row["measured_words_off"] = t.get("measured_words_off")
+        # Carry the factory's current body beside the stale atlas body so the lane starts
+        # from what the factory actually measured, not from a three-week-old claim.
+        row["current_pct"] = sup["seq"] if superseded else None
+        row["current_ts"] = sup["ts"] if superseded else None
+        row["current_path"] = (sup["path"] or None) if superseded else None
         rows.append(row)
         if len(rows) >= limit:
             break

@@ -30,9 +30,15 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 DB = ROOT / "scratch" / "data" / "project.db"
 PY = sys.executable
 OUT = ROOT / "scratch" / "work" / "close_exact"
+
+# DEFECT #2137: CLOSE_PACKAGE has ONE definition, next to CLOSE_TIER in protofast, so the
+# factory's close-tail ladders and this last-mile tool cannot offer different fixers.
+from handlers.protofast import last_mile_post  # noqa: E402
 
 
 def candidates(min_seq: float, limit: int) -> list[dict]:
@@ -62,41 +68,21 @@ def candidates(min_seq: float, limit: int) -> list[dict]:
     return out
 
 
-# The packaging half of CLOSE_TIER: rungs that touch metadata (sections, relocations, symbol
-# names, exception-table bits) and never rewrite a word. On a body whose .text is already
-# retail's, the word-rewriting half (insdel_avalanche, addr_form_mixed, sched_equiv_fix, ...)
-# is destructive - measured on m4:fn_8_51894: "insdel_avalanche FAILED after changing the
-# object - stopping the chain".
-CLOSE_PACKAGE = ["reloc_adopt_equal", "reloc_addend", "extab_fpstate", "extab_len",
-                 "extab_sym_name", "sym_bind_fix", "rename_post_alias", "s10y_sda",
-                 "sym_value_adopt", "drop_data"]
-
-
-def _stored_fixers(post: str) -> list[str]:
-    return re.findall(r"--name[ =](\w+)", post or "")
-
-
 def chain_for(row: dict) -> str:
     """The chain to price an ALREADY-EXACT body with.
 
     `close` (CLOSE_TIER) only - never `all,close`.  Measured: the full canonical chain run
     over an exact body breaks it (`insdel_avalanche FAILED after changing the object`,
-    m4:fn_8_51894) because the early adopters rewrite words that are already retail's. The
-    last-mile rungs are the ones that can still be missing on a body whose .text is exact.
+    m4:fn_8_51894) because the early adopters rewrite words that are already retail's.
+
+    DEFECT #2141: the shared builder replays the stored TEXT phase, then the packaging rungs
+    in canonical order, then the gate-cycle tail in explicit order. It is what both factory
+    close-tail ladders now use, so a cell measured installable by the factory has the same
+    post the installer will run. An empty string means the body already verifies (#1026).
     """
-    sys.path.insert(0, str(ROOT / "tools"))
-    sys.path.insert(0, str(ROOT / "tools" / "mcp"))
-    from handlers.protofast import post_chain  # noqa: PLC0415
     flags = json.loads(row["flags"]) if row["flags"] else None
-    # The chain that PRODUCED the exact body, then the packaging rungs. A body is exact under
-    # its own recipe; re-deriving it with a different chain measures a different object
-    # (main:fn_801E802C: stored 100 %, chain-less reprice 5.8 %).
-    fixes = _stored_fixers(row.get("post") or "") + CLOSE_PACKAGE
-    ch = post_chain(row["unit"], row["path"], fixes=fixes,
-                    compiler=row["compiler"], flags=flags)
-    if not ch.get("command"):
-        raise RuntimeError(f"post_chain produced no command: {ch.get('error')}")
-    return ch["command"]
+    return last_mile_post(row["unit"], row["path"], row["compiler"], flags,
+                          row.get("post") or "")
 
 
 def prove(unit: str, row: dict, post: str, wave: str) -> bool:

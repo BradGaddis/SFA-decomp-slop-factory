@@ -54,9 +54,16 @@ class Writer(object):
         key: str,
         value: Optional[NinjaPathOrPaths],
         indent: int = 0,
+        nowrap: bool = False,
     ) -> None:
         value = " ".join(serialize_paths(value))
-        self._line("%s = %s" % (key, value), indent)
+        if nowrap:
+            # Word wrapping removes the space it breaks on. Inside a quoted `python -c`
+            # program that silently corrupts the source, so the postprocess variable is
+            # published as one physical line instead.
+            self.output.write("  " * indent + "%s = %s\n" % (key, value))
+        else:
+            self._line("%s = %s" % (key, value), indent)
 
     def pool(self, name: str, depth: int) -> None:
         self._line("pool %s" % name)

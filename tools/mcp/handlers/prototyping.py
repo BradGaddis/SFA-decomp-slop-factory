@@ -544,7 +544,7 @@ def residual_class(unit: str, source: str, compiler: str | None = None,
 def try_body(unit: str, variants: list, compilers: list[str] | None = None,
              flags_sets: list[list[str]] | None = None, jobs: int = 8,
              limit: int = 4, diagnose: int = -1,
-             flags: list[str] | None = None) -> dict:
+             flags: list[str] | None = None, post: str = "") -> dict:
     """Compile and classify MANY bodies in one call, sorted by pct.
 
     Each variant: {"label": str, "src": path} or {"label": str, "text": inline C,
@@ -552,6 +552,11 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
     `flags_sets` expand a grid. Returns per-(variant,recipe) pct, difference_count,
     residual classes + verdict, and the first diverging words - so an agent explores
     spelling space without writing files or looping unit_diff by hand.
+
+    DEFECT #1568: `post` is the chain applied to every variant, including the base
+    measurement and the eventual publish. A variant-level `post` overrides it. Before
+    this, a body whose exactness lived in its chain scored ~58/69 with try_body while
+    unit_score with the same chain scored 93/93, so lanes ranked the wrong bodies.
     """
     from handlers.lanes import prepare_candidate  # noqa: PLC0415
     from handlers.protofast import _obj_sha  # noqa: PLC0415
@@ -632,19 +637,24 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         return {"unit": unit, "variants": len(variants), "results": [],
                 "error": "try_body: none of the variants names a readable src or a text body"}
     base_label, base_path = vp[0]
+    # DEFECT #1568: resolve the post chain BEFORE measuring the base. The global `post`
+    # is the default for every variant; a variant-level `post` overrides it. Previously
+    # the base was measured with post="" while other variants used their own chain, so
+    # fixed/broke deltas were computed against a different recipe than the winner.
+    v_post: dict[str, str] = {}
+    for i, v in enumerate(variants):
+        label = (v.get("label") if isinstance(v, dict) else None) or f"v{i}"
+        own_post = v.get("post") if isinstance(v, dict) else None
+        v_post[label] = own_post if own_post else post
+    base_post = v_post.get(base_label, post)
     base_text = paths.input_path(base_path).read_text(errors="replace") if base_path else ""
     base_hash = _P._hash(f"{module}:{name}", base_text)
     _own0 = v_recipe.get(base_label)
     base_res = (_P._measure(f"{module}:{name}", base_path,
                             _own0[0] if _own0 else comps[0],
-                            _own0[1] if _own0 else fsets[0]) if base_path else None)
+                            _own0[1] if _own0 else fsets[0], base_post) if base_path else None)
     base_words = (base_res or {}).get("words", {})
     texts = {}
-    # per-variant post chain (see _run_variant)
-    v_post = {}
-    for i, v in enumerate(variants):
-        if isinstance(v, dict) and v.get("post"):
-            v_post[(v.get("label") if isinstance(v, dict) else None) or f"v{i}"] = v["post"]
     for label, path in vp:
         if path:
             try:
@@ -671,7 +681,7 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         if path is None:
             return {"label": label, "built": False, "error": "source missing"}
         try:
-            return _run_variant(label, path, v_post.get(label, ""))
+            return _run_variant(label, path, v_post.get(label, post))
         except Exception as exc:  # noqa: BLE001 - a bad variant is a row, not a lost row
             return {"label": label, "built": False,
                     "error": f"{type(exc).__name__}: {exc}"[-500:]}
@@ -684,7 +694,10 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         cells = ([(own[0], own[1])] if own else [(c, f) for c in comps for f in fsets])
         for comp, fl in cells:
                 key = (label, comp or "", " ".join(fl or []))
-                if key in cached and cached[key].get("seq_exact") is not None:
+                # The ledger cache has no post column; a no-post row replays with a
+                # different chain would report the wrong score. Only legacy no-post
+                # trials may use it; a post chain always re-measures (defect #1568).
+                if not post and key in cached and cached[key].get("seq_exact") is not None:
                     c = cached[key]
                     rows.append({"label": label, "compiler": c["compiler"],
                                  "flags": c["flags"], "built": True,
@@ -785,7 +798,7 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
         # Measure the base through the same path as every other variant: the old row carried
         # `classes: {}` and no seq metrics, so a lane saw an empty classification and ranked
         # on positional pct (mid12).
-        _brows = _run_variant(base_label, base_path)
+        _brows = _run_variant(base_label, base_path, base_post)
         if _brows:
             flat.append({**_brows[0], "base": True})
         else:
@@ -870,7 +883,8 @@ def try_body(unit: str, variants: list, compilers: list[str] | None = None,
             published = publish_measured_body(
                 f"{module}:{name}", texts.get(hit["label"]) or pub_path.read_text(
                     errors="replace"), row=hit, compiler=hit.get("compiler"),
-                flags=hit.get("flags") or [], post="", suffix=pub_path.suffix or ".c",
+                flags=hit.get("flags") or [], post=v_post.get(hit["label"], post),
+                 suffix=pub_path.suffix or ".c",
                 path=str(pub_path), wave=f"try_body_{int(_time.time())}",
                 label=str(hit.get("label") or "try"), author="mcp:try_body",
                 previous=base_res, installable=True, source_kind="try_body",
@@ -1627,8 +1641,12 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
         # only durable claim list, and a recursive/partial scan that finds nothing is not
         # evidence that the earlier claims were wrong.
         if not passed and existing_rows:
+            # DEFECT #1831: read-only validation of an already-installed wave reported
+            # `manifest: null` and looked like a failed harvest. The manifest is still the
+            # wave's durable record, so name it even when nothing was re-scored.
             return {"directory": str(p), "sources": len(files), "passed": 0,
-                    "manifest": None,
+                    "manifest": paths.relative(p / "manifest.json"),
+                    "manifest_lint": lint,
                     "note": (f"kept the existing manifest ({existing_rows} rows): this scan "
                              f"passed nothing, which is not evidence the claims are false"),
                     "results": results}
@@ -1658,8 +1676,38 @@ def manifest_check(directory: str, module: str | None = None, jobs: int = 6,
         # and dropping them silently is how a half-finished wave lost its record.
         merged.extend(by_unit.values())
         (p / "manifest.json").write_text(json.dumps(merged, indent=1))
-    return {"directory": str(p), "sources": len(files), "passed": len(passed),
-            "manifest": (paths.relative(p / "manifest.json") if rewrite and passed else None),
-            "results": [{k: r.get(k) for k in
-                         ("unit", "src", "pass", "pct", "verdict", "skipped", "error")
-                         if r.get(k) is not None} for r in results]}
+    # DEFECT #1831: `manifest` used to be reported only when rewrite=true AND something
+    # newly passed. A read-only check of a verified, already-installed wave therefore said
+    # `passed: 0, manifest: null` although manifest_lint said ok:true with all rows clean.
+    # Name the manifest whenever it exists, and separate "already matched in the DB" from
+    # "this scan found nothing", so an installed wave reads as validated, not failed.
+    already_matched = [r for r in results if r.get("skipped") == "already matched"]
+    out = {"directory": str(p), "sources": len(files), "passed": len(passed),
+           "manifest": (paths.relative(p / "manifest.json")
+                        if (p / "manifest.json").is_file() else None),
+           "manifest_lint": lint,
+           "already_matched": len(already_matched),
+           "results": [{k: r.get(k) for k in
+                        ("unit", "src", "pass", "pct", "verdict", "skipped", "error")
+                        if r.get(k) is not None} for r in results]}
+    if already_matched and not passed:
+        out["note"] = (f"{len(already_matched)} source(s) are already matched in the DB; "
+                       f"the existing manifest was validated by manifest_lint rather than "
+                       f"re-scored, and its rows were left untouched")
+    return out
+
+
+# DEFECT #1844: prompts/recipes name `handlers.prototyping.body_report`, but the definition
+# was moved to protofast and importing it here created a cycle (protofast imports this module
+# as PT). A module-level __getattr__ resolves the old spelling lazily: recipes written against
+# the historical import path keep working, while the real implementation stays in one place.
+_PROTOFAST_REEXPORTS = frozenset({"body_report"})
+
+
+def __getattr__(name: str):
+    if name in _PROTOFAST_REEXPORTS:
+        from handlers import protofast  # noqa: PLC0415 - lazy: protofast imports this module
+        value = getattr(protofast, name)
+        globals()[name] = value  # subsequent imports need no second lookup
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
