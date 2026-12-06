@@ -4462,7 +4462,7 @@
  "auto_fn_80063654_text": [
   "-O4,p",
   "-Cpp_exceptions",
-  "off"
+  "on"
  ],
  "auto_fn_80063C28_text": [
   "-Cpp_exceptions",
@@ -4509,6 +4509,9 @@
   "on"
  ],
  "auto_fn_8006673C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32794,7 +32797,7 @@
  "main:auto_fn_80063654_text": [
   "-O4,p",
   "-Cpp_exceptions",
-  "off"
+  "on"
  ],
  "main:auto_fn_80063F9C_text": [
   "-O4,p",
@@ -32817,6 +32820,13 @@
  ],
  "main:auto_fn_80065840_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8006673C_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
