@@ -40219,10 +40219,14 @@
  ],
  "mb02:fn_16_6EC": [
   "-O4,p",
+  "-opt",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb02:fn_16_994": [
   "-O4,p"
@@ -44059,6 +44063,17 @@
  ],
  "fn_16_18A4": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_16_6EC": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
