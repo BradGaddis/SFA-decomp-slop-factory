@@ -19214,6 +19214,11 @@
   "-sdata2",
   "0"
  ],
+ "fn_801F5DB0": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801F64F8": [
   "-O4,p"
  ],
@@ -30682,11 +30687,13 @@
  "m9:fn_12_6018": [
   "-O4,p",
   "-opt",
-  "off",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m9:fn_12_6C18": [
   "-O4,p"
@@ -39924,6 +39931,11 @@
   "0",
   "-sdata2",
   "0"
+ ],
+ "main:fn_801F5DB0": [
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801F64F8": [
   "-O4,p"
