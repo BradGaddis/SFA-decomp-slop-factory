@@ -8104,6 +8104,7 @@
   "on"
  ],
  "auto_fn_800F29EC_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -29021,6 +29022,15 @@
  "m8:fn_11_5C1C": [
   "-O2,p"
  ],
+ "m8:fn_11_5CDC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "m8:fn_11_60D8": [
   "-O4,p",
   "-sdata",
@@ -35105,6 +35115,11 @@
   "on"
  ],
  "main:auto_fn_800F287C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_800F29EC_text": [
   "-O4,p",
   "-Cpp_exceptions",
   "on"
