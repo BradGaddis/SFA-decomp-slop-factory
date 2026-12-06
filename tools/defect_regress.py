@@ -5756,6 +5756,36 @@ def d1846() -> str:
     return "a demotion after sh_info is refused; the same demotion inside the local range is allowed"
 
 
+@check("d1847-named-chains-expand-at-the-install-boundary")
+def d1847() -> str:
+    """A chain NAME must expand to commands wherever a fixer name does.
+
+    Every MCP tool accepts `fixpoint`, `double_pass`, `insdel3`, ... and a lane copies those
+    names out of chain_variant_sweep into a manifest. The installer only expanded individual
+    FIXERS, so the name ran as a shell command (`/bin/sh: insdel3: command not found`) and the
+    row was dropped after it had verified (lane w2_laneB #2814). Worse, the first attempt at
+    this fix wrote `sys.path` where `sys` is a function-local, raised UnboundLocalError, was
+    swallowed by its own guard, and fell through to "not a registered fixer" - so the fixture
+    checks the EXPANDED TEXT, not merely that nothing raised.
+    """
+    import sys as _sys  # noqa: PLC0415
+    _sys.path.insert(0, str(ROOT / "tools"))
+    import register_recipe as R  # noqa: PLC0415
+
+    for name in ("insdel3", "insdel3_adopt", "fixpoint", "double_pass"):
+        out = R.expand_chain(name, "main:fn_X") or ""
+        assert "tools/" in out and "build/GF7E01" in out, (name, out[:120])
+        assert "insdel3" not in out, (name, "the chain name survived as a command")
+    # a genuine typo still refuses by name, so the expansion did not swallow diagnostics
+    try:
+        R.expand_chain("insdel7", "main:fn_X")
+    except ValueError as exc:
+        assert "insdel7" in str(exc)
+    else:
+        raise AssertionError("an unknown chain name must still refuse")
+    return "named chains expand to commands; an unknown name still refuses by name"
+
+
 def main(argv: list[str]) -> int:
     only = {a for a in argv if a.startswith("d")}
     for name, ok, detail in RESULTS:

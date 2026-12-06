@@ -152,6 +152,24 @@ def expand_fixer(post: str | None, unit: str) -> str | None:
             return expand_chain(" && ".join(CANONICAL_ORDER), unit)
         except Exception:  # noqa: BLE001 - leave the caller's text alone
             return post
+    # A NAMED CHAIN, not a fixer (defect #2814). Every MCP tool accepts `fixpoint`,
+    # `double_pass`, `insdel3`, ... as a chain spec, and a lane reads those names out of
+    # chain_variant_sweep and writes them into a manifest. The installer only expanded FIXERS,
+    # so the whole name ran as a shell command: `/bin/sh: insdel3: command not found` and the
+    # row was dropped after verifying. Resolve the name to its spec HERE, before the fixer
+    # paths, so a chain name works everywhere a fixer name does.
+    try:
+        # NOTE: `sys` is a LOCAL in this function (a later `import sys` binds it), so writing
+        # `sys.path` here raised UnboundLocalError, the guard swallowed it, and the named chain
+        # fell through to "not a registered fixer" - the exact defect the block exists to fix.
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import chain_variant_sweep as _CVS  # noqa: PLC0415
+        _spec = _CVS.named_chains().get(text)
+        if _spec and _spec != text:
+            return expand_chain(_spec, unit)
+    except Exception:  # noqa: BLE001 - an unknown name is simply not a chain
+        pass
     if not text or "/" in text or "&&" in text:
         return post
     # A manifest may name SEVERAL fixers as a comma or space list (lane96 wrote
