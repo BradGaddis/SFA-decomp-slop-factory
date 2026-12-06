@@ -1242,6 +1242,11 @@
  "auto_03_8009F604_text": [
   "-O4,p"
  ],
+ "auto_03_8009F84C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "auto_03_800A16AC_text": [
   "-O4,p"
  ],
@@ -31294,6 +31299,11 @@
  ],
  "main:auto_03_800951BC_text": [
   "-O4,p"
+ ],
+ "main:auto_03_8009F84C_text": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:auto_03_800A97AC_text": [
   "-O4,p"
