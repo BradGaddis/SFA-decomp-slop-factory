@@ -17678,6 +17678,13 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_801AF6EC": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801B018C": [
   "-O4,p"
  ],
@@ -18967,6 +18974,11 @@
   "off"
  ],
  "fn_801E865C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_801E87E4": [
   "-O4,p",
   "-Cpp_exceptions",
   "off"
@@ -38489,6 +38501,13 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "main:fn_801AF6EC": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_801B018C": [
   "-O4,p"
  ],
@@ -39625,6 +39644,11 @@
   "off"
  ],
  "main:fn_801E865C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "main:fn_801E87E4": [
   "-O4,p",
   "-Cpp_exceptions",
   "off"
