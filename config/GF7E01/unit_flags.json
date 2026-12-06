@@ -18294,6 +18294,11 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_801D30B0": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801D3580": [
   "-O4,p",
   "-opt",
@@ -19122,6 +19127,11 @@
  ],
  "fn_801F1BF4": [
   "-O4,p"
+ ],
+ "fn_801F1D4C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801F201C": [
   "-O4,p",
@@ -38926,6 +38936,11 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "main:fn_801D30B0": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "main:fn_801D3580": [
   "-O4,p",
   "-opt",
@@ -39696,6 +39711,11 @@
  ],
  "main:fn_801F1BF4": [
   "-O4,p"
+ ],
+ "main:fn_801F1D4C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801F201C": [
   "-O4,p",
