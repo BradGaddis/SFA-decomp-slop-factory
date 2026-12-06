@@ -15473,6 +15473,9 @@
  "fn_8015D840": [
   "-O4,p"
  ],
+ "fn_8015D974": [
+  "-O4,p"
+ ],
  "fn_8015DD34": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -15512,6 +15515,12 @@
   "off",
   "-opt",
   "nocommonsubs"
+ ],
+ "fn_8015E050": [
+  "-O4,p"
+ ],
+ "fn_8015E350": [
+  "-O4,p"
  ],
  "fn_8015E63C": [
   "-O2,p"
@@ -16219,6 +16228,11 @@
  ],
  "fn_8017D7F8": [
   "-O4,p"
+ ],
+ "fn_8017D924": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ],
  "fn_8017DB2C": [
   "-O4,p"
@@ -37487,6 +37501,9 @@
   "-use_lmw_stmw",
   "off"
  ],
+ "main:fn_8015D974": [
+  "-O4,p"
+ ],
  "main:fn_8015DD34": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -37526,6 +37543,12 @@
   "off",
   "-opt",
   "nocommonsubs"
+ ],
+ "main:fn_8015E050": [
+  "-O4,p"
+ ],
+ "main:fn_8015E350": [
+  "-O4,p"
  ],
  "main:fn_8015E670": [
   "-O4,p",
@@ -38087,6 +38110,11 @@
  ],
  "main:fn_8017D7F8": [
   "-O4,p"
+ ],
+ "main:fn_8017D924": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:fn_8017DB2C": [
   "-O4,p"
@@ -41522,7 +41550,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb02:fn_16_1DC": [
   "-O4,p",
@@ -42933,6 +42963,19 @@
  ],
  "mbg0:fn_19_8F20": [
   "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "mbg0:fn_19_9160": [
+  "-O2,s",
+  "-opt",
+  "nopeep,noprop",
   "-sdata",
   "0",
   "-sdata2",
