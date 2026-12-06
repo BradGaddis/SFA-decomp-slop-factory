@@ -3984,6 +3984,7 @@
   "on"
  ],
  "auto_fn_8004DB24_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -32564,6 +32565,11 @@
   "nocse",
   "-use_lmw_stmw",
   "off",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_8004DB24_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
