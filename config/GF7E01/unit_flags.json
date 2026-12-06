@@ -19403,6 +19403,13 @@
  "fn_801FF030": [
   "-O4,p"
  ],
+ "fn_801FF244": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
  "fn_801FF45C": [
   "-O4,p"
  ],
@@ -40247,6 +40254,13 @@
  ],
  "main:fn_801FF030": [
   "-O4,p"
+ ],
+ "main:fn_801FF244": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801FF45C": [
   "-O4,p"
