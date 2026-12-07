@@ -1089,14 +1089,52 @@ def _factory_adoption(con, unit: str, child_sha: str, since: float):
                 (unit, child_sha, since))
 
 
+_TRANSCRIPTION_CACHE: dict[str, bool] = {}
+
+
+def _is_transcription(path: str | None, unit: str) -> bool:
+    """True when this body is exact only because an unproven `__asm` block copies retail.
+
+    Uses the same rule the submitter enforces (`faithful.reject_reason`), so the dashboard and
+    the installer cannot disagree about whether a body is installable. Cached because a TUI
+    refresh calls this on every pass.
+    """
+    if not path:
+        return False
+    key = f"{path}|{unit}"
+    if key in _TRANSCRIPTION_CACHE:
+        return _TRANSCRIPTION_CACHE[key]
+    verdict = False
+    try:
+        text = Path(path).read_text(errors="replace")
+        if "asm" in text:
+            try:
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                from faithful import reject_reason  # noqa: PLC0415
+                verdict = bool(reject_reason(text, unit))
+            except Exception:  # noqa: BLE001
+                verdict = False
+    except OSError:
+        verdict = False
+    _TRANSCRIPTION_CACHE[key] = verdict
+    return verdict
+
+
 def _completed(con, now: float, limit: int = 5000) -> list[dict]:
     """Exact bodies that are NOT installed yet: the 100% work we have produced.
 
     Matched units are deliberately excluded: this is a work-in-hand table, not a copy of
     the installed source tree.  One row per unit, newest exact body.
+
+    A TRANSCRIPTION IS NOT WORK IN HAND. `candidate.installable` is written by measuring
+    tools that do not consult provenance, so 24 of the 25 rows this table showed on
+    2026-12-06 were `__asm` blocks whose object is exact only because retail's bytes were
+    copied by hand. The submitter refuses them by the faithfulness rule, so the dashboard was
+    advertising units that can never install - the operator went looking for 25 lost rows and
+    found 1. Filter them where the claim is presented, cached by path.
     """
     rows = _rows(con, """
-        SELECT c.unit, c.sha1, c.wave, c.source_kind, c.ts, u.text_size
+        SELECT c.unit, c.sha1, c.wave, c.source_kind, c.ts, u.text_size, c.path
         FROM candidate c
         JOIN unit u ON u.module=c.module AND u.name=c.name
         WHERE c.installable=1 AND u.status!='matched'
@@ -1106,6 +1144,8 @@ def _completed(con, now: float, limit: int = 5000) -> list[dict]:
     for row in rows:
         unit = row.get("unit")
         if not unit or unit in seen:
+            continue
+        if _is_transcription(row.get("path"), unit):
             continue
         seen.add(unit)
         kind = (row.get("source_kind") or "").strip()
