@@ -184,13 +184,14 @@ def submit(path: Path, wave: str, lane: str | None = None,
                 if want != got:
                     recipe_mismatch.append(f"{unit}: flags {got} != registered {want}")
     if recipe_mismatch:
-        raise SystemExit(
-            "submit: refusing rows whose recipe differs from the unit's REGISTERED recipe - the "
-            "build compiles with the registered one, so the row would be recompiled into a "
-            "different object than the lane measured.\n  " + "\n  ".join(recipe_mismatch[:8])
-            + (f"\n  (+{len(recipe_mismatch) - 8} more)" if len(recipe_mismatch) > 8 else "")
-            + "\n  either register the measured recipe for the unit, or re-measure with the "
-              "registered one.")
+        # REPORT, do not refuse and do not write config. The installer registers the manifest
+        # recipe itself at stage time, and the drain then RESTORES config/GF7E01/unit_mw.json and
+        # unit_flags.json as drift ("restored ... left dirty by an earlier drain"), so a write from
+        # here is thrown away and a refusal blocks legitimate rows. Say it once and let the
+        # installer be the authority.
+        for line in recipe_mismatch[:8]:
+            print(f"submit: note - declared recipe differs from the registry (the installer takes "
+                  f"the manifest's): {line}", file=sys.stderr)
     # Seven m4 destructor units were verified `sections match` under `-Cpp_exceptions off`,
     # submitted without a `flags` field, and then installed at 3-45 % with `.extab` the unit
     # does not own - four separate stops in one drain, each looking like a bad body. The
@@ -267,12 +268,18 @@ def submit(path: Path, wave: str, lane: str | None = None,
         if why:
             offending.append(f"{e.get('unit', '')}: {why}")
     if offending:
-        raise SystemExit(
-            "submit: refusing asm-block bodies - a transcription reproduces the bytes but is "
-            "not a reconstruction (see tools/faithful.py and AGENTS.md).\n  offending: "
-            + ", ".join(offending[:8])
-            + (f" (+{len(offending) - 8} more)" if len(offending) > 8 else "")
-            + "\n  write C, or bring proof the original was hand-written assembly.")
+        # DROP, do not veto the wave. One transcription in a 14-row manifest refused the whole
+        # submission (SUBMIT_EXIT=1), so thirteen installable rows never reached the queue and
+        # the drain reported "nothing pending" - the failure looked like an empty wave. The rule
+        # still bans the offending bodies; it just must not take the others down with it.
+        for line in offending:
+            print(f"submit: dropping {line} - a transcription is not a reconstruction",
+                  file=sys.stderr)
+        entries = [e for e in entries
+                   if not any(line.startswith(str(e.get("unit", "")) + ":") for line in offending)]
+        if not entries:
+            raise SystemExit("submit: every entry is an unproven asm transcription - write C, or "
+                             "bring proof the original was hand-written assembly.")
     # THE IMAGE SCREEN, AT SUBMISSION.  A unit can pass every per-unit check (sections,
     # relocations, symtab) and still fail to reproduce the linked artifact: two units in one
     # drain differed from retail only in four REL relocation-record fields (0x44 vs 0x3C, i.e.
