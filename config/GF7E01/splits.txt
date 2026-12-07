@@ -1841,55 +1841,10 @@ auto_fn_80036DC8_text:
 	extabindex  start:0x80009C58 end:0x80009C64
 	.text       start:0x80036DC8 end:0x80036DFC
 
-auto_fn_80036DFC_text:
-	extab       start:0x80006098 end:0x800060A0
-	extabindex  start:0x80009C64 end:0x80009C70
-	.text       start:0x80036DFC end:0x8003708C
-
-auto_fn_8003708C_text:
-	extab       start:0x800060A0 end:0x800060A8
-	extabindex  start:0x80009C70 end:0x80009C7C
-	.text       start:0x8003708C end:0x8003711C
-
-auto_fn_8003711C_text:
-	extab       start:0x800060A8 end:0x800060B0
-	extabindex  start:0x80009C7C end:0x80009C88
-	.text       start:0x8003711C end:0x800371D8
-
-auto_fn_800371D8_text:
-	extab       start:0x800060B0 end:0x800060B8
-	extabindex  start:0x80009C88 end:0x80009C94
-	.text       start:0x800371D8 end:0x800372E0
-
 tu_d01:
-	extab       start:0x800060B8 end:0x800060C0
-	extabindex  start:0x80009C94 end:0x80009CA0
-	.text       start:0x800372E0 end:0x80038E68
-
-auto_fn_80038E68_text:
-	extab       start:0x800060C0 end:0x800060C8
-	extabindex  start:0x80009CA0 end:0x80009CAC
-	.text       start:0x80038E68 end:0x80039138
-
-auto_fn_80039138_text:
-	extab       start:0x800060C8 end:0x800060D0
-	extabindex  start:0x80009CAC end:0x80009CB8
-	.text       start:0x80039138 end:0x80039250
-
-auto_fn_80039250_text:
-	extab       start:0x800060D0 end:0x800060D8
-	extabindex  start:0x80009CB8 end:0x80009CC4
-	.text       start:0x80039250 end:0x80039918
-
-auto_fn_80039918_text:
-	extab       start:0x800060D8 end:0x800060E0
-	extabindex  start:0x80009CC4 end:0x80009CD0
-	.text       start:0x80039918 end:0x80039C1C
-
-auto_fn_80039C1C_text:
-	extab       start:0x800060E0 end:0x800060E8
-	extabindex  start:0x80009CD0 end:0x80009CDC
-	.text       start:0x80039C1C end:0x8003A1A4
+	extab       start:0x80006098 end:0x800060E8
+	extabindex  start:0x80009C64 end:0x80009CDC
+	.text       start:0x80036DFC end:0x8003A1A4
 
 auto_fn_8003A1A4_text:
 	extab       start:0x800060E8 end:0x800060F0
@@ -8867,25 +8822,10 @@ auto_fn_8011D944_text:
 	extabindex  start:0x8000D6A8 end:0x8000D6B4
 	.text       start:0x8011D944 end:0x8011D9D0
 
-auto_fn_8011D9D0_text:
-	extab       start:0x80008778 end:0x80008780
-	extabindex  start:0x8000D6B4 end:0x8000D6C0
-	.text       start:0x8011D9D0 end:0x8011DADC
-
-auto_fn_8011DADC_text:
-	extab       start:0x80008780 end:0x80008788
-	extabindex  start:0x8000D6C0 end:0x8000D6CC
-	.text       start:0x8011DADC end:0x8011E0B8
-
 auto_fn_8011E0B8_text:
-	extab       start:0x80008788 end:0x80008790
-	extabindex  start:0x8000D6CC end:0x8000D6D8
-	.text       start:0x8011E0B8 end:0x8011E66C
-
-auto_fn_8011E66C_text:
-	extab       start:0x80008790 end:0x80008798
-	extabindex  start:0x8000D6D8 end:0x8000D6E4
-	.text       start:0x8011E66C end:0x8011E7C4
+	extab       start:0x80008778 end:0x80008798
+	extabindex  start:0x8000D6B4 end:0x8000D6E4
+	.text       start:0x8011D9D0 end:0x8011E7C4
 
 auto_fn_8011E7C4_text:
 	extab       start:0x80008798 end:0x800087A0

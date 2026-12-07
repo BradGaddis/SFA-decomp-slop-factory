@@ -178,8 +178,6 @@ def writes_reg(w: int, r: int) -> bool:
         x = (w >> 1) & 0x3FF
         if x in (0, 32):          # cmp / cmpl: no destination
             return False
-        if x == 444:              # `or rA,rS,rB` / `mr rA,rS`: destination is rA
-            return ra(w) == r
         return rd(w) == r
     return False
 
@@ -211,50 +209,9 @@ def reads_reg(w: int, r: int) -> bool:
     if o in MEMOPS:
         return ra(w) == r
     if o == 31:
-        if ((w >> 1) & 0x3FF) == 444:      # `or rA,rS,rB`: sources are rS and rB
-            return rd(w) == r or rb(w) == r
         return ra(w) == r or rb(w) == r
     if o == 19:
         return r in (ra(w), rd(w))
-    return False
-
-
-def prov_in(words_, pos: int, r: int):
-    """Provenance of `r` at `pos`: (base, imm) when the last write to `r` before `pos`
-    was `addi r,rB,K`. Reads do not change the value, so they do not stop the scan; a
-    call clobbers a volatile register, and a backward branch is a loop edge."""
-    for k in range(pos - 1, max(-1, pos - 64), -1):
-        w = words_[k]
-        if writes_reg(w, r):
-            if is_addi(w) and ra(w) != 0 and rd(w) == r:
-                return (ra(w), w & 0xFFFF)
-            return None
-        if op(w) == 18:
-            if (w & 1) and r < CALLEE_LO:
-                return None
-            if b_disp(w) < 0:
-                return None
-        elif op(w) == 16 and b_disp(w) < 0:
-            return None
-    return None
-
-
-def next_mention_is_write(words_, pos: int, r: int) -> bool:
-    """True when the first mention of `r` after `pos` is a write, so `r` is dead now.
-
-    A forward branch is not a mention (it cannot read `r`); a backward branch is a
-    loop edge, so the scan stops there.
-    """
-    for k in range(pos + 1, min(len(words_), pos + 512)):
-        w = words_[k]
-        if op(w) in (16, 18):
-            if b_disp(w) < 0:
-                return False
-            continue
-        if writes_reg(w, r):
-            return True
-        if reads_reg(w, r):
-            return False
     return False
 
 
@@ -311,11 +268,6 @@ class Out:
 
 
 _TRACE = False
-# --trust-order: judge a window permutation by RETAIL's dependency order, not the
-# candidate's. The emitted stream is renamed by reg_split afterwards, so a reorder that
-# is legal in retail's colouring is legal for the plan; the final byte-equality gate
-# still rejects anything wrong.
-_TRUST_ORDER = False
 
 
 def plan(cw: list[int], rw: list[int], crel: set[int], rrel: set[int],
@@ -332,143 +284,27 @@ def plan(cw: list[int], rw: list[int], crel: set[int], rrel: set[int],
     i = 0
     j = 0
     sites = 0
-    skip: set[int] = set()
-    drop: set[int] = set()
 
     def emit(word, ci=None, rj=None):
         body.append(Out(word, ci, rj))
 
     while j < len(rw):
-        if i in skip:
-            i += 1
-            continue
-        if i in drop:
-            i += 1
-            continue
-        staged = False
         if _TRACE:  # pragma: no cover - diagnostic switch, never on by default
             print(f"[trace] i={i} j={j} cand={describe(cw[i]) if i < len(cw) else '-'} "
                   f"retail={describe(rw[j])}", file=__import__("sys").stderr)
-        # ---- stage continuation: a folded `addi rT,rB,K` was already emitted and the
-        # trailing `mr rD,rT` copies it into place.  MWCC stages an address constant
-        # through r0, or through the in-place base register (`addi r5,r5,@l ;
-        # mr r29,r5` for a symbol address).  One `addi rD,rB,K` does both jobs when rT
-        # is dead after the copy and is not read between the addi and the copy.
-        if (body and is_addi(body[-1].word) and i < len(cw) and is_copy(cw[i])
-                and rd(cw[i]) == rd(body[-1].word) and ra(cw[i]) != rd(cw[i])):
+        # ---- stage continuation: a folded `addi r0,rB,K` was already emitted; the
+        # trailing `mr rD,r0` is the staged copy that the single addi already performs.
+        if (body and is_addi(body[-1].word) and rd(body[-1].word) == 0 and i < len(cw)
+                and is_copy(cw[i]) and ((cw[i] >> 21) & 31) == 0):
             prev_out = body.pop()
             prev = prev_out.word
-            src = rd(cw[i])
-            dst = ra(cw[i])
-            ci_prev = prev_out.ci
-            ok = src == 0 or (ci_prev is not None
-                              and not any(reads_reg(cw[k], src) or op(cw[k]) in (16, 18)
-                                          for k in range(ci_prev + 1, i))
-                              and next_mention_is_write(cw, i, src))
-            if ok:
-                emit((14 << 26) | (dst << 21) | (ra(prev) << 16) | (prev & 0xFFFF),
-                     ci=prev_out.ci, rj=prev_out.rj)
-                notes.append(f"stage @0x{j * 4:X}: addi r{src},r{ra(prev)},0x{prev & 0xFFFF:X} + "
-                             f"mr r{dst},r{src} -> addi r{dst},r{ra(prev)},0x{prev & 0xFFFF:X}")
-                i += 1
-                sites += 1
-                continue
-            body.append(prev_out)
-
-        # ---- dup-zero: the candidate re-materialises a zero that is still in the register
-        if (i < len(cw) and is_li0(cw[i]) and provably_zero(body, rd(cw[i]))
-                and not is_li0(rw[j])):
-            notes.append(f"dupzero @0x{i * 4:X}: drops li r{rd(cw[i])},0 (already zero)")
+            dst = rd(cw[i])
+            emit((14 << 26) | (dst << 21) | (ra(prev) << 16) | (prev & 0xFFFF),
+                 ci=prev_out.ci, rj=prev_out.rj)
+            notes.append(f"stage @0x{j * 4:X}: addi r0,r{ra(prev)},0x{prev & 0xFFFF:X} + "
+                         f"mr r{dst},r0 -> addi r{dst},r{ra(prev)},0x{prev & 0xFFFF:X}")
             i += 1
             sites += 1
-            continue
-
-        # ---- surplus argument: the candidate sets a trailing argument register that
-        # retail does not (the reconstruction passed one `0` too many).  Drop the `li`
-        # when retail goes straight to the same call.
-        if (i + 1 < len(cw) and is_li0(cw[i]) and 3 < rd(cw[i]) < 11
-                and op(rw[j]) == 18 and (rw[j] & 1)
-                and op(cw[i + 1]) == 18 and (cw[i + 1] & 1)
-                and (cw[i + 1] & 0x03FFFFFC) == (rw[j] & 0x03FFFFFC)):
-            notes.append(f"surplus @0x{i * 4:X}: drops the trailing argument "
-                         f"li r{rd(cw[i])},0 retail's call does not set")
-            i += 1
-            sites += 1
-            continue
-
-        # ---- fold: the candidate materialised a base off a register
-        # (`addi rT,rB,K`) that retail folded into each consumer's displacement.
-        # Drop the addi and rewrite every consumer `d(rT)` to `(K+d)(rB)`, but only
-        # when retail's stream at this point already matches those folded words.
-        if (i < len(cw) and is_addi(cw[i]) and ra(cw[i]) != 0 and rd(cw[i]) != ra(cw[i])
-                and (cw[i] & 0xFFFF) != 0
-                and not (is_addi(rw[j]) and ra(rw[j]) == ra(cw[i])
-                         and (rw[j] & 0xFFFF) == (cw[i] & 0xFFFF))):
-            t, b, K = rd(cw[i]), ra(cw[i]), s16(cw[i] & 0xFFFF)
-            hi = None
-            ok = True
-            for k in range(i + 1, min(len(cw), i + 40)):
-                w = cw[k]
-                if writes_reg(w, t):
-                    break
-                if op(w) in (16, 18):
-                    if b_disp(w) < 0 or (op(w) == 18 and (w & 1) and t < CALLEE_LO):
-                        break
-                    continue
-                if reads_reg(w, t):
-                    if not (op(w) in MEMOPS and ra(w) == t):
-                        ok = False
-                        break
-                    hi = k
-            if ok and hi is not None and next_mention_is_write(cw, hi, t):
-                newwin = []
-                for k in range(i + 1, hi + 1):
-                    w = cw[k]
-                    if op(w) in MEMOPS and ra(w) == t:
-                        nd = s16(w & 0xFFFF) + K
-                        if not -0x8000 <= nd <= 0x7FFF:
-                            ok = False
-                            break
-                        w = (w & ~0xFFFF) | (nd & 0xFFFF)
-                    newwin.append(w)
-                if ok:
-                    for x, w in enumerate(newwin):
-                        cw[i + 1 + x] = w
-                    drop.add(i)
-                    notes.append(f"fold @0x{i * 4:X}: addi r{t},r{b},0x{K & 0xFFFF:X} "
-                                 f"folded into {len(newwin)} consumer displacement(s)")
-                    sites += 1
-                    continue
-
-        # ---- stage (look ahead): retail materialises a constant straight into its home
-        # (`addi rD,rB,K`) where the candidate materialises it into a scratch first and
-        # copies it later (`addi rT,rB,K ... mr rD,rT`).  Emit the addi with retail's
-        # destination and drop the copy, when neither rT nor rD is touched in between.
-        if (i < len(cw) and j < len(rw) and is_addi(cw[i]) and is_addi(rw[j])
-                and ra(cw[i]) == ra(rw[j]) and (cw[i] & 0xFFFF) == (rw[j] & 0xFFFF)
-                and rd(cw[i]) != rd(rw[j])):
-            t, d = rd(cw[i]), rd(rw[j])
-            for k in range(i + 1, min(len(cw), i + 14)):
-                if k in skip or not is_copy(cw[k]) or rd(cw[k]) != t or ra(cw[k]) != d:
-                    continue
-                clash = any(reads_reg(cw[x], t) or writes_reg(cw[x], t)
-                            or reads_reg(cw[x], d) or writes_reg(cw[x], d)
-                            or (op(cw[x]) in (16, 18) and b_disp(cw[x]) < 0)
-                            for x in range(i + 1, k))
-                if clash:
-                    break
-                emit((14 << 26) | (d << 21) | (ra(cw[i]) << 16) | (cw[i] & 0xFFFF),
-                     ci=i, rj=j)
-                notes.append(f"stage @0x{j * 4:X}: addi r{t},r{ra(cw[i])},"
-                             f"0x{cw[i] & 0xFFFF:X} + mr r{d},r{t} -> "
-                             f"addi r{d},r{ra(cw[i])},0x{cw[i] & 0xFFFF:X}")
-                skip.add(k)
-                i += 1
-                j += 1
-                sites += 1
-                staged = True
-                break
-        if staged:
             continue
 
         if i < len(cw) and _wmask(cw[i], i) == _wmask(rw[j], j):
@@ -477,38 +313,11 @@ def plan(cw: list[int], rw: list[int], crel: set[int], rrel: set[int],
             j += 1
             continue
 
-        # ---- stage (search back): the candidate materialised a constant into a scratch
-        # (`addi rT,rB,K`) and copies it into its home later (`mr rD,rT`), while retail
-        # writes the home directly.  Rewrite the already-emitted addi's destination and
-        # drop the copy, when rT and rD are both untouched between the addi and the copy
-        # and rT is dead afterwards.
-        staged = False
-        if i < len(cw) and is_copy(cw[i]):
-            src, dst = rd(cw[i]), ra(cw[i])
-            if dst != src:
-                for bi in range(len(body) - 1, max(-1, len(body) - 10), -1):
-                    ow = body[bi]
-                    if not is_addi(ow.word) or rd(ow.word) != src or ra(ow.word) == 0:
-                        continue
-                    lo = ow.ci if ow.ci is not None else i
-                    if lo >= i:
-                        break
-                    clash = any(reads_reg(cw[k], src) or writes_reg(cw[k], src)
-                                or reads_reg(cw[k], dst) or writes_reg(cw[k], dst)
-                                or (op(cw[k]) in (16, 18) and b_disp(cw[k]) < 0)
-                                for k in range(lo + 1, i))
-                    if clash or not next_mention_is_write(cw, i, src):
-                        continue
-                    body[bi] = Out((14 << 26) | (dst << 21) | (ra(ow.word) << 16)
-                                   | (ow.word & 0xFFFF), ci=ow.ci, rj=ow.rj)
-                    notes.append(f"stage @0x{j * 4:X}: addi r{src},r{ra(ow.word)},"
-                                 f"0x{ow.word & 0xFFFF:X} + mr r{dst},r{src} -> "
-                                 f"addi r{dst},r{ra(ow.word)},0x{ow.word & 0xFFFF:X}")
-                    i += 1
-                    sites += 1
-                    staged = True
-                    break
-        if staged:
+        # ---- dup-zero: the candidate re-materialises a zero that is still in the register
+        if i < len(cw) and is_li0(cw[i]) and provably_zero(body, rd(cw[i])):
+            notes.append(f"dupzero @0x{i * 4:X}: drops li r{rd(cw[i])},0 (already zero)")
+            i += 1
+            sites += 1
             continue
 
         # ---- frame words keep the candidate colouring until the plan's register set is
@@ -576,33 +385,6 @@ def plan(cw: list[int], rw: list[int], crel: set[int], rrel: set[int],
                 j += 2
                 sites += 1
                 continue
-
-        # ---- indexbase: the candidate folds a constant into the INDEX register;
-        # retail folds it into the BASE instead and swaps the two destinations:
-        #   cand   `slwi r4,r0,2 ; addi r0,r4,K ; lwzx rD,rB,r0`
-        #   retail `addi r4,rB,K ; slwi r0,r0,2 ; lwzx rD,r4,r0`
-        if (j + 2 < len(rw) and i + 2 < len(cw) and is_addi(rw[j])
-                and rd(rw[j]) != ra(rw[j]) and imm(rw[j]) > 0
-                and op(cw[i]) == 21 and op(rw[j + 1]) == 21
-                and is_addi(cw[i + 1]) and rd(cw[i + 1]) == rd(cw[i])
-                and imm(cw[i + 1]) == imm(rw[j])
-                and op(cw[i + 2]) == op(rw[j + 2]) == 31
-                and ((cw[i + 2] >> 1) & 0x3FF) == ((rw[j + 2] >> 1) & 0x3FF)
-                and ra(cw[i + 2]) == ra(rw[j])
-                and rb(cw[i + 2]) == rd(cw[i + 1])
-                and rd(cw[i + 2]) == rd(rw[j + 2])):
-            emit((14 << 26) | (rd(cw[i]) << 21) | (ra(rw[j]) << 16) | (imm(rw[j]) & 0xFFFF),
-                 ci=None, rj=j)
-            emit((cw[i] & ~(31 << 21)) | (rd(cw[i + 1]) << 21), ci=i, rj=j + 1)
-            emit((cw[i + 2] & ~(31 << 21) & ~(31 << 16) & ~(31 << 11))
-                 | (rd(cw[i + 2]) << 21) | (rd(cw[i]) << 16) | (rd(cw[i + 1]) << 11),
-                 ci=i + 2, rj=j + 2)
-            notes.append(f"indexbase @0x{j * 4:X}: constant moved from the index register "
-                         f"to the base")
-            i += 3
-            j += 3
-            sites += 1
-            continue
 
         # ---- tri: retail `b<cc> T ; b U` -> candidate `b<!cc> T`
         # For opcode 18 the BO field does not exist (LI spans bits 2..25), so the second
@@ -767,9 +549,13 @@ def plan(cw: list[int], rw: list[int], crel: set[int], rrel: set[int],
                         okc = False
                         break
                 if okc and cbase is not None:
-                    # Use retail's own destination register: the plan must leave the
-                    # candidate with retail's register set so reg_split sees a bijection.
-                    x = d
+                    # Prefer retail's own register, then any callee-saved register retail
+                    # uses: the plan must leave the candidate with retail's callee-save set
+                    # so the frame words can be adopted and reg_split sees a bijection.
+                    x = next((r for r in [d] + sorted(callee_of(rw))
+                              if r not in taken and r not in RESERVED), None)
+                    if x is None:
+                        x = free_reg(d, taken)
                     taken.add(x)
                     emit((14 << 26) | (x << 21) | (cbase << 16) | (K & 0xFFFF),
                          ci=None, rj=j)
@@ -799,7 +585,7 @@ def plan(cw: list[int], rw: list[int], crel: set[int], rrel: set[int],
         # the two masked multisets are equal, no branch is inside it, and every dependent
         # pair keeps its relative order.
         win_done = False
-        for W in range(2, 17):
+        for W in range(2, 9):
             if i + W > len(cw) or j + W > len(rw):
                 break
             cwin, rwin = cw[i:i + W], rw[j:j + W]
@@ -820,63 +606,7 @@ def plan(cw: list[int], rw: list[int], crel: set[int], rrel: set[int],
                         break
                 if z is None:
                     continue
-                cwin[k] = (31 << 26) | (z << 21) | (rd(w) << 16) | (z << 11) | (444 << 1)
-            # A `mr rD,rT` whose source `rT` was materialised by an earlier
-            # `addi rT,rB,K` stands for retail's own re-materialisation
-            # `addi rD,rB,K` (MWCC shares one materialisation across two consumers,
-            # retail emits one per consumer).
-            for k, w in enumerate(cwin):
-                if not is_copy(w):
-                    continue
-                prov = prov_in(cw, i + k, rd(w))
-                if prov is None:
-                    continue
-                b, K = prov
-                if any(is_addi(r) and ra(r) == b and (r & 0xFFFF) == K for r in rwin):
-                    cwin[k] = (14 << 26) | (ra(w) << 21) | (b << 16) | K
-            # indexbase inside a window: the constant rides the INDEX register in the
-            # candidate and the BASE in retail, so the shift and the addi swap
-            # destinations and the load's base/index swap with them.
-            for ka, wa in enumerate(cwin):
-                if op(wa) != 21:
-                    continue
-                done_ib = False
-                for kb, wb in enumerate(cwin):
-                    if not (is_addi(wb) and ra(wb) == ra(wa) and imm(wb) > 0):
-                        continue
-                    for kc, wc in enumerate(cwin):
-                        if (op(wc) != 31 or ((wc >> 1) & 0x3FF) not in XFER
-                                or ra(wc) != ra(rw[j]) or rb(wc) != rd(wb)):
-                            continue
-                        rdst = None
-                        for r_ in rwin:
-                            if (is_addi(r_) and imm(r_) == imm(wb) and ra(r_) == ra(wc)
-                                    and rd(r_) != ra(r_)):
-                                rdst = rd(r_)
-                                break
-                        if rdst is None or not any(
-                                op(r_) == op(wc) and ra(r_) == rdst and rb(r_) == rd(wb)
-                                for r_ in rwin):
-                            continue
-                        cwin[ka] = (wa & ~(31 << 16)) | (rd(wb) << 16)
-                        cwin[kb] = (14 << 26) | (ra(wa) << 21) | (ra(wc) << 16) | (imm(wb) & 0xFFFF)
-                        cwin[kc] = ((wc & ~(31 << 21) & ~(31 << 16) & ~(31 << 11))
-                                    | (rd(wc) << 21) | (ra(wa) << 16) | (rd(wb) << 11))
-                        done_ib = True
-                        break
-                    if done_ib:
-                        break
-                if done_ib:
-                    break
-            for k, w in enumerate(cwin):
-                if op(w) not in MEMOPS:
-                    continue
-                for _dreg, (cb, KK, xr) in mat.items():
-                    if ra(w) != cb or imm(w) < KK:
-                        continue
-                    dd = imm(w) - KK
-                    if any(op(r) == op(w) and ra(r) == xr and imm(r) == dd for r in rwin):
-                        cwin[k] = (w & ~(31 << 16) & ~0xFFFF) | (xr << 16) | (dd & 0xFFFF)
+                cwin[k] = (31 << 26) | (rd(w) << 21) | (z << 16) | (z << 11) | (444 << 1)
             # A branch may ride the window only when its target lies OUTSIDE it: a target
             # inside would change meaning when the block is reordered.
             bad = False
@@ -1115,32 +845,6 @@ def plan_coalesce(cw: list[int], rw: list[int], rrel: set[int],
     return ws, ins, notes, c2o, orig
 
 
-def _eff(w: int):
-    """Register/memory effects of an ALU word the shared scheduler model does not know.
-
-    Only the rotate and immediate-logical forms are modelled here; anything else returns
-    None so the caller keeps the conservative answer. Field layout: for M-form rotates
-    `rlwinm rA,rS,..` rS is bits 6..10 (`rd`) and rA (the destination) is 11..15 (`ra`);
-    for D-form logical-immediate forms `ori rA,rS,uimm` the destination is `ra`.
-    """
-    from w_sched_swap import effects as _fx
-    e = _fx(w)
-    if e is not None:
-        return e
-    o = op(w)
-
-    def g(r):
-        return set() if r == 0 else {f"g{r}"}
-
-    if o in (20, 21, 23):                 # rlwimi / rlwinm / rlwnm: dest ra, src rd
-        return (g(rd(w)), g(ra(w)), False, False)
-    if o in (24, 25, 26, 27, 28, 29):     # ori/oris/xori/xoris/andi./andis.
-        return (g(ra(w)), g(ra(w)), False, False)
-    if o == 31 and ((w >> 1) & 0x3FF) in (954, 922, 986):   # extsb/extsh/extsw: rA<-rS
-        return (g(rd(w)), g(ra(w)), False, False)
-    return None
-
-
 def _window_order(cwin: list[int], rwin: list[int], i: int, j: int) -> list[int] | None:
     """Assign each retail window slot a candidate slot with the same masked word.
 
@@ -1156,29 +860,10 @@ def _window_order(cwin: list[int], rwin: list[int], i: int, j: int) -> list[int]
     def independent(a: int, b: int) -> bool:
         key = (a, b)
         if key not in indep:
-            wa, wb = cwin[a], cwin[b]
-            _upd = set(UPDATE_OF.values())
-            # Two D-form accesses off DIFFERENT base registers cannot alias under the
-            # same assumption MWCC's own scheduler makes; treating them as a memory
-            # dependency would forbid a reorder retail actually performed.
-            if (op(wa) in MEMOPS and op(wb) in MEMOPS
-                    and ra(wa) != ra(wb) and ra(wa) not in (0, 1) and ra(wb) not in (0, 1)
-                    and op(wa) not in _upd and op(wb) not in _upd):
-                indep[key] = True
-            else:
-                ea, eb = _eff(wa), _eff(wb)
-                if ea is not None and eb is not None:
-                    ra_, wa_, mra, mwa = ea
-                    rb_, wb_, mrb, mwb = eb
-                    indep[key] = not ((wa_ & rb_) or (wb_ & ra_) or (wa_ & wb_)
-                                      or ((mra or mwa) and (mrb or mwb) and (mwa or mwb)))
-                else:
-                    indep[key] = sched_independent(wa, wb)[0]
+            indep[key] = sched_independent(cwin[a], cwin[b])[0]
         return indep[key]
 
     def consistent(pos: dict[int, int]) -> bool:
-        if _TRUST_ORDER:
-            return True
         ks = sorted(pos)
         for x in range(len(ks)):
             for y in range(x + 1, len(ks)):
@@ -1197,15 +882,11 @@ def _window_order(cwin: list[int], rwin: list[int], i: int, j: int) -> list[int]
         if k == W:
             return True
         nodes[0] += 1
-        if nodes[0] > 400000:
+        if nodes[0] > 20000:
             return False
-        cands = [m for m in range(W)
-                 if not used[m] and _wmask(cwin[m], i + m) == _wmask(rwin[k], j + k)]
-        # Prefer a candidate slot with the SAME opcode: `addi rD,rS,0`, `li rD,0` and
-        # `mr rD,rS` share one mask, and pairing a copy with a materialisation inverts a
-        # real dependency. Opcode-exact pairings are tried first, mask-only ones after.
-        cands.sort(key=lambda m: op(cwin[m]) != op(rwin[k]))
-        for m in cands:
+        for m in range(W):
+            if used[m] or _wmask(cwin[m], i + m) != _wmask(rwin[k], j + k):
+                continue
             used[m] = True
             order[k] = m
             pos = {v: p for p, v in enumerate(order) if v is not None}
@@ -1277,9 +958,6 @@ def main(argv: list[str]) -> int:
             dry = True
         elif a == "--defer":
             defer = True
-        elif a == "--trust-order":
-            global _TRUST_ORDER
-            _TRUST_ORDER = True
         elif a == "--no-chain-check":
             no_chain = True
         elif a == "--max-sites":

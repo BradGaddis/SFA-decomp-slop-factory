@@ -1595,6 +1595,17 @@ def split_inputs_newer() -> bool:
         if not any(p.stat().st_mtime > stamp for p in split_inputs()):
             mark_split()
             return False
+    # A DIGEST MISMATCH IS A RE-SPLIT, full stop. This function used to fall through to the
+    # deleted-source scan and return False when no source was missing, so restoring
+    # config/GF7E01/splits.txt (undoing a TU join) never triggered `dtk dol split`. The tree
+    # then kept the JOINED config.json/build.ninja while ldscript.lcf FORCEACTIVEd symbols the
+    # joined unit no longer provided, and every install batch died with
+    # `undefined: fn_80039C1C` and rolled back - 34 verified rows, several waves, zero installs.
+    # The stamp mismatch is exactly the signal that the split inputs changed; re-split on it,
+    # and let the caller's rc check handle a broken split (dtk reports a cyclic order there).
+    print("  configure: split inputs changed (digest mismatch) - re-splitting", flush=True)
+    return True
+
     # A deleted source leaves the rule behind and no mtime moves, so the build dies with
     # "missing and no known rule to make it" after a full recompile. Ask the ninja file
     # whether every source it names still exists - that is the only check that sees a
