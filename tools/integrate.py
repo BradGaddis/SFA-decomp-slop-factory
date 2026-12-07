@@ -154,7 +154,43 @@ def submit(path: Path, wave: str, lane: str | None = None,
             + (f"\n  expansion error: {_expand_error}" if _expand_error else "")
             + "\n  write the expanded command, or fix tools/register_recipe.py so the name "
               "resolves.")
-    # A manifest that omits its recipe was measured with flags the installer will not use.
+    # THE RECIPE THE BUILD USES IS THE REGISTERED ONE. A manifest row that says GC/2.6 while
+    # config/GF7E01/unit_mw.json says GC/1.3 makes the build compile a DIFFERENT object than the
+    # lane measured, and every downstream refusal then looks like a body defect. Measured on
+    # m2:fn_6_3654: the manifest carried GC/2.6 against the registered GC/1.3, the object came out
+    # 1464 B against retail's 1492 B, `.sdata2` differed, and @67/@70 could not be stripped - three
+    # rows were reported closed and installed 0. Refuse the mismatch and name the unit.
+    recipe_mismatch: list[str] = []
+    try:
+        import json as _mj  # noqa: PLC0415
+        _mw = _mj.loads((ROOT / "config" / "GF7E01" / "unit_mw.json").read_text())
+        _fl = _mj.loads((ROOT / "config" / "GF7E01" / "unit_flags.json").read_text())
+    except Exception:  # noqa: BLE001 - no registry, nothing to compare
+        _mw, _fl = {}, {}
+    if _mw or _fl:
+        for e in entries:
+            unit = str(e.get("unit") or e.get("cluster") or e.get("name") or "")
+            stem = unit.rpartition(":")[2] or unit
+            reg_c = _mw.get(stem) or _mw.get(unit)
+            reg_f = _fl.get(stem) or _fl.get(unit)
+            if reg_c and e.get("compiler") and str(e.get("compiler")) != str(reg_c):
+                recipe_mismatch.append(f"{unit}: manifest compiler {e.get('compiler')} != "
+                                       f"registered {reg_c}")
+                continue
+            if reg_f and e.get("flags"):
+                want = [str(x) for x in reg_f] if isinstance(reg_f, (list, tuple)) else [str(reg_f)]
+                got = [str(x) for x in (e["flags"] if isinstance(e["flags"], (list, tuple))
+                                        else [e["flags"]])]
+                if want != got:
+                    recipe_mismatch.append(f"{unit}: flags {got} != registered {want}")
+    if recipe_mismatch:
+        raise SystemExit(
+            "submit: refusing rows whose recipe differs from the unit's REGISTERED recipe - the "
+            "build compiles with the registered one, so the row would be recompiled into a "
+            "different object than the lane measured.\n  " + "\n  ".join(recipe_mismatch[:8])
+            + (f"\n  (+{len(recipe_mismatch) - 8} more)" if len(recipe_mismatch) > 8 else "")
+            + "\n  either register the measured recipe for the unit, or re-measure with the "
+              "registered one.")
     # Seven m4 destructor units were verified `sections match` under `-Cpp_exceptions off`,
     # submitted without a `flags` field, and then installed at 3-45 % with `.extab` the unit
     # does not own - four separate stops in one drain, each looking like a bad body. The
@@ -164,6 +200,7 @@ def submit(path: Path, wave: str, lane: str | None = None,
     # complete recipe, and `not e.get("flags")` on [] refused the fn_*_1DEC triple (17,316 B)
     # with "carries no compiler/flags" after it had been proven object-exact. Only a row with
     # neither a compiler nor an explicit asm marker is a missing recipe.
+    # A manifest that omits its recipe was measured with flags the installer will not use.
     missing = [e.get("unit") or e.get("src", "?") for e in entries
                if not e.get("compiler")
                or (str(e.get("compiler")) != "as" and not e.get("flags"))]
