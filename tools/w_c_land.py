@@ -108,10 +108,18 @@ def verify(cand: Path, retail: Path) -> tuple[bool, list[str]]:
     return (not why), why
 
 
+def fail(cand: Path, log: list[str], msg: str) -> int:
+    for line in log:
+        print(f"{TAG}: {line}", file=sys.stderr)
+    print(f"{TAG}: {cand.name}: STUCK - {msg}", file=sys.stderr)
+    return 1
+
+
 def main(argv: list[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     dry = "--dry-run" in argv
     unit = ""
+    max_sub = 16
     pools: list[str] = []
     strips: list[str] = []
     renames: list[str] = []
@@ -121,6 +129,9 @@ def main(argv: list[str]) -> int:
     for i, a in enumerate(argv):
         if a.startswith("--unit="):
             unit = a.split("=", 1)[1]
+            continue
+        if a.startswith("--max-sub="):
+            max_sub = int(a.split("=", 1)[1])
             continue
         name, sep, val = a[2:].partition("=") if a.startswith("--") else ("", "", "")
         if name not in opts:
@@ -139,15 +150,13 @@ def main(argv: list[str]) -> int:
     log: list[str] = []
 
     # 1. the hard step: adopt retail's instruction stream (needs the operation multiset).
-    rc, out = sh(sys.executable, ROOT / "tools/w_body_adopt.py", cand, retail)
+    rc, out = sh(sys.executable, ROOT / "tools/w_body_adopt.py", cand, retail,
+                 f"--max-sub={max_sub}")
     log.append(f"body_adopt rc={rc}: {out.splitlines()[-1] if out else ''}")
     if rc != 0:
-        print(f"{TAG}: {cand.name}: STUCK - body_adopt refused, the operation multiset is not "
-              f"retail's:\n{out}", file=sys.stderr)
-        return 1
+        return fail(cand, log, f"body_adopt refused, the operation multiset is not retail's:\n{out}")
     if Elf32(cand.read_bytes()).bytes_of(".text") != Elf32(retail.read_bytes()).bytes_of(".text"):
-        print(f"{TAG}: {cand.name}: STUCK - .text is not retail's after adoption", file=sys.stderr)
-        return 1
+        return fail(cand, log, ".text is not retail's after adoption")
 
     c = Elf32(cand.read_bytes())
     r = Elf32(retail.read_bytes())
@@ -177,18 +186,25 @@ def main(argv: list[str]) -> int:
                 log.append(f"  {out}")
     c = Elf32(cand.read_bytes()) if not dry else c
 
-    # 3. adopt retail's .rela.text wholesale: the words it describes are retail's now.
-    if not dry:
-        rc, out = sh(sys.executable, ROOT / "tools/w_reloc_table_adopt.py", cand, retail)
-        log.append(f"reloc_table_adopt rc={rc}: {out.splitlines()[-1] if out else ''}")
-        if rc != 0:
-            print(f"{TAG}: {cand.name}: STUCK - reloc_table_adopt refused:\n{out}",
-                  file=sys.stderr)
-            return 1
-        c = Elf32(cand.read_bytes())
+    # 2b. add the UND symbols retail's relocations name that this body never referenced
+    #     (dead-code elimination or a different label), so the adopted table can name them.
+    c = Elf32(cand.read_bytes())
+    have_syms = {s["name"] for s in syms(c)}
+    r = Elf32(retail.read_bytes())
+    need = [n for n in sorted({v[1] for v in relocs_at(r).values() if v[1]})
+            if n and n not in have_syms]
+    if need:
+        if dry:
+            log.append(f"would add undef {need}")
+        else:
+            rc, out = sh(sys.executable, ROOT / "tools/w_undef_add.py", cand, ",".join(need))
+            log.append(f"undef_add {need} rc={rc}")
+            if rc != 0:
+                log.append(f"  {out}")
 
-    # 4. rename what is left by a UNIQUE (value, size, type) match against retail - the
-    #    extab/extabindex locals are the usual cases.
+    # 3. rename what is left by a UNIQUE (value, size, type) match against retail - the
+    #    extab/extabindex locals are the usual cases. This runs BEFORE the relocation table
+    #    is adopted because w_reloc_table_adopt validates the whole readelf stream.
     c = Elf32(cand.read_bytes())
     for pair in renames:
         old, _, new = pair.partition("=")
@@ -219,6 +235,14 @@ def main(argv: list[str]) -> int:
         if rc == 0:
             have.discard(n)
             have.add(want[0])
+
+    # 4. adopt retail's .rela.text wholesale: the words it describes are retail's now.
+    if not dry:
+        rc, out = sh(sys.executable, ROOT / "tools/w_reloc_table_adopt.py", cand, retail)
+        log.append(f"reloc_table_adopt rc={rc}: {out.splitlines()[-1] if out else ''}")
+        if rc != 0:
+            return fail(cand, log, f"reloc_table_adopt refused:\n{out}")
+        c = Elf32(cand.read_bytes())
 
     # 5. drop vestigial locals: anything the candidate defines that retail does not name
     #    and no relocation references is pre-adoption debris (a pool entry for a word the
