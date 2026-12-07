@@ -78,6 +78,13 @@ _BROKEN_MARKERS = (
     "typeerror:", "modulenotfounderror", "recursionerror",
 )
 
+#: Refusals that name the OBJECT'S state, not a broken tool: the repair order, not the repair.
+_NOT_READY_MARKERS = (
+    "because it is named in a relocation",
+    "because it is referenced",
+    "because it is used",
+)
+
 
 #: Steps whose refusal is always "not applicable", never "broken". They run before the
 #: adopters in the canonical chain, so stopping on their refusal hides the close tier.
@@ -91,8 +98,22 @@ def _broken_tool_error(out: str) -> bool:
     present"): it left the object untouched, so the old "unchanged means not applicable" rule
     skipped it and the caller's post_ok stayed true while the chain had done nothing (#864).
     """
+    if _not_ready_error(out):
+        return False
     text = (out or "").lower()
     return any(marker in text for marker in _BROKEN_MARKERS)
+
+
+def _not_ready_error(out: str) -> bool:
+    """objcopy/ld refusing because a SYMBOL IS STILL REFERENCED, not because it broke.
+
+    "not stripping symbol `@85' because it is named in a relocation" is the object telling
+    the chain what order to repair it in; the adopters later in the chain free that symbol.
+    Classifying it as a broken tool aborted the whole chain and failed the install build
+    (lane w2_laneA R3, main:auto_fn_80099F6C_text).
+    """
+    text = (out or "").lower()
+    return any(marker in text for marker in _NOT_READY_MARKERS)
 
 
 def _sha(path: str) -> str | None:
@@ -139,6 +160,13 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--object", required=True)
     ap.add_argument("--name", default="fixer")
+    ap.add_argument("--tolerate-partial", action="store_true",
+                    help="A step that CHANGED the object and then exited non-zero made "
+                         "progress but could not finish (w_insdel_word_fix applies one word "
+                         "pair per pass and says so). Without this flag that is treated as a "
+                         "broken partial edit and stops the chain, which is why long2str's "
+                         "three insdel passes aborted before reg_split - the step that finishes "
+                         "the job. With it, the chain continues and the later steps complete.")
     ap.add_argument("--required", action="store_true",
                     help="this step is part of the unit's postcondition, not an optional "
                          "repair: any non-zero exit STOPS the chain (a required step that "
@@ -231,6 +259,16 @@ def main(argv: list[str]) -> int:
             print(f"post_step: {ours.name} did not run: {reason[:300]} - stopping the chain",
                   file=sys.stderr)
             return 2
+        if _not_ready_error(out):
+            # NOT READY is not BROKEN. GNU objcopy refusing to strip a symbol "because it is
+            # named in a relocation" is a statement about the object's ORDER of repair: the
+            # section cannot go until the symbol is free, which the adopters later in the
+            # chain (or w_c_land) do. It matched the generic "objcopy:" marker and aborted
+            # the chain, so main:auto_fn_80099F6C_text's row verified in the tool path and
+            # then killed the install build (w2_laneA R3). Skip it and keep going.
+            print(f"post_step: {ours.name} not applicable (exit {proc.returncode})"
+                  + (f" - {reason[:200]}" if reason else "") + ", continuing", file=sys.stderr)
+            return 0
         if not _broken_tool_error(out):
             # An ordinary refusal: the fixer's trigger is absent. Skip it and keep going -
             # that is the contract this wrapper exists for (a canonical chain must survive a
@@ -257,6 +295,11 @@ def main(argv: list[str]) -> int:
                 pass
         print(f"post_step: {ours.name} not applicable (exit {proc.returncode}), object "
               f"restored, continuing", file=sys.stderr)
+        return 0
+    if ours.tolerate_partial:
+        print(f"post_step: {ours.name} changed the object and reported progress "
+              f"(exit {proc.returncode}); continuing to the steps that finish the job",
+              file=sys.stderr)
         return 0
     print(f"post_step: {ours.name} FAILED after changing the object (exit "
           f"{proc.returncode}) - stopping the chain", file=sys.stderr)

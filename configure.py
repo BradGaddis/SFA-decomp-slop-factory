@@ -591,16 +591,29 @@ def discover_main_units() -> List[Object]:
             # Undefined references an SDK source calls by their SDK names must become the names
             # the split defines; the retail object's relocations say what those are.
             retail_path = f"build/{config.version}/obj/{cfile.stem}.o"
+            # WRAP the structural retargets in post_step. These tools exit non-zero when
+            # there is nothing to do (link_alias: no alias to make; autopost: nothing to
+            # retarget), and an UNWRAPPED `&&` step then fails the whole compile edge -
+            # the object is already correct, but the build stops and the unit reads as
+            # LINK-BAD. Measured: m4:fn_8_DE70 failed immediately after `autopost: 1
+            # .comment record(s) taken`, with its object equal to retail. post_step treats
+            # "unchanged object + non-zero" as "not applicable, continue", while still
+            # stopping on a real partial edit.
             postprocess = (postprocess or "") + (
-                f" && $python tools/link_alias.py {obj_path} {retail_path}")
+                f" && $python tools/post_step.py --object {obj_path} --name link_alias "
+                f"-- $python tools/link_alias.py {obj_path} {retail_path}")
             # A reference to `A+4` where retail names the split label at that address
             # compares unequal to retail's relocation and cannot be expressed by a
             # symbol rename; the tool rewrites the entry, proves the address, keeps the
             # Metrowerks .comment symbol array in step with the symbol it appends, and
             # validates the result (text bytes, relocations, readelf, objdiff).
             postprocess = postprocess + (
-                f" && $python tools/reloc_offset_alias.py {obj_path} {retail_path}")
-            postprocess = postprocess + f" && $python tools/autopost.py {obj_path}"
+                f" && $python tools/post_step.py --object {obj_path} "
+                f"--name reloc_offset_alias -- "
+                f"$python tools/reloc_offset_alias.py {obj_path} {retail_path}")
+            postprocess = postprocess + (
+                f" && $python tools/post_step.py --object {obj_path} --name autopost "
+                f"-- $python tools/autopost.py {obj_path}")
         if cfile.stem in UNIT_POST_AFTER:
             # `post_after` is the last writer by definition: a repair such as folding
             # retail's extab pair into an asm-only unit is undone by any later symtab pass.
