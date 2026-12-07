@@ -74,6 +74,15 @@ def rows_of(path: Path) -> list[dict]:
 def collect(open_set: set[str], blocked_set: dict[str, str]) -> tuple[list[dict], dict]:
     best: dict[str, tuple[tuple[int, float], dict, Path]] = {}
     tallies: dict[str, int] = {}
+    # Rows the gate already rejected for a measured reason, keyed by (unit, source sha1). A row
+    # whose source changed has a new sha1 and is tried again; the same bytes are not resubmitted.
+    # Without this, a second sweep of the lane bank re-sent 363 stale drafts and installed none.
+    try:
+        import install_attempts as _IA  # noqa: PLC0415
+        rejected = _IA.rejected()
+    except Exception:  # noqa: BLE001 - no memory is simply no filtering
+        rejected = set()
+    import hashlib as _hashlib
     for path in sorted(WORK.rglob("manifest*.json")):
         rel = path.relative_to(WORK)
         lane = rel.parts[0] if rel.parts else "?"
@@ -94,6 +103,15 @@ def collect(open_set: set[str], blocked_set: dict[str, str]) -> tuple[list[dict]
             if not src.is_file():
                 tallies["source missing"] = tallies.get("source missing", 0) + 1
                 continue
+            if rejected:
+                try:
+                    sha = _hashlib.sha1(src.read_bytes()).hexdigest()
+                except OSError:
+                    sha = ""
+                if sha and (unit, sha) in rejected:
+                    tallies["already rejected by the gate"] = \
+                        tallies.get("already rejected by the gate", 0) + 1
+                    continue
             if not row.get("compiler") or (str(row.get("compiler")) != "as" and not row.get("flags")):
                 tallies["no recipe"] = tallies.get("no recipe", 0) + 1
                 continue
