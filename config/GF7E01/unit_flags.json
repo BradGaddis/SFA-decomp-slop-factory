@@ -48061,5 +48061,27 @@
  ],
  "fn_801D4078": [
   "-O4,p"
+ ],
+ "m3:fn_7_6264": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_7_6264": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
