@@ -329,6 +329,16 @@ def stage(units: list[dict], check: bool) -> list[str]:
             except Exception:  # noqa: BLE001
                 _post = u["post"]
             fixed = _post_paths(_post, module if module not in ("", "main") else "", stem)
+            # ALIGNMENT, IN THE BUILD. A manifest post replaces the unit's registered chain, so a
+            # row whose recipe needs `-func_align 8` builds an object with `.text` align 8 against
+            # retail's 4; the linker then pads before the section and the image gate refuses a
+            # byte-exact unit. Appending the correction HERE means the built object is aligned
+            # before the link, and the verification (which runs this same chain) cannot disagree
+            # with it. w_text_align rewrites only the section header and refuses if data changes.
+            _mod_dir = "" if module in ("", "main") else f"{module}/"
+            fixed = (fixed + f" && $python tools/w_text_align.py "
+                     f"build/{VERSION}/{_mod_dir}src/{stem}.o "
+                     f"build/{VERSION}/{_mod_dir}obj/{stem}.o")
             for key in keys:
                 post[key] = fixed
         if u.get("post_after"):
@@ -1528,12 +1538,11 @@ def verify(units: list[dict]) -> list[dict]:
         # retail's 4, the linker padded BEFORE the section, and 550,679 bytes of main.dol
         # moved in 8 runs.  All 5,089 retail split objects are align 4.  Nothing above sees
         # this, and neither do unit_sections / object_equivalent / section_layout_diff.
-        # A manifest post REPLACES the unit's registered chain, so a row carrying
-        # `-func_align 8` reaches here misaligned even though the BUILD now fixes it. Normalise
-        # every common section's sh_addralign to retail's before comparing layout: alignment is
-        # header metadata, and correcting it cannot change a byte of code (w_text_align verifies
-        # the section data is unchanged before writing). Measured: wave 6 installed 1 of 4 and
-        # dropped the rest on ".text layout ... align 8 ... vs retail ... align 4".
+        # ALIGNMENT, both sides. The staged chain appends w_text_align so the BUILD produces an
+        # aligned object; verification must do the same or the two disagree. Wave 8 proved the
+        # asymmetry: normalising only here let every row "verify" while the real build stayed
+        # align 8, shifted the link, and installed 0 of 7. With the staged chain now aligning too,
+        # correcting the verification copy mirrors the build instead of hiding it.
         try:
             import w_text_align as _WTA  # noqa: PLC0415
             _fixed = _WTA.normalise(obj, M.unit_paths(module, stem)["retail"])
