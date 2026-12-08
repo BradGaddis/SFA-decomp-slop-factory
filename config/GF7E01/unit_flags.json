@@ -22541,9 +22541,11 @@
   "0"
  ],
  "m2:fn_6_190": [
-  "-O3,p",
+  "-O4,p",
   "-sdata",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m2:fn_6_22EC": [
   "-O4,p",
@@ -22694,8 +22696,6 @@
  "m2:fn_6_AD04": [
   "-O4,p",
   "-sdata",
-  "0",
-  "-sdata2",
   "0",
   "-Cpp_exceptions",
   "off"
@@ -22867,7 +22867,7 @@
  "m2:fn_6_ED38": [
   "-O4,p",
   "-opt",
-  "nocse",
+  "noschedule",
   "-sdata",
   "0",
   "-sdata2",
@@ -47889,10 +47889,6 @@
  ],
  "m2:fn_6_C4F8": [
   "-O4,s",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
   "-use_lmw_stmw",
   "off",
   "-func_align",
@@ -48491,6 +48487,28 @@
  ],
  "fn_11_31198": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m10:fn_13_6464": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "m8:fn_11_1B164": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
