@@ -22956,7 +22956,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m3:fn_7_3458": [
   "-O4,p",
@@ -47791,6 +47793,17 @@
   "off",
   "-func_align",
   "8",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_7_30EC": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ]
