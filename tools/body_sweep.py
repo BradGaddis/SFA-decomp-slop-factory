@@ -96,25 +96,6 @@ def one(job) -> dict:
     from pathlib import Path as P  # noqa: PLC0415
     import handlers.lanes as L  # noqa: PLC0415
 
-    # THE GATE IS A COMPILE PRECONDITION, NOT A CALLER'S PROBLEM.
-    # The lander compares the image before and after it drains, so a single mwcc that runs
-    # while CAMPAIGN/drain.lock is up makes it report "the build or a gate failed" and skip a
-    # verified row - the class that dropped main:auto_fn_800AA8A4_text twice. Every compile in
-    # the project funnels through this cell, so waiting here covers the factory, the lanes and
-    # any tool that forgot to ask. A stale CAMPAIGN (no pid, or older than 20 minutes) is
-    # ignored rather than allowed to stop the tree.
-    _gate = [P("build/scratch/queue/CAMPAIGN"), P("build/scratch/queue/drain.lock")]
-    if any(p.exists() for p in _gate):
-        import time as _t  # noqa: PLC0415
-        _end = _t.monotonic() + 90
-        while _t.monotonic() < _end and any(p.exists() for p in _gate):
-            try:
-                if _t.time() - (P("build/scratch/queue/CAMPAIGN").stat().st_mtime) > 1200:
-                    break
-            except OSError:
-                pass
-            _t.sleep(3)
-
     try:
         out = L.prepare_candidate(unit, src, compiler, flags, post or "")
     except Exception as exc:  # noqa: BLE001 - a bad cell is data, not a crash
