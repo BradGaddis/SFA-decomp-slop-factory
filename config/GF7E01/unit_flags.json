@@ -48683,5 +48683,16 @@
   "nopropagation",
   "-use_lmw_stmw",
   "off"
+ ],
+ "fn_17_4BB8": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
