@@ -48723,5 +48723,11 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:double2hex": [
+  "-O4,p"
+ ],
+ "double2hex": [
+  "-O4,p"
  ]
 }
