@@ -21744,8 +21744,8 @@
  ],
  "m0:fn_4_A20": [
   "-O4,p",
-  "-opt",
-  "nocse",
+  "-fp_contract",
+  "off",
   "-sdata",
   "0",
   "-sdata2",
@@ -47652,6 +47652,17 @@
   "0",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_4_A20": [
+  "-O4,p",
+  "-fp_contract",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ]
