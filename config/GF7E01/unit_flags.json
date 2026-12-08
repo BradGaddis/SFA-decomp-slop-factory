@@ -5920,6 +5920,11 @@
   "on"
  ],
  "auto_fn_800916E8_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
   "-Cpp_exceptions",
   "on"
  ],
@@ -48361,5 +48366,14 @@
   "on",
   "-opt",
   "nopropagation"
+ ],
+ "main:auto_fn_800916E8_text": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-fp_contract",
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ]
 }
