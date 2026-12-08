@@ -43,6 +43,33 @@ sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 
 DB = ROOT / "scratch" / "data" / "project.db"
 
+GATE_FILES = (ROOT / "build" / "scratch" / "queue" / "CAMPAIGN",
+              ROOT / "build" / "scratch" / "queue" / "drain.lock")
+
+
+def wait_for_gate(seconds: float = 300.0) -> bool:
+    """Hold a compile until the orchestrator's landing window is over.
+
+    The factory shares one tree with the lanes and the lander: `prepare_candidate` runs mwcc,
+    and a compile that overlaps a drain makes the drain report "the build or a gate failed"
+    and skip its rows. A stage that ignores the gate is not a stage, it is a race.
+    """
+    import time as _t
+    end = _t.monotonic() + seconds
+    while _t.monotonic() < end:
+        if not any(p.exists() for p in GATE_FILES):
+            return True
+        _t.sleep(5)
+    return not any(p.exists() for p in GATE_FILES)
+
+
+# A harvest/shape run measures throwaway variants; the candidate store would persist one
+# row per compile and fight the orchestrator for the database (measured: 900 s timeout
+# with 'not persisted (database is locked)'). The tools record only what they mean to.
+import os as _os  # noqa: E402
+_os.environ.setdefault("SFA_NO_CAND", "1")
+_os.environ.setdefault("SFA_NO_RECORD", "1")
+
 import cand_search as CS  # noqa: E402
 import unit_sections as US  # noqa: E402
 from handlers.lanes import prepare_candidate  # noqa: E402
@@ -66,6 +93,7 @@ def _flags(row) -> list[str]:
 
 
 def _verify(unit: str, src: str, compiler: str | None, flags, post: str = "true") -> dict:
+    wait_for_gate()
     out = prepare_candidate(unit, src, compiler, flags, post)
     if not out.get("built"):
         return {"ok": False, "why": "does not compile"}

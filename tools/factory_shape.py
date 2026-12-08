@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import math
 import json
 import random
 import sqlite3
@@ -44,11 +45,40 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 
+# A harvest/shape run measures throwaway variants; the candidate store would persist one
+# row per compile and fight the orchestrator for the database (measured: 900 s timeout
+# with 'not persisted (database is locked)'). The tools record only what they mean to.
+import os as _os  # noqa: E402
+_os.environ.setdefault("SFA_NO_CAND", "1")
+_os.environ.setdefault("SFA_NO_RECORD", "1")
+
 import cand_search as CS  # noqa: E402
 import decl_permute as DP  # noqa: E402
 import stmt_permute as SP  # noqa: E402
+import unit_sections as US  # noqa: E402
+from handlers.lanes import prepare_candidate  # noqa: E402
 
 DB = ROOT / "scratch" / "data" / "project.db"
+
+GATE_FILES = (ROOT / "build" / "scratch" / "queue" / "CAMPAIGN",
+              ROOT / "build" / "scratch" / "queue" / "drain.lock")
+
+
+def wait_for_gate(seconds: float = 300.0) -> bool:
+    """Hold a compile until the orchestrator's landing window is over.
+
+    The factory shares one tree with the lanes and the lander: `prepare_candidate` runs mwcc,
+    and a compile that overlaps a drain makes the drain report "the build or a gate failed"
+    and skip its rows. A stage that ignores the gate is not a stage, it is a race.
+    """
+    import time as _t
+    end = _t.monotonic() + seconds
+    while _t.monotonic() < end:
+        if not any(p.exists() for p in GATE_FILES):
+            return True
+        _t.sleep(5)
+    return not any(p.exists() for p in GATE_FILES)
+
 OUT = ROOT / "build" / "scratch" / "factory_shape"
 
 
@@ -71,25 +101,69 @@ def colouring_signature(row: dict) -> bool:
     return True
 
 
+def _measure(unit: str, src: str, compiler, flags) -> dict:
+    """One measurement with the NO-OP post, through the install path itself.
+
+    `cand_search.measure` was the obvious call and the wrong one here: it goes through the
+    memo table and the candidate store, which the orchestrator holds under a write lock while
+    it lands, and a 12-trial shape search timed out at 600 s on the base body alone. The
+    install path (`prepare_candidate` + `unit_sections.verdict`) is the same proof the lander
+    runs, needs no writes, and took 2 bodies in under a second in the harvest.
+    """
+    wait_for_gate()
+    out = prepare_candidate(unit, src, compiler, flags, "true")
+    if not out.get("built"):
+        return {"built": False, "installable": False}
+    ok, _reasons = US.verdict(unit, src, out, "true")
+    return {"built": True, "installable": bool(ok),
+            "size_equal": out.get("size_equal"),
+            "seq_exact": out.get("seq_exact"), "folded_exact": out.get("folded_exact")}
+
+
+def _better(new: dict, old: dict | None) -> bool:
+    if not new.get("built"):
+        return False
+    if not old or not old.get("built"):
+        return True
+    key = lambda r: (int(bool(r.get("size_equal"))), r.get("seq_exact") or 0.0,
+                     r.get("folded_exact") or 0.0)  # noqa: E731
+    return key(new) > key(old)
+
+
 def _variants(text: str, cap: int, seed: int = 0):
-    """Declaration-order permutations of the leading declaration block, best-first."""
+    """Declaration-order permutations of the leading declaration block, best-first.
+
+    The full permutation list is never materialised: a function with ten locals has 3.6 M
+    orders, and building that list is what OOM-killed the first run (exit 137).  Sample when
+    the space is larger than the budget.
+    """
     found = DP.declare_block(text)
     if not found:
         return []
     decls, start, end = found
-    if len(decls) < 2:
+    n = len(decls)
+    if n < 2:
         return []
-    orders = list(itertools.permutations(decls))
-    if len(orders) > cap:
-        rnd = random.Random(seed)
-        head = orders[:1]                      # the body as written
-        rnd.shuffle(orders)
-        orders = head + orders[: cap - 1]
+    rnd = random.Random(seed)
     lines = text.splitlines()
+    orders: list[list[str]] = [[*decls]]           # the body as written comes first
+    if n <= 8 and math.factorial(n) <= cap:
+        orders += [list(p) for p in itertools.permutations(decls)][1:]
+    else:
+        seen = {tuple(decls)}
+        guard = 0
+        while len(orders) < cap and guard < cap * 20:
+            guard += 1
+            cand = decls[:]
+            rnd.shuffle(cand)
+            key = tuple(cand)
+            if key in seen:
+                continue
+            seen.add(key)
+            orders.append(cand)
     out = []
-    for order in orders:
-        body = lines[:start] + list(order) + lines[end:]
-        out.append("\n".join(body) + "\n")
+    for order in orders[:cap]:
+        out.append("\n".join(lines[:start] + list(order) + lines[end:]) + "\n")
     return out
 
 
@@ -131,7 +205,7 @@ def search(unit: str, src: str, compiler: str | None, flags, max_trials: int = 2
     text = Path(src).read_text()
     OUT.mkdir(parents=True, exist_ok=True)
     stem = unit.replace(":", "__")
-    base = CS.measure(unit, str(src), compiler, flags, post="true")
+    base = _measure(unit, str(src), compiler, flags)
     best = base
     best_text = text
     improved_at = -1
@@ -150,17 +224,17 @@ def search(unit: str, src: str, compiler: str | None, flags, max_trials: int = 2
         tried += 1
         p = OUT / f"{stem}.{stage}{tried:03d}.c"
         p.write_text(body)
-        row = CS.measure(unit, str(p), compiler, flags, post="true")
-        if row.get("built") and CS._better(row, best):
+        row = _measure(unit, str(p), compiler, flags)
+        if _better(row, best):
             best, best_text, improved_at = row, body, tried
-        if CS._is_exact(row):
+        if row.get("installable"):
             best, best_text = row, body
             break
     cost = round(time.time() - t0, 1)
     out = OUT / f"{stem}.best.c"
     out.write_text(best_text)
     _record(wave, unit, "srcshape", str(out), best, cost)
-    result = {"unit": unit, "ok": bool(CS._is_exact(best)), "tried": tried,
+    result = {"unit": unit, "ok": bool(best.get("installable")), "tried": tried,
               "improved_at": improved_at, "cost_s": cost, "best": str(out),
               "size_equal": best.get("size_equal"), "seq": best.get("seq_exact"),
               "folded": best.get("folded_exact")}
