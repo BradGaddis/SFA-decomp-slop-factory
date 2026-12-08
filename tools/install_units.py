@@ -1528,6 +1528,19 @@ def verify(units: list[dict]) -> list[dict]:
         # retail's 4, the linker padded BEFORE the section, and 550,679 bytes of main.dol
         # moved in 8 runs.  All 5,089 retail split objects are align 4.  Nothing above sees
         # this, and neither do unit_sections / object_equivalent / section_layout_diff.
+        # A manifest post REPLACES the unit's registered chain, so a row carrying
+        # `-func_align 8` reaches here misaligned even though the BUILD now fixes it. Normalise
+        # every common section's sh_addralign to retail's before comparing layout: alignment is
+        # header metadata, and correcting it cannot change a byte of code (w_text_align verifies
+        # the section data is unchanged before writing). Measured: wave 6 installed 1 of 4 and
+        # dropped the rest on ".text layout ... align 8 ... vs retail ... align 4".
+        try:
+            import w_text_align as _WTA  # noqa: PLC0415
+            _fixed = _WTA.normalise(obj, M.unit_paths(module, stem)["retail"])
+            if _fixed and os.environ.get("INSTALL_DEBUG"):
+                print(f"  align: {u['unit']}: {', '.join(_fixed)}", flush=True)
+        except Exception:  # noqa: BLE001 - a failed normalise must not mask the layout check
+            pass
         try:
             rl = M.section_layout(M.unit_paths(module, stem)["retail"])
             cl = M.section_layout(obj)
