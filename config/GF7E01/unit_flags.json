@@ -22999,8 +22999,8 @@
   "-O4,p",
   "-sdata",
   "0",
-  "-sdata2",
-  "0"
+  "-Cpp_exceptions",
+  "off"
  ],
  "m3:fn_7_4F30": [
   "-O4,p",
@@ -47803,6 +47803,13 @@
   "-sdata",
   "0",
   "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_7_4B4C": [
+  "-O4,p",
+  "-sdata",
   "0",
   "-Cpp_exceptions",
   "off"
