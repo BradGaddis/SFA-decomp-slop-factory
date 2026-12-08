@@ -9703,6 +9703,7 @@
   "on"
  ],
  "auto_fn_8011EC7C_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
@@ -39042,6 +39043,7 @@
   "on"
  ],
  "main:auto_fn_8011EC7C_text": [
+  "-O4,s",
   "-Cpp_exceptions",
   "on"
  ],
