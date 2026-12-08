@@ -325,7 +325,7 @@ def stage(units: list[dict], check: bool) -> list[str]:
                 # unit_post.json and the ninja rule ran `/bin/sh: addr_form_pre: command not
                 # found` (rc=127); link_screen reported only "image hash differs", so a
                 # text-exact unit looked like it moved the image (lane104 #196, fn_801E94B4).
-                _post = _RR.expand_chain(u["post"], u["unit"])
+                _post = _expand_post(u["post"], u["unit"])
             except Exception:  # noqa: BLE001
                 _post = u["post"]
             fixed = _post_paths(_post, module if module not in ("", "main") else "", stem)
@@ -466,6 +466,45 @@ def qualify_units(units: list[dict]) -> list[dict]:
             u["unit"] = f"{module}:{name}"
         out.append(u)
     return out
+
+
+def _expand_post(cmd: str, unit: str) -> str:
+    """Resolve bare chain/fixer names inside a post string, SEGMENT BY SEGMENT.
+
+    A manifest post is a shell command, and lanes write it in every shape: a single fixer
+    (`reg_split`), a named chain (`fixpoint`, `double_pass`, `reg_copy_split`), a spec list
+    (`all,insdel_to_fixpoint,...`), or a MIXED command such as
+
+        fixpoint && $python tools/post_step.py --object ... -- $python tools/w_extab_len_fix.py ...
+
+    The old code guarded the whole string with `if "$python" not in cmd and "tools/" not in cmd`
+    and so skipped expansion for every mixed command, leaving the bare head running in /bin/sh:
+    `rc=127 /bin/sh: line 1: fixpoint: command not found`. That killed five rows at chunk 13 of
+    the submit59 drain (auto_fn_80028884_text, auto_fn_8002A2FC_text, auto_fn_8004BA4C_text,
+    auto_fn_8004E73C_text, auto_fn_8006F414_text), each re-verified and re-dropped every pass.
+
+    Expanding per segment fixes the mixed shape without touching the already-expanded ones:
+    a segment that mentions `$python` or `tools/` is already a command and is left alone.
+    `expand_fixer` is tried first because it is the only one that knows NAMED chains; a spec
+    list falls through to `expand_chain`.
+    """
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import register_recipe as _RR  # noqa: PLC0415
+    except Exception:  # noqa: BLE001 - no registry means no expansion
+        return cmd
+    out: list[str] = []
+    for seg in cmd.split("&&"):
+        text = seg.strip()
+        if not text or "$python" in text or "tools/" in text:
+            out.append(seg)
+            continue
+        try:
+            expanded = _RR.expand_fixer(text, unit) or _RR.expand_chain(text, unit)
+        except Exception:  # noqa: BLE001 - leave an unknown name for the shell to report
+            expanded = None
+        out.append(f" {expanded} " if expanded else seg)
+    return "&&".join(out)
 
 
 def _post_paths(cmd: str, module: str, stem: str) -> str:
@@ -1333,13 +1372,9 @@ def verify(units: list[dict]) -> list[dict]:
             # on main:auto_fn_8012BC34_text, GATE-PASS under chain double_pass_1 and DROPped by
             # --prove. Expand here as well, and fall back to the raw string only if the
             # expansion itself is unavailable.
-            cmd = u["post"]
-            if "$python" not in cmd and "tools/" not in cmd:
-                try:
-                    import register_recipe as _RR2  # noqa: PLC0415
-                    cmd = _RR2.expand_chain(cmd, u["unit"]) or cmd
-                except Exception:  # noqa: BLE001 - keep the raw spec, it will report rc!=0
-                    pass
+            # _expand_post resolves bare names, NAMED CHAINS and spec lists per `&&`
+            # segment; this path is the one --prove and the landing gate use.
+            cmd = _expand_post(u["post"], u["unit"])
             for prefix in (f"build/{VERSION}/src/", f"build/{VERSION}/main/src/"):
                 cmd = cmd.replace(f"{prefix}{stem}.o", str(obj))
             for mod_prefix in (f"build/{VERSION}/{module}/src/",):
