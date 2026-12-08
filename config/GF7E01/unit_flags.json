@@ -48205,5 +48205,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_12_16668": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
