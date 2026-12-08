@@ -589,7 +589,7 @@ def _changed_words(base_obj, obj, limit: int = 120) -> list[dict]:
 
 def body_piece_map(unit: str, source: str | None = None, text: str | None = None,
                    object: str | None = None, compiler: str | None = None,
-                   flags: list[str] | None = None, post: str = "",
+                   flags: list[str] | None = None, post: str = "true",
                    suffix: str | None = None, limit: int = 200,
                    feedback: str = "brief", focus: str | None = None) -> dict:
     """Map source lines to the instruction range they own, with residual classes.
@@ -598,6 +598,11 @@ def body_piece_map(unit: str, source: str | None = None, text: str | None = None
     reports, per line: offset range, instruction count, which words differ from retail and
     how (opcode/rd/ra/rb/imm/branch), and the registers involved.  `hot` ranks the lines
     that own the residual, so the agent edits the line, not the function.
+
+    `post` defaults to the NO-OP chain ("true"). It used to default to "", which falls back
+    to the unit's registered chain, so the map reported the residual of a chain-rewritten
+    object: one unit measured [1,1,100,100] this way while its source was 1832 words from
+    retail (defect #2966). A lane reading that tuple as "closeness" chases a phantom close.
     """
     module, name, full = _resolve(unit)
     retail = M.retail_obj(name, module)
