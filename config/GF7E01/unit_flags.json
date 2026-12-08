@@ -32120,7 +32120,7 @@
  "m9:fn_12_4CC4": [
   "-O4,p",
   "-opt",
-  "nocse",
+  "nopropagation,nocse",
   "-sdata",
   "0",
   "-sdata2",
@@ -48265,6 +48265,17 @@
  ],
  "fn_12_2A6B0": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_12_4CC4": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-sdata",
   "0",
   "-sdata2",
