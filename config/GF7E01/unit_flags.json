@@ -32283,7 +32283,7 @@
  "m9:fn_12_8CC4": [
   "-O4,p",
   "-opt",
-  "nopropagation,nocse",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
@@ -48300,6 +48300,17 @@
   "0",
   "-fp_contract",
   "off",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_12_8CC4": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ]
