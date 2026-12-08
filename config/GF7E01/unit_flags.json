@@ -4163,6 +4163,8 @@
  ],
  "auto_fn_80051ACC_text": [
   "-O4,p",
+  "-sdata",
+  "0",
   "-Cpp_exceptions",
   "on"
  ],
@@ -5108,6 +5110,10 @@
  ],
  "auto_fn_8007323C_text": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34436,6 +34442,8 @@
  ],
  "main:auto_fn_80051ACC_text": [
   "-O4,p",
+  "-sdata",
+  "0",
   "-Cpp_exceptions",
   "on"
  ],
@@ -35065,6 +35073,10 @@
  ],
  "main:auto_fn_8007323C_text": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-opt",
+  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
