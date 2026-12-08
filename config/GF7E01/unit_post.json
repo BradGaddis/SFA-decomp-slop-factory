@@ -4689,5 +4689,7 @@
  "wcstombs": "$python tools/post_step.py --object build/GF7E01/src/wcstombs.o --name reg_split -- $python tools/w_reg_split_alias.py build/GF7E01/src/wcstombs.o build/GF7E01/obj/wcstombs.o",
  "fn_16_3D4": "$python tools/post_step.py --object build/GF7E01/mb02/src/fn_16_3D4.o --name w_c_land -- $python tools/w_c_land.py build/GF7E01/mb02/src/fn_16_3D4.o build/GF7E01/mb02/obj/fn_16_3D4.o --unit mb02:fn_16_3D4 --max-sub=2",
  "mb02:fn_16_99C": "$python tools/post_step.py --object build/GF7E01/mb02/src/fn_16_99C.o --name w_c_land -- $python tools/w_c_land.py build/GF7E01/mb02/src/fn_16_99C.o build/GF7E01/mb02/obj/fn_16_99C.o --unit mb02:fn_16_99C --max-sub=80",
- "fn_16_99C": "$python tools/post_step.py --object build/GF7E01/mb02/src/fn_16_99C.o --name w_c_land -- $python tools/w_c_land.py build/GF7E01/mb02/src/fn_16_99C.o build/GF7E01/mb02/obj/fn_16_99C.o --unit mb02:fn_16_99C --max-sub=80"
+ "fn_16_99C": "$python tools/post_step.py --object build/GF7E01/mb02/src/fn_16_99C.o --name w_c_land -- $python tools/w_c_land.py build/GF7E01/mb02/src/fn_16_99C.o build/GF7E01/mb02/obj/fn_16_99C.o --unit mb02:fn_16_99C --max-sub=80",
+ "mb02:fn_16_14B4": "$python tools/post_step.py --object build/GF7E01/mb02/src/fn_16_14B4.o --name w_c_land -- $python tools/w_c_land.py build/GF7E01/mb02/src/fn_16_14B4.o build/GF7E01/mb02/obj/fn_16_14B4.o --unit mb02:fn_16_14B4 --max-sub=80",
+ "fn_16_14B4": "$python tools/post_step.py --object build/GF7E01/mb02/src/fn_16_14B4.o --name w_c_land -- $python tools/w_c_land.py build/GF7E01/mb02/src/fn_16_14B4.o build/GF7E01/mb02/obj/fn_16_14B4.o --unit mb02:fn_16_14B4 --max-sub=80"
 }
