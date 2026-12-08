@@ -93,6 +93,63 @@ def _run(command: list[str], timeout: int = 2400) -> dict:
             "out": ((proc.stdout or "") + (proc.stderr or ""))[-4000:]}
 
 
+def _campaign_path() -> Path:
+    return ROOT / "build" / "scratch" / "queue" / "CAMPAIGN"
+
+
+def _busy_builds() -> str:
+    """Real build processes, found by argv[0] rather than by grepping a command line.
+
+    Every lane waits with a shell whose command line contains the words `ninja` and
+    `CAMPAIGN`, so `pgrep -f` matches the waiters forever and never goes quiet - the same trap
+    that made five lands sit blocked on each other.
+    """
+    names = {"ninja", "ninja_run.py", "mwcceppc", "mwldeppc"}
+    found = []
+    for pid in __import__("os").listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as fh:
+                argv = fh.read().split(b"\0")
+        except OSError:
+            continue
+        if not argv or not argv[0]:
+            continue
+        base = __import__("os").path.basename(argv[0].decode("utf-8", "replace"))
+        if base in names or (base.startswith("python") and any(
+                __import__("os").path.basename(a.decode("utf-8", "replace")) in names
+                for a in argv[1:3])):
+            found.append(f"{pid}:{base}")
+    return ",".join(found)
+
+
+def _campaign_acquire(wave: str, timeout: float = 600.0) -> dict:
+    """Announce an exclusive land and wait for the compilers to stop.
+
+    The drain compares the image before and after its work, so a compile that starts (or is
+    already running) while it runs makes it report "the build or a gate failed" and skip the
+    row. `main:auto_fn_800AA8A4_text` was verified, proved SAFE and then dropped twice that way
+    while forty lane children were compiling.
+    """
+    import time as _t  # noqa: PLC0415
+    path = _campaign_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    t0 = _t.monotonic()
+    path.write_text(f"campaign: land {wave}\npid {__import__('os').getpid()}\n"
+                    f"created {_t.time():.0f}\n")
+    while _t.monotonic() - t0 < timeout and _busy_builds():
+        _t.sleep(3)
+    return {"waited_s": round(_t.monotonic() - t0, 1), "still_busy": _busy_builds()}
+
+
+def _campaign_release() -> None:
+    try:
+        _campaign_path().unlink()
+    except OSError:
+        pass
+
+
 def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool = False,
          limit: int | None = None, lane: str = "orchestrator",
          force: bool = False) -> dict:
@@ -313,6 +370,14 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     print(f"[land] image proof: {'batch SAFE' if out['proof'].get('batch') else 'per-row'} "
           f"in {timings.get('image_proof')}s; registering + submitting",
           file=sys.stderr, flush=True)
+    # Take the tree EXCLUSIVELY for the whole submit+drain. The drain's own gate compares the
+    # image before and after, so any compile that starts (or is already running) while it works
+    # makes it report "the build or a gate failed" and skip the row - which is how
+    # main:auto_fn_800AA8A4_text got verified, proved SAFE and then dropped, twice, while forty
+    # lane children were compiling. Announce the campaign first, then wait until no compiler or
+    # build process actually exists, and drop the file in a finally so a crash cannot park the
+    # whole tree.
+    out["campaign"] = _campaign_acquire(wave)
     submit_cmd = [sys.executable, "tools/integrate.py", "--submit", str(clean_path),
                   "--wave", wave, "--lane", lane]
     if force:
@@ -466,7 +531,12 @@ def main(argv: list[str]) -> int:
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_path, "w") as _lk:
         fcntl.flock(_lk, fcntl.LOCK_EX)
-        out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane, a.force)
+        try:
+            out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane, a.force)
+        finally:
+            # A crash between acquiring the campaign and finishing the drain must not park the
+            # whole tree behind a CAMPAIGN file nobody owns.
+            _campaign_release()
     print(json.dumps(out, indent=1, default=str))
     return 0 if out.get("ok", True) else 1
 

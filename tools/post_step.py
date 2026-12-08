@@ -210,6 +210,21 @@ def main(argv: list[str]) -> int:
         # 744-word body - size_equal and folded cannot see a spliced prologue. The check is
         # structural, cheap and one-directional: fewer stwu than retail is a legitimate
         # shape change (stwu -> stwux), more is corruption.
+        # A step may never turn the object into something that is not an object. One did:
+        # the chain for m8:fn_11_11AF0 left build/GF7E01/m8/obj/fn_11_11AF0.o as 40 KB of
+        # assembly text (`.include "macros`), which objdiff then refused to read, and because
+        # that path is a post-chain side output rather than a ninja target the whole build
+        # could neither rebuild nor clean it - the REPORT edge failed for the entire tree.
+        if before_bytes is not None and before_bytes[:4] == b"\x7fELF" and \
+                Path(ours.object).read_bytes()[:4] != b"\x7fELF":
+            try:
+                Path(ours.object).write_bytes(before_bytes)
+            except OSError:
+                pass
+            print(f"post_step: {ours.name} REVERTED - it replaced the ELF object with "
+                  f"non-object bytes; the object is restored to the state before this step",
+                  file=sys.stderr)
+            return 0
         if before != after and _retail and before_bytes is not None:
             want = _frame_setups(Path(_retail))
             got = _frame_setups(Path(ours.object))
