@@ -88,6 +88,16 @@ def save(quiet: bool = False) -> int:
         rel = p.relative_to(ROOT)
         _snapshot(p, CACHE / rel)
         entries.append(str(rel))
+    # A ROLLBACK NEEDS THE LINKED ELF, NOT JUST THE IMAGES. Every REL is built from
+    # build/<ver>/main.elf, and a manifest with 7,663 entries but no *.elf cannot restore the one
+    # file a failed relink corrupted: on 2026-12-07 a rollback re-ran `configure` and relinked from
+    # a bad main.elf, so the tree stayed 23/23 red and every later chunk failed. Refuse to save a
+    # cache that cannot be rolled back to.
+    elves = [e for e in entries if e.endswith(".elf")]
+    if not elves:
+        print("artifact_cache: REFUSING to save - no build/*.elf in the manifest, so a failed "
+              "relink could not be rolled back. Add the ELF to GLOBS/EXTRA.", file=sys.stderr)
+        return 1
     MANIFEST.write_text(json.dumps({"ts": time.time(), "files": entries}, indent=0) + "\n")
     if not quiet:
         print(f"artifact_cache: saved {len(entries)} artifact(s) to {CACHE.relative_to(ROOT)}")

@@ -614,6 +614,16 @@ def discover_main_units() -> List[Object]:
             postprocess = postprocess + (
                 f" && $python tools/post_step.py --object {obj_path} --name autopost "
                 f"-- $python tools/autopost.py {obj_path}")
+            # THE POSTCONDITION. `post_step` skips a step that refuses an unchanged object, which
+            # is what keeps a canonical chain alive - but it also let a REFUSED repair exit 0 and
+            # record a wrong object as a clean build (auto_fn_800D6254_text .text 0xC0 vs 0xC8,
+            # fn_801ACDB4 at 61% on 2026-12-07). Ninja then trusted those objects forever (source
+            # mtime 2020 < object mtime), the green gate only looked green because the IMAGES were
+            # leftovers, and the first forced relink shifted all 23 images because every REL is
+            # built from main.elf. This step is cheap (two ELF reads) and fails the compile edge
+            # the moment an object is not retail's, naming the section and the byte.
+            postprocess = postprocess + (
+                f" && $python tools/post_verify.py {obj_path} {retail_path} --quiet")
         if cfile.stem in UNIT_POST_AFTER:
             # `post_after` is the last writer by definition: a repair such as folding
             # retail's extab pair into an asm-only unit is undone by any later symtab pass.
