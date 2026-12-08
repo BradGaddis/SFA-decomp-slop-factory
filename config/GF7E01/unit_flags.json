@@ -31247,8 +31247,10 @@
   "-O4,p"
  ],
  "m9:fn_12_188C4": [
-  "-O3,p",
+  "-O2,p",
   "-sdata",
+  "0",
+  "-sdata2",
   "0",
   "-Cpp_exceptions",
   "off"
