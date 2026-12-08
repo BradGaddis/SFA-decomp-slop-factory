@@ -31883,11 +31883,15 @@
  "m9:fn_12_25C74": [
   "-O4,p",
   "-opt",
-  "off",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "on"
  ],
  "m9:fn_12_268AC": [
   "-O4,p"
@@ -48245,5 +48249,18 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_12_25C74": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "on"
  ]
 }
