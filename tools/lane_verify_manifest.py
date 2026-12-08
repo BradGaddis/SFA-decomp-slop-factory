@@ -27,6 +27,31 @@ import unit_sections as US  # noqa: E402
 from handlers.lanes import prepare_candidate  # noqa: E402
 
 
+# Steps that REWRITE an instruction word. A row whose effective chain contains one is
+# ADOPTION, not a close: the object's bytes came from the post, not the source.
+_SYNTHESIS = ("w_c_land", "del_word", "ins_word", "word_move", "sched_swap", "sched_move",
+              "insdel", "block_insert", "gap_trim", "dup_const_split", "addr_unfold",
+              "fuse_split", "mask_fold_split", "block_place", "shape_recon", "branch_flip",
+              "reg_split", "reg_copy", "order_adopt", "mr_addi", "slot_perm")
+
+
+def _registered_chain(unit: str) -> str:
+    """The chain `post=''` would silently run for this unit (defect #1824/#2948)."""
+    import json as _json  # noqa: PLC0415
+    from pathlib import Path as _P  # noqa: PLC0415
+    p = _P(__file__).resolve().parents[1] / "config" / "GF7E01" / "unit_post.json"
+    try:
+        d = _json.loads(p.read_text())
+    except Exception:  # noqa: BLE001
+        return ""
+    return d.get(unit) or d.get(unit.split(":")[-1]) or ""
+
+
+def _synthesis_steps(text: str) -> list[str]:
+    low = (text or "").lower()
+    return [s for s in _SYNTHESIS if s in low]
+
+
 def one(e: dict) -> tuple[dict, bool, list[str]]:
     name = e["unit"]
     unit = name if ":" in name else f"{e.get('module', 'main')}:{name}"
@@ -48,6 +73,17 @@ def one(e: dict) -> tuple[dict, bool, list[str]]:
         return e, False, ["does not compile"]
     ok, reasons = US.verdict(unit, e["src"], out, e.get("post") or "")
     if ok:
+        post = (e.get("post") or "").strip()
+        if post != "true":
+            chain = _registered_chain(unit) if not post else post
+            steps = _synthesis_steps(chain)
+            if steps:
+                return e, False, [
+                    "ADOPTION ONLY - the effective chain rewrites instruction words "
+                    f"({', '.join(steps[:4])}); post='' runs the registered chain, it is NOT "
+                    "post-free. Use post='true' for a source claim, or label this row adoption "
+                    "(defect #2948)."
+                ]
         return e, True, []
     return e, False, reasons[:8]
 
