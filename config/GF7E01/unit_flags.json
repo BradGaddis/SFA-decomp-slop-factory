@@ -44137,13 +44137,13 @@
   "-O4,p"
  ],
  "mb01a:fn_14_1F38": [
-  "-O4,p",
+  "-O2,p",
+  "-opt",
+  "noloopinvariants",
   "-sdata",
   "0",
   "-sdata2",
   "0",
-  "-opt",
-  "nocse",
   "-Cpp_exceptions",
   "off"
  ],
@@ -48563,6 +48563,17 @@
  "fn_6_190": [
   "-O4,p",
   "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_14_1F38": [
+  "-O2,p",
+  "-opt",
+  "noloopinvariants",
+  "-sdata",
+  "0",
+  "-sdata2",
   "0",
   "-Cpp_exceptions",
   "off"
