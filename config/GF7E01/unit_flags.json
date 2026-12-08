@@ -7585,7 +7585,9 @@
   "on"
  ],
  "auto_fn_800D3FD4_text": [
-  "-O4,s",
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37535,7 +37537,9 @@
   "on"
  ],
  "main:auto_fn_800D3FD4_text": [
-  "-O4,s",
+  "-O4,p",
+  "-opt",
+  "noloopinvariants",
   "-Cpp_exceptions",
   "on"
  ],
