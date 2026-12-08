@@ -36,6 +36,7 @@ import itertools
 import math
 import json
 import random
+import re
 import sqlite3
 import sys
 import time
@@ -64,7 +65,7 @@ GATE_FILES = (ROOT / "build" / "scratch" / "queue" / "CAMPAIGN",
               ROOT / "build" / "scratch" / "queue" / "drain.lock")
 
 
-def wait_for_gate(seconds: float = 300.0) -> bool:
+def wait_for_gate(seconds: float = 90.0) -> bool:
     """Hold a compile until the orchestrator's landing window is over.
 
     The factory shares one tree with the lanes and the lander: `prepare_candidate` runs mwcc,
@@ -101,6 +102,26 @@ def colouring_signature(row: dict) -> bool:
     return True
 
 
+def _norm_flags(flags) -> list[str]:
+    """The DB stores flags as a JSON list; a CLI passes one string. Accept both.
+
+    Passing the JSON text through unchanged gave mwcc tokens like `["-O4,p",` and every one
+    of twenty trials measured `built: False` with null metrics - a silent zero, which is the
+    worst kind of search result.
+    """
+    if flags is None:
+        return []
+    if isinstance(flags, str):
+        text = flags.strip()
+        if text.startswith("["):
+            try:
+                return [str(x) for x in json.loads(text)]
+            except Exception:  # noqa: BLE001
+                pass
+        return text.split()
+    return [str(x) for x in flags]
+
+
 def _measure(unit: str, src: str, compiler, flags) -> dict:
     """One measurement with the NO-OP post, through the install path itself.
 
@@ -110,8 +131,9 @@ def _measure(unit: str, src: str, compiler, flags) -> dict:
     install path (`prepare_candidate` + `unit_sections.verdict`) is the same proof the lander
     runs, needs no writes, and took 2 bodies in under a second in the harvest.
     """
-    wait_for_gate()
-    out = prepare_candidate(unit, src, compiler, flags, "true")
+    if not wait_for_gate():
+        return {"built": False, "installable": False, "gated": True}
+    out = prepare_candidate(unit, src, compiler, _norm_flags(flags), "true")
     if not out.get("built"):
         return {"built": False, "installable": False}
     ok, _reasons = US.verdict(unit, src, out, "true")
@@ -167,6 +189,52 @@ def _variants(text: str, cap: int, seed: int = 0):
     return out
 
 
+def _spelling_variants(text: str, cap: int):
+    """Micro-edits the lanes try by hand: type, qualifier, one-line move.
+
+    Declaration ORDER moves callee-saved homes; these move the *kind* of value instead, and
+    they are what closes the one-word residuals a permutation cannot reach (retail's `li`
+    where we emit `addi`, or a signed compare where we emit an unsigned one).
+    """
+    out = []
+    lines = text.splitlines()
+    type_map = {"s32": ["u32", "int"], "u32": ["s32", "int"], "s16": ["u16"],
+                "u16": ["s16"], "s8": ["u8"], "u8": ["s8"], "f32": ["f64"],
+                "int": ["s32", "u32"]}
+    decl_idx = [i for i, l in enumerate(lines)
+                if DP.DECL.match(l) and "(" not in l]
+    for i in decl_idx:
+        for old, alts in type_map.items():
+            if not re.search(rf"\b{old}\b", lines[i]):
+                continue
+            for new in alts:
+                v = lines[:]
+                v[i] = re.sub(rf"\b{old}\b", new, v[i], count=1)
+                out.append("\n".join(v) + "\n")
+                if len(out) >= cap:
+                    return out
+    # `__restrict` on each pointer parameter, one at a time (the alias lever that closed
+    # mb01b:fn_15_AE8 and moved double2hex 97.57 -> 99.51).
+    for i, line in enumerate(lines):
+        if "(" not in line or ";" in line:
+            continue
+        m = re.match(r"^(?P<head>.*?\()(?P<args>[^)]*)(?P<tail>\).*)$", line)
+        if not m:
+            continue
+        args = m.group("args").split(",")
+        for j, arg in enumerate(args):
+            if "*" not in arg or "restrict" in arg:
+                continue
+            new_args = args[:]
+            new_args[j] = re.sub(r"(\*\s*)", r"* __restrict ", arg, count=1)
+            v = lines[:]
+            v[i] = m.group("head") + ",".join(new_args) + m.group("tail")
+            out.append("\n".join(v) + "\n")
+            if len(out) >= cap:
+                return out
+    return out[:cap]
+
+
 def _statement_variants(text: str, cap: int):
     runs = SP.statement_runs(text)
     out = []
@@ -214,7 +282,12 @@ def search(unit: str, src: str, compiler: str | None, flags, max_trials: int = 2
     if base.get("installable"):
         return {"unit": unit, "ok": True, "already": True, "tried": 0,
                 "best": str(src), "cost_s": 0.0}
+    # Order matters: the cheapest, highest-frequency lever first, then the ones that need a
+    # different value kind, then statement scheduling.  Each layer is capped by what is left.
     queue = [("decl", t) for t in _variants(text, max_trials)]
+    rest = max(0, max_trials - len(queue))
+    if rest:
+        queue += [("spell", t) for t in _spelling_variants(text, rest)]
     rest = max(0, max_trials - len(queue))
     if rest:
         queue += [("stmt", t) for t in _statement_variants(text, rest)]

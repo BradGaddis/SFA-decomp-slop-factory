@@ -47,7 +47,7 @@ GATE_FILES = (ROOT / "build" / "scratch" / "queue" / "CAMPAIGN",
               ROOT / "build" / "scratch" / "queue" / "drain.lock")
 
 
-def wait_for_gate(seconds: float = 300.0) -> bool:
+def wait_for_gate(seconds: float = 90.0) -> bool:
     """Hold a compile until the orchestrator's landing window is over.
 
     The factory shares one tree with the lanes and the lander: `prepare_candidate` runs mwcc,
@@ -93,7 +93,8 @@ def _flags(row) -> list[str]:
 
 
 def _verify(unit: str, src: str, compiler: str | None, flags, post: str = "true") -> dict:
-    wait_for_gate()
+    if not wait_for_gate():
+        return {"ok": False, "why": "gate held"}
     out = prepare_candidate(unit, src, compiler, flags, post)
     if not out.get("built"):
         return {"ok": False, "why": "does not compile"}
