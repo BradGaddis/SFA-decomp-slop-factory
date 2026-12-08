@@ -102,9 +102,31 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     rows = _load(path)
     if limit:
         rows = rows[:limit]
+    # Drop rows whose unit is ALREADY matched before doing any work. A lane re-merges into
+    # `manifest.all.json`, so a batch keeps carrying rows that landed in an earlier cycle:
+    # verifying them is wasted, and `link_screen` then answers "all N already installed;
+    # nothing to build", the drain reports "N dropped in preflight", and the land looks like a
+    # refusal while the scoreboard never moves. One near-band manifest of 24 spent its whole
+    # run proving 15 rows that were already in the tree.
+    already = []
+    try:
+        import sqlite3 as _sq0  # noqa: PLC0415
+        _c0 = _sq0.connect(ROOT / "scratch" / "data" / "project.db", timeout=30)
+        keep = []
+        for row in rows:
+            mod, _, name = row["unit"].partition(":")
+            got = _c0.execute("SELECT status FROM unit WHERE module=? AND name=?",
+                              (mod or "main", name)).fetchone()
+            (already if got and got[0] == "matched" else keep).append(row)
+        _c0.close()
+        rows = keep
+    except Exception:  # noqa: BLE001 - no ledger means no filtering, same as before
+        already = []
     if not rows:
         return {"manifest": str(path), "rows": 0, "landed": [], "refused": [],
-                "note": "nothing to land"}
+                "already_matched": [r["unit"] for r in already],
+                "note": ("every row is already matched; nothing to land"
+                         if already else "nothing to land")}
     wave = wave or f"land_{path.parent.name}"
     import time as _time  # noqa: PLC0415
     timings: dict[str, float] = {}
