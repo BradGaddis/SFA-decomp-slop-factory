@@ -48712,5 +48712,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_19_80A0": [
+  "-O4,s",
+  "-use_lmw_stmw",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
