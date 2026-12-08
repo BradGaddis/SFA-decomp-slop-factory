@@ -162,12 +162,17 @@ def _variants(text: str, cap: int, seed: int = 0):
     found = DP.declare_block(text)
     if not found:
         return []
-    decls, start, end = found
+    # declare_block returns (ALL lines, start, end): the run is lines[start:end].  Treating
+    # the first value as the declarations permuted the whole file - the includes and externs
+    # were shuffled into the function body, every variant failed to compile, and the OOM that
+    # killed the first run came from permuting a hundred lines instead of a dozen.
+    all_lines, start, end = found
+    decls = all_lines[start:end]
     n = len(decls)
     if n < 2:
         return []
     rnd = random.Random(seed)
-    lines = text.splitlines()
+    lines = all_lines
     orders: list[list[str]] = [[*decls]]           # the body as written comes first
     if n <= 8 and math.factorial(n) <= cap:
         orders += [list(p) for p in itertools.permutations(decls)][1:]
@@ -332,8 +337,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--flags", default="")
     ap.add_argument("--max", type=int, default=24)
     a = ap.parse_args(argv)
-    flags = a.flags.split() if isinstance(a.flags, str) else a.flags
-    print(json.dumps(search(a.unit, a.src, a.compiler, flags, a.max), indent=1, default=str))
+    # Pass the raw string: _norm_flags understands both the JSON list the DB stores and the
+    # one-line form a CLI prints. Splitting here turned '["-O4,p",' into a flag token.
+    print(json.dumps(search(a.unit, a.src, a.compiler, a.flags, a.max), indent=1, default=str))
     return 0
 
 

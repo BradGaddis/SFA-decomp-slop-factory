@@ -9327,4 +9327,12 @@ def check_srcshape_stage_exists_and_is_bounded():
     # Bounded: a declaration block of n lines must not yield more than `cap` bodies.
     text = ("int f(int x) {\n    int a;\n    int b;\n    int c;\n    int d;\n"
             "    a = x; b = 2; c = 3; d = 4;\n    return a+b+c+d;\n}\n")
-    assert 0 < len(FS._variants(text, 3)) <= 3
+    vs = FS._variants(text, 3)
+    assert 0 < len(vs) <= 3
+    # declare_block returns (ALL lines, start, end).  Reading the first value as the
+    # declaration list permuted the entire file - includes and externs were shuffled into the
+    # function body, every variant failed to compile, and the first run was OOM-killed on a
+    # hundred-line permutation.  A variant must keep its line count and its header.
+    for v in vs:
+        assert len(v.splitlines()) == len(text.splitlines()), "a variant changed the line count"
+        assert v.splitlines()[0] == text.splitlines()[0], "the file header moved"
