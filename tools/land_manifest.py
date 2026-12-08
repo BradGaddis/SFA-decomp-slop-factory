@@ -527,10 +527,20 @@ def main(argv: list[str]) -> int:
     # waiter and five lands sat blocked for hours while the tree stayed uninstalled. flock queues
     # them instead: each one runs as soon as the previous exits.
     import fcntl  # noqa: PLC0415
+    import os  # noqa: PLC0415
     lock_path = ROOT / "build" / "scratch" / "queue" / "land.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with open(lock_path, "w") as _lk:
         fcntl.flock(_lk, fcntl.LOCK_EX)
+        # Name the owner so a waiting lane can tell a live land from a leftover file. The flock
+        # is what actually serialises lands, but every lane's gate test is "does the file
+        # exist", and a crashed land used to leave an empty file that parked them all until a
+        # human deleted it. With the pid recorded, a waiter can test /proc/<pid> instead.
+        try:
+            _lk.write(f"{os.getpid()}\n")
+            _lk.flush()
+        except OSError:
+            pass
         try:
             out = land(a.manifest, a.wave, a.chunk, a.confirm, a.limit, a.lane, a.force)
         finally:
