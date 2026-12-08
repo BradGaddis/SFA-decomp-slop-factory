@@ -44719,11 +44719,15 @@
  ],
  "mb02:fn_16_260C": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on",
   "-sdata",
   "0",
   "-sdata2",
   "0",
-  "-Cpp_exceptions",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
   "off"
  ],
  "mb02:fn_16_384": [
@@ -48665,6 +48669,19 @@
   "-sdata2",
   "0",
   "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_16_260C": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "on",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
   "off"
  ]
 }
