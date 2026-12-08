@@ -48541,5 +48541,12 @@
   "nopropagation",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_6_AD04": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
