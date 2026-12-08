@@ -22703,7 +22703,11 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
+  "off"
  ],
  "m2:fn_6_BBDC": [
   "-O4,p",
@@ -47751,6 +47755,17 @@
   "-sdata",
   "0",
   "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_6_B794": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-use_lmw_stmw",
   "off"
  ]
 }
