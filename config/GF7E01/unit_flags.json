@@ -32554,11 +32554,13 @@
  "m9:fn_12_F560": [
   "-O4,p",
   "-opt",
-  "off",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m9:tu_12_ABDC": [
   "-O4,p",
@@ -48316,6 +48318,17 @@
  ],
  "fn_12_A350": [
   "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_12_F560": [
+  "-O4,p",
+  "-opt",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
