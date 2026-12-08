@@ -47767,5 +47767,31 @@
   "off",
   "-use_lmw_stmw",
   "off"
+ ],
+ "m2:fn_6_C4F8": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_6_C4F8": [
+  "-O4,s",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
