@@ -21951,12 +21951,10 @@
  ],
  "m10:fn_13_2B50": [
   "-O4,p",
-  "-opt",
-  "nocse",
   "-sdata",
-  "0",
+  "8",
   "-sdata2",
-  "0",
+  "8",
   "-Cpp_exceptions",
   "off"
  ],
@@ -47681,6 +47679,15 @@
   "0",
   "-sdata2",
   "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_13_2B50": [
+  "-O4,p",
+  "-sdata",
+  "8",
+  "-sdata2",
+  "8",
   "-Cpp_exceptions",
   "off"
  ]
