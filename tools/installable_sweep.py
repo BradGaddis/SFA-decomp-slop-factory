@@ -60,7 +60,8 @@ def best_rows(con: sqlite3.Connection) -> list[sqlite3.Row]:
     """The newest 100 % body for every unit, with the unit's status."""
     return list(con.execute(
         "SELECT c.unit, c.path AS src, c.compiler, c.flags, c.post, c.folded_exact,"
-        "       c.seq_exact, c.wave, c.ts, u.status, u.module, u.name, u.text_size"
+        "       c.seq_exact, c.wave, c.ts, u.status, u.module, u.name, u.text_size,"
+        "       c.gate_clean"
         "  FROM candidate c"
         "  JOIN (SELECT unit, MAX(ts) AS ts FROM candidate"
         "         WHERE COALESCE(folded_exact,0) >= 99.99 GROUP BY unit) newest"
@@ -138,6 +139,13 @@ def classify(row: dict, breakers: set[str], src_exists: bool) -> str:
         return "handoff:known-build-breaking"
     if not src_exists:
         return "handoff:source-gone"
+    # A row the asm gate has already judged UNPROVEN is a transcription, not an install. Offering
+    # it wasted a whole queue this session: 58 rows built on asm_block=0 lost 23-24 at submit,
+    # and laneB's 47-unit gap shrank to 12 once gate_clean was applied. `gate_clean` is NULL when
+    # the body could not be judged (missing/malformed retail object) - that is UNKNOWN, not clean,
+    # so it still goes through to the caller rather than being silently blessed.
+    if row.get("gate_clean") == 0:
+        return "handoff:unproven-asm"
     # NOT a reason to refuse: `needs-tu` is a census label, and 179 of the 425 needs-tu units
     # sit in a ONE-member cluster - there is nothing to join, so the label cannot be the
     # install decision.  No install path reads the status either: install_units, integrate and
@@ -335,7 +343,10 @@ def main(argv: list[str]) -> int:
                                      "byte-exact, but the unit is in "
                                      "unit_sections.KNOWN_BUILD_BREAKING: no gate will install it "
                                      "until that cause is fixed",
-                                 "source-gone":
+                                 "unproven-asm":
+                                    "the body is an inline-asm transcription with no provenance; "
+                                    "the install gate refuses it, so it needs C authored by hand",
+                                "source-gone":
                                      f"the recorded row names {r['src']}, which is no longer on "
                                      f"disk; the body must be re-authored",
                              }.get(reason, reason)})
@@ -350,7 +361,8 @@ def main(argv: list[str]) -> int:
             flags = r["flags"]
             toks = flag_tokens(flags)
             manifest.append({"unit": r["unit"], "src": str(src), "compiler": r["compiler"],
-                             "flags": toks, "post": (r["post"] or "all"), "ok": True})
+                             "flags": toks, "post": (r["post"] or "all"), "ok": True,
+                             "gate_clean": r["gate_clean"]})
         if args.limit and len(manifest) >= args.limit:
             break
 

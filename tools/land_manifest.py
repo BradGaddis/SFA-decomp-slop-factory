@@ -211,7 +211,14 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
     # 1 row by a queued single-row unblock land, silently losing 67 units from the submit).
     clean_path = path.with_name(f"{path.stem}.land.json")
     clean_path.write_text(json.dumps(clean, indent=1))
-    out["clean_manifest"] = str(clean_path.relative_to(ROOT))
+    # A manifest may live outside the repo (`/tmp/opencode/five.json`, a lane's scratch dir,
+    # any wave artefact). relative_to(ROOT) raised ValueError and the whole land aborted AFTER
+    # verifying five rows, losing the verified work. Report the absolute path when the file is
+    # not under ROOT.
+    try:
+        out["clean_manifest"] = str(clean_path.relative_to(ROOT))
+    except ValueError:
+        out["clean_manifest"] = str(clean_path)
     # Internal caller: this IS the orchestrator's install path, so it owns the build.
     #
     # Prove the BATCH first, in one build. A drain installs the batch together, so the batch's
@@ -243,7 +250,14 @@ def land(manifest: str, wave: str | None = None, chunk: int = 10, confirm: bool 
                 row["image_proved"] = True
             clean_path.write_text(json.dumps(clean, indent=1))
         else:
-            out["proof"] = PF.image_proof(str(clean_path.relative_to(ROOT)),
+            # SECOND SITE of the same defect: 35 rows verified, then the whole land aborted
+            # here with ValueError because the manifest lived outside ROOT. Every path handed to
+            # a sub-tool must tolerate an absolute input, not just the one I fixed at line 219.
+            try:
+                _clean_rel = str(clean_path.relative_to(ROOT))
+            except ValueError:
+                _clean_rel = str(clean_path)
+            out["proof"] = PF.image_proof(_clean_rel,
                                           apply_clean=True, owner="orchestrator")
             out["proof"]["batch"] = False
     safe = set(out["proof"].get("safe") or [])
