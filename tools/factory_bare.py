@@ -31,6 +31,7 @@ scratch and `unit_sections.verdict` reads the object.  The orchestrator lands.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sqlite3
 import sys
@@ -45,6 +46,28 @@ DB = ROOT / "scratch" / "data" / "project.db"
 
 GATE_FILES = (ROOT / "build" / "scratch" / "queue" / "CAMPAIGN",
               ROOT / "build" / "scratch" / "queue" / "drain.lock")
+
+
+@contextlib.contextmanager
+def quiet_measurement():
+    """Suppress the candidate store and the memo for the duration of one search.
+
+    Doing this at import time would leak into the PROCESS: factory_loop imports this module
+    to run the dry-pass stage, so a module-level env var would switch the supervisor's own
+    memo off for its whole campaign. Set it around the measurements and restore it.
+    """
+    keys = ("SFA_NO_CAND", "SFA_NO_MEMO", "SFA_NO_RECORD")
+    saved = {k: _os.environ.get(k) for k in keys}
+    for k in keys:
+        _os.environ[k] = "1"
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                _os.environ.pop(k, None)
+            else:
+                _os.environ[k] = v
 
 
 def wait_for_gate(seconds: float = 90.0) -> bool:
@@ -67,8 +90,6 @@ def wait_for_gate(seconds: float = 90.0) -> bool:
 # row per compile and fight the orchestrator for the database (measured: 900 s timeout
 # with 'not persisted (database is locked)'). The tools record only what they mean to.
 import os as _os  # noqa: E402
-_os.environ.setdefault("SFA_NO_CAND", "1")
-_os.environ.setdefault("SFA_NO_RECORD", "1")
 
 import cand_search as CS  # noqa: E402
 import unit_sections as US  # noqa: E402
@@ -123,6 +144,11 @@ def _rel(path: str) -> str:
 
 
 def harvest(limit: int, dry_run: bool) -> dict:
+    with quiet_measurement():
+        return _harvest(limit, dry_run)
+
+
+def _harvest(limit: int, dry_run: bool) -> dict:
     con = sqlite3.connect(DB, timeout=120)
     # Newest installable row per OPEN unit.  A unit the tree already holds is not work.
     rows = con.execute(

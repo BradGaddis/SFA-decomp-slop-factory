@@ -32,6 +32,7 @@ It never installs, never edits src/, never runs the shared build.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import itertools
 import math
 import json
@@ -50,8 +51,6 @@ sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 # row per compile and fight the orchestrator for the database (measured: 900 s timeout
 # with 'not persisted (database is locked)'). The tools record only what they mean to.
 import os as _os  # noqa: E402
-_os.environ.setdefault("SFA_NO_CAND", "1")
-_os.environ.setdefault("SFA_NO_RECORD", "1")
 
 import cand_search as CS  # noqa: E402
 import decl_permute as DP  # noqa: E402
@@ -63,6 +62,28 @@ DB = ROOT / "scratch" / "data" / "project.db"
 
 GATE_FILES = (ROOT / "build" / "scratch" / "queue" / "CAMPAIGN",
               ROOT / "build" / "scratch" / "queue" / "drain.lock")
+
+
+@contextlib.contextmanager
+def quiet_measurement():
+    """Suppress the candidate store and the memo for the duration of one search.
+
+    Doing this at import time would leak into the PROCESS: factory_loop imports this module
+    to run the dry-pass stage, so a module-level env var would switch the supervisor's own
+    memo off for its whole campaign. Set it around the measurements and restore it.
+    """
+    keys = ("SFA_NO_CAND", "SFA_NO_MEMO", "SFA_NO_RECORD")
+    saved = {k: _os.environ.get(k) for k in keys}
+    for k in keys:
+        _os.environ[k] = "1"
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                _os.environ.pop(k, None)
+            else:
+                _os.environ[k] = v
 
 
 def wait_for_gate(seconds: float = 90.0) -> bool:
@@ -275,6 +296,14 @@ def _record(wave: str, unit: str, stage: str, src: str, row: dict, cost: float) 
 
 def search(unit: str, src: str, compiler: str | None, flags, max_trials: int = 24,
            wave: str = "factory_shape") -> dict:
+    with quiet_measurement():
+        return _search(unit, src, compiler, flags, max_trials, wave)
+
+
+def _search(unit: str, src: str, compiler, flags, max_trials: int, wave: str) -> dict:
+    if any(g.exists() for g in GATE_FILES) and not wait_for_gate(120):
+        return {"unit": unit, "ok": False, "gated": True, "tried": 0,
+                "note": "orchestrator holds the landing window"}
     text = Path(src).read_text()
     OUT.mkdir(parents=True, exist_ok=True)
     stem = unit.replace(":", "__")
@@ -303,6 +332,9 @@ def search(unit: str, src: str, compiler: str | None, flags, max_trials: int = 2
         p = OUT / f"{stem}.{stage}{tried:03d}.c"
         p.write_text(body)
         row = _measure(unit, str(p), compiler, flags)
+        if row.get("gated"):
+            return {"unit": unit, "ok": False, "gated": True, "tried": tried,
+                    "note": "landing window opened mid-search"}
         if _better(row, best):
             best, best_text, improved_at = row, body, tried
         if row.get("installable"):

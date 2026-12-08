@@ -196,6 +196,8 @@ def record(unit: str, sha1: str, compiler: str | None, flags, post: str | None,
     re-measurement, so it names the LATEST measurer. That is what makes "which tool paid
     for this body" answerable without a second table.
     """
+    if os.environ.get("SFA_NO_MEMO"):
+        return
     if not unit or not sha1 or not measure:
         return
     _PENDING.append(
