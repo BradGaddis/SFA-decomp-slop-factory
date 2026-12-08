@@ -5016,6 +5016,9 @@
   "on"
  ],
  "auto_fn_80071288_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -48339,6 +48342,13 @@
  ],
  "main:auto_fn_8004C084_text": [
   "-O4,p",
+  "-Cpp_exceptions",
+  "on"
+ ],
+ "main:auto_fn_80071288_text": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
   "-Cpp_exceptions",
   "on"
  ]
