@@ -43337,7 +43337,11 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb01a:fn_14_13E8": [
   "-O4,p"
@@ -48439,5 +48443,16 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_14_1060": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "noloopinvariants",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
