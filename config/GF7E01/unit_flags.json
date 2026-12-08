@@ -47643,5 +47643,16 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "fn_4_26E4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
