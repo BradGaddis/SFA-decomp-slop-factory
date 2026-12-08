@@ -48375,5 +48375,23 @@
   "off",
   "-Cpp_exceptions",
   "on"
+ ],
+ "main:tu_801A0610": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
+ ],
+ "tu_801A0610": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0"
  ]
 }
