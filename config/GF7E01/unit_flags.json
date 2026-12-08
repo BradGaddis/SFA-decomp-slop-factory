@@ -16081,14 +16081,8 @@
  ],
  "fn_8016E80C": [
   "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-func_align",
-  "8"
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_8016EBDC": [
   "-O4,p"
@@ -39549,14 +39543,8 @@
  ],
  "main:fn_8016E80C": [
   "-O4,p",
-  "-sdata",
-  "0",
-  "-sdata2",
-  "0",
-  "-use_lmw_stmw",
-  "off",
-  "-func_align",
-  "8"
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_8016EDD4": [
   "-O4,p"
