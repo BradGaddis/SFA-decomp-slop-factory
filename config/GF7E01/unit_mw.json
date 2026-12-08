@@ -8389,5 +8389,7 @@
  "fn_17_6B84": "GC/1.3.2",
  "fn_19_80A0": "GC/1.3",
  "main:double2hex": "GC/2.6",
- "double2hex": "GC/2.6"
+ "double2hex": "GC/2.6",
+ "main:fn_801BDC48": "GC/1.3",
+ "fn_801BDC48": "GC/1.3"
 }
