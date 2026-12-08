@@ -2736,8 +2736,6 @@
  ],
  "auto_fn_80024560_text": [
   "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -33667,8 +33665,6 @@
  ],
  "main:auto_fn_80024560_text": [
   "-O4,p",
-  "-opt",
-  "nopropagation,nocse",
   "-Cpp_exceptions",
   "on"
  ],
