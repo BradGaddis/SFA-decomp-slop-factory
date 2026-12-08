@@ -7929,6 +7929,8 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-opt",
+  "noloopinvariants",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37025,6 +37027,8 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-opt",
+  "noloopinvariants",
   "-Cpp_exceptions",
   "on"
  ],
