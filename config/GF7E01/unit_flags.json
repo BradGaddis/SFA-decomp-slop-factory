@@ -44732,7 +44732,11 @@
  "mb02:fn_16_3D4": [
   "-O4,p",
   "-sdata",
-  "0"
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb02:fn_16_433C": [
   "-O4,p",
@@ -48611,6 +48615,15 @@
   "-O4,p",
   "-opt",
   "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_16_3D4": [
+  "-O4,p",
   "-sdata",
   "0",
   "-sdata2",
