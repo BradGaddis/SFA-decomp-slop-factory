@@ -5405,6 +5405,8 @@
  ],
  "auto_fn_8007FE88_text": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36122,6 +36124,8 @@
  ],
  "main:auto_fn_8007FE88_text": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
   "-Cpp_exceptions",
   "on"
  ],
