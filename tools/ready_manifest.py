@@ -130,6 +130,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--out", default="/tmp/opencode/ready.json")
     ap.add_argument("--verify", action="store_true",
                     help="also run lane_verify_manifest and keep only accepted rows")
+    ap.add_argument("--campaign", action="store_true",
+                    help="with --verify: take the exclusive build window (CAMPAIGN) while "
+                         "verifying, so verification cannot deadlock behind the lanes")
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
     a = ap.parse_args(argv)
 
@@ -138,7 +141,21 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     report = {"stats": stats, "rows": len(rows)}
     if a.verify and rows:
-        good, verdict = verify(rows, out)
+        # Verification COMPILES every row, so it must not compete with the lanes for the
+        # compile turn: a first attempt sat 11 minutes inside body_sweep while twelve lanes
+        # held the machine, and the orchestrator's own intake deadlocked behind its workers.
+        # Take the same exclusive window a land takes, verify in it, then release.
+        campaign = None
+        if a.campaign:
+            sys.path.insert(0, str(ROOT / "tools"))
+            import land_manifest as LM  # noqa: PLC0415
+            campaign = LM
+            report["campaign"] = LM._campaign_acquire("ready_manifest verify")
+        try:
+            good, verdict = verify(rows, out)
+        finally:
+            if campaign is not None:
+                campaign._campaign_release()
         report["verify"] = verdict
         report["verified"] = len(good)
         out.write_text(json.dumps(good, indent=1))

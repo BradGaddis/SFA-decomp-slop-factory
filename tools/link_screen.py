@@ -715,7 +715,14 @@ def _screen_entries(rows: list[dict], clean_path: Path | None = None,
             print(f"  BAD {r['unit']}: {r.get('verdict') or 'image hash differs'}")
     if clean_path is not None:
         clean_path.write_text(json.dumps(safe, indent=1))
-        print(f"link_screen: wrote {clean_path.relative_to(ROOT)}")
+        # A manifest may live outside the repo (a lane's scratch dir, /tmp/opencode). This
+        # raised ValueError AFTER the batch had been proved, which read as "submit failed;
+        # nothing drained" and cost every /tmp manifest its land.
+        try:
+            shown = clean_path.relative_to(ROOT)
+        except ValueError:
+            shown = clean_path
+        print(f"link_screen: wrote {shown}")
     return safe
 
 
