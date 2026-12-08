@@ -48849,5 +48849,14 @@
   "-O4,p",
   "-Cpp_exceptions",
   "on"
+ ],
+ "fn_18_32E4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
