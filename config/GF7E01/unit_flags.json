@@ -6100,7 +6100,7 @@
   "on"
  ],
  "auto_fn_80096474_text": [
-  "-O4,s",
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -36617,7 +36617,7 @@
   "on"
  ],
  "main:auto_fn_80096474_text": [
-  "-O4,s",
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
