@@ -31978,12 +31978,12 @@
  ],
  "m9:fn_12_2A6B0": [
   "-O4,p",
-  "-opt",
-  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m9:fn_12_2AA94": [
   "-O4,p",
@@ -48262,5 +48262,14 @@
   "off",
   "-fp_contract",
   "on"
+ ],
+ "fn_12_2A6B0": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
