@@ -44541,10 +44541,17 @@
   "off"
  ],
  "mb01b:fn_15_5CCC": [
+  "-O2,p",
+  "-opt",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
+  "off"
  ],
  "mb01b:fn_15_AE8": [
   "-O4,p",
