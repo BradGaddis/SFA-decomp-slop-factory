@@ -48282,5 +48282,12 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_12_6EFC": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
