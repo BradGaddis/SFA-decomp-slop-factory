@@ -5012,6 +5012,87 @@ def check_close_reverify_covers_the_95_to_99_band():
     assert [b["sha1"] for b in bodies] == ["near"], bodies
 
 
+def check_transplanted_bodies_are_renamed_and_compile_ready():
+    """DEFECT #2273 (auto261_202740, 2026-12-04): the body-transplant materialisers were
+    inert on both axes.
+
+    The donor/twin/corpus bodies ended in the two characters backslash + `n` (`"\\\\n"`) and the
+    donor rename used `r"\\\\b"`, a regex for a literal backslash.  The twin lookup also
+    hardcoded `src/GF7E01/<name>.c`, so a `.cp` donor (160 of 205 `twin_proof` donors) never
+    resolved at all.  Measured with the real compiler:
+      * m4:fn_8_1CA14 twin body from m4:fn_8_1B42C: as written built=False ("Error:" at the
+        final `}` line); renamed + real newline built=True [0,0,51.93,71.22].
+      * main:auto_fn_800ED048_text body_corpus body: as written built=False; real newline
+        built=True [1,0,18.02,41.28].
+    """
+    import body_corpus
+    import cand_search as CS
+    import twin_proof
+
+    fixture = CS.ROOT / "scratch" / "tmp" / "tests" / "transplant2273"
+    fixture.mkdir(parents=True, exist_ok=True)
+    donor_src = fixture / "donor_one.cp"
+    donor_src.write_text("void donor_one(void) { return; }\n")
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT, c_path TEXT)")
+    con.execute("INSERT INTO unit VALUES ('m4','donor_one','matched',?)",
+                (str(donor_src),))
+
+    # The census path is authoritative; a `.cp` donor must resolve even though the old
+    # lookup only ever tried `src/GF7E01/<name>.c`.
+    got, text = CS._donor_source(con, "m4:donor_one")
+    assert got == donor_src, (got, donor_src)
+    assert "donor_one" in text
+    assert CS._donor_source(con, "m4:absent") == (None, "")
+    # The rename is a real word-boundary substitution, not a literal-backslash regex.
+    assert (CS._rename_body(text, "donor_one", "target_one")
+            == "void target_one(void) { return; }\n")
+
+    written: dict[str, str] = {}
+
+    def fake_write(wave, module, name, body, suffix):
+        p = fixture / f"{name}{suffix}"
+        p.write_text(body)
+        written[name] = body
+        return p
+
+    saved = (CS.advisory_connect, CS._stored_sources, CS._twin_source, CS._write,
+             CS._corpus_bodies)
+    saved_tp = twin_proof.donors_for
+    saved_bc = body_corpus.corpus_for
+    CS.advisory_connect = _reusable_connect(con)
+    CS._stored_sources = lambda u: []
+    CS._twin_source = lambda *a: None
+    CS._write = fake_write
+    CS._corpus_bodies = lambda *a, **k: []
+    twin_proof.donors_for = lambda c, u: ["m4:donor_one"]
+    body_corpus.corpus_for = lambda c, u, limit=8: [
+        {"sha1": "beef", "path": str(donor_src), "compiler": "GC/2.6",
+         "flags": "-O4,p"}]
+    try:
+        bodies = CS.acquire("m4:target_one", "__test2273")
+    finally:
+        (CS.advisory_connect, CS._stored_sources, CS._twin_source, CS._write,
+         CS._corpus_bodies) = saved
+        twin_proof.donors_for = saved_tp
+        body_corpus.corpus_for = saved_bc
+
+    twin = [b for b in bodies if b["kind"] == "twin"]
+    assert twin, bodies
+    assert twin[0]["suffix"] == ".cp", twin[0]["suffix"]
+    assert twin[0]["text"] == "void target_one(void) { return; }\n", twin[0]["text"]
+    corpus = [b for b in bodies if b["kind"] == "corpus"]
+    assert corpus, bodies
+    for body in bodies:
+        # A literal `\\n` tail is a stray backslash to the compiler, and a recorded sha
+        # that does not hash the written text makes the memo miss its own body.
+        assert body["text"].endswith("\n") and not body["text"].endswith("\\n"), repr(
+            body["text"][-8:])
+        assert body["sha1"] == CS._sha(body["text"]), body["kind"]
+
+
 def _reusable_connect(con):
     """advisory_connect() is called once per close query and closes its connection each time.
 
@@ -9174,3 +9255,76 @@ def check_inputs_epoch_tracks_the_scorer_and_the_fixers():
         CS.post_chain_sig, CS._record_epoch = saved_post, saved_record
         CS._EPOCH_CACHE.clear()
         CS._EPOCH_CACHE.update(saved_cache)
+
+
+def check_only_a_true_noop_post_is_handed_off():
+    """A chain-backed `installable` row is an adoption and must not reach the hand-off queue.
+
+    Measured on the live DB 2026-12-08: 881 installable rows over OPEN units - 741 explicit
+    chain, 140 empty post (which resolves to the registered chain), and not one `true`. The
+    lander refuses a chain-backed row, so every such hand-off came back as open work.
+
+    `post_is_noop` is the predicate the writer now uses: only the literal `true` is a no-op,
+    and `bare_exact` re-measures anything else through `measure(post='true')`.
+    """
+    import cand_search as CS
+
+    assert CS.post_is_noop("true") is True
+    for post in ("", " ", None, "$python tools/post_step.py --object x.o --name word_move -- ...",
+                 "reg_split", "all"):
+        assert CS.post_is_noop(post) is False, f"{post!r} must not count as a no-op post"
+
+    # `bare_exact` on a no-op row is a fact about the row, not a measurement.
+    assert CS.bare_exact("main:__noop_test", {"post": "true", "src": "/nonexistent.c"}) is True
+
+    # On a chain row it must measure with post='true' and never answer True from the row's
+    # own (chain) verdict.  Stub `measure` so the test does not compile anything: a chain row
+    # whose body is not bare-exact must stay False, and the call must carry post='true'.
+    saved = CS.measure
+    calls = []
+
+    def fake_measure(unit, src, compiler=None, flags=None, post="", reuse=True):
+        calls.append(post)
+        return {"built": True, "installable": post == "true" and src == "exact.c"}
+
+    CS._BARE_PROOF.clear()
+    try:
+        CS.measure = fake_measure
+        assert CS.bare_exact("main:__chain_test", {"post": "reg_split", "src": "nope.c",
+                                                   "compiler": "GC/1.3"}) is False
+        assert calls and calls[0] == "true", "a chain row must be re-measured with post='true'"
+        calls.clear()
+        assert CS.bare_exact("main:__chain_test2", {"post": "reg_split", "src": "exact.c",
+                                                    "compiler": "GC/1.3"}) is True
+        assert calls == ["true"]
+        # The proof is cached: re-asking the same cell does not pay for another compile.
+        calls.clear()
+        assert CS.bare_exact("main:__chain_test2", {"post": "reg_split", "src": "exact.c",
+                                                    "compiler": "GC/1.3"}) is True
+        assert calls == [], "a proved cell must be cached, not recompiled"
+    finally:
+        CS.measure = saved
+        CS._BARE_PROOF.clear()
+
+
+def check_srcshape_stage_exists_and_is_bounded():
+    """The factory must own the lanes' source-shape lever, priced and non-terminal.
+
+    A dry pass that still owns a size-equal colouring-zone body is not information-exhausted:
+    the residual is which register a value lives in, and a declaration/statement order edit
+    moves it (fn_801FCA0C 21 -> 0 words). The stage must exist, be bounded by CLI knobs, and
+    be switchable off.
+    """
+    import factory_loop as FL
+    import factory_shape as FS
+
+    assert callable(FL.shape_pass)
+    assert callable(FS.search) and callable(FS.colouring_signature)
+    # The signature rule: size-equal with nothing missing and nothing extra.
+    assert FS.colouring_signature({"size_equal": 1}) is True
+    assert FS.colouring_signature({"size_equal": 0}) is False
+    assert FS.colouring_signature({"size_equal": 1, "missing_words": 2}) is False
+    # Bounded: a declaration block of n lines must not yield more than `cap` bodies.
+    text = ("int f(int x) {\n    int a;\n    int b;\n    int c;\n    int d;\n"
+            "    a = x; b = 2; c = 3; d = 4;\n    return a+b+c+d;\n}\n")
+    assert 0 < len(FS._variants(text, 3)) <= 3

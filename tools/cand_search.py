@@ -1926,6 +1926,50 @@ def _is_exact(row: dict) -> bool:
     return bool(row.get("installable")) and not row.get("asm_block")
 
 
+def post_is_noop(post) -> bool:
+    """Is this post chain a TRUE no-op?
+
+    Only the literal `true` is.  An empty/absent post is NOT a no-op: every tool in this
+    tree resolves `""` to the unit's registered chain, so a row carrying `post=''` was
+    measured through that chain.  That is the whole of defect #2948/#2966: 140 of the 881
+    installable open-unit rows recorded `post=''`, and not one recorded `true`.
+    """
+    return str(post or "").strip().lower() == "true"
+
+
+_BARE_PROOF: dict[tuple, bool] = {}
+
+
+def bare_exact(unit: str, row: dict) -> bool:
+    """Does this body reproduce retail with a NO-OP post (the lanes' close contract)?
+
+    The factory's own `installable` is `unit_sections.verdict` over whatever recipe the
+    cell carried, and most cells carry a fixer chain that rewrites instruction words.  Such
+    a row is an ADOPTION, not a close: the orchestrator's lander refuses it, then the unit
+    comes back as open work and the next pass spends budget on it again.  Measure the body
+    once with post='true' and only hand off what survives that.
+    """
+    if post_is_noop(row.get("post")):
+        return True
+    src = row.get("src") or row.get("path")
+    if not src:
+        return False
+    key = (unit, str(row.get("src_sha1") or src), str(row.get("compiler") or ""),
+           " ".join(_flags(row.get("flags")) or []))
+    if key in _BARE_PROOF:
+        return _BARE_PROOF[key]
+    ok = False
+    try:
+        out = measure(unit, src, row.get("compiler") or row.get("effective_compiler"),
+                      row.get("flags") or row.get("effective_flags"), post="true")
+        ok = bool(out.get("built")) and bool(out.get("installable")) \
+            and not out.get("asm_block")
+    except Exception:  # noqa: BLE001 - an unprovable body is not a close
+        ok = False
+    _BARE_PROOF[key] = ok
+    return ok
+
+
 # A memo hit is served only for a body the tuple already says is NOT exact.  At or above
 # this seq with size equality the body may be installable, and `installable` is the whole
 # product: unit_sections.verdict compares relocations, the symbol table and the extra

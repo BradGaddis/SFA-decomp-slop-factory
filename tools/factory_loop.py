@@ -476,6 +476,65 @@ def corpus_gap(con: sqlite3.Connection) -> dict:
     return {"matched": matched, "indexed": indexed, "gap": max(0, matched - indexed)}
 
 
+def shape_pass(index: int, a) -> dict:
+    """Spend a dry pass on the lanes' own lever: SOURCE SHAPE with a no-op acceptance.
+
+    The factory's arrows were post-chain fixers, which rewrite retail's words. The lanes
+    close by editing declarations/statements so the compiler allocates retail's registers,
+    and prove it with `post='true'`. That whole class was missing here, so the factory kept
+    producing adoptions while the lanes produced closes (fn_801FCA0C 21 -> 0 words, fn_15_AE8
+    464 -> 450, fn_17_6B84 84.6 -> 91.3 on the same lever).
+
+    Selected units: open, newest candidate body is size-equal and within the colouring zone
+    (seq >= 55), and not already measured with a no-op post. Bounded by --shape-units and
+    --shape-tries; runs after the pass finishes, so it owns the box.
+    """
+    if not getattr(a, "shape", True):
+        return {"tried": 0, "exact": [], "new_handoffs": 0}
+    limit = max(0, int(getattr(a, "shape_units", 8) or 0))
+    tries = max(0, int(getattr(a, "shape_tries", 12) or 0))
+    if not limit or not tries:
+        return {"tried": 0, "exact": [], "new_handoffs": 0}
+    con = _con()
+    try:
+        rows = con.execute(
+            """SELECT c.unit, c.path, c.compiler, c.flags
+               FROM candidate c
+               JOIN unit u ON u.module || ':' || u.name = c.unit
+               WHERE u.status='asm' AND c.size_equal=1 AND c.seq_exact >= 55
+                 AND LOWER(REPLACE(TRIM(COALESCE(c.post,'')),' ','')) <> 'true'
+                 AND c.ts = (SELECT MAX(c2.ts) FROM candidate c2 WHERE c2.unit=c.unit)
+                 AND c.path IS NOT NULL
+               ORDER BY c.seq_exact DESC, c.ts DESC LIMIT ?""",
+            (limit,)).fetchall()
+    except sqlite3.Error:
+        rows = []
+    finally:
+        con.close()
+    import factory_shape as FS  # noqa: PLC0415
+    exact, tried = [], 0
+    for unit, path, compiler, flags in rows:
+        src = Path(path)
+        if not src.is_absolute():
+            src = ROOT / src
+        if not src.is_file():
+            continue
+        beat("srcshape", index, "", f"{unit}: declaration/statement order")
+        try:
+            out = FS.search(unit, str(src), compiler, flags, max_trials=tries)
+        except Exception as exc:  # noqa: BLE001 - a shape search must never stop the loop
+            print(json.dumps({"shape_error": f"{unit}: {type(exc).__name__}: {exc}"}),
+                  flush=True)
+            continue
+        tried += 1
+        if out.get("ok"):
+            exact.append(unit)
+    if exact:
+        print(json.dumps({"srcshape": {"units": tried, "exact": exact,
+                                       "handoffs": len(exact)}}, indent=1), flush=True)
+    return {"tried": tried, "exact": exact, "new_handoffs": len(exact)}
+
+
 def corpus_feed_decision(feed: dict | None) -> bool:
     """A dry pass that bought donor material is not the end of the campaign.
 
@@ -1627,8 +1686,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--adopt-wait", type=float, default=1800.0,
                     help="seconds to wait for an orphaned candidate_factory on the same "
                          "wave before starting a second one (never kills it)")
-    ap.add_argument("--corpus-feed", dest="corpus_feed", action="store_true", default=True,
-                    help="on a dry `--while-progress` pass, index more matched bodies into "
+    ap.add_argument("--corpus-feed", dest="corpus_feed", action="store_true", default=True,                    help="on a dry `--while-progress` pass, index more matched bodies into "
                          "the piece-donor corpus (`body_piece`) and retry while it grows "
                          "(defect #2263).  The feed runs with the pass finished, so it does "
                          "not compete with a sweep; `--no-corpus-feed` restores the old "
@@ -1641,6 +1699,17 @@ def main(argv: list[str]) -> int:
                     help="wall budget for one corpus feed; committed units persist, so a "
                          "timeout resumes next dry pass instead of wasting the work")
     ap.add_argument("--corpus-feed-workers", type=int, default=8)
+    # The lanes' own lever, inside the factory: declaration/statement order edits measured
+    # with a NO-OP post.  A dry pass spends this before it declares exhaustion, because a
+    # size-equal body whose residual is register colouring is not out of information.
+    ap.add_argument("--shape", dest="shape", action="store_true", default=True,
+                    help="on a dry pass, run the source-shape search (declaration order, "
+                         "statement order) with post='true' acceptance")
+    ap.add_argument("--no-shape", dest="shape", action="store_false")
+    ap.add_argument("--shape-units", type=int, default=8,
+                    help="how many colouring-zone units one dry pass may search")
+    ap.add_argument("--shape-tries", type=int, default=12,
+                    help="declaration/statement permutations per unit")
     a = ap.parse_args(argv)
     if a.land:
         print(json.dumps({"error": "landing removed from the factory; call land_manifest "
@@ -1785,6 +1854,22 @@ def main(argv: list[str]) -> int:
                         beat("retrying", index, row["wave"],
                              "claim-starved dry pass; retrying with --include-claimed")
                         a = retry
+                        continue
+                    # THE LANES' LEVER: source shape, measured with a no-op post.  A dry pass
+                    # whose frontier still owns size-equal colouring-zone bodies is not
+                    # exhausted: their residual is which register a value lives in, and that
+                    # is a declaration/statement order edit (fn_801FCA0C 21->0 words,
+                    # fn_15_AE8 464->450, fn_17_6B84 84.6->91.3).  The factory had no such
+                    # stage, so it produced adoptions while the lanes produced closes.
+                    shape = shape_pass(index, a)
+                    if shape.get("new_handoffs"):
+                        print(json.dumps({"srcshape": shape, "retry": True, "pass": index,
+                                          "wave": row["wave"],
+                                          "reason": "source-shape search closed unit(s) that "
+                                                    "the post-chain stages could not"},
+                                         indent=1), flush=True)
+                        beat("retrying", index, row["wave"],
+                             f"srcshape closed {shape['new_handoffs']} unit(s)")
                         continue
                     # DEFECT #2263: the piece seeder can only lift a unit whose residual
                     # word some other body already produced. A dry pass that still owns
