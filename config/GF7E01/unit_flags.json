@@ -48599,5 +48599,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_15_4DDC": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
