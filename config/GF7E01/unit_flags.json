@@ -17273,6 +17273,10 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "fn_8018F520": [
+  "-use_lmw_stmw",
+  "off"
+ ],
  "fn_8018F87C": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -18330,8 +18334,8 @@
  ],
  "fn_801B3474": [
   "-O4,p",
-  "-opt",
-  "nocse"
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801B3AB0": [
   "-O4,p",
@@ -40220,6 +40224,10 @@
   "-Cpp_exceptions",
   "off"
  ],
+ "main:fn_8018F520": [
+  "-use_lmw_stmw",
+  "off"
+ ],
  "main:fn_8018F87C": [
   "-O4,p",
   "-Cpp_exceptions",
@@ -41179,8 +41187,8 @@
  ],
  "main:fn_801B3474": [
   "-O4,p",
-  "-opt",
-  "nocse"
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801B3AB0": [
   "-O4,p",
