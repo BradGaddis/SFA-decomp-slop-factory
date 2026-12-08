@@ -48799,5 +48799,19 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:fn_8016F9D4": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8016F9D4": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
