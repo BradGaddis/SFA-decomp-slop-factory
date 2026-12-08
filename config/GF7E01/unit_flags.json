@@ -28965,10 +28965,14 @@
  ],
  "m8:fn_11_31B1C": [
   "-O4,p",
+  "-opt",
+  "nocse",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_32010": [
   "-O4,p",
@@ -48112,6 +48116,17 @@
   "0",
   "-opt",
   "nocse",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_31B1C": [
+  "-O4,p",
+  "-opt",
+  "nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
   "-Cpp_exceptions",
   "off"
  ]
