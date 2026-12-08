@@ -48132,10 +48132,14 @@
   "off"
  ],
  "main:fn_801D4078": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801D4078": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m3:fn_7_6264": [
   "-O4,p",
