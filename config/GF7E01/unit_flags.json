@@ -2731,8 +2731,6 @@
  ],
  "auto_fn_80024194_text": [
   "-O4,p",
-  "-opt",
-  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
@@ -33649,8 +33647,6 @@
  ],
  "main:auto_fn_80024194_text": [
   "-O4,p",
-  "-opt",
-  "nocse",
   "-Cpp_exceptions",
   "on"
  ],
