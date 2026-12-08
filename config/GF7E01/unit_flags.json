@@ -18083,9 +18083,7 @@
   "-O2"
  ],
  "fn_8019D87C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
+  "-O4,p"
  ],
  "fn_8019D9B4": [
   "-O4,p",
@@ -41588,9 +41586,7 @@
   "-O2"
  ],
  "main:fn_8019D87C": [
-  "-O4,p",
-  "-Cpp_exceptions",
-  "off"
+  "-O4,p"
  ],
  "main:fn_8019D9B4": [
   "-O4,p",
