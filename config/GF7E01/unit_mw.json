@@ -8391,5 +8391,7 @@
  "main:double2hex": "GC/2.6",
  "double2hex": "GC/2.6",
  "main:fn_801BDC48": "GC/1.3",
- "fn_801BDC48": "GC/1.3"
+ "fn_801BDC48": "GC/1.3",
+ "main:__pformatter": "GC/2.6",
+ "__pformatter": "GC/2.6"
 }

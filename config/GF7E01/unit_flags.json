@@ -48743,5 +48743,23 @@
   "-O4,p",
   "-Cpp_exceptions",
   "off"
+ ],
+ "main:__pformatter": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "__pformatter": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
