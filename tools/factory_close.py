@@ -253,6 +253,7 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
         best_recipe = None
         closed = False
         demoted = False
+        base_row = None
         # Scan only the newest few bodies: the close budget belongs to the levers, not to
         # re-measuring a hundred historical bodies (measured: 262 trials on m4:fn_8_D61C
         # with the whole 90 s eaten before the piece lever could run).
@@ -263,6 +264,8 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
             row = _measure(unit, body["src"], recipe["compiler"], recipe["flags"])
             trials += 1
             axes.append("stored-body")
+            if base_row is None:
+                base_row = row
             if _better(row, best):
                 best, best_src, best_recipe = row, body["src"], recipe
             if row.get("installable"):
@@ -416,8 +419,9 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                 pass
             finally:
                 con.close()
-    return {"unit": unit, "closed": closed, "demoted": demoted, "trials": trials,
-            "cost_s": cost, "axes": axes,
+    improved = bool(best and _better(best, base_row))
+    return {"unit": unit, "closed": closed, "demoted": demoted, "improved": improved,
+            "trials": trials, "cost_s": cost, "axes": axes,
             "best": {"size_equal": (best or {}).get("size_equal"),
                      "seq": (best or {}).get("seq_exact"),
                      "folded": (best or {}).get("folded_exact")}}

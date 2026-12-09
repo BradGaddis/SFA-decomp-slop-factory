@@ -536,7 +536,7 @@ def close_pass(index: int, a) -> dict:
         if len(rows_sel) < units:
             rows_sel += [u for u in _pick(0) if u not in set(rows_sel)]
     rows = rows_sel
-    closed, tried, cost = [], 0, 0.0
+    closed, tried, cost, improved = [], 0, 0.0, []
     batch = rows[:units]
     parallel = max(1, int(getattr(a, "close_parallel", 2) or 2))
     # A unit rarely has six viable variants at once, so six compile workers inside ONE unit leave
@@ -563,10 +563,13 @@ def close_pass(index: int, a) -> dict:
         cost += float(got.get("cost_s") or 0)
         if got.get("closed"):
             closed.append(unit)
+        elif got.get("improved"):
+            improved.append(unit)
     if tried:
         print(json.dumps({"close_pass": {"units": tried, "closed": closed,
                                          "cost_s": round(cost, 1)}}, indent=1), flush=True)
-    return {"tried": tried, "closed": closed, "cost_s": round(cost, 1)}
+    return {"tried": tried, "closed": closed, "improved": improved,
+            "cost_s": round(cost, 1)}
 
 
 def proof_pass(index: int, a) -> dict:
@@ -2031,6 +2034,15 @@ def main(argv: list[str]) -> int:
                 # CLOSE FIRST. A pass that leaves its units merely improved is not the goal;
                 # spend a fixed slice per unit trying to finish it, then move on.
                 closing = close_pass(index, a)
+                if closing.get("improved") and not closing.get("closed"):
+                    # A pass whose sweep is dry but whose close window IMPROVED a body is not
+                    # exhaustion: the next pass starts from a better tuple. Count it, or the
+                    # supervisor stops exactly when the close stage is making progress.
+                    print(json.dumps({"close_improved": closing["improved"], "pass": index,
+                                      "wave": row["wave"], "retry": True,
+                                      "reason": "close window improved unit(s)"}, indent=1),
+                          flush=True)
+                    continue
                 if closing.get("closed"):
                     print(json.dumps({"close_retry": True, "pass": index,
                                       "wave": row["wave"], "closed": closing["closed"],
