@@ -143,12 +143,12 @@ def _rel(path: str) -> str:
         return str(p)
 
 
-def harvest(limit: int, dry_run: bool) -> dict:
+def harvest(limit: int, dry_run: bool, proof: bool = True) -> dict:
     with quiet_measurement():
-        return _harvest(limit, dry_run)
+        return _harvest(limit, dry_run, proof)
 
 
-def _harvest(limit: int, dry_run: bool) -> dict:
+def _harvest(limit: int, dry_run: bool, proof: bool = True) -> dict:
     con = sqlite3.connect(DB, timeout=120)
     # Newest installable row per OPEN unit.  A unit the tree already holds is not work.
     rows = con.execute(
@@ -179,13 +179,23 @@ def _harvest(limit: int, dry_run: bool) -> dict:
                                      f"seq={got.get('seq')}")})
         else:
             adoption.append({"unit": unit, "why": got["why"], "post": (post or "")[:60]})
+    demoted = []
     if not dry_run and exact:
+        import factory_proof as FP  # noqa: PLC0415
         for row in exact:
-            _handoff(con, row["unit"], row["src"], row["compiler"], row["flags"],
-                     row.get("folded"), row["detail"])
+            if proof:
+                got = FP.handoff(row["unit"], row["src"], row["compiler"], row["flags"],
+                                 row.get("folded"), row["detail"])
+                if not got.get("ok"):
+                    demoted.append(row["unit"])
+                    continue
+            else:
+                _handoff(con, row["unit"], row["src"], row["compiler"], row["flags"],
+                         row.get("folded"), row["detail"])
     con.close()
     return {"checked": len(rows), "exact": exact, "adoption": adoption,
-            "broken": broken, "wrote": 0 if dry_run else len(exact)}
+            "broken": broken, "demoted": demoted,
+            "wrote": 0 if dry_run else len(exact) - len(demoted)}
 
 
 def one(unit: str, src: str, compiler: str | None, flags, dry_run: bool) -> dict:
@@ -209,12 +219,16 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--flags", default="")
     ap.add_argument("--limit", type=int, default=200)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--proof", dest="proof", action="store_true", default=True,
+                    help="prove the image before queueing a body (default)")
+    ap.add_argument("--no-proof", dest="proof", action="store_false")
     a = ap.parse_args(argv)
     if a.harvest:
-        out = harvest(a.limit, a.dry_run)
+        out = harvest(a.limit, a.dry_run, proof=a.proof)
         print(json.dumps({"checked": out["checked"], "wrote": out["wrote"],
                           "exact": [r["unit"] for r in out["exact"]],
                           "adoption": len(out["adoption"]),
+                          "demoted": out["demoted"],
                           "broken": out["broken"]}, indent=1, default=str))
         return 0
     if a.unit and a.src:

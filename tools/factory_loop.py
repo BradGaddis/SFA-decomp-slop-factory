@@ -476,6 +476,58 @@ def corpus_gap(con: sqlite3.Connection) -> dict:
     return {"matched": matched, "indexed": indexed, "gap": max(0, matched - indexed)}
 
 
+def proof_pass(index: int, a) -> dict:
+    """Prove every bare-exact body's IMAGE before calling it installable.
+
+    A body that passes the object predicate can still move the DOL/REL: a definition that
+    collides with another unit, a section at another offset. The lander sees that and refuses
+    the row after the pass has already been spent, so the factory now asks the question itself,
+    at hand-off: `link_screen.screen_entries` stages the source, rebuilds the module and
+    compares the image hash. SAFE -> queue it. FAILED -> demote it (clear the installable flag,
+    record `image-proof-failed`) and leave the unit in the frontier to be worked again.
+    """
+    if not getattr(a, "proof", True):
+        return {"proved": 0, "safe": [], "demoted": []}
+    limit = max(1, int(getattr(a, "proof_units", 4) or 4))
+    import factory_proof as FP  # noqa: PLC0415
+    con = _con()
+    try:
+        FP.ensure_schema(con)
+        rows = con.execute(
+            "SELECT p.unit, p.src, p.compiler, p.flags FROM candidate_proof_pending p "
+            "JOIN unit u ON u.module || ':' || u.name = p.unit "
+            "WHERE u.status='asm' ORDER BY p.ts LIMIT ?", (limit,)).fetchall()
+    except sqlite3.Error:
+        rows = []
+    finally:
+        con.close()
+    safe, demoted = [], []
+    for unit, src, compiler, flags in rows:
+        beat("image_proof", index, "", f"{unit}: staging and hashing the image")
+        try:
+            got = FP.handoff(unit, src, compiler, flags, None, "factory pass image proof")
+        except Exception as exc:  # noqa: BLE001 - a proof must never stop the loop
+            print(json.dumps({"proof_error": f"{unit}: {type(exc).__name__}: {exc}"}),
+                  flush=True)
+            continue
+        (safe if got.get("ok") else demoted).append(unit)
+        con = _con()
+        try:
+            if got.get("ok"):
+                con.execute("DELETE FROM candidate_proof_pending WHERE unit=?", (unit,))
+            else:
+                con.execute("UPDATE candidate_proof_pending SET tried=tried+1, note=?, ts=? "
+                            "WHERE unit=?", ((got.get("demoted") or {}).get("why")
+                                             or "image hash moved", time.time(), unit))
+            con.commit()
+        finally:
+            con.close()
+    if safe or demoted:
+        print(json.dumps({"image_proof": {"safe": safe, "demoted": demoted}}, indent=1),
+              flush=True)
+    return {"proved": len(rows), "safe": safe, "demoted": demoted}
+
+
 def shape_pass(index: int, a) -> dict:
     """Spend a dry pass on the lanes' own lever: SOURCE SHAPE with a no-op acceptance.
 
@@ -1702,6 +1754,13 @@ def main(argv: list[str]) -> int:
     # The lanes' own lever, inside the factory: declaration/statement order edits measured
     # with a NO-OP post.  A dry pass spends this before it declares exhaustion, because a
     # size-equal body whose residual is register colouring is not out of information.
+    ap.add_argument("--proof", dest="proof", action="store_true", default=True,
+                    help="image-prove a bare-exact body before it is queued as installable; "
+                         "a failed proof demotes it and the unit stays open")
+    ap.add_argument("--no-proof", dest="proof", action="store_false")
+    ap.add_argument("--proof-units", type=int, default=4,
+                    help="how many pending bodies one pass may image-prove (each rebuilds "
+                         "the shared tree; the build lock serialises them)")
     ap.add_argument("--shape", dest="shape", action="store_true", default=True,
                     help="on a dry pass, run the source-shape search (declaration order, "
                          "statement order) with post='true' acceptance")
@@ -1833,6 +1892,18 @@ def main(argv: list[str]) -> int:
                 # inside the same campaign hid the point at which diagnosis was required.
                 # One stop row carries every gate signal so the next repair does not need log
                 # archaeology.  Lever spend is diagnostic only (2026-11-28 requirement).
+                # Prove the image BEFORE anything is called installable.  Runs on every
+                # finished pass (not just a dry one): a bare-exact body is a candidate until
+                # the built DOL/REL hashes to retail, and a failed proof demotes it.
+                proved = proof_pass(index, a)
+                if proved.get("safe"):
+                    print(json.dumps({"image_proof_retry": True, "pass": index,
+                                      "wave": row["wave"],
+                                      "safe": proved["safe"],
+                                      "reason": "bare-exact body proved the image; queued "
+                                                "for the orchestrator"}, indent=1),
+                          flush=True)
+                    continue
                 if not prog["progress"]:
                     gate = dry_stop_for_exhaustion(row) or notice
                     skipped = row.get("skipped_claimed")

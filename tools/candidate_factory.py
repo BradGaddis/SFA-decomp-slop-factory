@@ -4740,16 +4740,22 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
         # So the queue was handing the orchestrator rows it could never install.
         bare = cand_search.post_is_noop(best.get("post")) or \
             cand_search.bare_exact(unit, best)
+        # A BARE-EXACT BODY IS NOT INSTALLABLE UNTIL THE IMAGE PROVES IT.
+        # `verdict` reads the object; the install stages the source, rebuilds the module and
+        # hashes the DOL/REL, and a body that passes the object predicate can still move the
+        # image (a colliding definition, a section at another offset). Only the lander saw
+        # that, and it sent the unit back after the pass had been spent. So a bare row is left
+        # in the frontier here and `factory_loop`'s proof stage resolves it: prove -> hand off,
+        # or fail -> demote (clear installable, record image-proof-failed) and keep working.
         if bare:
             try:
                 con.execute(
-                    "INSERT OR REPLACE INTO installable_handoff(unit, ts, reason, detail, src, "
-                    "compiler, flags, folded) VALUES (?,?,?,?,?,?,?,?)",
-                    (unit, now, "bare-exact", out.get("next_lever") or "",
-                     _rel(best.get("src")),
+                    "INSERT OR REPLACE INTO candidate_proof_pending(unit, sha1, src, compiler, "
+                    "flags, wave, ts) VALUES (?,?,?,?,?,?,?)",
+                    (unit, best.get("sha1") or "", _rel(best.get("src")),
                      best.get("compiler") or best.get("effective_compiler") or "",
                      " ".join(best.get("flags") or best.get("effective_flags") or []),
-                     best.get("folded_exact")))
+                     wave, now))
             except sqlite3.Error:
                 pass
         else:
@@ -4767,10 +4773,10 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
                      "measure post='true' before handing off"))
             except sqlite3.Error:
                 pass
-        # A unit that becomes installable on a re-run must LEAVE the frontier.  The old
-        # row was never deleted, so a wave could list a 100% body as open work (and
-        # `spend` ranked it by the candidate's empty blocker).
-        con.execute("DELETE FROM candidate_frontier WHERE wave=? AND unit=?", (wave, unit))
+        # A unit an image-proofed hand-off covers must LEAVE the frontier; a bare-but-unproved
+        # body stays in it, because the requirement is to keep working until the image proves.
+        if not bare:
+            con.execute("DELETE FROM candidate_frontier WHERE wave=? AND unit=?", (wave, unit))
     else:
         # A unit another lane matched after this wave selected it is not work.  The
         # candidate row written above is history and stays; the frontier is a work list,

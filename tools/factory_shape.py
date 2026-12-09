@@ -297,10 +297,11 @@ def _record(wave: str, unit: str, stage: str, src: str, row: dict, cost: float) 
 def search(unit: str, src: str, compiler: str | None, flags, max_trials: int = 24,
            wave: str = "factory_shape") -> dict:
     with quiet_measurement():
-        return _search(unit, src, compiler, flags, max_trials, wave)
+        return _search(unit, src, compiler, flags, max_trials, wave, proof)
 
 
-def _search(unit: str, src: str, compiler, flags, max_trials: int, wave: str) -> dict:
+def _search(unit: str, src: str, compiler, flags, max_trials: int, wave: str,
+            proof: bool = True) -> dict:
     if any(g.exists() for g in GATE_FILES) and not wait_for_gate(120):
         return {"unit": unit, "ok": False, "gated": True, "tried": 0,
                 "note": "orchestrator holds the landing window"}
@@ -349,15 +350,25 @@ def _search(unit: str, src: str, compiler, flags, max_trials: int, wave: str) ->
               "size_equal": best.get("size_equal"), "seq": best.get("seq_exact"),
               "folded": best.get("folded_exact")}
     if result["ok"]:
-        con = sqlite3.connect(DB, timeout=120)
-        con.execute(
-            "INSERT OR REPLACE INTO installable_handoff(unit, ts, reason, detail, src, compiler, "
-            "flags, folded) VALUES (?,?,?,?,?,?,?,?)",
-            (unit, time.time(), "bare-exact", f"srcshape: exact after {tried} trial(s)",
-             str(out.relative_to(ROOT)), compiler or "",
-             " ".join(CS._flags(flags) or []), best.get("folded_exact")))
-        con.commit()
-        con.close()
+        detail = f"srcshape: exact after {tried} trial(s)"
+        if proof:
+            import factory_proof as FP  # noqa: PLC0415
+            got = FP.handoff(unit, str(out), compiler, _norm_flags(flags),
+                             best.get("folded_exact"), detail)
+            result["ok"] = bool(got.get("ok"))
+            result["image_proof"] = "safe" if got.get("ok") else "failed"
+            if not got.get("ok"):
+                result["demoted"] = True
+        else:
+            con = sqlite3.connect(DB, timeout=120)
+            con.execute(
+                "INSERT OR REPLACE INTO installable_handoff(unit, ts, reason, detail, src, "
+                "compiler, flags, folded) VALUES (?,?,?,?,?,?,?,?)",
+                (unit, time.time(), "bare-exact", detail,
+                 str(out.relative_to(ROOT)), compiler or "",
+                 " ".join(CS._flags(flags) or []), best.get("folded_exact")))
+            con.commit()
+            con.close()
     return result
 
 
@@ -368,10 +379,14 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--compiler")
     ap.add_argument("--flags", default="")
     ap.add_argument("--max", type=int, default=24)
+    ap.add_argument("--proof", dest="proof", action="store_true", default=True,
+                    help="prove the image before queueing the body (default)")
+    ap.add_argument("--no-proof", dest="proof", action="store_false")
     a = ap.parse_args(argv)
     # Pass the raw string: _norm_flags understands both the JSON list the DB stores and the
     # one-line form a CLI prints. Splitting here turned '["-O4,p",' into a flag token.
-    print(json.dumps(search(a.unit, a.src, a.compiler, a.flags, a.max), indent=1, default=str))
+    print(json.dumps(search(a.unit, a.src, a.compiler, a.flags, a.max,
+                            proof=a.proof), indent=1, default=str))
     return 0
 
 

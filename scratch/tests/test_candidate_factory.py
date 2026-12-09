@@ -9336,3 +9336,53 @@ def check_srcshape_stage_exists_and_is_bounded():
     for v in vs:
         assert len(v.splitlines()) == len(text.splitlines()), "a variant changed the line count"
         assert v.splitlines()[0] == text.splitlines()[0], "the file header moved"
+
+
+def check_bare_handoff_requires_image_proof():
+    """A body is not installable until the IMAGE proves it; a failed proof demotes it.
+
+    `verdict` reads the object. The install stages the source, rebuilds the module and hashes
+    the DOL/REL, so a body that passes the object predicate can still move the image. The
+    factory must ask that question before queueing, and must demote (not queue) the ones that
+    fail - otherwise the lander refuses them and the unit comes back after a spent pass.
+    """
+    import sqlite3
+    import tempfile
+    from pathlib import Path as P
+    import factory_proof as FP
+
+    tmp = P(tempfile.mkdtemp()) / "proof.db"
+    con = sqlite3.connect(tmp)
+    con.execute("CREATE TABLE installable_handoff(unit TEXT PRIMARY KEY, ts REAL, reason TEXT,"
+                " detail TEXT, src TEXT, compiler TEXT, flags TEXT, folded REAL)")
+    con.execute("CREATE TABLE candidate(unit TEXT, ts REAL, installable INTEGER)")
+    con.execute("CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT,"
+                " ts REAL, seq_exact REAL, residual_blocks INTEGER, built_sha1 TEXT,"
+                " compiler TEXT, flags TEXT, lever TEXT, PRIMARY KEY(unit, wall_class))")
+    con.commit()
+    con.close()
+
+    saved_db, saved_prove = FP.DB, FP.prove
+    FP.DB = tmp
+    try:
+        # FAILED proof -> demoted, nothing queued.
+        calls = {}
+        FP.prove = lambda rows: {"safe": [], "bad": ["main:__p"], "note": "hash moved"}
+        got = FP.handoff("main:__p", "x.c", "GC/1.3", ["-O4,p"], 100.0, "t")
+        assert got["ok"] is False and got.get("demoted"), got
+        con = sqlite3.connect(tmp)
+        n = con.execute("SELECT COUNT(*) FROM installable_handoff").fetchone()[0]
+        con.close()
+        assert n == 0, "a failed proof must not queue the row"
+
+        # SAFE proof -> queued with the proof in the reason.
+        FP.prove = lambda rows: {"safe": ["main:__q"], "bad": [], "note": "batch SAFE"}
+        got = FP.handoff("main:__q", "y.c", "GC/1.3", ["-O4,p"], 100.0, "t")
+        assert got["ok"] is True, got
+        con = sqlite3.connect(tmp)
+        reason = con.execute("SELECT reason FROM installable_handoff WHERE unit='main:__q'"
+                             ).fetchone()
+        con.close()
+        assert reason and reason[0] == "bare-exact+image", reason
+    finally:
+        FP.DB, FP.prove = saved_db, saved_prove
