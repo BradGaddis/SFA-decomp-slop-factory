@@ -38,6 +38,11 @@ sys.path.insert(0, str(ROOT / "tools" / "mcp"))
 DB = ROOT / "scratch" / "data" / "project.db"
 IMAGED = {}
 
+PROOF_SCHEMA = """
+CREATE TABLE IF NOT EXISTS image_proof(
+  unit TEXT, sha1 TEXT, result TEXT, ts REAL, note TEXT, PRIMARY KEY(unit, sha1))
+"""
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS candidate_proof_pending(
   unit TEXT PRIMARY KEY, sha1 TEXT, src TEXT, compiler TEXT, flags TEXT,
@@ -62,6 +67,40 @@ def _key(entry: dict) -> str:
     return unit if ":" in unit else f"{entry.get('module', 'main')}:{unit}"
 
 
+def _src_sha(path: str) -> str:
+    import hashlib  # noqa: PLC0415
+    try:
+        return hashlib.sha1(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def _proof_cache_load() -> dict[tuple, str]:
+    try:
+        con = sqlite3.connect(DB, timeout=20)
+        con.execute(PROOF_SCHEMA)
+        rows = con.execute("SELECT unit, sha1, result FROM image_proof").fetchall()
+        con.close()
+        return {(u, h): r for u, h, r in rows}
+    except sqlite3.Error:
+        return {}
+
+
+def _proof_cache_save(entries: list[tuple]) -> None:
+    if not entries:
+        return
+    try:
+        con = sqlite3.connect(DB, timeout=20)
+        con.execute(PROOF_SCHEMA)
+        con.executemany(
+            "INSERT OR REPLACE INTO image_proof(unit, sha1, result, ts, note) "
+            "VALUES (?,?,?,?,?)", entries)
+        con.commit()
+        con.close()
+    except sqlite3.Error:
+        pass
+
+
 def prove(rows: list[dict]) -> dict:
     """Return {'safe': [...], 'bad': [...]} for this batch, by image hash.
 
@@ -75,14 +114,27 @@ def prove(rows: list[dict]) -> dict:
     rows = [r for r in rows if r.get("unit") and r.get("src")]
     if not rows:
         return {"safe": [], "bad": [], "note": "no rows"}
+    # PROOF-ONCE. A proof rebuilds the module; a body whose (unit, sha1) was already proved has
+    # the same answer until the body changes, so a later pass pays nothing for it. Measured
+    # 2026-12-09: a demoted body was re-proved on every pass.
+    cache = _proof_cache_load()
+    cached_safe = [r for r in rows if cache.get((_key(r), _src_sha(r["src"]))) == "safe"]
+    cached_bad = [r for r in rows if cache.get((_key(r), _src_sha(r["src"]))) == "bad"]
+    todo = [r for r in rows if r not in cached_safe and r not in cached_bad]
+    if not todo:
+        return {"safe": [_key(r) for r in cached_safe],
+                "bad": [_key(r) for r in cached_bad], "note": "cached proof"}
+    rows = todo
     try:
         safe_rows = LS.screen_batch(rows)
     except Exception as exc:  # noqa: BLE001
         return {"safe": [], "bad": [_key(r) for r in rows],
                 "note": f"batch proof failed: {type(exc).__name__}: {exc}"[:300]}
     if safe_rows:
-        return {"safe": [_key(r) for r in safe_rows], "bad": [],
-                "note": "batch SAFE"}
+        _proof_cache_save([(_key(r), _src_sha(r["src"]), "safe", time.time(), "batch")
+                           for r in rows])
+        return {"safe": [_key(r) for r in cached_safe] + [_key(r) for r in safe_rows],
+                "bad": [_key(r) for r in cached_bad], "note": "batch SAFE"}
     safe: list[str] = []
     bad: list[str] = []
     notes: list[str] = []
@@ -93,7 +145,13 @@ def prove(rows: list[dict]) -> dict:
             got = []
             notes.append(f"{_key(row)}: {type(exc).__name__}: {exc}"[:160])
         (safe if got else bad).append(_key(row))
-    return {"safe": safe, "bad": bad, "note": "; ".join(notes)[:400] or "per-row screen"}
+    _proof_cache_save([(u, _src_sha(next((r["src"] for r in rows if _key(r) == u), "")),
+                        "safe", time.time(), "per-row") for u in safe] +
+                      [(u, _src_sha(next((r["src"] for r in rows if _key(r) == u), "")),
+                        "bad", time.time(), "per-row") for u in bad])
+    return {"safe": [_key(r) for r in cached_safe] + safe,
+            "bad": [_key(r) for r in cached_bad] + bad,
+            "note": "; ".join(notes)[:400] or "per-row screen"}
 
 
 def demote(unit: str, why: str) -> dict:

@@ -525,13 +525,27 @@ def close_pass(index: int, a) -> dict:
             rows_sel += [u for u in _pick(0) if u not in set(rows_sel)]
     rows = rows_sel
     closed, tried, cost = [], 0, 0.0
-    for unit in rows[:units]:
+    batch = rows[:units]
+    parallel = max(1, int(getattr(a, "close_parallel", 2) or 2))
+    # A unit rarely has six viable variants at once, so six compile workers inside ONE unit leave
+    # cores idle. Run several units at the same time; each still owns its budget and its own
+    # seen-set, and the DB writes are one batch per unit.
+    def _run(unit: str):
         beat("closing", index, "", f"{unit}: {int(budget)} s to close")
         try:
-            got = FC.close_unit(unit, budget)
+            return unit, FC.close_unit(unit, budget)
         except Exception as exc:  # noqa: BLE001 - one unit must never stop the loop
             print(json.dumps({"close_error": f"{unit}: {type(exc).__name__}: {exc}"}),
                   flush=True)
+            return unit, None
+    if parallel > 1 and len(batch) > 1:
+        from concurrent.futures import ThreadPoolExecutor as _TPE  # noqa: PLC0415
+        with _TPE(max_workers=min(parallel, len(batch))) as pool:
+            results = list(pool.map(_run, batch))
+    else:
+        results = [_run(u) for u in batch]
+    for unit, got in results:
+        if not got:
             continue
         tried += 1
         cost += float(got.get("cost_s") or 0)
@@ -1831,6 +1845,9 @@ def main(argv: list[str]) -> int:
                     help="draw close targets from units within N differing words of retail "
                          "(the band every close has come from); 0 = the whole open corpus")
     ap.add_argument("--close-units", type=int, default=4)
+    ap.add_argument("--close-parallel", type=int, default=2,
+                    help="how many units a close pass works at once (each still has its own "
+                         "budget); the trials inside a unit are already parallel")
     ap.add_argument("--close-seconds", type=float, default=60.0)
     ap.add_argument("--proof", dest="proof", action="store_true", default=True,
                     help="image-prove a bare-exact body before it is queued as installable; "
