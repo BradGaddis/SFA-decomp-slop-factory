@@ -104,9 +104,9 @@ def probe(unit: str, seconds: float = 20.0, dumps: list[str] | None = None,
         note = f"{type(exc).__name__}: {exc}"
     finally:
         client.close()
-    con = sqlite3.connect(DB, timeout=60)
+    import factory_db as FDB  # noqa: PLC0415
+    con = FDB.connect()
     try:
-        con.execute(SCHEMA)
         con.execute(
             "INSERT OR REPLACE INTO unit_runtime(unit, ts, hit, regs, r3_mem, r4_mem, note) "
             "VALUES (?,?,?,?,?,?,?)",
@@ -121,7 +121,8 @@ def probe(unit: str, seconds: float = 20.0, dumps: list[str] | None = None,
 def evidence(unit: str) -> dict | None:
     """The newest runtime row for a unit, if any."""
     try:
-        con = sqlite3.connect(DB, timeout=30)
+        import factory_db as FDB  # noqa: PLC0415
+        con = FDB.connect()
         con.row_factory = sqlite3.Row
         row = con.execute("SELECT * FROM unit_runtime WHERE unit=? ORDER BY ts DESC LIMIT 1",
                           (unit,)).fetchone()

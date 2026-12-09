@@ -51,15 +51,11 @@ CREATE TABLE IF NOT EXISTS candidate_proof_pending(
 
 
 def ensure_schema(con: sqlite3.Connection | None = None) -> None:
-    own = con is None
-    if own:
-        con = sqlite3.connect(DB, timeout=60)
-    try:
-        con.execute(SCHEMA)
-        con.commit()
-    finally:
-        if own:
-            con.close()
+    import factory_db as FDB  # noqa: PLC0415
+    if con is None:
+        FDB.connect().close()
+        return
+    con.executescript(SCHEMA)
 
 
 def _key(entry: dict) -> str:
@@ -77,8 +73,8 @@ def _src_sha(path: str) -> str:
 
 def _proof_cache_load() -> dict[tuple, str]:
     try:
-        con = sqlite3.connect(DB, timeout=20)
-        con.execute(PROOF_SCHEMA)
+        import factory_db as FDB  # noqa: PLC0415
+        con = FDB.connect()
         rows = con.execute("SELECT unit, sha1, result FROM image_proof").fetchall()
         con.close()
         return {(u, h): r for u, h, r in rows}
@@ -90,8 +86,8 @@ def _proof_cache_save(entries: list[tuple]) -> None:
     if not entries:
         return
     try:
-        con = sqlite3.connect(DB, timeout=20)
-        con.execute(PROOF_SCHEMA)
+        import factory_db as FDB  # noqa: PLC0415
+        con = FDB.connect()
         con.executemany(
             "INSERT OR REPLACE INTO image_proof(unit, sha1, result, ts, note) "
             "VALUES (?,?,?,?,?)", entries)

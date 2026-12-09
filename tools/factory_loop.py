@@ -583,17 +583,30 @@ def proof_pass(index: int, a) -> dict:
         return {"proved": 0, "safe": [], "demoted": []}
     limit = max(1, int(getattr(a, "proof_units", 4) or 4))
     import factory_proof as FP  # noqa: PLC0415
-    con = _con()
+    import factory_db as FDB  # noqa: PLC0415
+    FP.ensure_schema()
+    # Pending rows live in the evidence DB; the unit status filter needs the big one, so read
+    # the candidates here and drop any unit the tree already holds.
     try:
-        FP.ensure_schema(con)
-        rows = con.execute(
-            "SELECT p.unit, p.src, p.compiler, p.flags FROM candidate_proof_pending p "
-            "JOIN unit u ON u.module || ':' || u.name = p.unit "
-            "WHERE u.status='asm' ORDER BY p.ts LIMIT ?", (limit,)).fetchall()
-    except sqlite3.Error:
-        rows = []
-    finally:
+        con = FDB.connect()
+        cand = con.execute("SELECT unit, src, compiler, flags FROM candidate_proof_pending "
+                           "ORDER BY ts LIMIT ?", (limit * 4,)).fetchall()
         con.close()
+    except sqlite3.Error:
+        cand = []
+    openunits = set()
+    try:
+        con = _con()
+        openunits = {r[0] for r in con.execute("SELECT module || ':' || name FROM unit "
+                                               "WHERE status='asm'")}
+    except sqlite3.Error:
+        pass
+    finally:
+        try:
+            con.close()
+        except Exception:  # noqa: BLE001
+            pass
+    rows = [r for r in cand if r[0] in openunits][:limit]
     safe, demoted = [], []
     if rows:
         beat("image_proof", index, "", f"batch of {len(rows)}: one build proves them all")
@@ -607,16 +620,17 @@ def proof_pass(index: int, a) -> dict:
                        for d in (got.get("demoted") or [])]
         except Exception as exc:  # noqa: BLE001 - a proof must never stop the loop
             print(json.dumps({"proof_error": f"{type(exc).__name__}: {exc}"}), flush=True)
-        con = _con()
         try:
+            con = FDB.connect()
             for unit in safe:
                 con.execute("DELETE FROM candidate_proof_pending WHERE unit=?", (unit,))
             for unit in demoted:
                 con.execute("UPDATE candidate_proof_pending SET tried=tried+1, note=?, ts=? "
                             "WHERE unit=?", ("image hash moved", time.time(), unit))
             con.commit()
-        finally:
             con.close()
+        except sqlite3.Error:
+            pass
     if safe or demoted:
         print(json.dumps({"image_proof": {"safe": safe, "demoted": demoted}}, indent=1),
               flush=True)

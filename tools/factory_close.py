@@ -480,8 +480,8 @@ def _seen_load(unit: str, recipe: str) -> set[str]:
     written back in one batch at the end, so the hot loop never touches the database.
     """
     try:
-        con = sqlite3.connect(DB, timeout=20)
-        con.execute(VARIANT_SCHEMA)
+        import factory_db as FDB  # noqa: PLC0415
+        con = FDB.connect()
         rows = con.execute("SELECT sha1 FROM unit_variant_seen WHERE unit=? AND recipe=?",
                            (unit, recipe)).fetchall()
         con.close()
@@ -494,8 +494,8 @@ def _seen_save(unit: str, recipe: str, shas: list[str]) -> None:
     if not shas:
         return
     try:
-        con = sqlite3.connect(DB, timeout=20)
-        con.execute(VARIANT_SCHEMA)
+        import factory_db as FDB  # noqa: PLC0415
+        con = FDB.connect()
         now = time.time()
         con.executemany(
             "INSERT OR IGNORE INTO unit_variant_seen(unit, sha1, recipe, ts) VALUES (?,?,?,?)",
