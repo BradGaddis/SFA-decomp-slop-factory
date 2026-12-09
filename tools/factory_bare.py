@@ -216,7 +216,15 @@ def reclassify(dry_run: bool = False) -> dict:
     except sqlite3.OperationalError as exc:
         return {"error": f"database busy: {exc}", "checked": 0, "moved": [], "kept": 0}
     moved = []
+    dropped = []
     for unit, reason, src, compiler, flags in rows:
+        st = con.execute("SELECT status FROM unit WHERE module||':'||name=?", (unit,)).fetchone()
+        if st and st[0] == "matched":
+            # Already in the tree: a queue row for it is stale, not evidence.
+            dropped.append(unit)
+            if not dry_run:
+                con.execute("DELETE FROM installable_handoff WHERE unit=?", (unit,))
+            continue
         if (reason or "").startswith("bare-exact"):
             continue
         moved.append(unit)
@@ -232,7 +240,8 @@ def reclassify(dry_run: bool = False) -> dict:
     if not dry_run:
         con.commit()
     con.close()
-    return {"checked": len(rows), "moved": moved, "kept": len(rows) - len(moved)}
+    return {"checked": len(rows), "moved": moved, "dropped_matched": dropped,
+            "kept": len(rows) - len(moved) - len(dropped)}
 
 
 def one(unit: str, src: str, compiler: str | None, flags, dry_run: bool) -> dict:
