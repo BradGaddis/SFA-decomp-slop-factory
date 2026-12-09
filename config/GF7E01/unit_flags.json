@@ -7190,6 +7190,9 @@
   "on"
  ],
  "auto_fn_800C4C74_text": [
+  "-O4,p",
+  "-opt",
+  "nodeadstore",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37546,6 +37549,9 @@
   "on"
  ],
  "main:auto_fn_800C4C74_text": [
+  "-O4,p",
+  "-opt",
+  "nodeadstore",
   "-Cpp_exceptions",
   "on"
  ],
