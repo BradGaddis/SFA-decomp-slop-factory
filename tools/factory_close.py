@@ -156,6 +156,21 @@ def _bodies(con, unit: str) -> list[dict]:
         out.append({"src": str(p), "compiler": compiler, "flags": flags,
                     "post": post, "size_equal": se, "seq_exact": seq,
                     "folded_exact": fold, "installable": inst, "sha1": sha1})
+    # Bodies that `body_measure` already judged EXACT with a no-op post but that the candidate
+    # table does not name: the factory measured them and lost the path. They are the closest
+    # thing to a close the unit owns, so resolve the sha back to a file and try them too.
+    exact = con.execute(
+        "SELECT sha1, compiler, flags FROM body_measure WHERE unit=? AND post='true' "
+        "AND size_equal=1 AND seq_exact>=99.9 AND folded_exact>=99.9 "
+        "ORDER BY ts DESC LIMIT 6", (unit,)).fetchall()
+    for sha1, compiler, flags in exact:
+        if not sha1 or sha1 in seen:
+            continue
+        p = CS._climb_glob(sha1)
+        if p and Path(p).is_file():
+            seen.add(sha1)
+            out.append({"src": str(p), "compiler": compiler, "flags": flags,
+                        "post": "true", "sha1": sha1, "exact_measure": True})
     module, _, name = unit.partition(":")
     for ext in (".c", ".cp"):
         p = ROOT / "src" / "GF7E01" / ("" if module in ("main", "") else module) / f"{name}{ext}"
