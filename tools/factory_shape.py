@@ -295,7 +295,7 @@ def _record(wave: str, unit: str, stage: str, src: str, row: dict, cost: float) 
 
 
 def search(unit: str, src: str, compiler: str | None, flags, max_trials: int = 24,
-           wave: str = "factory_shape") -> dict:
+           wave: str = "factory_shape", proof: bool = True) -> dict:
     with quiet_measurement():
         return _search(unit, src, compiler, flags, max_trials, wave, proof)
 

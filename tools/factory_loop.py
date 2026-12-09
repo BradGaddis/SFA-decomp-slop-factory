@@ -476,6 +476,18 @@ def corpus_gap(con: sqlite3.Connection) -> dict:
     return {"matched": matched, "indexed": indexed, "gap": max(0, matched - indexed)}
 
 
+
+def _crash_retry(a, index: int, limit: int = 2) -> bool:
+    """Allow a small number of pass retries for a dead worker layer."""
+    seen = getattr(a, "_crash_retries", 0)
+    if seen >= limit:
+        return False
+    try:
+        a._crash_retries = seen + 1
+    except Exception:  # noqa: BLE001 - Namespace should accept it
+        return False
+    return True
+
 def close_pass(index: int, a) -> dict:
     """Spend a fixed slice on CLOSING each of a few units before moving on.
 
@@ -1987,6 +1999,21 @@ def main(argv: list[str]) -> int:
                 # inside the same campaign hid the point at which diagnosis was required.
                 # One stop row carries every gate signal so the next repair does not need log
                 # archaeology.  Lever spend is diagnostic only (2026-11-28 requirement).
+                # A PASS THAT WORKED NO UNIT CRASHED, IT DID NOT EXHAUST ANYTHING.
+                # autoF9_124854 selected 50 units, compiled 0 and reported same=0: the child's
+                # forkserver died with BrokenPipeError, and the dry-pass ladder then declared
+                # the campaign exhausted. Retry a crashed pass instead of stopping.
+                if row.get("selected") and int(row.get("compiles") or 0) == 0 \
+                        and int(prog.get("same") or 0) == 0 \
+                        and not prog.get("gains") and _crash_retry(a, index):
+                    print(json.dumps({"pass_crashed": True, "pass": index,
+                                      "wave": row["wave"],
+                                      "reason": "selected units but compiled nothing and "
+                                                "saw no rows: the worker layer died"},
+                                     indent=1), flush=True)
+                    beat("retrying", index, row["wave"], "worker layer died; retrying pass")
+                    continue
+
                 # CLOSE FIRST. A pass that leaves its units merely improved is not the goal;
                 # spend a fixed slice per unit trying to finish it, then move on.
                 closing = close_pass(index, a)
