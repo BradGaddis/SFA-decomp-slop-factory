@@ -4738,8 +4738,15 @@ def _persist_once(con, wave, out, best, unit, now) -> None:
         # installable rows over open units, 741 of them carrying an explicit chain and 140
         # an empty post (which also resolves to the chain), and NOT ONE with post='true'.
         # So the queue was handing the orchestrator rows it could never install.
-        bare = cand_search.post_is_noop(best.get("post")) or \
-            cand_search.bare_exact(unit, best)
+        # CLASSIFY ONLY - never measure here. `_persist_once` runs INSIDE the pass's write
+        # transaction, and `cand_search.bare_exact` calls `measure`, which compiles and then
+        # writes the object cache and the candidate store. That nested write waits on the lock
+        # the persist transaction itself holds: measured 2026-12-08, the parent sat in
+        # object_cache.put/one/measure/bare_exact while all eight workers blocked on
+        # cand_store._write_with_retry and the pass produced zero compiles in 38 minutes.
+        # A chain row is an adoption until a stage re-measures it outside this transaction
+        # (factory_bare --harvest, factory_shape, or the proof stage).
+        bare = cand_search.post_is_noop(best.get("post"))
         # A BARE-EXACT BODY IS NOT INSTALLABLE UNTIL THE IMAGE PROVES IT.
         # `verdict` reads the object; the install stages the source, rebuilds the module and
         # hashes the DOL/REL, and a body that passes the object predicate can still move the
