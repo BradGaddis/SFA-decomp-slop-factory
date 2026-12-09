@@ -273,6 +273,9 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                 demoted = True
                 continue
             text = Path(body["src"]).read_text()
+            recipe_key = _recipe_key(recipe.get("compiler"), recipe.get("flags"))
+            seen = _seen_load(unit, recipe_key)
+            tried_shas: list[str] = []
             for axis, variants in (("decl", FS._variants(text, 8)),
                                    ("spell", FS._spelling_variants(text, 8)),
                                    ("line", _line_variants(text, 8)),
@@ -284,6 +287,12 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                 chunk: list[tuple[str, object, object]] = []
                 chunk_paths: list[str] = []
                 for body_text in variants:
+                    import hashlib as _hl  # noqa: PLC0415
+                    body_sha = _hl.sha1(body_text.encode("utf-8")).hexdigest()
+                    if body_sha in seen:
+                        continue
+                    seen.add(body_sha)
+                    tried_shas.append(body_sha)
                     p = OUT / f"{stem}.{axis}{trials + len(chunk):03d}.c"
                     p.write_text(body_text)
                     chunk.append((str(p), recipe["compiler"], recipe["flags"]))
@@ -322,6 +331,7 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                             else:
                                 demoted = True
                             break
+                _seen_save(unit, recipe_key, tried_shas)
                 if closed:
                     break
             if closed:
@@ -450,6 +460,50 @@ def _measure_many(unit: str, jobs: list[tuple[str, object, object]], workers: in
     with ThreadPoolExecutor(max_workers=min(workers, len(jobs))) as pool:
         futures = [pool.submit(_measure_cached, unit, s, c, f) for s, c, f in jobs]
         return [fut.result() for fut in futures]
+
+
+VARIANT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS unit_variant_seen(
+  unit TEXT, sha1 TEXT, recipe TEXT, ts REAL, PRIMARY KEY(unit, sha1, recipe))
+"""
+
+
+def _recipe_key(compiler, flags) -> str:
+    return f"{compiler or ''}|{' '.join(FS._norm_flags(flags))}"
+
+
+def _seen_load(unit: str, recipe: str) -> set[str]:
+    """Variant hashes this unit already compiled under this recipe.
+
+    A pass regenerates the same declaration/spelling/line variants every time, so pass 2+ was
+    paying to recompile bodies whose verdict was already known. Loaded per unit (one query) and
+    written back in one batch at the end, so the hot loop never touches the database.
+    """
+    try:
+        con = sqlite3.connect(DB, timeout=20)
+        con.execute(VARIANT_SCHEMA)
+        rows = con.execute("SELECT sha1 FROM unit_variant_seen WHERE unit=? AND recipe=?",
+                           (unit, recipe)).fetchall()
+        con.close()
+        return {r[0] for r in rows}
+    except sqlite3.Error:
+        return set()
+
+
+def _seen_save(unit: str, recipe: str, shas: list[str]) -> None:
+    if not shas:
+        return
+    try:
+        con = sqlite3.connect(DB, timeout=20)
+        con.execute(VARIANT_SCHEMA)
+        now = time.time()
+        con.executemany(
+            "INSERT OR IGNORE INTO unit_variant_seen(unit, sha1, recipe, ts) VALUES (?,?,?,?)",
+            [(unit, sha, recipe, now) for sha in shas])
+        con.commit()
+        con.close()
+    except sqlite3.Error:
+        pass
 
 
 def _prove(unit: str, src: str, recipe: dict) -> bool:

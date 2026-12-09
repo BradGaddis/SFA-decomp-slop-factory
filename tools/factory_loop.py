@@ -494,17 +494,36 @@ def close_pass(index: int, a) -> dict:
     import factory_close as FC  # noqa: PLC0415
     units = max(1, int(getattr(a, "close_units", 4) or 4))
     budget = float(getattr(a, "close_seconds", 60.0) or 60.0)
+    band = int(getattr(a, "close_band", 25) or 0)
     con = _con()
     try:
-        rows = [r[0] for r in con.execute("SELECT module || ':' || name FROM unit "
-                                          "WHERE status='asm'")]
+        rows = con.execute(
+            "SELECT u.module || ':' || u.name, COALESCE(pa.differing, 9999) "
+            "FROM unit u LEFT JOIN provenance_audit pa "
+            "  ON pa.unit = u.module || ':' || u.name WHERE u.status='asm'").fetchall()
     except sqlite3.Error:
         rows = []
     finally:
         con.close()
     if not rows:
         return {"tried": 0, "closed": [], "cost_s": 0.0}
-    _random.Random(1000 + index).shuffle(rows)
+    # THE BAND. Every close this session came from a body within a couple of dozen words of
+    # retail, and only ~216 of 1,697 open units are in the 1-25 band: a uniform shuffle spends
+    # most of the close budget on units that cannot close this pass. Draw from the band first
+    # and widen only when it cannot fill the pass.
+    def _pick(max_gap: int) -> list[str]:
+        pool = [u for u, d in rows if max_gap <= 0 or d <= max_gap]
+        _random.Random(1000 + index).shuffle(pool)
+        return pool
+    if band <= 0:
+        rows_sel = _pick(0)
+    else:
+        rows_sel = _pick(band)
+        if len(rows_sel) < units:
+            rows_sel += [u for u in _pick(100) if u not in set(rows_sel)][:units * 4]
+        if len(rows_sel) < units:
+            rows_sel += [u for u in _pick(0) if u not in set(rows_sel)]
+    rows = rows_sel
     closed, tried, cost = [], 0, 0.0
     for unit in rows[:units]:
         beat("closing", index, "", f"{unit}: {int(budget)} s to close")
@@ -1808,6 +1827,9 @@ def main(argv: list[str]) -> int:
                     help="after each pass, spend --close-seconds on CLOSING each of "
                          "--close-units shuffled units instead of only improving them")
     ap.add_argument("--no-close", dest="close", action="store_false")
+    ap.add_argument("--close-band", type=int, default=25,
+                    help="draw close targets from units within N differing words of retail "
+                         "(the band every close has come from); 0 = the whole open corpus")
     ap.add_argument("--close-units", type=int, default=4)
     ap.add_argument("--close-seconds", type=float, default=60.0)
     ap.add_argument("--proof", dest="proof", action="store_true", default=True,
