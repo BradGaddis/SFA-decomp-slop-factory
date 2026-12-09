@@ -37,6 +37,7 @@ import contextlib
 import json
 import os as _os
 import random
+import re
 import sqlite3
 import sys
 import time
@@ -94,6 +95,46 @@ def _better(new: dict, old: dict | None) -> bool:
     key = lambda r: (int(bool(r.get("size_equal"))), r.get("seq_exact") or 0.0,
                      r.get("folded_exact") or 0.0)  # noqa: E731
     return key(new) > key(old)
+
+
+
+def _line_variants(text: str, cap: int):
+    """Semantics-preserving rephrasings of ONE line at a time.
+
+    These are the single-word residuals the lanes fix by hand once the whole-body levers are
+    spent: a commutative operand order that changes which register is the destination, a
+    comparison written as `x != 0` vs `x`, a literal in decimal vs hex. Each edit is applied
+    alone, so a winning body differs from the base by one readable line.
+    """
+    out = []
+    lines = text.splitlines()
+    hex_to_dec = lambda m: str(int(m.group(0), 16))  # noqa: E731
+    for i, line in enumerate(lines):
+        if line.strip().startswith("#") or ";" not in line:
+            continue
+        cands = []
+        # Commutative operand order: `a + b` -> `b + a` (same for * & | ^).
+        m = re.search(r"(-?\w+(?:\([^)]*\))?)\s*([+*&|^])\s*(-?\w+(?:\([^)]*\))?)", line)
+        if m:
+            cands.append(line[:m.start()] + f"{m.group(3)} {m.group(2)} {m.group(1)}"
+                         + line[m.end():])
+        # `x != 0` <-> `x`, `x == 0` <-> `!x`.
+        if re.search(r"!=\s*0\b", line):
+            cands.append(re.sub(r"!=\s*0\b", "", line).replace("( )", "").replace("()", ""))
+        if re.search(r"==\s*0\b", line):
+            cands.append(re.sub(r"(\w[\w\[\].>-]*)\s*==\s*0\b", r"!\1", line))
+        # Integer literal spelling.
+        if re.search(r"\b0[xX][0-9a-fA-F]+\b", line):
+            cands.append(re.sub(r"\b0[xX][0-9a-fA-F]+\b", hex_to_dec, line))
+        for c in cands:
+            if c == line:
+                continue
+            v = lines[:]
+            v[i] = c
+            out.append("\n".join(v) + "\n")
+            if len(out) >= cap:
+                return out
+    return out[:cap]
 
 
 def _bodies(con, unit: str) -> list[dict]:
@@ -185,6 +226,7 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
             text = Path(body["src"]).read_text()
             for axis, variants in (("decl", FS._variants(text, 8)),
                                    ("spell", FS._spelling_variants(text, 8)),
+                                   ("line", _line_variants(text, 8)),
                                    ("stmt", FS._statement_variants(text, 4))):
                 if time.time() - t0 > budget_s:
                     break
