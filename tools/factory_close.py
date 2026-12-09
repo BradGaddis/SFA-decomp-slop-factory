@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import glob
 import json
 import os as _os
 import random
@@ -137,8 +138,36 @@ def _line_variants(text: str, cap: int):
     return out[:cap]
 
 
+def _find_body(module: str, sha1: str) -> Path | None:
+    """Locate a body by sha prefix with a SHALLOW glob.
+
+    `cand_search._climb_glob` walks the whole scratch tree and was measured to run past 120 s
+    on this checkout, which silently ate the close budget. Bodies live at
+    scratch/cand/<wave>/<module>/<sha12>.c and scratch/granular/<module>/*<sha12>*, so look
+    there first and verify the prefix against the file's own digest.
+    """
+    import hashlib  # noqa: PLC0415
+    prefix = sha1[:12]
+    mod = module if module not in ("main", "") else "main"
+    patterns = [ROOT / "scratch" / "cand" / "*" / mod / f"{prefix}*",
+                ROOT / "scratch" / "granular" / mod / f"*{prefix}*",
+                ROOT / "scratch" / "cand" / "*" / mod / f"*{prefix}*"]
+    for pat in patterns:
+        for cand in sorted(glob.glob(str(pat)))[:6]:
+            fp = Path(cand)
+            if not fp.is_file():
+                continue
+            try:
+                if hashlib.sha1(fp.read_bytes()).hexdigest().startswith(prefix[:8]):
+                    return fp
+            except OSError:
+                continue
+    return None
+
+
 def _bodies(con, unit: str) -> list[dict]:
     """Every distinct body the unit owns, newest first, plus its committed source."""
+    module, _, name = unit.partition(":")
     rows = con.execute(
         "SELECT path, compiler, flags, post, size_equal, seq_exact, folded_exact, installable, "
         "sha1 FROM candidate WHERE unit=? AND path IS NOT NULL ORDER BY ts DESC",
@@ -166,12 +195,11 @@ def _bodies(con, unit: str) -> list[dict]:
     for sha1, compiler, flags in exact:
         if not sha1 or sha1 in seen:
             continue
-        p = CS._climb_glob(sha1)
-        if p and Path(p).is_file():
+        p = _find_body(module, sha1)
+        if p:
             seen.add(sha1)
             out.append({"src": str(p), "compiler": compiler, "flags": flags,
                         "post": "true", "sha1": sha1, "exact_measure": True})
-    module, _, name = unit.partition(":")
     for ext in (".c", ".cp"):
         p = ROOT / "src" / "GF7E01" / ("" if module in ("main", "") else module) / f"{name}{ext}"
         if p.is_file():
@@ -287,7 +315,8 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                      (best or {}).get("sha1") or "",
                      (best_recipe or {}).get("compiler") or "",
                      " ".join(FS._norm_flags((best_recipe or {}).get("flags"))),
-                     "spent: " + ",".join(axes)))
+                     ("spent: " + ",".join(axes) + " | " +
+                      "; ".join((best or {}).get("not_installable") or [])[:220])))
                 con.commit()
             except sqlite3.Error:
                 pass
