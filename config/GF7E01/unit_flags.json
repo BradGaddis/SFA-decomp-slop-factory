@@ -31408,7 +31408,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m8:fn_11_8B44": [
   "-O4,p",
@@ -49006,5 +49008,14 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "fn_11_8868": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
