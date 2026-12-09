@@ -341,6 +341,20 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                 if _os.environ.get("SFA_CLOSE_DEBUG"):
                     print(f"piece: {unit}: {type(exc).__name__}: {exc}", flush=True)
         cost = round(time.time() - t0, 1)
+        # Attach any runtime evidence a probe recorded: an argument's format string or a
+        # struct dump is the one thing the bytes cannot show, and it is what a lane needs to
+        # finish an interface residual this stage could not.
+        runtime_note = ""
+        try:
+            import factory_runtime as FR  # noqa: PLC0415
+            ev = FR.evidence(unit)
+            if ev:
+                for slot, key in (("r3", "r3_mem"), ("r4", "r4_mem")):
+                    text = (ev.get(key) or "")
+                    if "|" in text:
+                        runtime_note += f" runtime {slot}='{text.split('|')[1][:40]}'"
+        except Exception:  # noqa: BLE001 - evidence is optional
+            runtime_note = ""
         if not closed and best_src:
             # Keep the improvement, but as a BARE row: the next pass must not inherit a chain's
             # score. The wall row says which axes were spent, so a lane or a later pass does
@@ -358,7 +372,8 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                      (best or {}).get("sha1") or "",
                      (best_recipe or {}).get("compiler") or "",
                      " ".join(FS._norm_flags((best_recipe or {}).get("flags"))),
-                     ("spent: " + ",".join(axes) + " | " +
+                     ("spent: " + ",".join(axes) +
+                      (" |" + runtime_note if runtime_note else "") + " | " +
                       "; ".join((best or {}).get("not_installable") or [])[:220])))
                 con.commit()
             except sqlite3.Error:
