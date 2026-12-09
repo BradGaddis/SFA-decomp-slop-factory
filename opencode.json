@@ -8,6 +8,17 @@
           "/usr/bin/python3",
           "/var/home/brad/Projects/starfox-decomp-v5/tools/mcp/server.py"
         ]
+      },
+      "dolphin": {
+        "type": "local",
+        "command": [
+          "python3",
+          "/var/home/brad/Projects/starfox-decomp-v5/tools/third_party/dolphin_debugger_mcp/server.py"
+        ],
+        "environment": {
+          "DOLPHIN_GAMEID": "GF7E01",
+          "DOLPHIN_REPO_ROOT": "/var/home/brad/Projects/starfox-decomp-v5"
+        }
       }
     }
   }

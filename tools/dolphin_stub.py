@@ -146,7 +146,10 @@ def main(argv: list[str]) -> int:
     user_dir.mkdir(parents=True, exist_ok=True)
     write_config(user_dir, a.port)
     cmd = launcher + [exe] if launcher else []
-    cmd = (launcher if launcher else [exe]) + ["-u", str(user_dir), "-b", "-e", str(game)]
+    # No `-b`: batch mode makes Dolphin try to exit when the stub freezes the CPU at boot, and
+    # the shutdown path puts a modal "Cancel emulation" dialog on screen that never resolves.
+    # A normal window that boots the game and freezes in __start is exactly what the stub wants.
+    cmd = (launcher if launcher else [exe]) + ["-u", str(user_dir), "-e", str(game)]
     log = ROOT / "build" / "scratch" / "dolphin_stub.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     sink = log.open("w")
