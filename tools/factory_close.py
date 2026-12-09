@@ -250,7 +250,10 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
         best_recipe = None
         closed = False
         demoted = False
-        for body in bodies:
+        # Scan only the newest few bodies: the close budget belongs to the levers, not to
+        # re-measuring a hundred historical bodies (measured: 262 trials on m4:fn_8_D61C
+        # with the whole 90 s eaten before the piece lever could run).
+        for body in bodies[:6]:
             if time.time() - t0 > budget_s:
                 break
             recipe = {"compiler": body.get("compiler"), "flags": body.get("flags")}
@@ -297,6 +300,46 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                     break
             if closed:
                 break
+        # THE PIECE LEVER: where does a better LINE come from?
+        # ~266k bodies already measured; two near bodies of one unit often differ from retail
+        # in DIFFERENT words, so the line that reproduces retail's word is usually sitting in
+        # another measured body. body_try_piece maps the base's lines to retail's words, finds
+        # donor lines that emit retail's word, and compiles the replacements. Measured with
+        # post='true' here, because a close must survive a no-op post.
+        if not closed and best_src and time.time() - t0 < budget_s - 10:
+            try:
+                import body_try_piece as BP  # noqa: PLC0415
+                plan = BP.analyse(unit, best_src, 4)
+                glob = BP.glob_plan(unit, plan) if isinstance(plan, dict) else None
+                slots = glob if isinstance(glob, list) else (plan.get("plan") if isinstance(
+                    plan, dict) else [])
+                if _os.environ.get("SFA_CLOSE_DEBUG"):
+                    print(f"piece: {unit}: plan slots={len(slots) if slots else 0}", flush=True)
+                if slots and time.time() - t0 < budget_s - 5:
+                    axes.append("piece")
+                    att = BP.try_plan(unit, slots, 5, best_recipe.get("compiler"),
+                                      FS._norm_flags(best_recipe.get("flags")), "true")
+                    for res in (att.get("results") or []):
+                        if time.time() - t0 > budget_s:
+                            break
+                        src2 = res.get("source")
+                        if not src2 or not Path(src2).is_file():
+                            continue
+                        trials += 1
+                        got = _measure(unit, src2, best_recipe.get("compiler"),
+                                       best_recipe.get("flags"))
+                        if _better(got, best):
+                            best, best_src = got, src2
+                        if got.get("installable"):
+                            if _prove(unit, src2, best_recipe):
+                                closed = True
+                                best_src, best = src2, got
+                            else:
+                                demoted = True
+                            break
+            except Exception as exc:  # noqa: BLE001 - a piece plan must never end the attempt
+                if _os.environ.get("SFA_CLOSE_DEBUG"):
+                    print(f"piece: {unit}: {type(exc).__name__}: {exc}", flush=True)
         cost = round(time.time() - t0, 1)
         if not closed and best_src:
             # Keep the improvement, but as a BARE row: the next pass must not inherit a chain's
