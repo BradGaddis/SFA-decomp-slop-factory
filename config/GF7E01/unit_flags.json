@@ -48881,5 +48881,15 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "main:fn_8017E630": [
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8017E630": [
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
