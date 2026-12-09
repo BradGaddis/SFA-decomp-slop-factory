@@ -1134,7 +1134,8 @@ def _completed(con, now: float, limit: int = 5000) -> list[dict]:
     found 1. Filter them where the claim is presented, cached by path.
     """
     rows = _rows(con, """
-        SELECT c.unit, c.sha1, c.wave, c.source_kind, c.ts, u.text_size, c.path
+        SELECT c.unit, c.sha1, c.wave, c.source_kind, c.ts, u.text_size, c.path, c.post,
+               (SELECT h.reason FROM installable_handoff h WHERE h.unit=c.unit) handoff_reason
         FROM candidate c
         JOIN unit u ON u.module=c.module AND u.name=c.name
         WHERE c.installable=1 AND u.status!='matched'
@@ -1151,9 +1152,23 @@ def _completed(con, now: float, limit: int = 5000) -> list[dict]:
         kind = (row.get("source_kind") or "").strip()
         source = kind if kind and kind not in ("stored", "prior-wave", "twin") \
             else (row.get("wave") or kind)
+        # `installable=1` is the OLD predicate: it was measured through the cell's fixer
+        # chain. Only a body that survived post='true' AND an image proof is installable, and
+        # the dashboard must say so or the operator goes looking for 500 closes that do not
+        # exist. Measured 2026-12-08: 567 open units carried installable=1, every one chain-
+        # or empty-post, none post='true'.
+        post = (row.get("post") or "").strip().lower()
+        reason = (row.get("handoff_reason") or "").strip()
+        if reason.startswith("bare-exact"):
+            klass = "image-proven"
+        elif post == "true":
+            klass = "bare-unproven"
+        else:
+            klass = "adoption"
         out.append({"unit": unit, "sha1": row.get("sha1"),
                     "bytes": row.get("text_size"),
                     "source": source, "wave": row.get("wave"),
+                    "provenance_class": klass,
                     "age_s": _ago(row.get("ts"), now)})
         if len(out) >= limit:
             break
@@ -1825,20 +1840,36 @@ def render_all(snap: dict, width: int = 180, height: int = 50,
     done_rows = snap.get("completed") or []
     if show_complete:
         drows = []
+        proven = unproven = adoption = 0
+        shown = []
         for row in done_rows:
+            cls = row.get("provenance_class") or "adoption"
+            if cls == "image-proven":
+                proven += 1
+            elif cls == "bare-unproven":
+                unproven += 1
+            else:
+                adoption += 1
+                continue          # a chain-backed body is not work in hand
+            shown.append(row)
+        for row in shown:
             age = row.get("age_s")
             drows.append([str(row.get("unit") or "?"),
                           f"{int(row['bytes']):,}" if row.get("bytes") else "?",
                           str(row.get("source") or "?")[:38],
                           f"{age if age is not None else '?'}s"])
-        out += _table(f"100% BODIES  not installed  ({len(done_rows)})",
+        out += _table(f"100% BODIES  proven ({proven})  unproven ({unproven})  "
+                      f"adoption, excluded ({adoption})",
                       ["UNIT", "BYTES", "SOURCE", "AGE"],
                       drows, [44, 9, 40, 8], inner_w, None,
                       "no uninstalled exact body")
+        out += _panel("", [(f"{adoption} chain-backed body(s) are NOT installable: they "
+                            "need post='true' and an image proof. See the wall table "
+                            "(class adoption-only).", "dim")], inner_w)
     else:
         out += _panel("100% BODIES [collapsed]",
-                      [(f"{len(done_rows)} exact body(s) waiting; press c to show",
-                        "dim")], inner_w)
+                      [(f"{len(done_rows)} body(s) carry the old installable flag; press c "
+                        "to see which are image-proven", "dim")], inner_w)
     def work_table(kind: str, label: str, available: int) -> list:
         rows = []
         styles = []

@@ -198,6 +198,43 @@ def _harvest(limit: int, dry_run: bool, proof: bool = True) -> dict:
             "wrote": 0 if dry_run else len(exact) - len(demoted)}
 
 
+def reclassify(dry_run: bool = False) -> dict:
+    """Move every unprovable hand-off row out of the landing queue.
+
+    `installable_handoff` was fed by the old predicate, so it contains rows whose body was
+    measured through a fixer chain (reason 'installable') or is an asm transcription
+    ('unproven-asm'). The lander refuses all of them. They belong in source_wall_handoff as
+    evidence, not in a queue the orchestrator reads as work it can install. Rows with
+    reason containing 'image' have passed the proof stage and are left alone.
+    """
+    # Fail fast: this runs next to a live factory pass, and a 120 s busy-wait only makes the
+    # operator think the tool hung. The caller retries.
+    try:
+        con = sqlite3.connect(DB, timeout=10)
+        rows = con.execute("SELECT unit, reason, src, compiler, flags FROM installable_handoff"
+                           ).fetchall()
+    except sqlite3.OperationalError as exc:
+        return {"error": f"database busy: {exc}", "checked": 0, "moved": [], "kept": 0}
+    moved = []
+    for unit, reason, src, compiler, flags in rows:
+        if (reason or "").startswith("bare-exact"):
+            continue
+        moved.append(unit)
+        if dry_run:
+            continue
+        con.execute("DELETE FROM installable_handoff WHERE unit=?", (unit,))
+        con.execute(
+            "INSERT OR REPLACE INTO source_wall_handoff(unit, wall_class, wave, ts, seq_exact, "
+            "residual_blocks, built_sha1, compiler, flags, lever) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (unit, "adoption-only" if reason == "installable" else (reason or "unproven"),
+             "factory", time.time(), None, None, "", compiler or "", flags or "",
+             "not image-proven; keep working"))
+    if not dry_run:
+        con.commit()
+    con.close()
+    return {"checked": len(rows), "moved": moved, "kept": len(rows) - len(moved)}
+
+
 def one(unit: str, src: str, compiler: str | None, flags, dry_run: bool) -> dict:
     got = _verify(unit, src, compiler, _flags({"flags": flags}))
     if not got["ok"]:
@@ -213,6 +250,8 @@ def one(unit: str, src: str, compiler: str | None, flags, dry_run: bool) -> dict
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--harvest", action="store_true")
+    ap.add_argument("--reclassify", action="store_true",
+                    help="move unprovable hand-off rows to the wall table")
     ap.add_argument("--unit")
     ap.add_argument("--src")
     ap.add_argument("--compiler")
@@ -223,6 +262,9 @@ def main(argv: list[str]) -> int:
                     help="prove the image before queueing a body (default)")
     ap.add_argument("--no-proof", dest="proof", action="store_false")
     a = ap.parse_args(argv)
+    if a.reclassify:
+        print(json.dumps(reclassify(a.dry_run), indent=1))
+        return 0
     if a.harvest:
         out = harvest(a.limit, a.dry_run, proof=a.proof)
         print(json.dumps({"checked": out["checked"], "wrote": out["wrote"],
