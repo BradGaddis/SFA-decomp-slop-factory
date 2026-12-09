@@ -138,6 +138,43 @@ def handoff(unit: str, src: str, compiler, flags, folded, detail: str) -> dict:
     return {"unit": unit, "ok": False, "safe": False, "demoted": demoted}
 
 
+def handoff_many(rows: list[dict]) -> dict:
+    """Prove a BATCH with one build, then queue or demote per row.
+
+    The proof is a full rebuild of the shared module, ~70-140 s under the build lock. Proving
+    one row at a time paid that cost per unit; `link_screen.screen_batch` proves the whole batch
+    in one build and only falls back to per-row when the batch fails to hash, which is also
+    what names the culprit. Measured 2026-12-08: the lander spends 137 s proving four rows
+    together versus the same 137 s per single row.
+    """
+    rows = [r for r in rows if r.get("unit") and r.get("src")]
+    if not rows:
+        return {"safe": [], "demoted": []}
+    proof = prove(rows)
+    safe, demoted = [], []
+    for row in rows:
+        unit = _key(row)
+        if unit in proof["safe"]:
+            con = sqlite3.connect(DB, timeout=120)
+            try:
+                con.execute(
+                    "INSERT OR REPLACE INTO installable_handoff(unit, ts, reason, detail, src, "
+                    "compiler, flags, folded) VALUES (?,?,?,?,?,?,?,?)",
+                    (unit, time.time(), "bare-exact+image",
+                     "batch proof: " + (proof.get("note") or "")[:200],
+                     str(Path(row["src"]).resolve().relative_to(ROOT))
+                     if Path(row["src"]).is_absolute() else str(row["src"]),
+                     row.get("compiler") or "",
+                     " ".join(row.get("flags") or []), row.get("folded")))
+                con.commit()
+            finally:
+                con.close()
+            safe.append(unit)
+        else:
+            demoted.append(demote(unit, proof.get("note") or "image hash moved"))
+    return {"safe": safe, "demoted": demoted, "note": proof.get("note")}
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--unit", required=True)

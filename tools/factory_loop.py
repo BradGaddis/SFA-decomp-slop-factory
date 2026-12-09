@@ -550,23 +550,25 @@ def proof_pass(index: int, a) -> dict:
     finally:
         con.close()
     safe, demoted = [], []
-    for unit, src, compiler, flags in rows:
-        beat("image_proof", index, "", f"{unit}: staging and hashing the image")
+    if rows:
+        beat("image_proof", index, "", f"batch of {len(rows)}: one build proves them all")
+        batch = [{"unit": u, "src": s, "compiler": c, "flags": (f or []) if not isinstance(f, str)
+                  else __import__("json").loads(f) if f.strip().startswith("[") else f.split(),
+                  "post": "true"} for u, s, c, f in rows]
         try:
-            got = FP.handoff(unit, src, compiler, flags, None, "factory pass image proof")
+            got = FP.handoff_many(batch)
+            safe = got.get("safe") or []
+            demoted = [d.get("unit") if isinstance(d, dict) else d
+                       for d in (got.get("demoted") or [])]
         except Exception as exc:  # noqa: BLE001 - a proof must never stop the loop
-            print(json.dumps({"proof_error": f"{unit}: {type(exc).__name__}: {exc}"}),
-                  flush=True)
-            continue
-        (safe if got.get("ok") else demoted).append(unit)
+            print(json.dumps({"proof_error": f"{type(exc).__name__}: {exc}"}), flush=True)
         con = _con()
         try:
-            if got.get("ok"):
+            for unit in safe:
                 con.execute("DELETE FROM candidate_proof_pending WHERE unit=?", (unit,))
-            else:
+            for unit in demoted:
                 con.execute("UPDATE candidate_proof_pending SET tried=tried+1, note=?, ts=? "
-                            "WHERE unit=?", ((got.get("demoted") or {}).get("why")
-                                             or "image hash moved", time.time(), unit))
+                            "WHERE unit=?", ("image hash moved", time.time(), unit))
             con.commit()
         finally:
             con.close()

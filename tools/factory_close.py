@@ -75,7 +75,10 @@ def quiet_measurement():
 
 
 def _measure(unit: str, src: str, compiler, flags) -> dict:
-    if any(g.exists() for g in FS.GATE_FILES) and not FS.wait_for_gate(120):
+    # A close budget is tens of seconds; waiting two minutes for a landing window inside one
+    # trial is how a 40 s budget turned into a 145 s wall clock (measured m4:fn_8_D61C). Wait
+    # briefly, then report gated so the caller aborts the unit and comes back after the drain.
+    if any(g.exists() for g in FS.GATE_FILES) and not FS.wait_for_gate(20):
         return {"built": False, "installable": False, "gated": True}
     out = prepare_candidate(unit, src, compiler, FS._norm_flags(flags), "true")
     if not out.get("built"):
@@ -278,24 +281,47 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
                     break
                 if axis not in axes:
                     axes.append(axis)
+                chunk: list[tuple[str, object, object]] = []
+                chunk_paths: list[str] = []
                 for body_text in variants:
-                    if time.time() - t0 > budget_s:
-                        break
-                    p = OUT / f"{stem}.{axis}{trials:03d}.c"
+                    p = OUT / f"{stem}.{axis}{trials + len(chunk):03d}.c"
                     p.write_text(body_text)
-                    trials += 1
-                    got = _measure(unit, str(p), recipe["compiler"], recipe["flags"])
-                    if got.get("gated"):
+                    chunk.append((str(p), recipe["compiler"], recipe["flags"]))
+                    chunk_paths.append(str(p))
+                    if len(chunk) < 6:
+                        continue
+                    got_list = _measure_many(unit, chunk)
+                    trials += len(chunk)
+                    for path, got in zip(chunk_paths, got_list):
+                        if got.get("gated"):
+                            break
+                        if _better(got, best):
+                            best, best_src, best_recipe = got, path, recipe
+                        if got.get("installable"):
+                            if _prove(unit, path, recipe):
+                                closed = True
+                                best_src, best = path, got
+                            else:
+                                demoted = True
+                            break
+                    chunk, chunk_paths = [], []
+                    if closed or time.time() - t0 > budget_s:
                         break
-                    if _better(got, best):
-                        best, best_src, best_recipe = got, str(p), recipe
-                    if got.get("installable"):
-                        if _prove(unit, str(p), recipe):
-                            closed = True
-                            best_src, best = str(p), got
-                        else:
-                            demoted = True
-                        break
+                if chunk and not closed and time.time() - t0 <= budget_s:
+                    got_list = _measure_many(unit, chunk)
+                    trials += len(chunk)
+                    for path, got in zip(chunk_paths, got_list):
+                        if got.get("gated"):
+                            break
+                        if _better(got, best):
+                            best, best_src, best_recipe = got, path, recipe
+                        if got.get("installable"):
+                            if _prove(unit, path, recipe):
+                                closed = True
+                                best_src, best = path, got
+                            else:
+                                demoted = True
+                            break
                 if closed:
                     break
             if closed:
@@ -385,6 +411,45 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
             "best": {"size_equal": (best or {}).get("size_equal"),
                      "seq": (best or {}).get("seq_exact"),
                      "folded": (best or {}).get("folded_exact")}}
+
+
+# ------------------------------------------------------------------ parallel measurement
+#
+# One compile is 0.2-1.5 s and a 60 s budget spends all of it serially: measured 40-260 trials
+# per unit. The machine has cores idle during that, so a batch of variants is compiled in
+# parallel and the results are consumed IN ORDER (the first exact body still wins, and the
+# improvement ordering is unchanged). prepare_candidate stages each call in its own temp dir,
+# so concurrent calls do not share state; the install lock is still honoured per call.
+_MEASURE_CACHE: dict[tuple, dict] = {}
+
+
+def _cache_key(unit: str, path: str, compiler, flags) -> tuple:
+    try:
+        st = Path(path).stat()
+        stamp = (st.st_size, int(st.st_mtime))
+    except OSError:
+        stamp = (0, 0)
+    return (unit, Path(path).name, stamp, str(compiler),
+            " ".join(FS._norm_flags(flags)))
+
+
+def _measure_cached(unit: str, src: str, compiler, flags) -> dict:
+    key = _cache_key(unit, src, compiler, flags)
+    got = _MEASURE_CACHE.get(key)
+    if got is None:
+        got = _measure(unit, src, compiler, flags)
+        _MEASURE_CACHE[key] = got
+    return got
+
+
+def _measure_many(unit: str, jobs: list[tuple[str, object, object]], workers: int = 6) -> list[dict]:
+    """Compile a batch of (src, compiler, flags) cells concurrently, results in order."""
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+    if len(jobs) <= 1:
+        return [_measure_cached(unit, s, c, f) for s, c, f in jobs]
+    with ThreadPoolExecutor(max_workers=min(workers, len(jobs))) as pool:
+        futures = [pool.submit(_measure_cached, unit, s, c, f) for s, c, f in jobs]
+        return [fut.result() for fut in futures]
 
 
 def _prove(unit: str, src: str, recipe: dict) -> bool:
