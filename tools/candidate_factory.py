@@ -3602,10 +3602,17 @@ def select_units(con: sqlite3.Connection, args) -> list[dict]:
             # the next wave.  auto202_181808 spent two of its 50 slots that way
             # (main:auto_fn_80030144_text, main:auto_fn_8010B99C_text).  17 units are
             # masked; 8 have no installable_handoff row and were the ones re-selected.
-            # Any historical non-asm installable row proves the unit is already solved.
+            # ONLY A BARE-EXACT ROW PROVES A UNIT SOLVED.  `installable` is measured through
+            # the cell's fixer chain, so a historical installable row usually means "a chain
+            # reached the predicate" - an adoption.  Counting those as solved excluded 1,562
+            # of 1,697 open units from every sweep (measured autoF11 pass 8:
+            # installable_excluded=1562, selected=0, "no eligible unit in fresh or cycle
+            # pool").  A bare row (post='true') is the only historical claim worth honouring;
+            # the proof stage owns everything else.
             handed_off |= {r[0] for r in con.execute(
                 "SELECT DISTINCT unit FROM candidate WHERE installable=1 "
-                "AND COALESCE(asm_block,0)=0")}
+                "AND COALESCE(asm_block,0)=0 "
+                "AND LOWER(REPLACE(TRIM(COALESCE(post,'')),' ',''))='true'")}
         except sqlite3.Error:
             handed_off = set()
     out = []
