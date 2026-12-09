@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Try to CLOSE a unit before accepting that it was merely improved.
+
+WHY THIS EXISTS
+---------------
+A pass that improves a body by three words and moves on is not closing anything: the session's
+closes all came from spending a few minutes on ONE unit with the source-shape levers and then
+proving the result.  The factory's sweep optimises a tuple; this stage optimises a finish.
+
+Per unit, in order, until the clock runs out:
+
+  1. every body the unit already owns (all distinct sha1s, newest first) measured with
+     post='true' - a body that is exact but hidden behind a chain row is a close, not work;
+  2. the committed source in src/ if it exists;
+  3. declaration-order permutations (the highest-frequency lever: fn_801FCA0C 21 -> 0 words,
+     fn_15_AE8 464 -> 450, fn_17_6B84 84.6 -> 91.3);
+  4. spelling: signedness/type per declaration, `__restrict` per pointer parameter;
+  5. statement order in the short runs where reordering is legal.
+
+A trial that becomes exact stops the search and goes to the image proof.  Proof SAFE -> queued
+in installable_handoff as a close.  Proof FAILED -> demoted (the body is not installable) and
+the search continues with the remaining budget, because a different body may still prove.
+
+When the budget expires without an exact body, the best improvement is written as a candidate
+row with post='true' (so the next pass starts from the honest score, not the chain's) and the
+unit gets a `close-attempt-exhausted` wall row naming the axes that were spent.
+
+Never installs. Never edits src/. Never runs the shared build except through factory_proof.
+
+    python3 tools/factory_close.py --unit main:fn_X --budget 60
+    python3 tools/factory_close.py --sweep --limit 8 --budget 60 --shuffled
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import json
+import os as _os
+import random
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tools" / "mcp"))
+
+DB = ROOT / "scratch" / "data" / "project.db"
+
+import cand_search as CS  # noqa: E402
+import factory_shape as FS  # noqa: E402
+import unit_sections as US  # noqa: E402
+from handlers.lanes import prepare_candidate  # noqa: E402
+
+OUT = ROOT / "build" / "scratch" / "factory_close"
+
+
+@contextlib.contextmanager
+def quiet_measurement():
+    keys = ("SFA_NO_CAND", "SFA_NO_MEMO", "SFA_NO_RECORD")
+    saved = {k: _os.environ.get(k) for k in keys}
+    for k in keys:
+        _os.environ[k] = "1"
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                _os.environ.pop(k, None)
+            else:
+                _os.environ[k] = v
+
+
+def _measure(unit: str, src: str, compiler, flags) -> dict:
+    if any(g.exists() for g in FS.GATE_FILES) and not FS.wait_for_gate(120):
+        return {"built": False, "installable": False, "gated": True}
+    out = prepare_candidate(unit, src, compiler, FS._norm_flags(flags), "true")
+    if not out.get("built"):
+        return {"built": False, "installable": False,
+                "error": (out.get("error") or "")[:200]}
+    ok, reasons = US.verdict(unit, src, out, "true")
+    return {"built": True, "installable": bool(ok),
+            "size_equal": out.get("size_equal"), "seq_exact": out.get("seq_exact"),
+            "folded_exact": out.get("folded_exact"),
+            "not_installable": reasons[:3]}
+
+
+def _better(new: dict, old: dict | None) -> bool:
+    if not new.get("built"):
+        return False
+    if not old or not old.get("built"):
+        return True
+    key = lambda r: (int(bool(r.get("size_equal"))), r.get("seq_exact") or 0.0,
+                     r.get("folded_exact") or 0.0)  # noqa: E731
+    return key(new) > key(old)
+
+
+def _bodies(con, unit: str) -> list[dict]:
+    """Every distinct body the unit owns, newest first, plus its committed source."""
+    rows = con.execute(
+        "SELECT path, compiler, flags, post, size_equal, seq_exact, folded_exact, installable, "
+        "sha1 FROM candidate WHERE unit=? AND path IS NOT NULL ORDER BY ts DESC",
+        (unit,)).fetchall()
+    seen, out = set(), []
+    for path, compiler, flags, post, se, seq, fold, inst, sha1 in rows:
+        p = Path(path)
+        p = p if p.is_absolute() else ROOT / p
+        if not p.is_file():
+            continue
+        key = sha1 or str(p)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"src": str(p), "compiler": compiler, "flags": flags,
+                    "post": post, "size_equal": se, "seq_exact": seq,
+                    "folded_exact": fold, "installable": inst, "sha1": sha1})
+    module, _, name = unit.partition(":")
+    for ext in (".c", ".cp"):
+        p = ROOT / "src" / "GF7E01" / ("" if module in ("main", "") else module) / f"{name}{ext}"
+        if p.is_file():
+            out.append({"src": str(p), "compiler": None, "flags": None,
+                        "post": (rows[0][3] if rows else ""), "sha1": "src"})
+            break
+    return out
+
+
+def _record(con, wave: str, unit: str, src: str, recipe: dict, row: dict,
+            cost: float, note: str) -> None:
+    module, _, name = unit.partition(":")
+    try:
+        con.execute(
+            "INSERT OR REPLACE INTO candidate(wave, unit, module, name, path, sha1, compiler, "
+            "flags, post, built, size_equal, seq_exact, folded_exact, installable, ts, "
+            "residual_class, next_lever, cost_s) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (wave, unit, module, name, str(Path(src).resolve().relative_to(ROOT))
+             if Path(src).is_absolute() else src,
+             CS._sha(Path(src).read_text()) if Path(src).is_file() else "",
+             recipe.get("compiler"), " ".join(FS._norm_flags(recipe.get("flags"))),
+             "true", 1, 1 if row.get("size_equal") else 0, row.get("seq_exact"),
+             row.get("folded_exact"), 1 if row.get("installable") else 0, time.time(),
+             note[:60], "close-attempt", cost))
+        con.commit()
+    except sqlite3.Error:
+        pass
+
+
+def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -> dict:
+    """Spend up to `budget_s` trying to make this unit a CLOSE. Returns the attempt record."""
+    t0 = time.time()
+    with quiet_measurement():
+        con = sqlite3.connect(DB, timeout=30)
+        con.row_factory = sqlite3.Row
+        try:
+            bodies = _bodies(con, unit)
+        finally:
+            con.close()
+        if not bodies:
+            return {"unit": unit, "closed": False, "why": "no body to work from"}
+        OUT.mkdir(parents=True, exist_ok=True)
+        stem = unit.replace(":", "__")
+        trials = 0
+        axes: list[str] = []
+        best = None
+        best_src = None
+        best_recipe = None
+        closed = False
+        demoted = False
+        for body in bodies:
+            if time.time() - t0 > budget_s:
+                break
+            recipe = {"compiler": body.get("compiler"), "flags": body.get("flags")}
+            row = _measure(unit, body["src"], recipe["compiler"], recipe["flags"])
+            trials += 1
+            axes.append("stored-body")
+            if _better(row, best):
+                best, best_src, best_recipe = row, body["src"], recipe
+            if row.get("installable"):
+                ok = _prove(unit, body["src"], recipe)
+                if ok:
+                    closed = True
+                    break
+                demoted = True
+                continue
+            text = Path(body["src"]).read_text()
+            for axis, variants in (("decl", FS._variants(text, 8)),
+                                   ("spell", FS._spelling_variants(text, 8)),
+                                   ("stmt", FS._statement_variants(text, 4))):
+                if time.time() - t0 > budget_s:
+                    break
+                if axis not in axes:
+                    axes.append(axis)
+                for body_text in variants:
+                    if time.time() - t0 > budget_s:
+                        break
+                    p = OUT / f"{stem}.{axis}{trials:03d}.c"
+                    p.write_text(body_text)
+                    trials += 1
+                    got = _measure(unit, str(p), recipe["compiler"], recipe["flags"])
+                    if got.get("gated"):
+                        break
+                    if _better(got, best):
+                        best, best_src, best_recipe = got, str(p), recipe
+                    if got.get("installable"):
+                        if _prove(unit, str(p), recipe):
+                            closed = True
+                            best_src, best = str(p), got
+                        else:
+                            demoted = True
+                        break
+                if closed:
+                    break
+            if closed:
+                break
+        cost = round(time.time() - t0, 1)
+        if not closed and best_src:
+            # Keep the improvement, but as a BARE row: the next pass must not inherit a chain's
+            # score. The wall row says which axes were spent, so a lane or a later pass does
+            # not repeat them blindly.
+            con = sqlite3.connect(DB, timeout=30)
+            try:
+                _record(con, wave, unit, best_src, best_recipe or {}, best or {}, cost,
+                        "close attempt: " + ",".join(axes))
+                con.execute(
+                    "INSERT OR REPLACE INTO source_wall_handoff(unit, wall_class, wave, ts, "
+                    "seq_exact, residual_blocks, built_sha1, compiler, flags, lever) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (unit, "close-attempt-exhausted", wave, time.time(),
+                     (best or {}).get("seq_exact"), (best or {}).get("residual_blocks"),
+                     (best or {}).get("sha1") or "",
+                     (best_recipe or {}).get("compiler") or "",
+                     " ".join(FS._norm_flags((best_recipe or {}).get("flags"))),
+                     "spent: " + ",".join(axes)))
+                con.commit()
+            except sqlite3.Error:
+                pass
+            finally:
+                con.close()
+    return {"unit": unit, "closed": closed, "demoted": demoted, "trials": trials,
+            "cost_s": cost, "axes": axes,
+            "best": {"size_equal": (best or {}).get("size_equal"),
+                     "seq": (best or {}).get("seq_exact"),
+                     "folded": (best or {}).get("folded_exact")}}
+
+
+def _prove(unit: str, src: str, recipe: dict) -> bool:
+    import factory_proof as FP  # noqa: PLC0415
+    got = FP.handoff(unit, src, recipe.get("compiler"), FS._norm_flags(recipe.get("flags")),
+                     None, "factory_close")
+    return bool(got.get("ok"))
+
+
+def sweep(limit: int, budget_s: float, shuffled: bool, seed: int | None = None) -> dict:
+    con = sqlite3.connect(DB, timeout=60)
+    con.row_factory = sqlite3.Row
+    rows = con.execute(
+        "SELECT module || ':' || name unit FROM unit WHERE status='asm'").fetchall()
+    con.close()
+    units = [r["unit"] for r in rows]
+    if shuffled:
+        rnd = random.Random(seed)
+        rnd.shuffle(units)
+    done = []
+    for unit in units[:limit]:
+        res = close_unit(unit, budget_s)
+        done.append(res)
+        print(json.dumps(res), flush=True)
+    return {"units": len(done),
+            "closed": [d["unit"] for d in done if d.get("closed")],
+            "improved": [d["unit"] for d in done
+                         if not d.get("closed") and d.get("best", {}).get("folded")],
+            "cost_s": round(sum(d.get("cost_s") or 0 for d in done), 1)}
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--unit")
+    ap.add_argument("--sweep", action="store_true")
+    ap.add_argument("--limit", type=int, default=8)
+    ap.add_argument("--budget", type=float, default=60.0,
+                    help="seconds to spend trying to CLOSE one unit before moving on")
+    ap.add_argument("--shuffled", action="store_true")
+    ap.add_argument("--seed", type=int)
+    a = ap.parse_args(argv)
+    if a.sweep:
+        print(json.dumps(sweep(a.limit, a.budget, a.shuffled, a.seed), indent=1))
+    elif a.unit:
+        print(json.dumps(close_unit(a.unit, a.budget), indent=1))
+    else:
+        ap.print_help()
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -476,6 +476,54 @@ def corpus_gap(con: sqlite3.Connection) -> dict:
     return {"matched": matched, "indexed": indexed, "gap": max(0, matched - indexed)}
 
 
+def close_pass(index: int, a) -> dict:
+    """Spend a fixed slice on CLOSING each of a few units before moving on.
+
+    The sweep optimises a tuple; this optimises a finish. For each unit it tries every body the
+    unit already owns, then declaration order, spelling and statement order, and it keeps going
+    until the clock expires - not until the first improvement. A body that becomes exact goes
+    straight to the image proof; a proof that fails demotes the body and the search continues
+    with the remaining budget. When the money runs out the improvement is kept as a bare row
+    and the unit gets a `close-attempt-exhausted` wall row naming the axes spent.
+
+    This is the session's closing recipe, on a clock, over shuffled units.
+    """
+    if not getattr(a, "close", True):
+        return {"tried": 0, "closed": [], "cost_s": 0.0}
+    import random as _random
+    import factory_close as FC  # noqa: PLC0415
+    units = max(1, int(getattr(a, "close_units", 4) or 4))
+    budget = float(getattr(a, "close_seconds", 60.0) or 60.0)
+    con = _con()
+    try:
+        rows = [r[0] for r in con.execute("SELECT module || ':' || name FROM unit "
+                                          "WHERE status='asm'")]
+    except sqlite3.Error:
+        rows = []
+    finally:
+        con.close()
+    if not rows:
+        return {"tried": 0, "closed": [], "cost_s": 0.0}
+    _random.Random(1000 + index).shuffle(rows)
+    closed, tried, cost = [], 0, 0.0
+    for unit in rows[:units]:
+        beat("closing", index, "", f"{unit}: {int(budget)} s to close")
+        try:
+            got = FC.close_unit(unit, budget)
+        except Exception as exc:  # noqa: BLE001 - one unit must never stop the loop
+            print(json.dumps({"close_error": f"{unit}: {type(exc).__name__}: {exc}"}),
+                  flush=True)
+            continue
+        tried += 1
+        cost += float(got.get("cost_s") or 0)
+        if got.get("closed"):
+            closed.append(unit)
+    if tried:
+        print(json.dumps({"close_pass": {"units": tried, "closed": closed,
+                                         "cost_s": round(cost, 1)}}, indent=1), flush=True)
+    return {"tried": tried, "closed": closed, "cost_s": round(cost, 1)}
+
+
 def proof_pass(index: int, a) -> dict:
     """Prove every bare-exact body's IMAGE before calling it installable.
 
@@ -1754,6 +1802,12 @@ def main(argv: list[str]) -> int:
     # The lanes' own lever, inside the factory: declaration/statement order edits measured
     # with a NO-OP post.  A dry pass spends this before it declares exhaustion, because a
     # size-equal body whose residual is register colouring is not out of information.
+    ap.add_argument("--close", dest="close", action="store_true", default=True,
+                    help="after each pass, spend --close-seconds on CLOSING each of "
+                         "--close-units shuffled units instead of only improving them")
+    ap.add_argument("--no-close", dest="close", action="store_false")
+    ap.add_argument("--close-units", type=int, default=4)
+    ap.add_argument("--close-seconds", type=float, default=60.0)
     ap.add_argument("--proof", dest="proof", action="store_true", default=True,
                     help="image-prove a bare-exact body before it is queued as installable; "
                          "a failed proof demotes it and the unit stays open")
@@ -1892,6 +1946,15 @@ def main(argv: list[str]) -> int:
                 # inside the same campaign hid the point at which diagnosis was required.
                 # One stop row carries every gate signal so the next repair does not need log
                 # archaeology.  Lever spend is diagnostic only (2026-11-28 requirement).
+                # CLOSE FIRST. A pass that leaves its units merely improved is not the goal;
+                # spend a fixed slice per unit trying to finish it, then move on.
+                closing = close_pass(index, a)
+                if closing.get("closed"):
+                    print(json.dumps({"close_retry": True, "pass": index,
+                                      "wave": row["wave"], "closed": closing["closed"],
+                                      "reason": "closed unit(s) during the close window"},
+                                     indent=1), flush=True)
+                    continue
                 # Prove the image BEFORE anything is called installable.  Runs on every
                 # finished pass (not just a dry one): a bare-exact body is a candidate until
                 # the built DOL/REL hashes to retail, and a failed proof demotes it.

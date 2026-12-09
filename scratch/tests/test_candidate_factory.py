@@ -9386,3 +9386,67 @@ def check_bare_handoff_requires_image_proof():
         assert reason and reason[0] == "bare-exact+image", reason
     finally:
         FP.DB, FP.prove = saved_db, saved_prove
+
+
+def check_close_stage_spends_its_budget_then_records_the_attempt():
+    """Closing is a time budget per unit, not "first improvement wins".
+
+    The session's closes came from spending minutes on one unit with source-shape levers and
+    then proving the result. The stage must: try stored bodies, then decl/spell/stmt variants,
+    stop early on an exact body, and when the budget expires keep the best improvement as a
+    BARE row plus a close-attempt-exhausted wall row naming the axes spent.
+    """
+    import sqlite3
+    import tempfile
+    from pathlib import Path as P
+    import factory_close as FC
+
+    tmp = P(tempfile.mkdtemp())
+    src = tmp / "body.c"
+    src.write_text("int f(int x) {\n    int a;\n    int b;\n    return x;\n}\n")
+    db = tmp / "c.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE unit(module TEXT, name TEXT, status TEXT)")
+    con.execute("CREATE TABLE candidate(wave TEXT, unit TEXT, module TEXT, name TEXT, path TEXT,"
+                " sha1 TEXT, compiler TEXT, flags TEXT, post TEXT, built INTEGER,"
+                " size_equal INTEGER, seq_exact REAL, folded_exact REAL, installable INTEGER,"
+                " ts REAL, residual_class TEXT, next_lever TEXT, cost_s REAL,"
+                " PRIMARY KEY(wave, unit))")
+    con.execute("CREATE TABLE source_wall_handoff(unit TEXT, wall_class TEXT, wave TEXT,"
+                " ts REAL, seq_exact REAL, residual_blocks INTEGER, built_sha1 TEXT,"
+                " compiler TEXT, flags TEXT, lever TEXT, PRIMARY KEY(unit, wall_class))")
+    con.execute("INSERT INTO unit VALUES ('main','__c','asm')")
+    con.execute("INSERT INTO candidate(wave,unit,module,name,path,sha1,compiler,flags,post,"
+                "built,size_equal,seq_exact,folded_exact,installable,ts) VALUES "
+                "('old','main:__c','main','__c',?,'x','GC/1.3','-O4,p','',1,1,50.0,50.0,0,1)",
+                (str(src),))
+    con.commit()
+    con.close()
+
+    saved_db, saved_measure, saved_variants = FC.DB, FC._measure, FC.FS._variants
+    saved_spell, saved_stmt = FC.FS._spelling_variants, FC.FS._statement_variants
+    calls = []
+    try:
+        FC.DB = db
+        FC._measure = lambda unit, s, c, f: (calls.append(s) or
+                                            {"built": True, "installable": False,
+                                             "size_equal": True, "seq_exact": 50.0 + len(calls),
+                                             "folded_exact": 60.0})
+        FC.FS._variants = lambda text, cap: [text]
+        FC.FS._spelling_variants = lambda text, cap: []
+        FC.FS._statement_variants = lambda text, cap: []
+        got = FC.close_unit("main:__c", budget_s=5)
+        assert got["closed"] is False, got
+        assert got["trials"] >= 2, f"only {got['trials']} trial(s): the stage must try variants"
+        assert "decl" in got["axes"] and "stored-body" in got["axes"], got["axes"]
+        con = sqlite3.connect(db)
+        wall = con.execute("SELECT wall_class FROM source_wall_handoff WHERE unit='main:__c'"
+                           ).fetchone()
+        row = con.execute("SELECT post FROM candidate WHERE unit='main:__c' AND wave<>'old'"
+                          ).fetchone()
+        con.close()
+        assert wall and wall[0] == "close-attempt-exhausted", wall
+        assert row and row[0] == "true", "an improvement must be stored post='true', not chain"
+    finally:
+        FC.DB, FC._measure, FC.FS._variants = saved_db, saved_measure, saved_variants
+        FC.FS._spelling_variants, FC.FS._statement_variants = saved_spell, saved_stmt
