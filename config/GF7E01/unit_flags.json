@@ -44743,7 +44743,11 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-opt",
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "mb01b:fn_15_454": [
   "-O4,p"
