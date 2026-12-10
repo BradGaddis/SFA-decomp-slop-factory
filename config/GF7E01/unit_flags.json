@@ -20072,7 +20072,9 @@
   "off"
  ],
  "fn_801DEF1C": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801DF00C": [
   "-O4,p",
@@ -43557,7 +43559,9 @@
   "off"
  ],
  "main:fn_801DEF1C": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801DF00C": [
   "-O4,p",
