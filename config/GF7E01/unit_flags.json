@@ -22926,7 +22926,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m10:fn_13_3E00": [
   "-O4,p",
