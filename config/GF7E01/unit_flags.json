@@ -1084,9 +1084,7 @@
   "-Cpp_exceptions",
   "off",
   "-use_lmw_stmw",
-  "off",
-  "-opt",
-  "nocse"
+  "off"
  ],
  "auto_03_8002982C_text": [
   "-O4,p",
@@ -33944,9 +33942,7 @@
   "-Cpp_exceptions",
   "off",
   "-use_lmw_stmw",
-  "off",
-  "-opt",
-  "nocse"
+  "off"
  ],
  "main:auto_03_8002982C_text": [
   "-O4,p",
