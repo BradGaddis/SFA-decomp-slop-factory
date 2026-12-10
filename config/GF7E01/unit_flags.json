@@ -49127,5 +49127,14 @@
   "off",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_13_6AC4": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
