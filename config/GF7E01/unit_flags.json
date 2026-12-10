@@ -49210,5 +49210,14 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_8_2D3C8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
