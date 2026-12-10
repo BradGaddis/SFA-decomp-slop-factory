@@ -16593,7 +16593,9 @@
   "noschedule"
  ],
  "fn_80166794": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_80166854": [
   "-O4"
@@ -40737,7 +40739,9 @@
   "noschedule"
  ],
  "main:fn_80166794": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_80166854": [
   "-O4"
