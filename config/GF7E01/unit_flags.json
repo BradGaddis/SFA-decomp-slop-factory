@@ -2207,6 +2207,8 @@
  ],
  "auto_fn_80019C7C_text": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
   "-Cpp_exceptions",
   "on"
  ],
@@ -34376,6 +34378,8 @@
  ],
  "main:auto_fn_80019C7C_text": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
   "-Cpp_exceptions",
   "on"
  ],
