@@ -4564,6 +4564,7 @@
   "on"
  ],
  "auto_fn_80061EE4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -35760,6 +35761,7 @@
   "on"
  ],
  "main:auto_fn_80061EE4_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
