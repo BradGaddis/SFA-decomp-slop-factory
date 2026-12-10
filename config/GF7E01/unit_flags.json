@@ -18717,7 +18717,9 @@
   "off"
  ],
  "fn_801AAD04": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801AADB4": [
   "-O4,p"
@@ -42278,7 +42280,9 @@
   "off"
  ],
  "main:fn_801AAD04": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801AADB4": [
   "-O4,p"
