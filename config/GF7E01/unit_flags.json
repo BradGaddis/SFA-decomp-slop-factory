@@ -17881,7 +17881,9 @@
  "fn_8018D25C": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_8018D354": [
   "-O4,p",
@@ -41591,7 +41593,9 @@
  "main:fn_8018D25C": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_8018D354": [
   "-O4,p",
