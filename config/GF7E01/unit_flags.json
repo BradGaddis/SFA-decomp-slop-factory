@@ -17721,7 +17721,9 @@
   "nopropagation"
  ],
  "fn_80189A30": [
-  "-O4,s"
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_80189ADC": [
   "-O4"
@@ -41378,7 +41380,9 @@
   "-O4,p"
  ],
  "main:fn_80189A30": [
-  "-O4,s"
+  "-O4,s",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_80189ADC": [
   "-O4"
