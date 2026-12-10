@@ -28701,7 +28701,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m5:fn_9_2C5C": [
   "-O4,p",
