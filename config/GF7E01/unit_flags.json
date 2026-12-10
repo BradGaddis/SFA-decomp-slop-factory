@@ -49150,5 +49150,12 @@
   "nocse",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_6_9954": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
