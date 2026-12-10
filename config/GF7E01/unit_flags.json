@@ -18043,7 +18043,9 @@
  "fn_801945A0": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_80194654": [
   "-O4,p",
@@ -41698,7 +41700,9 @@
  "main:fn_801945A0": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_80194654": [
   "-O4,p",
