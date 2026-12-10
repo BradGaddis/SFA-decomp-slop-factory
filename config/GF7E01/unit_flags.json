@@ -29494,6 +29494,8 @@
   "-sdata2",
   "0",
   "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
   "off"
  ],
  "m8:fn_11_1E64": [
@@ -49393,6 +49395,19 @@
   "-sdata2",
   "0",
   "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_11_1E494": [
+  "-O4,p",
+  "-opt",
+  "nopropagation,nocse",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off",
+  "-fp_contract",
   "off"
  ]
 }
