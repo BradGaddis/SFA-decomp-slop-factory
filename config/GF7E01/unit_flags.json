@@ -22569,6 +22569,8 @@
  ],
  "m0:fn_4_3B60": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
@@ -49079,5 +49081,16 @@
  ],
  "wcstombs": [
   "-O4,p"
+ ],
+ "fn_4_3B60": [
+  "-O4,p",
+  "-opt",
+  "nopropagation",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
