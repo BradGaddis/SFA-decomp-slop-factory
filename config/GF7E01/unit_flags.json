@@ -22241,7 +22241,9 @@
   "off"
  ],
  "gdev_cc_read": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "gdev_cc_write": [
   "-O4,p",
@@ -44370,7 +44372,9 @@
   "off"
  ],
  "main:gdev_cc_read": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:gdev_cc_write": [
   "-O4,p",
