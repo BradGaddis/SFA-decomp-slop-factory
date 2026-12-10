@@ -22220,7 +22220,9 @@
   "-O4,p"
  ],
  "gdev_cc_write": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "is_utf8_complete": [
   "-O4,p",
@@ -44313,7 +44315,9 @@
   "-O4,p"
  ],
  "main:gdev_cc_write": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:long2str": [
   "-O4,p",
