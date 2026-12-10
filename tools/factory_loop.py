@@ -1874,6 +1874,9 @@ def main(argv: list[str]) -> int:
                     help="draw close targets from units within N differing words of retail "
                          "(the band every close has come from); 0 = the whole open corpus")
     ap.add_argument("--close-units", type=int, default=4)
+    ap.add_argument("--close-sweep-units", type=int, default=12,
+                    help="on a dry pass, how many band units the close stage may still walk "
+                         "before the campaign is called exhausted")
     ap.add_argument("--close-parallel", type=int, default=2,
                     help="how many units a close pass works at once (each still has its own "
                          "budget); the trials inside a unit are already parallel")
@@ -2062,6 +2065,27 @@ def main(argv: list[str]) -> int:
                           flush=True)
                     continue
                 if not prog["progress"]:
+                    # A DRY SWEEP IS NOT EXHAUSTION WHILE THE BAND STILL HAS UNSEEN WORK.
+                    # The child's ledger settles after a few passes, so every pass looks dry
+                    # while 1,689 units remain. Before stopping, walk a wider slice of the
+                    # close band: the seen-set makes a repeat unit cost seconds, so this is
+                    # cheap, and a single improved tuple keeps the campaign alive.
+                    sweep_n = int(getattr(a, "close_sweep_units", 12) or 0)
+                    if sweep_n and not closing.get("improved") and not closing.get("closed"):
+                        saved = getattr(a, "close_units", 4)
+                        try:
+                            a.close_units = sweep_n
+                            deeper = close_pass(index + 500, a)
+                        finally:
+                            a.close_units = saved
+                        if deeper.get("closed") or deeper.get("improved"):
+                            print(json.dumps({"close_sweep": {"closed": deeper.get("closed"),
+                                                              "improved": deeper.get("improved"),
+                                                              "units": deeper.get("tried")},
+                                              "pass": index, "retry": True,
+                                              "reason": "wider close sweep moved the band"},
+                                             indent=1), flush=True)
+                            continue
                     gate = dry_stop_for_exhaustion(row) or notice
                     skipped = row.get("skipped_claimed")
                     if skipped is None and isinstance(gate, dict):
