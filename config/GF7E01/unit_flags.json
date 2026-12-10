@@ -26963,7 +26963,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m4:fn_8_46EA4": [
   "-O4,p",
@@ -49234,6 +49236,15 @@
   "off"
  ],
  "fn_8_43FF8": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-Cpp_exceptions",
+  "off"
+ ],
+ "fn_8_46A3C": [
   "-O4,p",
   "-sdata",
   "0",
