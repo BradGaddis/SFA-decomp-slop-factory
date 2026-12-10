@@ -14681,6 +14681,8 @@
  ],
  "fn_80130638": [
   "-O4,p",
+  "-schedule",
+  "off",
   "-Cpp_exceptions",
   "off"
  ],
@@ -39802,6 +39804,8 @@
  ],
  "main:fn_80130638": [
   "-O4,p",
+  "-schedule",
+  "off",
   "-Cpp_exceptions",
   "off"
  ],
