@@ -4871,10 +4871,10 @@
  ],
  "auto_fn_8006D350_text": [
   "-O4,p",
-  "-Cpp_exceptions",
-  "on",
   "-fp_contract",
-  "off"
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ],
  "auto_fn_8006D3B8_text": [
   "-Cpp_exceptions",
@@ -36002,10 +36002,10 @@
  ],
  "main:auto_fn_8006D350_text": [
   "-O4,p",
-  "-Cpp_exceptions",
-  "on",
   "-fp_contract",
-  "off"
+  "off",
+  "-Cpp_exceptions",
+  "on"
  ],
  "main:auto_fn_8006D40C_text": [
   "-O4,p",
