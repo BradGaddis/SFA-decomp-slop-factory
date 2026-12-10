@@ -7575,7 +7575,9 @@
   "on"
  ],
  "auto_fn_800D3814_text": [
-  "-O1,p"
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "auto_fn_800D3944_text": [
   "-Cpp_exceptions",
@@ -37796,7 +37798,9 @@
   "on"
  ],
  "main:auto_fn_800D3814_text": [
-  "-O1,p"
+  "-O1,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:auto_fn_800D3988_text": [
   "-O4,p",
