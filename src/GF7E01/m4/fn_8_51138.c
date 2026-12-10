@@ -1,0 +1,131 @@
+#include "types.h"
+
+extern void *fn_8_4E694(void *, void *);
+extern void *fn_8_4E378(void *, void *);
+
+void fn_8_51138(u8 *arg0, u8 *arg1, u8 *arg2) {
+    f32 o[6];
+    f32 m[8];
+    u8 *mx;
+    u8 *node;
+    u8 *p;
+    u8 *v;
+    u8 *w;
+    void *obj;
+    void *vt;
+    s32 i;
+    f32 f0;
+    f32 f1;
+    f32 f2;
+    f32 f3;
+    f32 f4;
+    f32 f5;
+    f32 f6;
+    f32 f7;
+    f32 f8;
+    f32 f9;
+    f32 f10;
+    f32 f11;
+    f32 f12;
+    f32 g26;
+    f32 g27;
+    f32 g28;
+    f32 g29;
+    f32 g30;
+    f32 g31;
+
+    node = *(u8 **) (arg0 + 0x20);
+    if (arg2 == NULL) {
+        arg2 = arg1;
+    }
+    mx = *(u8 **) node
+         + *(s32 *) (*(u8 **) (node + 0x20) + (*(s32 *) (arg1 + 8) * 8 + 4));
+    v = (u8 *) fn_8_4E694(arg0, arg2);
+    f2 = *(f32 *) (arg0 + 0xC0);
+    f0 = *(f32 *) (v + 0x14);
+    f5 = *(f32 *) (arg0 + 0xC8);
+    f3 = *(f32 *) (v + 8);
+    f1 = f2 * f0;
+    f4 = *(f32 *) (v + 0xC);
+    f0 = f5 * f0;
+    f8 = *(f32 *) (arg0 + 0xBC);
+    f7 = f2 * f3;
+    f12 = *(f32 *) (v + 0x10);
+    f11 = *(f32 *) (arg0 + 0xC4);
+    f6 = f2 * f4;
+    f9 = *(f32 *) (v + 0);
+    f3 = f5 * f3;
+    f10 = *(f32 *) (v + 4);
+    f2 = f5 * f4;
+    f4 = f8 * f12 + f1;
+    f5 = *(f32 *) (arg0 + 0xCC);
+    f0 = f11 * f12 + f0;
+    f1 = *(f32 *) (arg0 + 0xD0);
+    g31 = f8 * f9 + f7;
+    g30 = f8 * f10 + f6;
+    g29 = f5 + f4;
+    g28 = f11 * f9 + f3;
+    g27 = f11 * f10 + f2;
+    g26 = f1 + f0;
+    w = (u8 *) fn_8_4E378(arg0, arg2);
+    f0 = *(f32 *) (arg0 + 0xD4);
+    f2 = *(f32 *) (w + 0);
+    p = mx + 0x1C;
+    i = 0;
+    m[0] = f0 * f2;
+    f1 = *(f32 *) (arg0 + 0xE4);
+    f0 = *(f32 *) (w + 0x10);
+    m[4] = f1 * f2 + f0;
+    f0 = *(f32 *) (arg0 + 0xD8);
+    f2 = *(f32 *) (w + 4);
+    m[1] = f0 * f2;
+    f1 = *(f32 *) (arg0 + 0xE8);
+    f0 = *(f32 *) (w + 0x14);
+    m[5] = f1 * f2 + f0;
+    f0 = *(f32 *) (arg0 + 0xDC);
+    f2 = *(f32 *) (w + 8);
+    m[2] = f0 * f2;
+    f1 = *(f32 *) (arg0 + 0xEC);
+    f0 = *(f32 *) (w + 0x18);
+    m[6] = f1 * f2 + f0;
+    f0 = *(f32 *) (arg0 + 0xE0);
+    f2 = *(f32 *) (w + 0xC);
+    m[3] = f0 * f2;
+    f1 = *(f32 *) (arg0 + 0xF0);
+    f0 = *(f32 *) (w + 0x1C);
+    m[7] = f1 * f2 + f0;
+    f0 = *(f32 *) (mx + 0xC);
+    f2 = *(f32 *) (mx + 4);
+    f1 = g30 * f0;
+    f0 = g27 * f0;
+    f1 = g31 * f2 + f1;
+    f2 = g28 * f2 + f0;
+    o[0] = f1;
+    f0 = *(f32 *) (mx + 0x10);
+    f4 = *(f32 *) (mx + 8);
+    f1 = g30 * f0;
+    f0 = g27 * f0;
+    f3 = g31 * f4 + f1;
+    f1 = g28 * f4 + f0;
+    o[1] = f3;
+    f0 = *(f32 *) (mx + 0x18);
+    f4 = *(f32 *) (mx + 0x14);
+    f3 = g30 * f0;
+    f0 = g27 * f0;
+    o[2] = f2;
+    f2 = g31 * f4 + f3;
+    o[3] = f1;
+    f0 = g28 * f4 + f0;
+    f1 = g29 + f2;
+    f0 = g26 + f0;
+    o[4] = f1;
+    o[5] = f0;
+    while (i < *(s32 *) mx) {
+        obj = *(void **) (arg0 + 0xF4);
+        vt = *(void **) ((u8 *) obj + 4);
+        (*(void (**)(void *, u8 *, u8 *, f32 *, f32 *))
+             ((u8 *) vt + 0x1C))(obj, p, p + 0x18, o, m);
+        i += 1;
+        p = *(u8 **) (*(u8 **) (arg0 + 0x20)) + *(s32 *) p;
+    }
+}
