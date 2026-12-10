@@ -4123,6 +4123,7 @@
   "on"
  ],
  "auto_fn_8004EB70_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -35560,6 +35561,7 @@
   "on"
  ],
  "main:auto_fn_8004EB70_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
