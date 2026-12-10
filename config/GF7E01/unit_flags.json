@@ -19936,7 +19936,9 @@
   "-O4,p"
  ],
  "fn_801DB5C4": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801DB6B8": [
   "-O2,p"
@@ -43427,7 +43429,9 @@
   "-O4,p"
  ],
  "main:fn_801DB5C4": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801DB6B8": [
   "-O2,p"
