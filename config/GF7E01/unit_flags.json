@@ -632,7 +632,9 @@
  "TRKInitializeSerialHandler": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "TRKInterruptHandlerEnableInterrupts": [
   "-O2,p"
@@ -33713,7 +33715,9 @@
  "main:TRKInitializeSerialHandler": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:TRKInterruptHandler": [
   "-O4,p"
