@@ -20023,7 +20023,9 @@
   "-O4,p"
  ],
  "fn_801DE8D0": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801DE960": [
   "-O4,p"
@@ -43451,7 +43453,9 @@
   "-O4,p"
  ],
  "main:fn_801DE8D0": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801DE960": [
   "-O4,p"
