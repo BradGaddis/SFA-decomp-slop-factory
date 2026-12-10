@@ -28621,7 +28621,6 @@
   "0",
   "-sdata2",
   "0",
-  "-lang=c++",
   "-Cpp_exceptions",
   "off"
  ],
