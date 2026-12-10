@@ -25860,12 +25860,16 @@
  ],
  "m4:fn_8_36E0": [
   "-O4,p",
+  "-opt",
+  "nopropagation",
   "-sdata",
   "0",
   "-sdata2",
   "0",
   "-Cpp_exceptions",
-  "off"
+  "off",
+  "-opt",
+  "nocse"
  ],
  "m4:fn_8_37134": [
   "-O4,p"
