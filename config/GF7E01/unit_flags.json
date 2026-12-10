@@ -49291,5 +49291,15 @@
   "-lang=c++",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_8_4E48C": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-lang=c++",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
