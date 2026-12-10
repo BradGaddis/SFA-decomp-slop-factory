@@ -1492,7 +1492,9 @@
  "auto_03_80115C20_text": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "auto_03_80125798_text": [
   "-O4,p"
@@ -34130,7 +34132,9 @@
  "main:auto_03_80115C20_text": [
   "-O4,p",
   "-opt",
-  "nopropagation"
+  "nopropagation",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:auto_03_80126758_text": [
   "-O4,p",
