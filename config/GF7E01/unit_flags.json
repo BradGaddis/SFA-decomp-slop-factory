@@ -20660,7 +20660,9 @@
   "-O4,p"
  ],
  "fn_801F71AC": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801F7254": [
   "-O4,p"
@@ -44056,7 +44058,9 @@
   "-O4,p"
  ],
  "main:fn_801F71AC": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801F7254": [
   "-O4,p"
