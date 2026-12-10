@@ -216,31 +216,17 @@ def _variants(text: str, cap: int, seed: int = 0):
 
 
 def _spelling_variants(text: str, cap: int):
-    """Micro-edits the lanes try by hand: type, qualifier, one-line move.
+    """Micro-edits, RESTRICT FIRST: the alias lever closed the factory's first unit.
 
-    Declaration ORDER moves callee-saved homes; these move the *kind* of value instead, and
-    they are what closes the one-word residuals a permutation cannot reach (retail's `li`
-    where we emit `addi`, or a signed compare where we emit an unsigned one).
+    Measured 2026-12-09: main:auto_fn_8002AC24_text went to exact with a single edit -
+    `u8 *arg3` -> `u8 * __restrict arg3` - after declaration order, line edits and statement
+    order had all failed. Every other spelling class (signedness, type width, const) has closed
+    nothing on its own, so restrict goes first and is tried in combinations.
     """
     out = []
     lines = text.splitlines()
-    type_map = {"s32": ["u32", "int"], "u32": ["s32", "int"], "s16": ["u16"],
-                "u16": ["s16"], "s8": ["u8"], "u8": ["s8"], "f32": ["f64"],
-                "int": ["s32", "u32"]}
-    decl_idx = [i for i, l in enumerate(lines)
-                if DP.DECL.match(l) and "(" not in l]
-    for i in decl_idx:
-        for old, alts in type_map.items():
-            if not re.search(rf"\b{old}\b", lines[i]):
-                continue
-            for new in alts:
-                v = lines[:]
-                v[i] = re.sub(rf"\b{old}\b", new, v[i], count=1)
-                out.append("\n".join(v) + "\n")
-                if len(out) >= cap:
-                    return out
-    # `__restrict` on each pointer parameter, one at a time (the alias lever that closed
-    # mb01b:fn_15_AE8 and moved double2hex 97.57 -> 99.51).
+    # (a) `__restrict` on each pointer parameter, then on pairs, then the bare `restrict`
+    # spelling for compilers that want it.
     for i, line in enumerate(lines):
         if "(" not in line or ";" in line:
             continue
@@ -248,16 +234,53 @@ def _spelling_variants(text: str, cap: int):
         if not m:
             continue
         args = m.group("args").split(",")
-        for j, arg in enumerate(args):
-            if "*" not in arg or "restrict" in arg:
-                continue
-            new_args = args[:]
-            new_args[j] = re.sub(r"(\*\s*)", r"* __restrict ", arg, count=1)
+        ptr = [j for j, a in enumerate(args) if "*" in a and "restrict" not in a]
+        for kw in ("__restrict", "restrict"):
+            for j in ptr:
+                new_args = args[:]
+                new_args[j] = re.sub(r"(\*\s*)", rf"* {kw} ", args[j], count=1)
+                v = lines[:]
+                v[i] = m.group("head") + ",".join(new_args) + m.group("tail")
+                out.append("\n".join(v) + "\n")
+                if len(out) >= cap:
+                    return out
+            for a, b in itertools.combinations(ptr, 2):
+                new_args = args[:]
+                for j in (a, b):
+                    new_args[j] = re.sub(r"(\*\s*)", rf"* {kw} ", args[j], count=1)
+                v = lines[:]
+                v[i] = m.group("head") + ",".join(new_args) + m.group("tail")
+                out.append("\n".join(v) + "\n")
+                if len(out) >= cap:
+                    return out
+    # (b) `__restrict` on pointer LOCALS (declarations inside the body).
+    for i, line in enumerate(lines):
+        if not DP.DECL.match(line) or "(" in line or "restrict" in line:
+            continue
+        if "*" not in line:
+            continue
+        for kw in ("__restrict", "restrict"):
             v = lines[:]
-            v[i] = m.group("head") + ",".join(new_args) + m.group("tail")
+            v[i] = re.sub(r"(\*\s*)", rf"* {kw} ", line, count=1)
             out.append("\n".join(v) + "\n")
             if len(out) >= cap:
                 return out
+    # (c) type/signedness toggles - cheap, occasionally the last word.
+    type_map = {"s32": ["u32", "int"], "u32": ["s32", "int"], "s16": ["u16"],
+                "u16": ["s16"], "s8": ["u8"], "u8": ["s8"], "f32": ["f64"],
+                "int": ["s32", "u32"]}
+    for i, line in enumerate(lines):
+        if not DP.DECL.match(line) or "(" in line:
+            continue
+        for old, alts in type_map.items():
+            if not re.search(rf"\b{old}\b", line):
+                continue
+            for new in alts:
+                v = lines[:]
+                v[i] = re.sub(rf"\b{old}\b", new, v[i], count=1)
+                out.append("\n".join(v) + "\n")
+                if len(out) >= cap:
+                    return out
     return out[:cap]
 
 

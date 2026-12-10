@@ -279,8 +279,11 @@ def close_unit(unit: str, budget_s: float = 60.0, wave: str = "factory_close") -
             recipe_key = _recipe_key(recipe.get("compiler"), recipe.get("flags"))
             seen = _seen_load(unit, recipe_key)
             tried_shas: list[str] = []
-            for axis, variants in (("decl", FS._variants(text, 8)),
-                                   ("spell", FS._spelling_variants(text, 8)),
+            # SPELL FIRST. The only close this factory has produced was a single
+            # __restrict edit (main:auto_fn_8002AC24_text); declaration order, line edits and
+            # statement order had all failed on it first.
+            for axis, variants in (("spell", FS._spelling_variants(text, 10)),
+                                   ("decl", FS._variants(text, 8)),
                                    ("line", _line_variants(text, 8)),
                                    ("stmt", FS._statement_variants(text, 4))):
                 if time.time() - t0 > budget_s:

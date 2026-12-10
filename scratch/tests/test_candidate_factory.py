@@ -9450,3 +9450,25 @@ def check_close_stage_spends_its_budget_then_records_the_attempt():
     finally:
         FC.DB, FC._measure, FC.FS._variants = saved_db, saved_measure, saved_variants
         FC.FS._spelling_variants, FC.FS._statement_variants = saved_spell, saved_stmt
+
+
+def check_spelling_tries_restrict_first():
+    """The only close the factory has produced was one __restrict edit; try it first.
+
+    main:auto_fn_8002AC24_text reached exact with `u8 *arg3` -> `u8 * __restrict arg3` after
+    declaration order, line edits and statement order had all failed. Signedness/type toggles
+    have never closed a unit on their own, so restrict leads the spelling axis, covers pointer
+    parameters, pairs, pointer locals, and both spellings (__restrict and restrict).
+    """
+    import factory_shape as FS
+    body = ("u32 f(u32 a, u32 *p, u8 *q, u8 *r) {\n"
+            "    u8 *loc;\n    return 0;\n}\n")
+    vs = FS._spelling_variants(body, 8)
+    assert vs, "no spelling variants"
+    assert "__restrict" in vs[0].splitlines()[0], vs[0].splitlines()[0]
+    assert "* __restrict p" in vs[0].splitlines()[0]
+    # pairs are covered
+    assert any("* __restrict p" in v.splitlines()[0] and "* __restrict q" in v.splitlines()[0]
+               for v in vs), "no two-pointer restrict variant"
+    # the bare `restrict` spelling appears too (newer MWCC takes it)
+    assert any(" restrict " in v and "__restrict" not in v for v in vs), "no restrict spelling"
