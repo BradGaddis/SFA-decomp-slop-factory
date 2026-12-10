@@ -17824,7 +17824,9 @@
   "-O4,p"
  ],
  "fn_8018B710": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_8018B7D8": [
   "-O4,p",
@@ -41507,7 +41509,9 @@
   "-O4,p"
  ],
  "main:fn_8018B710": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_8018B7D8": [
   "-O4,p",
