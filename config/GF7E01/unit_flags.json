@@ -49101,5 +49101,16 @@
   "0",
   "-Cpp_exceptions",
   "off"
+ ],
+ "fn_13_1080": [
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nocse"
  ]
 }
