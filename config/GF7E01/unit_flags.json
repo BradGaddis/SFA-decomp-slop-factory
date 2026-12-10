@@ -22494,7 +22494,9 @@
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-Cpp_exceptions",
+  "off"
  ],
  "m0:fn_4_30D4": [
   "-O4,p"
