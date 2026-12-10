@@ -7425,6 +7425,7 @@
   "on"
  ],
  "auto_fn_800D1780_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
@@ -37743,6 +37744,7 @@
   "on"
  ],
  "main:auto_fn_800D1780_text": [
+  "-O4,p",
   "-Cpp_exceptions",
   "on"
  ],
