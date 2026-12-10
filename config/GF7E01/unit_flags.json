@@ -49112,5 +49112,18 @@
   "0",
   "-opt",
   "nocse"
+ ],
+ "fn_13_2678": [
+  "-O4,p",
+  "-sdata",
+  "0",
+  "-sdata2",
+  "0",
+  "-opt",
+  "nopropagation",
+  "-use_lmw_stmw",
+  "off",
+  "-Cpp_exceptions",
+  "off"
  ]
 }
