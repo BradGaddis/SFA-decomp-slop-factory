@@ -10401,7 +10401,9 @@
   "-O4,p"
  ],
  "ddh_cc_write": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "do_src1": [
   "-Iinclude",
@@ -39787,7 +39789,9 @@
   "-O4,p"
  ],
  "main:ddh_cc_write": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:double2hex": [
   "-O4,p"
