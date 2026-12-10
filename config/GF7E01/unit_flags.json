@@ -19307,7 +19307,9 @@
   "-O4,p"
  ],
  "fn_801BCFC8": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "fn_801BD0EC": [
   "-O4,p",
@@ -42826,7 +42828,9 @@
   "-O4,p"
  ],
  "main:fn_801BCFC8": [
-  "-O4,p"
+  "-O4,p",
+  "-Cpp_exceptions",
+  "off"
  ],
  "main:fn_801BD0EC": [
   "-O4,p",
