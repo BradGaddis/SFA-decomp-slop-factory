@@ -22433,11 +22433,17 @@
   "0"
  ],
  "m0:fn_4_1DE4": [
-  "-O4,p",
+  "-O4,s",
   "-sdata",
   "0",
   "-sdata2",
-  "0"
+  "0",
+  "-opt",
+  "nocse",
+  "-use_lmw_stmw",
+  "off",
+  "-func_align",
+  "8"
  ],
  "m0:fn_4_1FC0": [
   "-O4,p",
